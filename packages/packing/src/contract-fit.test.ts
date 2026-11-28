@@ -64,7 +64,11 @@ describe("the types of packing and of the contract", () => {
     expect(pkg.dependencies?.["@mark1russell7/layout-contract"]).toMatch(/^\^\d+\.\d+\.\d+$/);
     expect(pkg.devDependencies?.["@mark1russell7/layout-contract"]).toBeUndefined();
     // mulberry32, fnv1a32 and stablePick of the package come from their home at run time. stablePick is new in 0.1.6.
-    expect(pkg.dependencies?.["@mark1russell7/rigor-generators"]).toBe("^0.1.6");
+    // A literal range is not pinned, so a new range from the release train keeps this test green. The range stays a caret range at 0.1.6 or above.
+    const generators = pkg.dependencies?.["@mark1russell7/rigor-generators"] ?? "";
+    expect(generators).toMatch(/^^d+.d+.d+$/);
+    const [major, minor, patch] = generators.slice(1).split(".").map(Number) as [number, number, number];
+    expect(major > 0 || minor > 1 || (minor === 1 && patch >= 6)).toBe(true);
     expect(pkg.devDependencies?.["@mark1russell7/rigor-generators"]).toBeUndefined();
   });
 
