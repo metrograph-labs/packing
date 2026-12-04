@@ -114,7 +114,7 @@ jobs:
         with:
           persist-credentials: false
       # The shared action starts pnpm after its install, and tries once more on a failure (the screen job of run 47021948708).
-      - uses: mark1russell7/template/.github/actions/setup-pnpm@03d19379d7203b6241cf6ca1d168fe0f4564dfbe # main
+      - uses: mark1russell7/template/.github/actions/setup-pnpm@1eabce68bfd74b0df53b8c487b2e63efd08ff373 # main
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 26
@@ -186,7 +186,7 @@ jobs:
         with:
           persist-credentials: false
       # The shared action starts pnpm after its install, and tries once more on a failure (the screen job of run 47021948708).
-      - uses: mark1russell7/template/.github/actions/setup-pnpm@03d19379d7203b6241cf6ca1d168fe0f4564dfbe # main
+      - uses: mark1russell7/template/.github/actions/setup-pnpm@1eabce68bfd74b0df53b8c487b2e63efd08ff373 # main
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 26
@@ -239,7 +239,7 @@ jobs:
         with:
           persist-credentials: false
       # The shared action starts pnpm after its install, and tries once more on a failure (the screen job of run 47021948708).
-      - uses: mark1russell7/template/.github/actions/setup-pnpm@03d19379d7203b6241cf6ca1d168fe0f4564dfbe # main
+      - uses: mark1russell7/template/.github/actions/setup-pnpm@1eabce68bfd74b0df53b8c487b2e63efd08ff373 # main
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 26
