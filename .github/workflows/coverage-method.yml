@@ -34,7 +34,7 @@ jobs:
       match: ${{ steps.changes.outputs.match }}
     steps:
       - id: changes
-        uses: mark1russell7/template/.github/actions/changes@8161c4e38cdb887409a62dd186ea19954f7b00e9 # main
+        uses: mark1russell7/template/.github/actions/changes@070deb0cc22a7e1bd99b52ea2df106b2e24e31b7 # main
         with:
           paths: |
             packages/packing/bench/coverage.ts
@@ -95,6 +95,6 @@ jobs:
     timeout-minutes: 2
     permissions: {}
     steps:
-      - uses: mark1russell7/template/.github/actions/gate-summary@8161c4e38cdb887409a62dd186ea19954f7b00e9 # main
+      - uses: mark1russell7/template/.github/actions/gate-summary@070deb0cc22a7e1bd99b52ea2df106b2e24e31b7 # main
         with:
           needs: ${{ toJSON(needs) }}
