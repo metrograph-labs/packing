@@ -2347,9 +2347,17 @@ Run [41769257557](https://github.com/metrograph-labs/packing/actions/runs/417692
 - A person can also start the workflow, with other inputs.
 - It also starts each Monday at 02:52 UTC as the control. The same seeds and the same code give the same result.
 - Each arm has a work budget of 4 rounds of 100 pairs, the same for both arms. Thus a cell is the same on each runner.
-- The 40 minutes of `--max-minutes` are only a timeout. An arm that the timeout stops, or an arm with no summary, voids its cell.
+- The 60 minutes of `--max-minutes` are only a timeout. An arm that the timeout stops, or an arm with no summary, voids its cell.
 - The first timeout was 12 minutes. In run [41735018676](https://github.com/metrograph-labs/packing/actions/runs/41735018676), it stopped 4 of the 5 control arms, at 382, 219, 195 and 196 of 400 pairs. Only 1 of 5 cells stayed, so the run has no verdict.
 - The new timeout comes from that run. The slowest arm gives 12 x 400 / 195 = 24.6 minutes, and the arm that finished took approximately 10 minutes. The limit is 24.6 + 14.6 = 39.2, so 40. This is an estimate from arms that the timeout stopped, because the run has no finished slow arm. A later run replaces it.
+- The timeout of 40 minutes made the weekly workflow red on 11-23 and on 11-30. Each time, it stopped the arm `control` of seed 1, so only 4 of 5 cells stayed.
+- That arm is the slowest arm. It took 33.0 minutes on an Intel Xeon 6975P-C in run [43795039930](https://github.com/metrograph-labs/packing/actions/runs/43795039930).
+- In run [46418742172](https://github.com/metrograph-labs/packing/actions/runs/46418742172), it drew the same candidates in its first 3 rounds on an Intel Xeon Platinum 8573C. Each timed pack took 1.28 times as long, and the timeout stopped it at 393 of 400 pairs.
+- The speeds of the runners come from the pairs that two arms of these 3 runs share. The AMD EPYC 7763, the Xeon Platinum 8573C and the Xeon Platinum 8370C are the slowest. They are approximately 1.3 times slower than the Xeon 6975P-C.
+- Thus the arm needs approximately 33.0 x 1.3 = 43 minutes on the slowest runners. The timeout is 60 minutes, a margin of 1.4 times. The job limit is 80 minutes.
+- In run [45102865389](https://github.com/metrograph-labs/packing/actions/runs/45102865389), with older code on an AMD EPYC 7763, the timeout stopped the same arm at 243 of 400 pairs. The cause of that slow run is not known. A run as slow as that run fails also with 60 minutes.
+- The records of that arm hold approximately 1.5 minutes of timed packs, and each pair packs 4 times. Thus most of the time of the arm is not in its timed packs.
+- The first pack of a slow candidate continues to its end, and then the clock sends the candidate back. One such pack can take many minutes. k227 stops that pack at its cap.
 - Each pair packs 4 times: the first pack, the determinism pack, the timed pack and the pack of the next seed.
 - In run [42553495678](https://github.com/metrograph-labs/packing/actions/runs/42553495678), the job limit of 60 minutes stopped 4 arms, and the arm `control` of seed 4 stopped at 390 of 400 pairs. Only 1 of 5 cells stayed.
 - The 2 finished arms that show the cause are `control` of seeds 2 and 4. In each, one `raster-nofit` config with 163 trials on 179 boxes had a first pack of 600 and 751 seconds. All the arms read the same pool, so each arm can meet that candidate. The stopped arms wrote no records.
