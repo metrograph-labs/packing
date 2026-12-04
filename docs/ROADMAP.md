@@ -227,6 +227,8 @@ Status: done, done, waiting, next, done.
 | k223 | Each CI job ends with a result before its time limit: a faster case, a split, or a measured limit with a record of each case that did not finish. The first slice sets the limits of the shared CI from measured times | ci | in progress |  |
 | k224 | The strategy files of the site have a compact form. The weekly run of 2026-11-11 had 72 strategies and 8 measures, so 4 files were above the limit of 200,000 bytes (the largest had 285,425). The form keeps only the values that the pages read: a row of cells for each verdict, and each text once. The largest file then has 87,486 bytes. A test holds a file with a strategy for each entry and a verdict for each measure below the limit | site | done | k186 |
 | k225 | Packing in 3D: boxes in a room or a container, with rules. It comes far later: first the 2D rectangles are solved, then the other 2D shapes (k39) | strategies | later | k39 |
+| k226 | The weekly coverage run is green again. The timeout of 40 minutes stopped the arm `control` of seed 1 on 11-23 and on 11-30, so only 4 of 5 cells stayed. The timeout is 60 minutes, from the speeds of the runners (docs/BENCH.md "The nightly control"). The gate: the next weekly run has a verdict | measure | active | k120 |
+| k227 | The first pack of a slow candidate stops at its cap of 60 seconds. Today it continues to its end, and then the clock sends the candidate back, so one pack can take many minutes. A pack in a worker that the draw stops at the cap gives each arm a time with an upper bound. The gate: a test with a pack that does not end gives the reason `slow` within the cap | measure | later | k226 |
 
 ## The queue
 
