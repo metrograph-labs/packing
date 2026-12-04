@@ -200,7 +200,7 @@ jobs:
     timeout-minutes: 2
     permissions: {}
     steps:
-      - uses: mark1russell7/template/.github/actions/gate-summary@582c5e5b056a2cf41be64536778e4d76d4a08b79 # main
+      - uses: mark1russell7/template/.github/actions/gate-summary@730a4be60645dc53941cbf8a37610c22e880a9b3 # main
         with:
           needs: ${{ toJSON(needs) }}
           # The kind of the gate for the readers of the gates: the paired time test k130-time is a speed gate.
