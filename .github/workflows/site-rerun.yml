@@ -2,8 +2,8 @@
 # Each job packs one corpus with bench.yml. The next job waits, so at most 3 runners work at one time.
 # Each pair has a wall budget, so a slow entry keeps the rows that it finished.
 # A corpus that failed does not stop the next one, and its files stay at their earlier run.
-# A scheduled run also starts site-data.yml, which writes the files of each corpus that finished.
-# A manual run writes no file. It reads the cost of a change.
+# Each completed run on main also starts site-data.yml, from the schedule or from a dispatch (k185). That workflow
+# writes the files of each corpus that finished. A run on another branch writes no file. It reads the cost of a change.
 #
 # The corpus pack-classes-v1 has its own weekly run, in coverage-nightly.yml.
 # The job classes-free packs pack-classes-free-v1 with rows and the entries that take only free sizes (k158).
