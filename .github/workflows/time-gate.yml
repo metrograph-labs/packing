@@ -25,6 +25,8 @@ jobs:
     timeout-minutes: 5
     outputs:
       run: ${{ steps.paths.outputs.run }}
+      # the output of the action changes that gate-summary reads: false tells a pull request with no file of the gate
+      match: ${{ steps.paths.outputs.run }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -188,3 +190,18 @@ jobs:
           name: time-gate-${{ matrix.gate }}-retry
           path: ${{ runner.temp }}/paired-time
           if-no-files-found: error
+
+  # The summary of the time gate. A skip of the jobs gate and retry passes only when the job changes found no file of the gate.
+  time-ok:
+    name: Time gate OK
+    if: ${{ !cancelled() }}
+    needs: [changes, gate, retry]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions: {}
+    steps:
+      - uses: mark1russell7/template/.github/actions/gate-summary@582c5e5b056a2cf41be64536778e4d76d4a08b79 # main
+        with:
+          needs: ${{ toJSON(needs) }}
+          # The kind of the gate for the readers of the gates: the paired time test k130-time is a speed gate.
+          gate: speed
