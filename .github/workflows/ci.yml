@@ -125,7 +125,7 @@ jobs:
     if: ${{ !cancelled() }}
     needs: [ci, bench-smoke, site-check, size-gate, skyline-equal, output-rows, time-gate, adversary, presets, site]
     runs-on: ubuntu-latest
-    timeout-minutes: 2
+    timeout-minutes: 10
     permissions: {}
     steps:
       - name: Each job passed

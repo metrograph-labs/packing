@@ -37,7 +37,7 @@ defaults:
 jobs:
   plan:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     outputs:
       cells: ${{ steps.plan.outputs.cells }}
       count: ${{ steps.plan.outputs.count }}
