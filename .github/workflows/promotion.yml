@@ -69,7 +69,7 @@ jobs:
   # A manual run always runs the win test. A pull request or a push runs it only when a tool of the win test changed.
   changes:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     outputs:
       win: ${{ steps.paths.outputs.win }}
     steps:
@@ -235,7 +235,7 @@ jobs:
     if: ${{ !cancelled() }}
     needs: [changes, time, promotion]
     runs-on: ubuntu-latest
-    timeout-minutes: 2
+    timeout-minutes: 10
     permissions: {}
     steps:
       - name: Each job passed
