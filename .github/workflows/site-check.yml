@@ -38,7 +38,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       # The same template commit as pages.yml and ci.yml
-      - uses: mark1russell7/template/.github/actions/setup-playwright@6377ef32cac725389d29637ed872a61dbff38152 # main
+      - uses: mark1russell7/template/.github/actions/setup-playwright@1c012ca75898046cf806b464c99514d0b2fade3d # main
         with:
           browsers: chromium
           command: pnpm --filter @packing/site exec playwright
