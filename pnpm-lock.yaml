@@ -235,7 +235,7 @@ importers:
         version: 2.1.5
       '@mark1russell7/rigor-bench':
         specifier: ^0.3.14
-        version: 0.3.31(esbuild@0.28.2)
+        version: 0.3.32(esbuild@0.28.2)
       '@mark1russell7/rigor-statistics':
         specifier: ^0.2.8
         version: 0.2.43
@@ -673,8 +673,8 @@ packages:
     resolution: {integrity: sha512-hn2C5jjOFCGKJqFQPHt57C/Cn1l9Lb9MltVNtL71KSu+nRrfPOmg8ujYB5n3oDFFWNdNA4bE/8LLT4tG3lmrGA==}
     engines: {node: '>=22'}
 
-  '@mark1russell7/rigor-bench@0.3.31':
-    resolution: {integrity: sha512-X5aRAEMS5g7BU0sZexFWLULVIjxzKterJ+yVl4GqlCflM2ALBFQ1V9l2AwvteTxMjDhZVyGxj+5RtIJUNfw/gQ==}
+  '@mark1russell7/rigor-bench@0.3.32':
+    resolution: {integrity: sha512-PDFC+6XM0Ce05qVZGQOiITYCwKHEzVFkxR7jmUlsDv1BDRkLOqn9dmntHxVzhSx2GBFRK2rNZ3dMDuhzS7+5/A==}
     engines: {node: '>=22'}
     hasBin: true
     peerDependencies:
@@ -2234,11 +2234,11 @@ snapshots:
 
   '@mark1russell7/rational@0.1.2': {}
 
-  '@mark1russell7/rigor-bench@0.3.31(esbuild@0.28.2)':
+  '@mark1russell7/rigor-bench@0.3.32(esbuild@0.28.2)':
     dependencies:
       '@mark1russell7/rigor-generators': 0.2.10
       '@mark1russell7/rigor-statistics': 0.2.43
-      '@mark1russell7/text': 0.0.35
+      '@mark1russell7/text': 0.0.36
     optionalDependencies:
       esbuild: 0.28.2
 
