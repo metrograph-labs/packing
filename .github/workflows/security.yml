@@ -32,6 +32,6 @@ jobs:
       security-events: write
       actions: read
     steps:
-      - uses: mark1russell7/template/.github/actions/security-scan@3f74fbb093b1a8db111817c3a51d53e670a8a895 # main
+      - uses: mark1russell7/template/.github/actions/security-scan@a1e9f7b2d2a9d42d612eea53cb681a091c0a2ed0 # main
 
   # The one check of this file that the ruleset names (template #81). The scans stay here, not in ci.yml.
