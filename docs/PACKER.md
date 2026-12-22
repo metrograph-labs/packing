@@ -1307,9 +1307,10 @@ The rules of the layer:
 
 The strategies with a space that is not plain:
 
-- `shelf` and `rows` use `packRowsInSpace`. A rectangle goes to the first x from the cursor where `fitX` and the locked rectangles agree. An empty row steps down to `nextY`. When no step finds a place, the rectangle stays in the overflow, and the row keeps its top edge.
+- `shelf` and `rows` use `packRowsInSpace`. A rectangle goes to the first x from the cursor where `fitX` and the locked rectangles agree. An empty row steps down to `nextY`. When no step finds a place, the rectangle stays in the overflow, and the open row keeps its top edge and its cursor.
 - `shelf` with a `fit` uses its own path in each shape. The section "The shelf family" tells it.
 - In this path, `rows` does not fill the gaps of a row again.
+- With a fixed size, a rectangle that finds no place does not close the open row. Thus a later, smaller rectangle can go beside the row. This rule also holds in a plain space, for `shelf` and for `rows` with the order `input`. With another order, `rows` fills the gaps of the row before it closes it.
 - `skyline` gets the start and the limit of each cell from `column`. `lowestWindow` with a limit finds the lowest window where the rectangle fits under the limit of each cell.
 - `push` supports only the rectangle container.
 

@@ -74,7 +74,7 @@ function nextTop(obstacles: readonly Box[], top: number, bottom: number): number
  * - With the sort order `input`, the rows read in the order of the array: left to right, and top to bottom.
  * - With `height-desc` (the default), it is the classic Next-Fit Decreasing Height packing.
  * - A rectangle goes to the first x in the row where it crosses no locked rectangle. If no such x is in the width,
- *   a new row starts under the current row.
+ *   a new row starts under the current row. A rectangle that finds no place in a fixed size does not close the open row.
  * - A rectangle wider than the outer rectangle goes on its own row, at the left edge, and overflows.
  * - It does not change the width. Without `fixedSize`, the height grows to the content. With `fixedSize`, a
  *   rectangle that does not fit is not packed: its `wasPacked` stays `false`.
@@ -109,29 +109,24 @@ export function packShelf<T>(rects: Rect<T>[], outer: Rect<T>, options: ShelfOpt
     const overflows = w > width;
     if (overflows && outer.fixedSize) continue;
 
+    // The place of the rectangle. The state of the row changes only when the rectangle gets this place.
     // An overflowing rectangle starts a row of its own
-    if (overflows && !rowEmpty) {
-      rowTop = rowBottom;
-      cursor = 0;
-      rowEmpty = true;
-    }
-
-    let x = firstFreeX(obstacles, cursor, w, rowTop, rowTop + h);
-    while (!overflows && x + w > width) {
+    let fresh = rowEmpty || overflows;
+    let top = overflows && !rowEmpty ? rowBottom : rowTop;
+    let x = firstFreeX(obstacles, fresh ? 0 : cursor, w, top, top + h);
+    while (overflows ? x !== 0 : x + w > width) {
       // Start a new row under the current one, or under the obstacles that block an empty row
-      rowTop = rowEmpty ? nextTop(obstacles, rowTop, rowTop + h) : rowBottom;
-      rowBottom = rowTop;
-      cursor = 0;
-      rowEmpty = true;
-      x = firstFreeX(obstacles, cursor, w, rowTop, rowTop + h);
-    }
-    while (overflows && x !== 0) {
-      rowTop = nextTop(obstacles, rowTop, rowTop + h);
-      rowBottom = rowTop;
-      x = firstFreeX(obstacles, 0, w, rowTop, rowTop + h);
+      top = fresh ? nextTop(obstacles, top, top + h) : rowBottom;
+      fresh = true;
+      x = firstFreeX(obstacles, 0, w, top, top + h);
     }
 
-    if (outer.fixedSize && rowTop + h > outer.size.y) continue;
+    if (outer.fixedSize && top + h > outer.size.y) continue;
+    if (top !== rowTop) {
+      rowTop = top;
+      rowBottom = top;
+      rowEmpty = true;
+    }
 
     // The move of a shelf: the rectangle joins an open shelf that a taller rectangle made
     if (!rowEmpty && rowTop + h < rowBottom) countMove(MOVES.shelf);
@@ -172,7 +167,7 @@ function placeInBand(obstacles: readonly Box[], spans: readonly FreeSpan[], star
  *
  * - A rectangle goes to the first x from the row cursor where it fits in the space and crosses no locked rectangle.
  * - When it does not fit, a new row starts under the current row. An empty row steps down to `nextY` of the space.
- * - When the steps of an empty row find no place, the row goes back to its last top edge. Later rectangles can use it.
+ * - When a rectangle finds no place, the open row keeps its top edge and its cursor. Later rectangles can use it.
  * - A rectangle wider than the outer rectangle overflows. Without `fixedSize`, it goes on its own row at the left edge.
  */
 export function packRowsInSpace<T>(rects: Rect<T>[], outer: Rect<T>, order: ItemOrder, space: FreeSpace, links?: readonly ItemLink[]): Rect<T> {
@@ -218,15 +213,14 @@ export function packRowsInSpace<T>(rects: Rect<T>[], outer: Rect<T>, order: Item
       continue;
     }
 
-    let x = place(cursor, w, rowTop, h);
-    if (!(x + w <= width) && !rowEmpty) {
-      rowTop = rowBottom;
-      cursor = 0;
-      rowEmpty = true;
-      x = place(0, w, rowTop, h);
-    }
-    // The steps of an empty row. They stay only when the rectangle finds a place.
+    // The state of the row changes only when the rectangle finds a place
     let top = rowTop;
+    let x = place(cursor, w, top, h);
+    if (!(x + w <= width) && !rowEmpty) {
+      top = rowBottom;
+      x = place(0, w, top, h);
+    }
+    // The steps of an empty row
     while (!(x + w <= width) && top + h <= limit) {
       const next = Math.min(space.nextY(top + oy, top + h + oy, w) - oy, nextTop(obstacles, top, top + h));
       if (!Number.isFinite(next)) break;

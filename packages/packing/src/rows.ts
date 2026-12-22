@@ -83,6 +83,8 @@ function packRow<T>(byOrder: Rect<T>[], outer: Rect<T>, order: ItemOrder, checks
 
     if (rect.size.x > rowRect.size.x) {
       if (outer.fixedSize && rect.size.x > outer.size.x) continue;
+      // With no gap fill, the open row stays for a later rectangle when this one also has no place in a new row
+      if (outer.fixedSize && !fillGaps && rowRect.bottom() + rect.size.y > outer.size.y) continue;
 
       const outerLeft = new Rect<T>();
       outerLeft.position.setTo(rowRect.position);

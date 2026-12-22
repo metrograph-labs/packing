@@ -247,6 +247,23 @@ describe("the adapters", () => {
     expect(output.placements.map((p) => p.id)).toEqual(["ok"]);
   });
 
+  it("keep the open row of a fixed size for a later item when an item finds no place", () => {
+    const items: Item[] = [{ id: "a", w: 6, h: 6 }, { id: "b", w: 6, h: 5 }, { id: "c", w: 4, h: 5 }];
+    const input: PackInput = { container: { w: 10, h: 10, fixed: "size" }, items };
+    // The circle is under the items, and it makes the space of the container not plain
+    const round: PackInput = { container: { w: 10, h: 12, fixed: "size" }, items: items.map((i) => ({ ...i, h: i.h + 1 })), obstacles: [{ id: "o", region: { kind: "circle", cx: 9, cy: 11, r: 0.5 } }] };
+    for (const id of ["shelf", "rows"]) {
+      for (const file of [input, round]) {
+        const output = packWith(id, file, { sortOrder: "input" });
+        expect(output.overflow, id).toEqual(["b"]);
+        expect(output.placements, id).toEqual([{ id: "a", x: 0, y: 0 }, { id: "c", x: 6, y: 0 }]);
+        expect(checkHard(file, output), id).toEqual(ZERO);
+      }
+    }
+    expect(packWith("shelf", input).overflow).toEqual(["b"]);
+    expect(packWith("shelf", round).overflow).toEqual(["b"]);
+  });
+
   it("give the same result as pack of 0.1 through fromRects and toRects", () => {
     const make = () =>
       Array.from({ length: 25 }, (_, i) => {
