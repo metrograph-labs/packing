@@ -70,6 +70,14 @@ on:
         # k223: with no budget, a job that comes to its limit stops with no records (6 jobs of 42402569580 on 11-07).
         # With the budget, the job ends with an "over budget" or "not run" record of each pair that did not finish.
         default: true
+      baseline:
+        description: "A commit or a branch that each pair also times, in the same process. Empty means no baseline arm."
+        type: string
+        default: ""
+      heap:
+        description: "Add the bytes that one pass allocates to each record. It needs one more pass of each pair."
+        type: boolean
+        default: false
 
   # k120: coverage-nightly.yml packs the grid with this workflow. The inputs are the same, with strings for the choices.
   workflow_call:
@@ -88,6 +96,8 @@ on:
       timing: { type: string, default: "off" }
       job-minutes: { type: string, default: "30" }
       budget: { type: boolean, default: true }
+      baseline: { type: string, default: "" }
+      heap: { type: boolean, default: false }
 
 permissions:
   contents: read
@@ -95,7 +105,7 @@ permissions:
 # The runner budget of the account (2026-10-30): 3 jobs of the matrix at one time.
 # The group has the inputs, so only a true duplicate replaces a run that waits.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}-${{ inputs.corpus }}-${{ inputs.strategies }}-${{ inputs.prediction }}-${{ inputs.sample }}
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}-${{ inputs.corpus }}-${{ inputs.strategies }}-${{ inputs.prediction }}-${{ inputs.sample }}-${{ inputs.baseline }}-${{ inputs.heap }}
   cancel-in-progress: false
 
 # The shell bash has pipefail, so a failure before a tee fails the step.
@@ -137,7 +147,9 @@ jobs:
           TIMING: ${{ inputs.timing }}
           JOB_MINUTES: ${{ inputs.job-minutes }}
           BUDGET: ${{ inputs.budget }}
+          BASELINE: ${{ inputs.baseline }}
         run: |
+          [[ "$BASELINE" =~ ^([A-Za-z0-9][A-Za-z0-9._/-]*)?$ ]] || { echo "baseline must be a commit or a branch, not '$BASELINE'"; exit 1; }
           [[ "$JOB_MINUTES" =~ ^[1-9][0-9]*$ ]] && [ "$JOB_MINUTES" -le 350 ] || { echo "job-minutes must be a number from 1 to 350, not '$JOB_MINUTES'"; exit 1; }
           if [ "$BUDGET" = "true" ] && [ "$JOB_MINUTES" -le 10 ]; then echo "budget needs a job-minutes above 10"; exit 1; fi
           [[ "$CORPUS" =~ ^[a-z0-9][a-z0-9.-]*$ ]] || { echo "corpus must be a-z, 0-9, dot and hyphen, not '$CORPUS'"; exit 1; }
@@ -181,9 +193,19 @@ jobs:
       ANCHOR: ${{ inputs.anchor }}
       BUDGET: ${{ inputs.budget }}
       JOB_MINUTES: ${{ inputs.job-minutes }}
+      BASELINE: ${{ inputs.baseline }}
+      HEAP: ${{ inputs.heap }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
+      # The checkout of the baseline arm. Each pair times its packer and the packer of the run in turn.
+      - name: Get the commit of the baseline arm
+        if: inputs.baseline != ''
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.baseline }}
+          path: .baseline
           persist-credentials: false
       # The shared action starts pnpm after its install, and tries once more on a failure (the screen job of run 47021948708).
       - uses: mark1russell7/template/.github/actions/setup-pnpm@7f9cc26fd0c61c13c0ab4d70aedb963a176d8d41 # main
@@ -192,6 +214,11 @@ jobs:
           node-version: 26
           cache: pnpm
       - uses: mark1russell7/template/.github/actions/pnpm-install@e925b4eafad204447aa33c6073a737e81e16be57 # main
+      - name: Install the baseline arm
+        if: inputs.baseline != ''
+        uses: mark1russell7/template/.github/actions/pnpm-install@e925b4eafad204447aa33c6073a737e81e16be57 # main
+        with:
+          working-directory: .baseline
       - name: Run the benchmark
         run: |
           out="$RUNNER_TEMP/bench/$STRATEGY"
@@ -200,9 +227,12 @@ jobs:
           budget=()
           # The pairs stop 10 minutes before the limit of the job, so the job has time for the corpus, the summary and the upload
           if [ "$BUDGET" = "true" ]; then budget=(--budget --deadline-minutes "$((JOB_MINUTES - 10))"); fi
+          arms=()
+          if [ -n "$BASELINE" ]; then arms+=(--baseline "$GITHUB_WORKSPACE/.baseline"); fi
+          if [ "$HEAP" = "true" ]; then arms+=(--heap); fi
           pnpm --filter @mark1russell7/packing bench run --corpus "$CORPUS" --strategies "$STRATEGY" \
             --prediction "$PREDICTION" --repeats "$REPEATS" --warmup "$WARMUP" --out "$out" \
-            "${budget[@]}" $([ "$ANCHOR" = "true" ] && echo --anchor) || status=$?
+            "${budget[@]}" "${arms[@]}" $([ "$ANCHOR" = "true" ] && echo --anchor) || status=$?
           if [ -f "$out/summary.md" ]; then
             {
               cat "$out/summary.md"
@@ -289,14 +319,15 @@ jobs:
           # k121: timing gives the clock limits of the sample. pairs measures only those pairs, each one repeats times.
           chosen=()
           if [ -n "$PAIRS" ]; then chosen=(--pairs "$PAIRS" --repeats "$REPEATS"); fi
+          # The line of each pair goes to stderr, thus to the log of the job. The summary gets only the result.
           if [ "$SAMPLE" -gt 0 ]; then
             node packages/packing/bench/sample-space.ts --out "$out/sample" --n "$SAMPLE" --seed 1 --max-minutes "$minutes" --draw "$sample_draw" \
-              --timing "$TIMING" "${chosen[@]}" > "$RUNNER_TEMP/sample.txt" 2>&1 || status=$?
+              --timing "$TIMING" "${chosen[@]}" > "$RUNNER_TEMP/sample.txt" || status=$?
             if [ -f "$out/sample/records.jsonl" ]; then sample=(--sample "$out/sample"); fi
           fi
           if [ "$draw" = "active" ]; then
             node packages/packing/bench/active.ts --out "$out/active" --records "$out/records.jsonl" --corpus "$out/corpus.json" \
-              --n "$SAMPLE" --seed 1 --max-minutes 12 --features "$FEATURES" >> "$RUNNER_TEMP/sample.txt" 2>&1 || status=$?
+              --n "$SAMPLE" --seed 1 --max-minutes 12 --features "$FEATURES" >> "$RUNNER_TEMP/sample.txt" || status=$?
             if [ -f "$out/active/records.jsonl" ]; then active=(--active "$out/active"); fi
           fi
           node packages/packing/bench/coverage.ts --records "$out/records.jsonl" --corpus "$out/corpus.json" \

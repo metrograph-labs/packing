@@ -43,11 +43,11 @@ import {
   writeDimensions,
   type DimensionValues,
 } from "./corpus-input.ts";
-import { CORPUS_LABELS } from "./data.ts";
-import { strategySnapshots } from "./strategy-snapshots.ts";
+import { CORPUS_LABELS } from "./labels.ts";
 import { esc, msText } from "./format.ts";
 import { PRESETS, presetOf } from "./model.ts";
-import { verdictHash, verdictSnapshot } from "./results-model.ts";
+import { verdictHash, verdictSnapshot } from "./verdicts.ts";
+import verdictCorpora from "virtual:verdict-corpora";
 import "./style.css";
 import "./chrome.css";
 import "./pages.css";
@@ -60,7 +60,6 @@ const $ = <T extends HTMLElement>(id: string): T => {
 
 mountChrome($("links"), "compare");
 
-const snapshots = strategySnapshots;
 const resultsBase = `${import.meta.env.BASE_URL}results/`;
 
 type Source = "board" | "demo";
@@ -347,9 +346,9 @@ function drawInputNote(): void {
 /** This function gives the link to the verdict of an entry on the results page, or a note when no snapshot has one. */
 function verdictLink(id: string): string {
   const prefer = input?.input.container.fixed === "none" ? ["pack-free-v1"] : ["pack-screen-v1"];
-  const snap = verdictSnapshot(snapshots, id, prefer);
+  const snap = verdictSnapshot(verdictCorpora, id, prefer);
   if (snap === undefined) {
-    const baseline = snapshots.some((s) => s.baseline === id);
+    const baseline = verdictCorpora.some((s) => s.baseline === id);
     return `<span class="hint">${baseline ? "The baseline of the results page" : "No verdict on the results page"}</span>`;
   }
   const corpus = CORPUS_LABELS[snap.corpus]?.label ?? snap.corpus;

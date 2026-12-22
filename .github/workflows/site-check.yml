@@ -94,16 +94,24 @@ jobs:
           mkdir -p "$data"
           cp packages/site/data/* "$data/"
           # A file of the branch replaces the file of main only if its own record is later, as in the Pages build.
-          if git fetch -q origin site-data; then
-            branch="$(mktemp -d)"
-            git archive FETCH_HEAD | tar -x -C "$branch"
-            node --no-warnings packages/site/scripts/overlay.ts "$branch" "$data"
-          fi
+          # A fetch that GitHub refuses starts again, and then stops the job.
+          node --no-warnings packages/site/scripts/overlay.ts --fetch "$data"
           node --no-warnings packages/site/scripts/data-gate.ts "$data"
       - name: The flip test of the data gate
         run: node --no-warnings packages/packing/bench/gate-flip.ts data --site packages/site --out "$RUNNER_TEMP/data-flip"
       - name: Build the site
         run: pnpm --filter @packing/site run build
+      - name: The page weight gate
+        run: node --no-warnings packages/packing/bench/page-weight.ts --dist packages/site/dist --out "$RUNNER_TEMP/page-weight"
+      - name: The flip test of the page weight gate
+        run: node --no-warnings packages/packing/bench/gate-flip.ts pages --dist packages/site/dist --out "$RUNNER_TEMP/page-weight-flip"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: page-weight
+          path: ${{ runner.temp }}/page-weight/
+          if-no-files-found: warn
+          retention-days: 90
       - name: Check each page at the phone width and the desktop width, in light and in dark
         run: pnpm --filter @packing/site run render-check
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

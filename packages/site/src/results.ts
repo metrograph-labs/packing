@@ -15,7 +15,8 @@ import coverageJson from "../data/coverage.json?raw";
 import measuredJson from "../data/measured-entries.json?raw";
 import { mountChrome } from "./chrome.ts";
 import { whenNear } from "./deferred.ts";
-import { CORPUS_LABELS, COVERAGE_LABELS, fillClaimOf, GAP_LABELS, MEASURE_LABELS, parseSnapshot, parseSolvedRule, type MeasureVerdict, type Origin, type StrategySnapshot, type StrategySummary } from "./data.ts";
+import { COVERAGE_LABELS, fillClaimOf, GAP_LABELS, parseSnapshot, parseSolvedRule, type MeasureVerdict, type Origin, type StrategySnapshot, type StrategySummary } from "./data.ts";
+import { CORPUS_LABELS, MEASURE_LABELS } from "./labels.ts";
 import { strategySnapshots } from "./strategy-snapshots.ts";
 import { diffText, esc, inline, LABEL_LOOK, msText, originHtml } from "./format.ts";
 import {

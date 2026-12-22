@@ -64,13 +64,13 @@ describe("the weekly rerun of the corpora of the site", () => {
   it("starts the writer of the files, and each completed run on main gives data (k185)", () => {
     expect(rerun).toMatch(/^name: Site rerun$/m);
     expect(siteData).toContain('workflows: ["Coverage nightly", "Site rerun"]');
-    expect(siteData).toContain("github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.conclusion != 'cancelled'");
+    expect(siteData).toMatch(/head_branch == 'main' &&\n\s+\(github\.event\.workflow_run\.conclusion != 'cancelled' \|\| github\.event\.workflow_run\.name == 'Coverage nightly'\)/);
   });
 
   it("lets a run write only its own files, and the branch keeps the others", () => {
     const publish = siteData.slice(siteData.indexOf("\n  publish:\n"));
     expect(siteData).toContain('node bench/snapshot.ts written "$RUNNER_TEMP/before" ../site/data "$RUNNER_TEMP/out"');
-    expect(publish).toContain("if: needs.snapshot.outputs.written == 'true'");
+    expect(publish).toContain("if: github.ref == 'refs/heads/main' && needs.snapshot.outputs.written == 'true'");
     expect(publish).toContain('cp -R "$RUNNER_TEMP/out/." .');
     expect(publish).not.toMatch(/git rm|rm -rf/);
     expect(siteData).not.toMatch(/cp strategies-/);

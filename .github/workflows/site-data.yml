@@ -37,11 +37,13 @@ defaults:
 jobs:
   snapshot:
     # A manual start gives data. A run of the weekly workflows on main gives data too, from the schedule or from a dispatch (k185).
-    # A run that failed after a grid still has the records of that grid. A cancelled run gives no data.
+    # A run that failed after a grid still has the records of that grid. A run of the weekly coverage with a job that stopped at
+    # its time limit has the end `cancelled`. It gives data when its grid passed. Each other cancelled run gives no data.
     # bench/site-data-trigger.test.ts holds this condition: a filter on the event lost the point of a dispatch.
     if: >-
       github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' ||
-      (github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.conclusion != 'cancelled'))
+      (github.event.workflow_run.head_branch == 'main' &&
+      (github.event.workflow_run.conclusion != 'cancelled' || github.event.workflow_run.name == 'Coverage nightly')))
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -70,6 +72,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RUNS: ${{ inputs.runs }}
           WEEKLY_RUN: ${{ github.event.workflow_run.id }}
+          WEEKLY_END: ${{ github.event.workflow_run.conclusion }}
           # The corpora with a file of the site. bench/site-rerun.test.ts compares this list with the case below.
           SITE_CORPORA: pack-free-v1 pack-screen-v1 pack-select-v1 pack-select-v2 pack-known-v1 pack-classes-v1 pack-classes-free-v1 pack-change-v1
           NO_ROW: ${{ inputs.no-row }}
@@ -77,6 +80,15 @@ jobs:
           GAP_STRATEGIES: maxrects-bl,portfolio-k2,rows,select-rows-bl,shelf-best,skyline
         run: |
           data="$GITHUB_WORKSPACE/packages/site/data"
+          # A cancelled run gives data only when the merge of its grid passed. A person who stops a run before that gets no file.
+          if [ "$WEEKLY_END" = cancelled ]; then
+            jobs="$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$WEEKLY_RUN/jobs" -q '.jobs[] | select(.conclusion == "success") | .name')"
+            if ! grep -qxF "grid / merge" <<<"$jobs"; then
+              echo "The run $WEEKLY_RUN stopped before its grid passed, so it gives no file."
+              cp -R "$data" "$RUNNER_TEMP/before"
+              exit 0
+            fi
+          fi
           # A weekly run gives each corpus whose merged records it kept. A corpus that failed keeps its earlier file.
           if [ -z "$RUNS" ]; then
             names="$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$WEEKLY_RUN/artifacts" -q '.artifacts[].name')"
@@ -87,18 +99,14 @@ jobs:
             [ -n "$RUNS" ] || { echo "The run $WEEKLY_RUN has no merged records of a corpus of the site."; exit 1; }
           fi
           # The earlier points of the coverage trend are on the branch. The branch has only files at its root.
-          # The job reads each file with git show and unpacks no archive. The downloaded runs stay data under RUNNER_TEMP.
-          if git fetch -q origin site-data; then
-            mkdir -p "$RUNNER_TEMP/branch"
-            git ls-tree -z --name-only FETCH_HEAD | while IFS= read -r -d '' name; do
-              git show "FETCH_HEAD:$name" > "$RUNNER_TEMP/branch/$name"
-            done
-            node --no-warnings packages/site/scripts/overlay.ts "$RUNNER_TEMP/branch" "$data"
-          fi
+          # The script reads each file with git and unpacks no archive. The downloaded runs stay data under RUNNER_TEMP.
+          # A fetch that GitHub refuses starts again, and then stops the job. It does not read as a branch that does not exist.
+          node --no-warnings packages/site/scripts/overlay.ts --fetch "$data"
           # The job compares the files with this copy, to find the files that this run writes.
           cp -R "$data" "$RUNNER_TEMP/before"
           cd packages/packing
           select_args=()
+          select_date=""
           for pair in $RUNS; do
             [[ "$pair" =~ ^[a-z0-9][a-z0-9.-]*=[0-9]+$ ]] || { echo "each run must be <corpus>=<run id>, not '$pair'"; exit 1; }
             corpus="${pair%%=*}"
@@ -110,6 +118,8 @@ jobs:
             commit="$(node -p "JSON.parse(require('node:fs').readFileSync(process.argv[1], 'utf8')).commit" "$folder/run.json")"
             release="$(git show "$commit:packages/packing/package.json" | node -p "JSON.parse(require('node:fs').readFileSync(0, 'utf8')).version")"
             origin=(--run "$run" --release "$release" --date "${created%%T*}")
+            # The table of select has one date: the day of its oldest run.
+            if [ -z "$select_date" ] || [[ "${created%%T*}" < "$select_date" ]]; then select_date="${created%%T*}"; fi
             case "$corpus" in
               pack-screen-v1 | pack-free-v1)
                 node bench/snapshot.ts strategies "$folder" "${origin[@]}"
@@ -167,9 +177,9 @@ jobs:
           done
           echo "runs=$RUNS" >> "$GITHUB_OUTPUT"
           # The table needs both training runs and both test runs. A change of the wins stops the command, and the file of the table stays.
-          # The pinned wins then change in a pull request, so the job tells it and the other files still go out.
+          # The pinned wins then change in the pull request of select-train.yml, so the job tells it and the other files still go out.
           if [ "${#select_args[@]}" -eq 8 ]; then
-            if ! node bench/snapshot.ts select "${select_args[@]}" 2> "$RUNNER_TEMP/select.txt"; then
+            if ! node bench/snapshot.ts select "${select_args[@]}" --date "$select_date" 2> "$RUNNER_TEMP/select.txt"; then
               {
                 echo "### The file select-table.json did not change"
                 echo '```'
@@ -203,7 +213,9 @@ jobs:
 
   publish:
     needs: snapshot
-    if: needs.snapshot.outputs.written == 'true'
+    # Only main writes the branch that the page serves. The job snapshot has the same limit, and this job does not depend on it.
+    # bench/site-data-trigger.test.ts reads both conditions on main and on another ref.
+    if: github.ref == 'refs/heads/main' && needs.snapshot.outputs.written == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     # Only this job writes, and it starts no code of the repository.
@@ -224,7 +236,14 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if git fetch --depth 1 origin site-data; then git switch -C site-data FETCH_HEAD; else git switch --orphan site-data; fi
+          # A read of the remote that fails stops the job. Only a remote with no branch starts a new one.
+          heads="$(git ls-remote --heads origin refs/heads/site-data)"
+          if [ -n "$heads" ]; then
+            git fetch --depth 1 origin site-data
+            git switch -C site-data FETCH_HEAD
+          else
+            git switch --orphan site-data
+          fi
           cp -R "$RUNNER_TEMP/out/." .
           git add -A
           if git diff --cached --quiet; then echo "The runs give no change."; exit 0; fi
