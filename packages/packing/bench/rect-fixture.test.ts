@@ -16,7 +16,28 @@ interface RectFixture {
 const fixture = JSON.parse(readFileSync(join(import.meta.dirname, "fixtures", "rect-hashes.json"), "utf8")) as RectFixture;
 const files = new Map(fixture.sets.flatMap((set) => corpus(set.corpus, set.specs).inputs.map((file) => [file.id, file] as const)));
 
+/**
+ * The outputs that a declared fix changed, each with its new hash. The file of the fixture keeps the old hashes.
+ * The size search no longer rounds a width to a whole number. The area of s1 is 2.5 percent smaller, and the area of s3 is 0.08 percent larger.
+ */
+const DECLARED: Record<string, Record<string, string>> = {
+  skyline: {
+    "rect-fixture-v1/rect-grid.freeAspect.rect.none.uniform.n100/s1": "9e6df85100f98e1c",
+    "rect-fixture-v1/rect-grid.freeAspect.rect.none.uniform.n100/s3": "0e7b4550aa3987ec",
+  },
+};
+
 describe("the rect fixture", () => {
+  it("declares only changes of a hash in the fixture", () => {
+    for (const [strategy, own] of Object.entries(DECLARED)) {
+      for (const [id, hash] of Object.entries(own)) {
+        expect(fixture.hashes[strategy]?.[id], id).toBeDefined();
+        expect(fixture.hashes[strategy]![id], id).not.toBe(hash);
+      }
+    }
+  });
+
+
   it("has each input of its hashes, and each input has a rectangle container", () => {
     for (const own of Object.values(fixture.hashes)) for (const id of Object.keys(own)) expect(files.has(id), id).toBe(true);
     for (const set of fixture.sets) for (const e of corpus(set.corpus, set.specs).manifest.inputs) expect(e.cell.containerShape, e.id).toBe("rect");
@@ -27,7 +48,7 @@ describe("the rect fixture", () => {
       const changed: string[] = [];
       for (const [id, hash] of Object.entries(own)) {
         const file = files.get(id)!;
-        if (outputHash(packWith(strategy, toPackInput(file), undefined, file.seed)) !== hash) changed.push(id);
+        if (outputHash(packWith(strategy, toPackInput(file), undefined, file.seed)) !== (DECLARED[strategy]?.[id] ?? hash)) changed.push(id);
       }
       expect(changed).toEqual([]);
     });
