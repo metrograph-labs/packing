@@ -58,25 +58,38 @@ export interface MeasureSpec extends ContractMeasureSpec<MeasureId> {
 
 /** The measures of one layout, by id. `measure` gives them. The values are not rounded. */
 export interface LayoutMeasures {
+  /** The area of the hull, in square units. */
   "pack.area": number;
+  /** The area of the boxes divided by the area of the hull. */
   "pack.fill": number;
   /**
    * The area of the shapes of the boxes divided by the area of the hull. A box of the kind `free` counts with its bounding box.
    * Thus with a `free` box, the value is an upper bound of the true share. For a list of only `rect` boxes, it is equal to `pack.fill`.
    */
   "pack.shapeFill": number;
+  /** The share of the hull that no box covers. */
   "pack.whitespace": number;
+  /** The larger of the two aspects of the hull, 1 or more. */
   "pack.aspect": number;
+  /** The distance from the aspect of the hull to the target aspect, as a natural log. */
   "pack.aspectError": number;
+  /** The share of the pairs of boxes that the layout reads against the rank order. */
   "pack.order.inversions": number;
+  /** The count of the steps of the rank order where the reading order goes back. */
   "pack.order.breaks": number;
+  /** The spread of the right ends of the rows, divided by the width of the hull. */
   "pack.raggedness": number;
+  /** The count of the items that the packer did not place. */
   "pack.overflow": number;
+  /** The overflow divided by the count of the items. */
   "pack.overflow.rate": number;
+  /** The area of the unplaced items divided by the area of all the items. */
   "pack.overflow.area": number;
+  /** A lower bound of the overflow: the items that no packer can place. */
   "pack.overflow.forced": number;
   /** The tight lower bound of `pack.overflow.area`. `docs/MEASURES.md` defines it. */
   "pack.overflow.forcedArea": number;
+  /** The overflow above its lower bound. */
   "pack.overflow.excess": number;
   /**
    * This measure is an alias of `pack.overflow.forcedArea`, with the same value.
@@ -86,24 +99,35 @@ export interface LayoutMeasures {
   "pack.overflow.forcedAreaMin": number;
   /** The overflow area above its bound: `pack.overflow.area` less `pack.overflow.forcedArea`. */
   "pack.overflow.excessArea": number;
+  /** The count of the widths that a size search tried. */
   "pack.search.widths": number;
+  /** The time of the size search, in milliseconds. */
   "pack.search.ms": number;
   /** The balance of the layout (roadmap item k123): `balanceOf` of the contract on the placed boxes and the container. */
   "pack.balance.gapCv": number;
   /** The mean of the gaps to the nearest box, in layout units. It has no better side, so its role is `diagnostic`. */
   "pack.balance.gapMean": number;
+  /** The distance from the centroid of the free area to the center of the container, over half of the diagonal. */
   "pack.balance.centroidOffset": number;
+  /** The empty share of the strip at the top side. */
   "pack.balance.side.top": number;
+  /** The empty share of the strip at the right side. */
   "pack.balance.side.right": number;
+  /** The empty share of the strip at the bottom side. */
   "pack.balance.side.bottom": number;
+  /** The empty share of the strip at the left side. */
   "pack.balance.side.left": number;
+  /** The largest side value less the smallest side value. */
   "pack.balance.sideRange": number;
 }
 
 /** The stability measures of a change pair, by id. `measureChange` gives them. The values are not rounded. */
 export interface ChangeMeasures {
+  /** The share of the staying items that moved. */
   "pack.stability.moved": number;
+  /** The mean distance of the staying items, in `W`. */
   "pack.stability.mean": number;
+  /** The `0.95` quantile of the distance of the staying items, in `W`. */
   "pack.stability.q95": number;
   /** The move of `procrustesOf` of the contract in `W`, divided by the change share with `perChange` (roadmap item k123). */
   "pack.stability.procrustes": number;
@@ -442,7 +466,16 @@ function measureView(given: PackInput, view: { input: PackInput; output: PackOut
  * This function gives the container of the balance measures. A fixed side keeps its length. A free side has the length of the output size.
  * The container starts at 0, 0, as the placements do.
  */
-export function balanceContainerOf(input: PackInput, output: PackOutput): { x: number; y: number; w: number; h: number } {
+export function balanceContainerOf(input: PackInput, output: PackOutput): {
+  /** The x coordinate of the left side: 0. */
+  x: number;
+  /** The y coordinate of the top side: 0. */
+  y: number;
+  /** The width. */
+  w: number;
+  /** The height. */
+  h: number;
+} {
   const c = input.container;
   const w = (c.fixed === "size" || c.fixed === "width") && c.w !== undefined ? c.w : output.size.w;
   const h = (c.fixed === "size" || c.fixed === "height") && c.h !== undefined ? c.h : output.size.h;
@@ -489,7 +522,10 @@ function placedBoxesOf(input: PackInput, output: PackOutput): PlacedBox[] {
  * This function gives `pack.stability.seed` (roadmap item k123). It is the move of `procrustesOf` between the outputs of two seeds
  * of one input, in `W` of the first output. A strategy that does not read the seed gives 0.
  */
-export function measureSeed(input: PackInput, first: PackOutput, second: PackOutput): { "pack.stability.seed": number } {
+export function measureSeed(input: PackInput, first: PackOutput, second: PackOutput): {
+  /** The move between the outputs of the two seeds, in `W` of the first output. */
+  "pack.stability.seed": number;
+} {
   return { "pack.stability.seed": procrustesOf(placedBoxesOf(input, first), placedBoxesOf(input, second), { unit: stabilityUnitOf(input, first) }) };
 }
 

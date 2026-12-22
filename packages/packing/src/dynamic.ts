@@ -13,7 +13,9 @@ export type DynamicEvent = { readonly add: Item } | { readonly remove: string };
 
 /** The state of a dynamic packing: the boxes that are there, and their layout. */
 export interface DynamicState {
+  /** The input with the items that are in the packing. */
   readonly input: PackInput;
+  /** The layout of these items. */
   readonly output: PackOutput;
 }
 

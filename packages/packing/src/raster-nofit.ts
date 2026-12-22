@@ -25,7 +25,9 @@ export interface RasterCover {
   readonly col: number;
   /** The grid row of the first row of the cover. */
   readonly row: number;
+  /** The count of the columns of the cover. */
   readonly cols: number;
+  /** The count of the rows of the cover. */
   readonly rows: number;
   /** The filled spans of each row: a start column and an end column after the span, relative to `col`. */
   readonly spans: readonly (readonly (readonly [number, number])[])[];

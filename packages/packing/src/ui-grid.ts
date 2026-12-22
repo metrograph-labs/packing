@@ -11,7 +11,9 @@ export const UI_GRID_NODE_LIMIT = 2_000_000;
 
 /** An element of an interface, with the sizes that it can take. A size is a count of columns and a count of rows. */
 export interface UiElement {
+  /** The id of the element. */
   readonly id: string;
+  /** The sizes that the element can take. */
   readonly sizes: readonly { readonly w: number; readonly h: number }[];
 }
 
@@ -31,25 +33,35 @@ export interface UiGridInput {
   readonly columns: number;
   /** The count of the rows, from 1 to 30. */
   readonly rows: number;
+  /** The elements of the interface. */
   readonly elements: readonly UiElement[];
   /** With `true`, the top left corners read in the order of the input: row by row, and from left to right in a row. The default is `false`. */
   readonly keepOrder?: boolean;
+  /** The weights of the goals. */
   readonly weights?: UiGridWeights;
 }
 
 /** The place of an element, in cells. */
 export interface UiGridPlace {
+  /** The id of the element. */
   readonly id: string;
+  /** The index of the first column of the element. */
   readonly x: number;
+  /** The index of the first row of the element. */
   readonly y: number;
+  /** The count of the columns of the element. */
   readonly w: number;
+  /** The count of the rows of the element. */
   readonly h: number;
 }
 
 /** The goals of a layout. */
 export interface UiGridGoals {
+  /** The count of the grid lines that are an edge of an element. */
   readonly lines: number;
+  /** The count of the empty cells. */
   readonly empty: number;
+  /** The difference between the filled cells of the left half and of the right half. */
   readonly balance: number;
   /** The weighted sum of the goals. */
   readonly cost: number;
@@ -61,13 +73,17 @@ export interface UiGridResult {
   readonly status: "optimal" | "limit" | "none";
   /** The best layout, in the order of the elements. It is empty when the search found none. */
   readonly places: readonly UiGridPlace[];
+  /** The goals of the best layout, or `null` when the search found none. */
   readonly goals: UiGridGoals | null;
+  /** The facts of the search. */
   readonly trace: readonly StageTrace[];
 }
 
 /** A variable of the program. A `binary` is 0 or 1, and a `real` is 0 or more. */
 export interface UiGridVariable {
+  /** The name of the variable. */
   readonly name: string;
+  /** The kind of the variable: `binary` or `real`. */
   readonly kind: "binary" | "real";
   /** The coefficient in the objective, which the program makes as small as possible. */
   readonly cost: number;
@@ -75,14 +91,19 @@ export interface UiGridVariable {
 
 /** A linear constraint: the sum of the coefficient times the variable, and its limit. */
 export interface UiGridConstraint {
+  /** The terms of the sum: the index of a variable and its coefficient. */
   readonly terms: readonly (readonly [variable: number, coefficient: number])[];
+  /** The relation between the sum and the limit. */
   readonly sense: "<=" | ">=" | "=";
+  /** The limit of the sum. */
   readonly rhs: number;
 }
 
 /** The integer program of an input of `uiGrid`, as data for any solver. */
 export interface UiGridProgram {
+  /** The variables of the program. */
   readonly variables: readonly UiGridVariable[];
+  /** The constraints of the program. */
   readonly constraints: readonly UiGridConstraint[];
   /** The constant part of the objective. */
   readonly constant: number;

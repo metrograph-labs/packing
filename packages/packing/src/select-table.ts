@@ -95,7 +95,12 @@ export const PACK_DEFAULT_TABLE: SelectNode = Object.freeze({
 } satisfies SelectNode) as SelectNode;
 
 /** This function gives the leaf of the features in a table. */
-export function selectLeaf(features: SelectFeatures, table: SelectNode = SELECT_TABLE): { leaf: number; pick: number } {
+export function selectLeaf(features: SelectFeatures, table: SelectNode = SELECT_TABLE): {
+  /** The number of the leaf, for the trace. */
+  leaf: number;
+  /** The index of the member in the option `members`. */
+  pick: number;
+} {
   let node = table;
   while (!("leaf" in node)) {
     const go = "below" in node ? features[node.feature] < node.below : features[node.feature];
