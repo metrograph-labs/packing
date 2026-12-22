@@ -583,7 +583,7 @@ index 6a2d2da..2d6c605 100644
          run: pnpm --filter @packing/site run render-check
        - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
 diff --git a/.github/workflows/site-data.yml b/.github/workflows/site-data.yml
-index ecabe76..de3f431 100644
+index ecabe76..80b592c 100644
 --- a/.github/workflows/site-data.yml
 +++ b/.github/workflows/site-data.yml
 @@ -37,11 +37,13 @@ defaults:
@@ -649,16 +649,54 @@ index ecabe76..de3f431 100644
            for pair in $RUNS; do
              [[ "$pair" =~ ^[a-z0-9][a-z0-9.-]*=[0-9]+$ ]] || { echo "each run must be <corpus>=<run id>, not '$pair'"; exit 1; }
              corpus="${pair%%=*}"
-@@ -110,6 +118,8 @@ jobs:
+@@ -110,6 +118,21 @@ jobs:
              commit="$(node -p "JSON.parse(require('node:fs').readFileSync(process.argv[1], 'utf8')).commit" "$folder/run.json")"
              release="$(git show "$commit:packages/packing/package.json" | node -p "JSON.parse(require('node:fs').readFileSync(0, 'utf8')).version")"
              origin=(--run "$run" --release "$release" --date "${created%%T*}")
 +            # The table of select has one date: the day of its oldest run.
 +            if [ -z "$select_date" ] || [[ "${created%%T*}" < "$select_date" ]]; then select_date="${created%%T*}"; fi
++            earlier_args=()
++            if [ "$corpus" = pack-classes-v1 ] || [ "$corpus" = pack-classes-free-v1 ]; then
++              # A step between two points reads the pairs measured in both, so it needs the records of the earlier point.
++              # With no records of that run, the step has no figure. Its artifact expires after 90 days.
++              earlier_run="$(node bench/snapshot.ts coverage-earlier "$folder" --run "$run")"
++              if [ -n "$earlier_run" ]; then
++                if gh run download "$earlier_run" -R "$GITHUB_REPOSITORY" -n "bench-$corpus" -D "$RUNNER_TEMP/earlier/$corpus"; then
++                  earlier_args=(--earlier "$RUNNER_TEMP/earlier/$corpus")
++                else
++                  echo "::warning::The records of the run $earlier_run are gone, so the step of $corpus has no figure."
++                fi
++              fi
++            fi
              case "$corpus" in
                pack-screen-v1 | pack-free-v1)
                  node bench/snapshot.ts strategies "$folder" "${origin[@]}"
-@@ -167,9 +177,9 @@ jobs:
+@@ -127,22 +150,13 @@ jobs:
+               pack-classes-free-v1)
+                 # The free class corpus gives the verdicts of the entries that take only free sizes (k158). It is not a corpus of the selection table.
+                 node bench/snapshot.ts strategies "$folder" "${origin[@]}"
++                # Its own line of the coverage trend. The headline stays on pack-classes-v1.
++                node bench/snapshot.ts coverage-line "$folder" "${origin[@]}" --event "$event" "${earlier_args[@]}"
+                 ;;
+               pack-known-v1)
+                 node bench/snapshot.ts gaps "$folder" "${origin[@]}" --measure pack.gapToOpt --strategies "$GAP_STRATEGIES"
+                 ;;
+               pack-classes-v1)
+-                # A step between two points reads the pairs measured in both, so it needs the records of the earlier point.
+-                # With no records of that run, the step has no figure. Its artifact expires after 90 days.
+-                earlier_args=()
+-                earlier_run="$(node bench/snapshot.ts coverage-earlier "$folder" --run "$run")"
+-                if [ -n "$earlier_run" ]; then
+-                  if gh run download "$earlier_run" -R "$GITHUB_REPOSITORY" -n "bench-$corpus" -D "$RUNNER_TEMP/earlier/$corpus"; then
+-                    earlier_args=(--earlier "$RUNNER_TEMP/earlier/$corpus")
+-                  else
+-                    echo "::warning::The records of the run $earlier_run are gone, so the step of $corpus has no figure."
+-                  fi
+-                fi
+                 # A Bench run keeps its sample in the folder sample of its records. A coverage run keeps it in the artifact
+                 # nightly-held-out (k188). Without that sample, the point has no read of the whole space by the prior.
+                 sample_args=()
+@@ -167,9 +181,9 @@ jobs:
            done
            echo "runs=$RUNS" >> "$GITHUB_OUTPUT"
            # The table needs both training runs and both test runs. A change of the wins stops the command, and the file of the table stays.
@@ -670,7 +708,7 @@ index ecabe76..de3f431 100644
                {
                  echo "### The file select-table.json did not change"
                  echo '```'
-@@ -203,7 +213,9 @@ jobs:
+@@ -203,7 +217,9 @@ jobs:
  
    publish:
      needs: snapshot
@@ -681,7 +719,7 @@ index ecabe76..de3f431 100644
      runs-on: ubuntu-latest
      timeout-minutes: 10
      # Only this job writes, and it starts no code of the repository.
-@@ -224,7 +236,14 @@ jobs:
+@@ -224,7 +240,14 @@ jobs:
          run: |
            git config user.name "github-actions[bot]"
            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

@@ -85,7 +85,7 @@ const spaceFacts = (): SpaceFacts => {
 /** This function gives the data of `kpi.json`. The time of the build is only the clock of the test of a weekly trend. */
 const kpiData = () => {
   const text = (name: string): string => readFileSync(page(name), "utf8");
-  const coverage = JSON.parse(text("./data/coverage.json")) as { trend: readonly SegmentedPoint[] };
+  const coverage = JSON.parse(text("./data/coverage.json")) as { latest: { corpus: string }; trend: readonly SegmentedPoint[] };
   const measured = parseSnapshot(text("./data/measured-entries.json"), "measured");
   const lawCover = JSON.parse(text("./data/law-cover.json")) as { covered: number; cells: readonly LawCell[] };
   const snapshots = readdirSync(page("./data")).filter((name) => /^strategies-.*\.json$/.test(name));
@@ -102,7 +102,8 @@ const kpiData = () => {
     versionAt: versionTime(),
     shownReleases,
     changelogReleases: changelogVersions(text("../packing/CHANGELOG.md")),
-    trend: trendLines(coverage.trend),
+    // The measure reads the line of the headline corpus. A line of a small corpus does not stand for it.
+    trend: trendLines(coverage.trend.filter((p) => p.corpus === coverage.latest.corpus)),
     entries: {
       measured: measured.measured,
       planned: measured.planned,

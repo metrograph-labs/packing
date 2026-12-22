@@ -7,6 +7,7 @@
 //   node bench/snapshot.ts releases [--out <file>]
 //   node bench/snapshot.ts gaps <run folder> --run <id> --measure pack.gap|pack.gapToOpt [--release <version>] [--date YYYY-MM-DD] [--strategies <a,b>] [--out <file>] (the margins of data/solved-rule.json decide the count at the margin)
 //   node bench/snapshot.ts coverage <run folder> --run <id> --date YYYY-MM-DD [--release <version>] [--out <file>] [--sample <dir>] [--active <dir>] [--features family|input]
+//   node bench/snapshot.ts coverage-line <run folder> --run <id> --date YYYY-MM-DD [the options of coverage] (a point of a second corpus in the trend: the headline stays)
 //
 //   node bench/snapshot.ts written <folder before> <folder after> <output folder>
 //
@@ -1339,32 +1340,19 @@ const strataOf = (m: StrataMeasure): CoverageSnapshotStrata => ({
   rows: m.strata.map((x) => ({ stratum: x.stratum, n: x.n, hits: x.hits, share: x.share, low: x.wilson?.low ?? null, high: x.wilson?.high ?? null })),
 });
 
-/**
- * This function gives the coverage snapshot of a summary of `coverage`. The trend keeps each point of the earlier
- * snapshot, and the new point takes the place of a point of the same run. A point without a run replaces a point with the same date and corpus.
- * The optional `byInput` is a second summary of the same records with the folds by input. Its numbers go next to the first numbers.
- *
- * A uniform sample of the summary gives `uniform`. Another summary keeps the `uniform` of the earlier snapshot.
- */
-export function coverageSnapshot(
-  summary: CoverageSummary,
-  origin: SnapshotOrigin,
-  earlier?: CoverageSnapshot,
-  byInput?: CoverageSummary,
-  entries?: CoverageEntries,
-  line?: {
-    readonly method?: string;
-    readonly families?: string;
-    readonly trigger?: CoverageTrigger;
-    readonly over?: readonly CoverageOver[];
-    readonly lost?: readonly CoverageOtherEntry[];
-    readonly step?: CoverageStep;
-  },
-): CoverageSnapshot {
-  const second = new Map((byInput?.measures ?? []).map((m) => [m.id, m]));
-  const sampled = new Map((summary.sampled?.measures ?? []).map((m) => [m.id, m]));
-  const strata = new Map((summary.strata?.measures ?? []).map((m) => [m.id, m]));
-  const point: CoveragePoint = {
+/** The parts of a point that give its line, its step and its lost entries. */
+export interface PointLine {
+  readonly method?: string;
+  readonly families?: string;
+  readonly trigger?: CoverageTrigger;
+  readonly over?: readonly CoverageOver[];
+  readonly lost?: readonly CoverageOtherEntry[];
+  readonly step?: CoverageStep;
+}
+
+/** This function gives the point of the trend of a summary. The optional `byInput` is the summary with the folds by input. */
+export function coveragePoint(summary: CoverageSummary, origin: SnapshotOrigin, byInput?: CoverageSummary, line?: PointLine): CoveragePoint {
+  return {
     date: summary.date,
     run: summary.run,
     corpus: summary.corpus,
@@ -1380,10 +1368,45 @@ export function coverageSnapshot(
     shares: Object.fromEntries(summary.measures.map((m) => [m.id, m.share])),
     ...(byInput === undefined ? {} : { sharesByInput: Object.fromEntries(byInput.measures.map((m) => [m.id, m.share])) }),
   };
-  const same = (p: CoveragePoint): boolean => (point.run === null ? p.date === point.date && p.corpus === point.corpus : p.run === point.run);
-  const trend = [...(earlier?.trend ?? []).filter((p) => !same(p)), point].sort(
-    (a, b) => a.date.localeCompare(b.date) || a.corpus.localeCompare(b.corpus) || (a.run ?? 0) - (b.run ?? 0),
-  );
+}
+
+/**
+ * This function gives a trend with a new point, oldest first. The new point takes the place of a point of the same run and corpus.
+ * A point without a run takes the place of a point with the same date and corpus.
+ */
+export function withPoint(trend: readonly CoveragePoint[], point: CoveragePoint): CoveragePoint[] {
+  const same = (p: CoveragePoint): boolean => p.corpus === point.corpus && (point.run === null ? p.date === point.date : p.run === point.run);
+  return [...trend.filter((p) => !same(p)), point].sort((a, b) => a.date.localeCompare(b.date) || a.corpus.localeCompare(b.corpus) || (a.run ?? 0) - (b.run ?? 0));
+}
+
+/**
+ * This function gives a snapshot with a point of a second corpus. The point starts or continues the line of its corpus.
+ * The headline stays: `latest` and `origin` do not change. The corpus of the headline is an error, because the command `coverage` writes its point.
+ */
+export function withCorpusLine(earlier: CoverageSnapshot, point: CoveragePoint): CoverageSnapshot {
+  if (point.corpus === earlier.latest.corpus) throw new Error(`The corpus ${point.corpus} is the headline of the coverage. The command coverage writes its point.`);
+  return { ...earlier, trend: withPoint(earlier.trend, point) };
+}
+
+/**
+ * This function gives the coverage snapshot of a summary of `coverage`. The trend keeps each point of the earlier
+ * snapshot, and the new point takes the place of a point of the same run. A point without a run replaces a point with the same date and corpus.
+ * The optional `byInput` is a second summary of the same records with the folds by input. Its numbers go next to the first numbers.
+ *
+ * A uniform sample of the summary gives `uniform`. Another summary keeps the `uniform` of the earlier snapshot.
+ */
+export function coverageSnapshot(
+  summary: CoverageSummary,
+  origin: SnapshotOrigin,
+  earlier?: CoverageSnapshot,
+  byInput?: CoverageSummary,
+  entries?: CoverageEntries,
+  line?: PointLine,
+): CoverageSnapshot {
+  const second = new Map((byInput?.measures ?? []).map((m) => [m.id, m]));
+  const sampled = new Map((summary.sampled?.measures ?? []).map((m) => [m.id, m]));
+  const strata = new Map((summary.strata?.measures ?? []).map((m) => [m.id, m]));
+  const trend = withPoint(earlier?.trend ?? [], coveragePoint(summary, origin, byInput, line));
   const s = summary.sampled;
   const uniform: CoverageSnapshotUniform | undefined =
     s !== undefined && isUniform(s.sample?.draw)
@@ -1891,9 +1914,9 @@ export function snapshotMain(argv: readonly string[]): void {
     if (from !== undefined) console.log(String(from.run));
     return;
   }
-  if (kind === "coverage" && folder !== undefined) {
+  if ((kind === "coverage" || kind === "coverage-line") && folder !== undefined) {
     const options = coverageOptions(argv);
-    if (options.run === undefined || options.date === undefined) throw new Error("The snapshot coverage needs --run <id> and --date YYYY-MM-DD.");
+    if (options.run === undefined || options.date === undefined) throw new Error(`The snapshot ${kind} needs --run <id> and --date YYYY-MM-DD.`);
     const records = readRecords(readFileSync(join(folder, "records.jsonl"), "utf8"));
     const run = JSON.parse(readFileSync(join(folder, "run.json"), "utf8")) as {
       corpus: string;
@@ -1941,7 +1964,13 @@ export function snapshotMain(argv: readonly string[]): void {
     const earlierFolder = optionOf(argv, "--earlier");
     const step = readStep(earlier?.trend ?? [], { corpus: run.corpus, method, families, strategies: grid.strategies, run: options.run ?? undefined, records, manifest, options, ...(earlierFolder === undefined ? {} : { folder: earlierFolder }) });
     if (step !== undefined) console.log(`The step from run ${step.from}: ${"noRead" in step ? `no read: ${step.noRead}` : `${step.common} common of ${step.of} pairs`}`);
-    writeSnapshot(file, coverageSnapshot(bySpec, origin, earlier, byInput, entries, { ...(method === undefined ? {} : { method }), families, ...(trigger === undefined ? {} : { trigger }), over, lost, ...(step === undefined ? {} : { step }) }));
+    const line: PointLine = { ...(method === undefined ? {} : { method }), families, ...(trigger === undefined ? {} : { trigger }), over, lost, ...(step === undefined ? {} : { step }) };
+    if (kind === "coverage-line") {
+      if (earlier === undefined) throw new Error("The snapshot coverage-line adds a point to coverage.json. Start the snapshot coverage first.");
+      writeSnapshot(file, withCorpusLine(earlier, coveragePoint(bySpec, origin, byInput, line)));
+      return;
+    }
+    writeSnapshot(file, coverageSnapshot(bySpec, origin, earlier, byInput, entries, line));
     return;
   }
   if (kind === "paired" && folder !== undefined) {

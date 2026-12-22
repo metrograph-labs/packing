@@ -2794,6 +2794,14 @@ A line of the trend joins only points with one corpus, one method and one family
 - The first point of a new line has no earlier point. Thus `coverage-shown` is 0 until the second weekly run with the same set.
 - The page shows the hash of each line under the chart.
 
+The headline of `coverage.json` is the corpus `pack-classes-v1`. The command `snapshot.ts coverage-line` adds a point of a second corpus to the trend.
+
+- The corpus `pack-classes-free-v1` has its own line, for the entries of masonry, treemap, columns and `exact-strip`.
+- The command does not change the tiles, the sample or the origin of the headline.
+- The chart shows the line of a second corpus with dashes, and the note under the chart names its corpus.
+- The measure `coverage-shown` reads only the lines of the headline corpus.
+- The step in `site-data.yml` that starts the command is in `notes/workflows.patch`.
+
 #### The first CI run
 
 The run 40810883047 (2026-10-29) used `pack-classes-v1`, `sample` 400, `draw` `active` and `features` `input`.

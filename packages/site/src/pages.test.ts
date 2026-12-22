@@ -691,6 +691,15 @@ describe("the space coverage of k105", () => {
       expect(series.points.map((p) => p.current)).toEqual([false, false, false, true]);
     });
 
+    it("marks the line of a second corpus, and keeps the last line of each corpus current", () => {
+      const free = { ...point("2026-11-12", later + 4, ["a"], 0.7), corpus: "free" };
+      const series = trendChart([...trend, free], ["f"], 100, 50, 10, "c").series[0]!;
+      expect(series.lines.map((l) => [l.current, l.other])).toEqual([[false, false], [false, false], [true, false], [true, true]]);
+      expect(series.points.at(-1)).toMatchObject({ share: 0.7, current: true, other: true, corpus: "free" });
+      // With no headline, the last point gives it
+      expect(trendChart(trend, ["f"], 100, 50, 10).series[0]!.lines.some((l) => l.other)).toBe(false);
+    });
+
     it("continues a line over the common strategies, and states the count", () => {
       const m = "repeats 5, warmup 2";
       const first = { ...point("2026-11-02", later, ["a"], 0.5), method: m };

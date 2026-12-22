@@ -406,7 +406,7 @@ function trendSvg(): string {
   const H = 220;
   const P = 34;
   const ids = cover.latest.measures.map((m) => m.id);
-  const chart = trendChart(cover.trend, ids, W, H, P);
+  const chart = trendChart(cover.trend, ids, W, H, P, cover.latest.corpus);
   const grid = [0, 0.25, 0.5, 0.75, 1]
     .map((s) => {
       const y = H - P - s * (H - 2 * P);
@@ -419,9 +419,9 @@ function trendSvg(): string {
       const cls = `s${i + 1}`;
       const path = s.lines
         .filter((line) => line.points.length > 1)
-        .map((line) => `<polyline class="line ${cls}${line.current ? "" : " past"}" points="${line.points.map((p) => `${p.x},${p.y}`).join(" ")}"/>`)
+        .map((line) => `<polyline class="line ${cls}${line.current ? "" : " past"}${line.other ? " other" : ""}" points="${line.points.map((p) => `${p.x},${p.y}`).join(" ")}"/>`)
         .join("");
-      const dots = s.points.map((p) => `<circle class="dot ${cls}${p.current ? "" : " past"}" cx="${p.x}" cy="${p.y}" r="5"><title>${esc(`${coverLabel(s.id)}, ${p.date}: ${percentText(p.share)} of the cells`)}</title></circle>`).join("");
+      const dots = s.points.map((p) => `<circle class="dot ${cls}${p.current ? "" : " past"}" cx="${p.x}" cy="${p.y}" r="5"><title>${esc(`${coverLabel(s.id)}, ${p.corpus}, ${p.date}: ${percentText(p.share)} of the cells`)}</title></circle>`).join("");
       return path + dots;
     })
     .join("");
@@ -481,7 +481,8 @@ function mountCoverage(): void {
   $("coverage-trend").innerHTML = trendSvg();
   $("coverage-segments").innerHTML = trendNote(cover.trend);
   $("coverage-entries").innerHTML = entriesNote(l.entries) + measuredNote(measuredEntries);
-  const last = cover.trend.at(-1)!;
+  // The legend gives the numbers of the headline corpus. A later point of another corpus does not change them.
+  const last = cover.trend.filter((p) => p.corpus === l.corpus).at(-1) ?? cover.trend.at(-1)!;
   $("coverage-legend").innerHTML = l.measures
     .map((m, i) => {
       const alt = last.sharesByInput?.[m.id];
