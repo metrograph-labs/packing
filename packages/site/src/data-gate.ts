@@ -5,7 +5,7 @@
 import { parseResponseRecord } from "@mark1russell7/rigor-statistics";
 import { regionsOf, type SolvedRule } from "./atlas-model.ts";
 import { parseCorpusCover } from "./corpus-cover-model.ts";
-import { parseLawCover, parseSnapshot, parseSolvedRule, type CoverageSnapshot, type GapSnapshot, type StrategySnapshot } from "./data.ts";
+import { parseLawCover, parseSnapshot, parseSolvedRule, parseVariants, type CoverageSnapshot, type GapSnapshot, type StrategySnapshot } from "./data.ts";
 import { DataFileError, type DataFault } from "./data-shape.ts";
 import { onOldMeasure } from "./gap-definition.ts";
 import { isBudgetReason, skipCounts } from "./kpi.ts";
@@ -14,6 +14,7 @@ import { isBudgetReason, skipCounts } from "./kpi.ts";
 export const DATA_READERS: Readonly<Record<string, (text: string) => unknown>> = {
   "corpus-cover.json": parseCorpusCover,
   "coverage.json": (t) => parseSnapshot(t, "coverage"),
+  "distinct-variants.json": parseVariants,
   "gaps-pack-known-v1.json": (t) => parseSnapshot(t, "gaps"),
   "gaps-pack-select-v2.json": (t) => parseSnapshot(t, "gaps"),
   "law-cover.json": parseLawCover,

@@ -258,6 +258,44 @@ node --no-warnings bench/fingerprints.ts --write          # After a strategy cha
 node --no-warnings bench/fingerprints.ts --check          # The check of the job
 ```
 
+## The distinct variants
+
+An operator of `packSpace` is one mechanism at one stage. A value of a param is a variant, not an operator. `bench/variants.ts` counts the variants that give another layout.
+
+- The base config of an operator is the first named config with its option, and each param of the option has its default.
+- A variant changes one param of the base config. A number param has 3 levels: its ends and its middle. A param that reads a clock gives no variant.
+- Each config packs the probes of the output fingerprints with 20 items or fewer: 91 probes.
+- The verdict comes from `distinctness` of `@mark1russell7/strategy-space`, and the count comes from `distinctCount`. This package adds no verdict.
+- The gate gets only the operators that pack at least one probe that the variant packs too. For example, `hole-degree` packs only circles, so it has no output to compare with a shelf. Without this rule, the count is 65, because most placement variants read `no-read`.
+
+On 2026-12-22, 115 of 152 variants are distinct. 28 variants are the same as an operator, 8 have no read, and 1 repeats another variant. A variant that reads `same` does nothing on small probes. For example, `tabu.tenure` of 32 or 64 has no effect there.
+
+The script writes `packages/site/data/distinct-variants.json`, with the verdict of each variant. The job `rows` of `output-rows.yml` compares the file with a new read. A read takes approximately 1 minute.
+
+```sh
+node --no-warnings bench/variants.ts            # Writes the file
+node --no-warnings bench/variants.ts --check    # The check of the job
+```
+
+## The measures of the space
+
+The file `kpi.json` of the site has these measures of the space of strategies. The build reads each value from the package or from a data file.
+
+| Measure | What it counts | Targets |
+|---|---|---|
+| `operators` and `operators-<stage>` | The operators of `packOperators`, in total and by stage | 120 by 2026-11-15 and 250 by 2026-11-22 |
+| `distinct-variants` | The variants that the gate reads as distinct | none |
+| `grammar-strategies` | The configs with no composite, at 3 levels of each number param | none |
+| `screened-strategies` | The strategies with a record on each input of `pack-screen-v1` | 1000 by 2026-11-15 and 5000 by 2026-11-22 |
+| `fully-measured-strategies` | The entries of the bench with each owed record measured and no stop by a budget | none |
+| `input-families` | The pairs of an area law and an aspect law that the corpora have | none |
+| `fitted-model-share` | The share of the measured records with `pack.fill` within 0.02 of the held-out prediction | none |
+| `fitted-model-share-space` | The same share over a stratified sample of the space | none |
+| `generated-views` | The pairs of a measure and a dimension that the explorer draws | none |
+| `solved-share` | The solved regions, as a share of the regions with a read | none |
+
+A target only rises. The two dates passed with no result at the target, and the file keeps them, so the gap stays in view.
+
 ## The tie moves
 
 A tie decides a place. A very small change of one size can break the tie and move other boxes far (roadmap item k149).

@@ -40,6 +40,11 @@ jobs:
         env:
           OUT: ${{ runner.temp }}/output-rows/fingerprints
         run: node --no-warnings bench/fingerprints.ts --check --out "$OUT"
+      # The distinct variants of the operators (docs/BENCH.md "The distinct variants"). kpi.json reads the count of this file.
+      - name: Compare the distinct variants with the file
+        if: ${{ !cancelled() }}
+        working-directory: packages/packing
+        run: node --no-warnings bench/variants.ts --check | tee -a "$GITHUB_STEP_SUMMARY"
       # A clean read of a strategy with whole rows, then the same read with half a position and with half a size. Each fault fails the check.
       - name: Flip test of the check
         working-directory: packages/packing

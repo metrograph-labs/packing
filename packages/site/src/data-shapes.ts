@@ -43,6 +43,7 @@ import type {
   SnapshotBudget,
   StrategyFile,
   StrategyFileRow,
+  VariantCounts,
   StrategyFinished,
   StrategySnapshot,
   StrategySummary,
@@ -454,6 +455,17 @@ export const CORPUS_COVER_SHAPE: Shape<CorpusCoverDoc> = fields<CorpusCoverDoc>(
 
 /** The shape of `data/law-cover.json`, with the fields that the page reads */
 export const LAW_COVER_SHAPE: Shape<LawCoverCount> = fields<LawCoverCount>({ covered: num, pairs: num, specs: num, refused: num, floor: num });
+
+/** The shape of `data/distinct-variants.json` */
+export const VARIANTS_SHAPE: Shape<VariantCounts> = fields<VariantCounts>({
+  schema: oneOf("packing-distinct-variants/1"),
+  levels: num,
+  probes: num,
+  operators: num,
+  examined: num,
+  distinct: num,
+  rows: list(fields<VariantCounts["rows"][number]>({ id: text, stage: text, verdict: oneOf("distinct", "same", "no-read"), canonical: text, sameAs: list(text) })),
+});
 
 /** The shape of `data/solved-rule.json` */
 export const SOLVED_RULE_SHAPE: Shape<SolvedRule> = fields<SolvedRule>({

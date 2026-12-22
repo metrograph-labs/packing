@@ -1,13 +1,15 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { allStrategies, packOperators } from "@mark1russell7/packing";
+import { allStrategies, packOperators, packSpace } from "@mark1russell7/packing";
 import { changelogVersions } from "@mark1russell7/site-pages";
 import { siteKpi, siteStamps } from "@mark1russell7/site-pages/vite";
+import { countOperators, spaceSize } from "@mark1russell7/strategy-space";
 import { defineConfig } from "vite";
 import { markdownHtml } from "./scripts/markdown-html.ts";
-import { entryShares, LEFT_OUT_WORDS, parseSnapshot, stopsEarly, UNDER_HALF } from "./src/data.ts";
-import { emittedCells, kpiInput, skipCounts, trendLines, type LawCell, type SegmentedPoint, type SkipSummary } from "./src/kpi.ts";
+import { regionsOf, stateCounts } from "./src/atlas-model.ts";
+import { entryShares, LEFT_OUT_WORDS, parseSnapshot, parseSolvedRule, parseVariants, stopsEarly, UNDER_HALF } from "./src/data.ts";
+import { emittedCells, fullEntries, kpiInput, skipCounts, trendLines, type LawCell, type SegmentedPoint, type SkipSummary, type SpaceFacts } from "./src/kpi.ts";
 import { DEMO_IDS } from "./src/options.ts";
 import { siteDataStamps } from "./src/stamps.ts";
 
@@ -52,6 +54,34 @@ const versionTime = (): string => {
   return new Date(time).toISOString().replace(/\.\d+Z$/, "Z");
 };
 
+/** The count of the levels of each number param in the count of the configs, as in `data/distinct-variants.json`. */
+const GRAMMAR_LEVELS = 3;
+
+/** This function gives the facts of the space of strategies from the package and the data files. */
+const spaceFacts = (): SpaceFacts => {
+  const text = (name: string): string => readFileSync(page(`./data/${name}`), "utf8");
+  const timeOf = (name: string): string => commitTime(page(`./data/${name}`));
+  const variants = parseVariants(text("distinct-variants.json"));
+  const screen = parseSnapshot(text("strategies-pack-screen-v1.json"), "strategies");
+  const measured = parseSnapshot(text("measured-entries.json"), "measured");
+  const { latest } = parseSnapshot(text("coverage.json"), "coverage");
+  const fill = latest.measures.find((m) => m.id === "pack.fill")!;
+  const response = JSON.parse(text("response-coverage.json")) as { measures: readonly unknown[]; dimensions: readonly unknown[] };
+  const rule = parseSolvedRule(text("solved-rule.json"));
+  const gaps = ["gaps-pack-known-v1.json", "gaps-pack-select-v2.json"];
+  const states = stateCounts(gaps.flatMap((name) => regionsOf(parseSnapshot(text(name), "gaps"), rule)));
+  return {
+    byStage: countOperators(packOperators).byStage,
+    grammar: { configs: Number(spaceSize(packSpace, { levels: GRAMMAR_LEVELS }).base), levels: GRAMMAR_LEVELS },
+    variants: { ...variants, at: timeOf("distinct-variants.json") },
+    screened: { count: screen.strategies.filter((s) => s.records - s.skipped === screen.inputs).length, of: allStrategies.length, corpus: screen.corpus, at: `${screen.origin[0]!.date}T00:00:00Z` },
+    full: { ...fullEntries(measured.rows), at: `${measured.rows.map((row) => row.date).sort().at(-1)!}T00:00:00Z` },
+    model: { records: fill.share, space: fill.strata?.share ?? null, tolerance: fill.tolerance, at: `${latest.date}T00:00:00Z` },
+    views: { measures: response.measures.length, dimensions: response.dimensions.length, at: timeOf("response-coverage.json") },
+    regions: { solved: states.solved, read: states.solved + states.holds + states.open, at: commitTime(...gaps.map((name) => page(`./data/${name}`))) },
+  };
+};
+
 /** This function gives the data of `kpi.json`. The time of the build is only the clock of the test of a weekly trend. */
 const kpiData = () => {
   const text = (name: string): string => readFileSync(page(name), "utf8");
@@ -88,6 +118,7 @@ const kpiData = () => {
     entriesAt: `${measured.rows.map((row) => row.date).sort().at(-1)!}T00:00:00Z`,
     skips: skipCounts(summaries),
     skipsAt: commitTime(...snapshots.map((name) => page(`./data/${name}`))),
+    space: spaceFacts(),
     explorer: existsSync(page("./explorer/index.html")),
     commitAt: commitTime(),
     lawPairsAt: commitTime(page("./data/law-cover.json")),
