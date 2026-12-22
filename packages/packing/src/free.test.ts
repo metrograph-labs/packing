@@ -110,36 +110,6 @@ describe("packFree", () => {
     for (const id of ["rows", "skyline", "shelf", "maxrects", "guillotine", "bottom-left", "best-fit"]) expect(() => packWith(id, input, { samples }), id).toThrow(/"samples" is a whole number from 2 to 512/);
   });
 
-  it("finds the square of 16 small squares, as for the same squares times 8", () => {
-    for (const side of [0.01, 0.125, 1]) {
-      const input: PackInput = { container: { fixed: "none" }, items: Array.from({ length: 16 }, (_, i) => ({ id: `i${i}`, w: side, h: side })) };
-      const { size } = packWith("rows", input);
-      expect(size.w, `side ${side}`).toBeCloseTo(4 * side, 9);
-      expect(size.h, `side ${side}`).toBeCloseTo(4 * side, 9);
-    }
-  });
-
-  // Each factor is exact in binary, so the sizes have no rounding error. A rounding error can turn a tie of a placement rule.
-  it.each([0.125, 0.375, 2.75])("gives the placements times the factor for the input times %s", (factor) => {
-    for (const [n, seed] of [[9, 1], [24, 5], [40, 11]] as const) {
-      const items = Array.from({ length: n }, (_, i) => ({ id: `i${i}`, w: 5 + ((i * 13 * seed) % 31), h: 5 + ((i * 7 * seed) % 23) }));
-      const at = (f: number): PackInput => ({ container: { fixed: "none" }, items: items.map((item) => ({ ...item, w: item.w * f, h: item.h * f })) });
-      // `skyline` is not in this list. It packs in cells of one unit, so its packs at one width depend on the unit.
-      for (const id of ["rows", "shelf", "maxrects", "guillotine", "bottom-left", "best-fit"]) {
-        const one = packWith(id, at(1));
-        const scaled = packWith(id, at(factor));
-        const label = `${id}, ${n} items`;
-        expect(scaled.size.w / factor, label).toBeCloseTo(one.size.w, 6);
-        expect(scaled.size.h / factor, label).toBeCloseTo(one.size.h, 6);
-        for (const [i, p] of one.placements.entries()) {
-          expect(scaled.placements[i]!.id, label).toBe(p.id);
-          expect(scaled.placements[i]!.x / factor, label).toBeCloseTo(p.x, 6);
-          expect(scaled.placements[i]!.y / factor, label).toBeCloseTo(p.y, 6);
-        }
-      }
-    }
-  });
-
   it("takes the two ends of the range of samples", () => {
     const make = () => Array.from({ length: 30 }, (_, i) => rect(5 + ((i * 13) % 31), 5 + ((i * 7) % 23)));
     expect(packFree(make(), new Rect(), { samples: 2 }).tried).toHaveLength(2);

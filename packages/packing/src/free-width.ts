@@ -1,6 +1,5 @@
 // The size search with a free width (`packFree`), with the packer as an argument.
 
-import { EPS } from "./contract.ts";
 import { clearMoves } from "./moves.ts";
 import { packSized, type PackLayoutOptions, type Placer } from "./pack-sized.ts";
 import { Rect } from "./rect.ts";
@@ -69,12 +68,6 @@ export function aspectError(width: number, height: number, target = 1): number {
   return Math.abs(Math.log(width / height) - Math.log(target));
 }
 
-/** Two objectives with a smaller relative difference are equal. The rounding of a scaled input then does not change the choice. */
-const SAME_OBJECTIVE = 1e-9;
-
-/** This function tells if a try is better than the best try before it. An equal try does not win. */
-const isBetter = (t: FreeWidthTry, best: FreeWidthTry | undefined): boolean => best === undefined || t.objective < best.objective * (1 - SAME_OBJECTIVE);
-
 /**
  * This function is `packFree` with the packer `place`. `packFree` tells the search. Each layout strategy gives its own
  * packer, so the module of one strategy does not import the other packers.
@@ -89,9 +82,7 @@ export function packFreeWith<T>(rects: Rect<T>[], outer: Rect<T>, options: FreeW
   let itemArea = 0;
   let minWidth = 0;
   let rowWidth = 0;
-  let whole = true;
   for (const r of rects) {
-    whole &&= Number.isInteger(r.size.x) && (!r.locked || Number.isInteger(r.right() - ox));
     if (r.locked) {
       minWidth = Math.max(minWidth, r.right() - ox);
       continue;
@@ -124,30 +115,21 @@ export function packFreeWith<T>(rects: Rect<T>[], outer: Rect<T>, options: FreeW
     return t;
   };
 
-  // Whole sizes fill a width as they fill its floor. Thus the floor keeps each position whole, and it does not change the choice.
-  // Two widths with the same floor need one pack
-  const packs = new Map<number, FreeWidthTry>();
-  const at = (width: number): FreeWidthTry => {
-    const w = whole ? Math.floor(width + EPS) : width;
-    const known = packs.get(w);
-    if (known !== undefined) return known;
-    const t = run(w);
-    packs.set(w, t);
-    return t;
-  };
-
-  // The first pass: widths on a log scale. The choice of the widths does not depend on the unit of the input.
+  // The first pass: widths on a log scale. Each width is a whole number when the sizes are whole numbers.
   const widths: number[] = [];
   if (maxWidth > 0) {
     const ratio = maxWidth / minWidth;
-    const count = ratio > 1 ? samples : 1;
-    for (let i = 0; i < count; i++) widths.push(i > 0 && i === count - 1 ? maxWidth : minWidth * ratio ** (i / (samples - 1)));
+    for (let i = 0; i < samples; i++) {
+      const w = minWidth * ratio ** (i / (samples - 1));
+      const rounded = i === samples - 1 ? maxWidth : Math.max(minWidth, Math.round(w));
+      if (widths.at(-1) !== rounded) widths.push(rounded);
+    }
   }
   let best: FreeWidthTry | undefined = undefined;
   let bestIndex = 0;
   for (const [i, w] of widths.entries()) {
-    const t = at(w);
-    if (isBetter(t, best)) {
+    const t = run(w);
+    if (best === undefined || t.objective < best.objective) {
       best = t;
       bestIndex = i;
     }
@@ -157,11 +139,12 @@ export function packFreeWith<T>(rects: Rect<T>[], outer: Rect<T>, options: FreeW
   if (widths.length > 2) {
     const low = widths[Math.max(0, bestIndex - 1)]!;
     const high = widths[Math.min(widths.length - 1, bestIndex + 1)]!;
-    const steps = Math.floor(samples / 2);
+    const steps = Math.min(Math.floor(samples / 2), Math.max(0, Math.round(high - low) - 1));
     for (let i = 1; i <= steps; i++) {
-      const w = low + ((high - low) * i) / (steps + 1);
-      const t = at(w);
-      if (isBetter(t, best)) best = t;
+      const w = Math.round(low + ((high - low) * i) / (steps + 1));
+      if (widths.includes(w)) continue;
+      const t = run(w);
+      if (best === undefined || t.objective < best.objective) best = t;
     }
   }
 
