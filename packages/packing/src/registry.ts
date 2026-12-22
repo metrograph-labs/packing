@@ -49,6 +49,9 @@ function unionOf(list: readonly Strategy[]): Supports {
   return out as unknown as Supports;
 }
 
+/** The supports of `aspect-fit`. Each strategy of `createAspectFit` has this one object, so the list of the strategies and `strategy` agree. */
+const ASPECT_FIT_SUPPORTS: Supports = /* @__PURE__ */ unionOf(strategies);
+
 /**
  * This function makes the strategy `aspect-fit` with a lookup of its inner strategy: `aspectFit` of roadmap item k62 around the
  * strategy of the option `strategy`. Its supports are the union of the supports of the single strategies. A cell that the wrapped
@@ -59,7 +62,7 @@ export function createAspectFit(lookup: (id: string) => Strategy): Strategy<Aspe
     id: "aspect-fit",
     family: "aspect-fit",
     catalog: [],
-    supports: unionOf(strategies),
+    supports: ASPECT_FIT_SUPPORTS,
     defaults: {},
     deterministic: true,
     pack(input: PackInput, options: AspectFitStrategyOptions, context: PackContext): PackOutput {
