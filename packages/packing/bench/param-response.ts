@@ -119,8 +119,7 @@ export function gridOf(operator: VariantConfig): DesignPoint[] {
 }
 
 /** This function gives the design of an operator: its grid, or a seeded sample of a grid with more points than `maxConfigs`. */
-export function designOf(operator: VariantConfig): { readonly points: readonly DesignPoint[]; readonly grid: number } {
-  const grid = gridOf(operator);
+export function designOf(operator: VariantConfig, grid: readonly DesignPoint[] = gridOf(operator)): { readonly points: readonly DesignPoint[]; readonly grid: number } {
   return { grid: grid.length, points: grid.length <= DESIGN.maxConfigs ? grid : random(DESIGN.seed).fork(operator.id).shuffle(grid).slice(0, DESIGN.maxConfigs) };
 }
 

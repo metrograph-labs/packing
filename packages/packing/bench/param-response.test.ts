@@ -92,9 +92,10 @@ it("holds each config of a grid one time, and the defaults are in it", () => {
     const ids = grid.map((p) => configId(packSpace, p.config));
     expect(new Set(ids).size, o.id).toBe(ids.length);
     expect(ids, o.id).toContain(configId(packSpace, o.config));
-    const { points } = designOf(o);
+    const { points } = designOf(o, grid);
     expect(points.length, o.id).toBe(Math.min(grid.length, DESIGN.maxConfigs));
-    expect(designOf(o).points.map((p) => configId(packSpace, p.config))).toEqual(points.map((p) => configId(packSpace, p.config)));
+    // A second draw from the same grid gives the same sample
+    expect(designOf(o, grid).points).toEqual(points);
   }
 });
 
