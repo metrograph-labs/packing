@@ -83,7 +83,7 @@ describe("the file distinct-variants.json", () => {
     const list = variantProbes();
     const some = operators.filter((o) => ["skyline", "shelf", "rows"].includes(o.id));
     const read = variantsFile(some, variantsOf(operator("shelf")), list);
-    expect(read.rows.map((r) => [r.id, r.verdict])).toEqual([["shelf.fit=best", "distinct"], ["shelf.fit=first", "distinct"], ["shelf.fit=next", "distinct"]]);
+    expect(read.rows.map((r) => [r.id, r.verdict])).toEqual(["best", "best-area", "best-width", "first", "next", "worst-area", "worst-width"].map((fit) => [`shelf.fit=${fit}`, "distinct"]));
     // A variant that packs as its operator does not count
     expect(variantsFile(some, [{ ...operator("shelf"), id: "shelf.copy" }], list)).toMatchObject({ distinct: 0, rows: [{ verdict: "same", sameAs: ["shelf"] }] });
     expect(Object.values(outputsOf(operator("hole-degree"), list).outputs).filter((h) => h !== REFUSED_PROBE).length).toBeLessThan(10);

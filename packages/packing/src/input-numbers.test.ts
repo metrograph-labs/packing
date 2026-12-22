@@ -54,7 +54,7 @@ describe("the numbers of an input", () => {
 
   it("refuses a NaN width in each strategy of the registry, and no bad number gives an output", () => {
     for (const { id } of allStrategies) {
-      const options = id === "aspect-fit" ? { strategy: "rows" } : {};
+      const options = id === "aspect-fit" || id === "compact" ? { strategy: "rows" } : {};
       for (const [field, input] of BAD) {
         for (const run of [() => packWith(id, input, options), () => strategy(id).pack(input, { ...(strategy(id).defaults as object), ...options }, createContext(0))]) {
           const error = errorOf(run);

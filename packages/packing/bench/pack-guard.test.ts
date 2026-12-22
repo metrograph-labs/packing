@@ -16,7 +16,7 @@ const config = pool[0]!.config;
 
 /** A config of `overlap-min` with the most box moves of its range. On many items, its pack takes many seconds. */
 function slow(): StrategyConfig {
-  const found = pool.find((c) => c.config.stages["combine"]?.option === "overlap-min")!.config;
+  const found = packSpace.named!["overlap-min-maxrects-bl-k8192"]!;
   const combine = found.stages["combine"]!;
   return { ...found, stages: { ...found.stages, combine: { ...combine, params: { ...combine.params, iterations: 65_536 } } } };
 }
@@ -68,7 +68,8 @@ describe("the hard stop of the first pack", () => {
     }
     const bad = { ...config, stages: {} } as StrategyConfig;
     expect(guard.run({ input, config: bad, seed: 1 }, 30_000)).toMatchObject({ kind: "done", answer: { error: expect.any(String) } });
-  });
+    // The pool packs each config two times, and phi-nlp takes most of a second for each pack.
+  }, 60_000);
 
   it("uses no worker without a cap", () => {
     const guard = guardOf(new URL("./fixtures/no-such-worker.ts", import.meta.url));

@@ -276,8 +276,8 @@ describe("the adapters", () => {
         for (const gap of [0, 1]) {
           for (const fixed of ["width", "size", "none"] as const) {
             const input: PackInput = { container: { fixed, ...(fixed === "none" ? {} : { w: 10 }), ...(fixed === "size" ? { h: 10 } : {}) }, items: [{ id: "a", w: 4, h: 2 }, { id: "z", ...size }], gap };
-            // `aspect-fit` has no default for its member and its target
-            const options = id === "aspect-fit" ? { strategy: "rows", targetAspect: 1 } : {};
+            // `aspect-fit` has no default for its member and its target, and `compact` has none for its member
+            const options = id === "aspect-fit" ? { strategy: "rows", targetAspect: 1 } : id === "compact" ? { strategy: "rows" } : {};
             expect(() => packWith(id, input, options), `${id} ${JSON.stringify(input)}`).toThrow(error);
           }
         }
