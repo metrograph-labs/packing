@@ -1,7 +1,6 @@
 // The size step of `pack`: it sets the size of the outer rectangle, starts one packer and fits the outer rectangle to the
 // content. Each strategy gives its own packer, so the module of one strategy does not import the other packers.
 
-import { EPS } from "./contract.ts";
 import type { GuillotineChoice, GuillotineSplit } from "./guillotine.ts";
 import type { MaxRectsRule } from "./maxrects.ts";
 import { Rect } from "./rect.ts";
@@ -48,13 +47,13 @@ export interface PackLayoutOptions extends PackOptions {
 /** A packer of `packSized`: it places the rectangles in an outer rectangle that has its size. */
 export type Placer = <T>(rects: Rect<T>[], outer: Rect<T>, options: PackLayoutOptions) => void;
 
-/** This function fills `tooLarge` with the rectangles that no fixed side of the outer rectangle can hold. A packed rectangle counts in its final turn. */
+/** This function fills `tooLarge` with the rectangles that no fixed side of the outer rectangle can hold. A packed rectangle counts in its final turn. The packers compare sizes with no tolerance, so this test has none. */
 function tellTooLarge<T>(rects: readonly Rect<T>[], outer: Rect<T>, tooLarge: Set<unknown>, turnable: ReadonlySet<unknown> | undefined): void {
   tooLarge.clear();
-  const w = outer.fixedWidth || outer.fixedSize ? outer.size.x + EPS : Infinity;
-  const h = outer.fixedSize ? outer.size.y + EPS : Infinity;
+  const w = outer.fixedWidth || outer.fixedSize ? outer.size.x : Infinity;
+  const h = outer.fixedSize ? outer.size.y : Infinity;
   for (const r of rects) {
-    if (r.locked) continue;
+    if (r.locked || (outer.fixedSize && r.wasPacked)) continue;
     const fits = (r.size.x <= w && r.size.y <= h) || (!r.wasPacked && turnable?.has(r) === true && r.size.y <= w && r.size.x <= h);
     if (!fits) tooLarge.add(r);
   }
