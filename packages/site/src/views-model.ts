@@ -40,7 +40,7 @@ export function levelsOf(d: ResponseDimension): Levels {
 }
 
 /** This function gives the text of a value of a measure. */
-export function measureText(m: Pick<ResponseMeasure, "unit">, v: number): string {
+export function unitValue(m: Pick<ResponseMeasure, "unit">, v: number): string {
   if (m.unit === "share") return `${(v * 100).toFixed(1)}%`;
   const text = Math.abs(v) >= 1000 ? Math.round(v).toLocaleString("en-US") : String(Number(v.toPrecision(3)));
   return m.unit === "" ? text : `${text} ${m.unit}`;
@@ -247,7 +247,7 @@ export function everyFront(data: ViewData): RecordFront[] {
       const v = s.means.get(m.id);
       return v === undefined ? undefined : log ? Math.log10(v) : v;
     };
-    return [{ label: m.label, direction: m.direction, value, text: (v) => measureText(m, log ? 10 ** v : v) }];
+    return [{ label: m.label, direction: m.direction, value, text: (v) => unitValue(m, log ? 10 ** v : v) }];
   });
   return axes.flatMap((y, i) => axes.slice(i + 1).map((x) => ({ x, y, points: pointsOfFront(means, x, y, (s) => s.id) })));
 }
@@ -294,7 +294,7 @@ export function viewSvg(view: View, pick: string): string {
   const x = (i: number): number => SIZE.l + step * (i + 0.5);
   const y = (v: number): number => SIZE.t + ((y1 - on(v)) / (y1 - y0)) * (SIZE.h - SIZE.t - SIZE.b);
   const half = Math.min(9, step * 0.38);
-  const mark = (id: string, i: number, v: number): string => `<line x1="${(x(i) - half).toFixed(1)}" x2="${(x(i) + half).toFixed(1)}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}"><title>${esc(own ? view.levels[i]! : `${id}, ${view.levels[i]!}`)}: ${esc(measureText(view.measure, v))}</title></line>`;
+  const mark = (id: string, i: number, v: number): string => `<line x1="${(x(i) - half).toFixed(1)}" x2="${(x(i) + half).toFixed(1)}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}"><title>${esc(own ? view.levels[i]! : `${id}, ${view.levels[i]!}`)}: ${esc(unitValue(view.measure, v))}</title></line>`;
   const lines = view.lines.filter((l) => l.means.some((v) => v !== null)).toSorted((a, b) => Number(a.id === pick) - Number(b.id === pick)).map((line) => {
     if (own) return line.means.map((v, i) => (v === null ? "" : `<g class="vmark${view.levels[i] === pick ? " on" : ""}">${mark(line.id, i, v)}</g>`)).join("");
     const cls = line.id === pick ? " on" : "";
@@ -309,11 +309,11 @@ export function viewSvg(view: View, pick: string): string {
       pen = "L";
       return part;
     });
-    return `<path class="vline${cls}" d="${d.join("")}"><title>${esc(line.id)}: ${line.means.map((v) => (v === null ? "none" : esc(measureText(view.measure, v)))).join(", ")}</title></path>`;
+    return `<path class="vline${cls}" d="${d.join("")}"><title>${esc(line.id)}: ${line.means.map((v) => (v === null ? "none" : esc(unitValue(view.measure, v)))).join(", ")}</title></path>`;
   });
   // The names of 30 strategies do not fit below the axis. The title of each mark has the name.
   const names = own ? `<text class="ftick" x="${(SIZE.l + SIZE.w - SIZE.r) / 2}" y="${SIZE.h - 8}" text-anchor="middle">${view.lines[0]!.means.filter((v) => v !== null).length} strategies</text>` : view.levels.map((l, i) => `<text class="ftick" x="${x(i).toFixed(1)}" y="${SIZE.h - 8}" text-anchor="middle">${esc(l)}</text>`).join("");
-  const ends = `<text class="ftick" x="${SIZE.l - 4}" y="${SIZE.t + 4}" text-anchor="end">${esc(measureText(view.measure, high))}</text><text class="ftick" x="${SIZE.l - 4}" y="${SIZE.h - SIZE.b}" text-anchor="end">${esc(measureText(view.measure, low))}</text>`;
+  const ends = `<text class="ftick" x="${SIZE.l - 4}" y="${SIZE.t + 4}" text-anchor="end">${esc(unitValue(view.measure, high))}</text><text class="ftick" x="${SIZE.l - 4}" y="${SIZE.h - SIZE.b}" text-anchor="end">${esc(unitValue(view.measure, low))}</text>`;
   const axis = `<line class="faxis" x1="${SIZE.l}" y1="${SIZE.h - SIZE.b}" x2="${SIZE.w - SIZE.r}" y2="${SIZE.h - SIZE.b}" />`;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${SIZE.w} ${SIZE.h}" role="img" aria-label="${esc(label)}, for each strategy">${axis}${ends}${names}${lines.join("")}</svg>`;
 }
@@ -343,7 +343,7 @@ export function winMapHtml(map: WinMap, pick: string): string {
   const cell = (c: WinCell): string => {
     if (c.best.length === 0) return "<td>none</td>";
     const text = c.best.length === 1 ? c.best[0]! : `${c.best.length} tie`;
-    const title = `${c.best.join(", ")}: ${measureText(map.measure, c.value!)} on ${c.specs} ${c.specs === 1 ? "spec" : "specs"}`;
+    const title = `${c.best.join(", ")}: ${unitValue(map.measure, c.value!)} on ${c.specs} ${c.specs === 1 ? "spec" : "specs"}`;
     const cls = ["win", ...(c.clear ? ["clear"] : []), ...(c.best.includes(pick) ? ["on"] : [])].join(" ");
     return `<td class="${cls}" title="${esc(title)}">${esc(text)}</td>`;
   };
@@ -357,7 +357,7 @@ export function winMapHtml(map: WinMap, pick: string): string {
 export function rankHtml(data: ViewData, ranked: readonly StrategyMeans[], pick: string): string {
   const head = data.measures.map((m) => `<th scope="col">${esc(m.label)}</th>`).join("");
   const rows = ranked.map((s, i) => {
-    const cells = data.measures.map((m) => `<td class="num">${s.means.has(m.id) ? esc(measureText(m, s.means.get(m.id)!)) : "none"}</td>`);
+    const cells = data.measures.map((m) => `<td class="num">${s.means.has(m.id) ? esc(unitValue(m, s.means.get(m.id)!)) : "none"}</td>`);
     return `<tr${s.id === pick ? ' class="on"' : ""}><td class="num">${i + 1}</td><th scope="row"><code>${esc(s.id)}</code></th>${cells.join("")}</tr>`;
   });
   return `<div class="scroll"><table class="vtable"><thead><tr><th scope="col">Rank</th><th scope="col">Strategy</th>${head}</tr></thead><tbody>${rows.join("")}</tbody></table></div>`;

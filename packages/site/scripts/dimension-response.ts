@@ -1,7 +1,7 @@
 // The response of each entry of the record of the explorer to the dimensions of its input. Only the build and the tests load
 // this file: `scripts/entry-responses.ts` gives its result to the page of the strategy cards, so the page does not load the record.
 
-import type { ResponseRecord } from "@mark1russell7/rigor-statistics";
+import { mean, type ResponseRecord } from "@mark1russell7/rigor-statistics";
 import { firstOrderIndex } from "@mark1russell7/packing/bench/coverage";
 import { fitScaling } from "@mark1russell7/packing/bench/scaling";
 import type { EntryResponse } from "../src/card-response.ts";
@@ -9,7 +9,6 @@ import type { EntryResponse } from "../src/card-response.ts";
 /** The measures of a card. `pack.gap` has no place here, because the record has it with its old definition. */
 export const CARD_MEASURES: readonly string[] = ["pack.fill", "pack.overflow.excessArea", "ms"];
 
-const mean = (values: readonly number[]): number => values.reduce((a, b) => a + b, 0) / values.length;
 const digits = (v: number): number => Number(v.toPrecision(4));
 
 /**

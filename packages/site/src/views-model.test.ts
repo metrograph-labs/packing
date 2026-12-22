@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { parseResponseRecord, type ResponseDimension, type ResponseMeasure, type ResponsePoint } from "@mark1russell7/rigor-statistics";
 import { describe, expect, it } from "vitest";
 import { badnessOf, rankTiers } from "./tier-rank.ts";
-import { bestAt, BINS, everyFront, everyView, everyWinMap, levelsOf, measureText, RECORD_OBJECTIVE, rankHtml, rankRecord, strategyMeans, viewNote, viewsHtml, viewSvg, winMap, winMapHtml, type ViewData } from "./views-model.ts";
+import { bestAt, BINS, everyFront, everyView, everyWinMap, levelsOf, unitValue, RECORD_OBJECTIVE, rankHtml, rankRecord, strategyMeans, viewNote, viewsHtml, viewSvg, winMap, winMapHtml, type ViewData } from "./views-model.ts";
 
 const file = parseResponseRecord(JSON.parse(readFileSync(new URL("../data/response-coverage.json", import.meta.url), "utf8")));
 if (!file.ok) throw new Error("The record has faults.");
@@ -185,6 +185,6 @@ describe("the drawings of the views", () => {
   });
 
   it("gives the text of a value with its unit", () => {
-    expect([measureText(measures[0]!, 0.5), measureText(measures[1]!, 0.01234), measureText(measures[2]!, 12345)]).toEqual(["50.0%", "0.0123 ms", "12,345"]);
+    expect([unitValue(measures[0]!, 0.5), unitValue(measures[1]!, 0.01234), unitValue(measures[2]!, 12345)]).toEqual(["50.0%", "0.0123 ms", "12,345"]);
   });
 });
