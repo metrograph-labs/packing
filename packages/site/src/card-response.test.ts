@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { parseResponseRecord, type ResponseRecord } from "@mark1russell7/rigor-statistics";
 import { expect, it } from "vitest";
 import { entryResponsesModule } from "../scripts/entry-responses.ts";
-import { barsSvg, entryResponseHtml, growthText, paramsHtml, responseHtml, shareText } from "./card-response.ts";
+import { barsSvg, entryResponseHtml, growthText, operatorOf, paramsHtml, responseHtml, shareText } from "./card-response.ts";
 import { parseParamResponse } from "./data.ts";
 import { CARD_MEASURES, entryResponses } from "../scripts/dimension-response.ts";
 
@@ -72,4 +72,11 @@ it("writes the params with the default marked, and tells a sample from a full gr
   expect(paramsHtml(sampled, params.design)).toContain(`a seeded sample of ${sampled.configs + sampled.leftOut} of ${sampled.grid} configs`);
   expect(paramsHtml({ ...full, low: 0.3, high: 0.3 }, params.design)).toContain("No param changes the loss");
   expect(responseHtml([], undefined, params.design)).toContain("No measured response");
+});
+
+it("gives the operator of the stage combine for a search over orders", () => {
+  expect(params.operators.filter((o) => o.id === "tabu").map((o) => o.stage)).toEqual(["local-search", "combine"]);
+  expect(operatorOf(params.operators, "tabu")!.stage).toBe("combine");
+  expect(operatorOf(params.operators, "skyline")!.stage).toBe("placement");
+  expect(operatorOf(params.operators, "no-such-strategy")).toBeUndefined();
 });

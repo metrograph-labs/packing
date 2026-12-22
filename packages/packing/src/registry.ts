@@ -226,6 +226,7 @@ export const tabuStrategy: Strategy<TabuStrategyOptions> = /* @__PURE__ */ creat
  * - Step `t` gets the random numbers `stepRandom(seed, "walk:<t>")` of the contract. The strategy reads no clock.
  * - The output gets the trace stage `walk` with `move.walk`, `walk.packs`, `walk.bestAt`, `walk.accepted` and `walk.uphill`.
  * - With `restart`, the stage also has `walk.restarts`.
+ * - With `reactive-grasp`, `walk.share.<i>` is the count of the rounds from the share `REACTIVE_SHARES[i]`.
  */
 export const walkStrategy: Strategy<WalkStrategyOptions> = /* @__PURE__ */ createWalk(REGISTRY);
 

@@ -32,10 +32,14 @@ export type WalkMove = "swap" | "insert" | "reverse" | "mixed" | "turn";
  *
  * - `none`: the walk has one round.
  * - `grasp`: a random greedy order. Each next item comes at random from the first items that remain in the member order.
+ * - `reactive-grasp`: the rule `grasp` with a share that the walk learns. A share whose rounds were better gets a larger chance.
  * - `ils`: the best order after some random swaps.
  * - `vns`: the best order after one move of the next neighborhood. A round with a better best order goes back to the first neighborhood.
  */
-export const WALK_RESTARTS: readonly WalkRestart[] = Object.freeze(["none", "grasp", "ils", "vns"] as WalkRestart[]);
+export const WALK_RESTARTS: readonly WalkRestart[] = Object.freeze(["none", "grasp", "reactive-grasp", "ils", "vns"] as WalkRestart[]);
 
 /** One restart rule of `walk`. */
-export type WalkRestart = "none" | "grasp" | "ils" | "vns";
+export type WalkRestart = "none" | "grasp" | "reactive-grasp" | "ils" | "vns";
+
+/** The shares from which the restart rule `reactive-grasp` learns the best one. A share of 1 gives a random order. */
+export const REACTIVE_SHARES: readonly number[] = Object.freeze([0.1, 0.2, 0.3, 0.5, 1]);

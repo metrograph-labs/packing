@@ -143,7 +143,7 @@ export {
   type TreemapPivot,
   type TreemapStrategyOptions,
 } from "./standalone-strategies.ts";
-export { allStrategies, packFrames, packWith, strategy } from "./strategy-list.ts";
+export { allStrategies, INPUT_ORDER_STRATEGIES, packFrames, packWith, strategy } from "./strategy-list.ts";
 export { overflowReasons } from "./overflow-reasons.ts";
 export { frameOfOutput, startOutputOf, type FrameCallback, type PackRun } from "./pack-run.ts";
 export { DEFAULT_STRATEGY, packDefault } from "./default.ts";
@@ -188,6 +188,7 @@ export { packRasterNofit, RASTER_NOFIT_MAX_CELLS, RASTER_NOFIT_STAGE, rasterCell
 export {
   ANNEAL_STAGE,
   GENETIC_STAGE,
+  REACTIVE_SHARES,
   TABU_STAGE,
   WALK_ACCEPTS,
   WALK_MOVES,

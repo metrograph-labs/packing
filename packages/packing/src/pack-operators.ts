@@ -14,6 +14,7 @@ const test = (name: string): string => `${SRC}/${name}.test.ts`;
 
 const order = (id: string, fields: Omit<Operator, "id" | "stage">): Operator => ({ id, stage: "order", ...fields });
 const placement = (id: string, fields: Omit<Operator, "id" | "stage">): Operator => ({ id, stage: "placement", ...fields });
+const search = (id: string, fields: Omit<Operator, "id" | "stage">): Operator => ({ id, stage: "local-search", ...fields });
 const combine = (id: string, fields: Omit<Operator, "id" | "stage">): Operator => ({ id, stage: "combine", ...fields });
 const compact = (id: string, fields: Omit<Operator, "id" | "stage">): Operator => ({ id, stage: "compact", ...fields });
 
@@ -70,6 +71,17 @@ const OPERATORS: readonly Operator[] = [
   placement("raster-nofit", { source: "ours", test: test("raster-nofit"), summary: "Grid cells cover each shape, and each shape goes bottom-left on the free cells." }),
   placement("masonry", { source: "literature", cite: "Graham 1966", test: test("masonry"), summary: "The cards go into columns of one width, with the column rule of the method param." }),
   placement("treemap", { source: "literature", cite: "Johnson 1991, Shneiderman 1992", test: test("treemap"), summary: "The items cut the container into rectangles with areas in the ratio of their weights." }),
+  search("anneal", { source: "literature", cite: "Kirkpatrick 1983, Hopper 2001", test: test("local-search"), summary: "Simulated annealing over the orders of a placement that keeps the order of the input." }),
+  search("genetic", { source: "literature", cite: "Jakobs 1996, Hopper 2001", test: test("local-search"), summary: "The genetic algorithm over the orders of a placement that keeps the order of the input." }),
+  search("tabu", { source: "literature", cite: "Glover 1986, Iori 2003", test: test("local-search"), summary: "The tabu search over the orders of a placement that keeps the order of the input." }),
+  search("climb", { source: "literature", cite: "Hopper 2001", test: test("local-search"), summary: "The walk that takes no worse order over the orders of a placement that keeps the order of the input." }),
+  search("threshold", { source: "literature", cite: "Dueck 1990", test: test("local-search"), summary: "The walk with a band that falls to 0 over the orders of a placement that keeps the order of the input." }),
+  search("record", { source: "literature", cite: "Dueck 1993", test: test("local-search"), summary: "The walk with a band around the best order over the orders of a placement that keeps the order of the input." }),
+  search("late", { source: "literature", cite: "Burke 2017", test: test("local-search"), summary: "The walk that compares with an earlier order over the orders of a placement that keeps the order of the input." }),
+  search("grasp", { source: "literature", cite: "Feo 1995", test: test("local-search"), summary: "The rounds from random greedy orders over the orders of a placement that keeps the order of the input." }),
+  search("reactive-grasp", { source: "literature", cite: "Alvarez-Valdes 2008", test: test("local-search"), summary: "The rounds from random greedy orders with a learned randomness over the orders of a placement that keeps the order of the input." }),
+  search("ils", { source: "literature", cite: "Lourenço 2003", test: test("local-search"), summary: "The rounds from the best order after random swaps over the orders of a placement that keeps the order of the input." }),
+  search("vns", { source: "literature", cite: "Mladenović 1997", test: test("local-search"), summary: "The rounds from the best order after a move of the next kind over the orders of a placement that keeps the order of the input." }),
   combine("aspect-fit", { source: "ours", test: test("aspect-fit"), summary: "The member packs at some widths near the target aspect, and the best output by the aspect error stays." }),
   combine("restarts", { source: "literature", cite: "Yang 2013", test: test("restarts"), summary: "The member packs many times with random changes of the order, and the best layout stays." }),
   combine("bbox", { source: "ours", cite: "near Yang 2023", test: test("pack-space"), summary: "The member packs the bounding box of each shape, and each shape goes into its box." }),
@@ -83,6 +95,7 @@ const OPERATORS: readonly Operator[] = [
   combine("record", { source: "literature", cite: "Dueck 1993", test: test("walk"), summary: "A walk over the orders takes a move when its loss to the best order is in a fixed band." }),
   combine("late", { source: "literature", cite: "Burke 2017", test: test("walk"), summary: "A walk over the orders takes a move that is not worse than the order of some steps before." }),
   combine("grasp", { source: "literature", cite: "Feo 1995", test: test("walk"), summary: "Each round starts from a random greedy order, and a walk over the orders improves it." }),
+  combine("reactive-grasp", { source: "literature", cite: "Alvarez-Valdes 2008", test: test("walk"), summary: "Each round starts from a random greedy order, and the search learns the amount of the randomness from its rounds." }),
   combine("ils", { source: "literature", cite: "Lourenço 2003", test: test("walk"), summary: "Each round starts from the best order after some random swaps, and a walk over the orders improves it." }),
   combine("vns", { source: "literature", cite: "Mladenović 1997", test: test("walk"), summary: "Each round starts from the best order after one move of the next kind, and a walk over the orders improves it." }),
   combine("relax", { source: "literature", cite: "Dwyer 2006", test: test("relax"), summary: "The slack of each fixed side spreads evenly, and the satisfy step of VPSC removes each overlap." }),

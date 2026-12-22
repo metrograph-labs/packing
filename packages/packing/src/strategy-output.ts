@@ -226,6 +226,7 @@ export const STRATEGY_OUTPUT: OutputTable = {
     {"optionSet":"grasp-maxrects-bl-k16","inputs":240,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
     {"optionSet":"ils-maxrects-bl-k16","inputs":240,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
     {"optionSet":"late-maxrects-bl-k16","inputs":240,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
+    {"optionSet":"reactive-grasp-maxrects-bl-k16","inputs":240,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
     {"optionSet":"record-maxrects-bl-k16","inputs":240,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
     {"optionSet":"threshold-maxrects-bl-k16","inputs":240,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
     {"optionSet":"vns-maxrects-bl-k16","inputs":240,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},

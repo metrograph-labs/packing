@@ -329,7 +329,7 @@ const SCHEMAS: Readonly<Record<string, Readonly<Record<string, AnyOption>>>> = {
     history: { type: "integer", describe: "The count of the steps back that the rule late compares with.", min: 1, max: 64, scale: "log" },
     restart: { type: "enum", describe: "The rule that gives the order that starts the next round. With none, the walk has one round.", values: WALK_RESTARTS },
     patience: { type: "integer", describe: "The count of the steps with no better order that end a round.", min: 1, max: 64, scale: "log" },
-    alpha: { type: "number", describe: "The share of the items that remain from which the rule grasp picks the next item.", min: 0.05, max: 1 },
+    alpha: { type: "number", describe: "The share of the items that remain from which the rule grasp picks the next item. The rule reactive-grasp does not read it.", min: 0.05, max: 1 },
     kicks: { type: "integer", describe: "The count of the random swaps of the rule ils.", min: 1, max: 32, scale: "log" },
   } satisfies OptionSchema<WalkStrategyOptions>,
   relax: {

@@ -247,7 +247,8 @@ import { packConfig, packSpace } from "@mark1russell7/packing";
 const output = packConfig(input, packSpace.named!["maxrects-cp"]!, 0);
 ```
 
-- The space has 5 stages: `order`, `size-search`, `placement`, `local-search` and `combine`. Each option gives its params with their ranges.
+- The space has 8 stages: `order`, `order-rule`, `size-search`, `placement`, `local-search`, `combine`, `refine` and `compact`. Each option gives its params with their ranges.
+- The stage `local-search` searches the item order of `shelf-breaks`, `shelf-online`, `masonry` and `treemap`. The stage `combine` has the same searches for the other placements.
 - The stage `combine` has the meta options `portfolio`, `cell-portfolio`, `select`, `aspect-fit` and `restarts`. Each meta config has members.
 - `named` has each id of the registry and each entry of the benchmark. The output of a named config is equal to the output of its strategy.
 - The named config `pack` is the choice of `pack` without a strategy: `select` with the param `table` at `pack`, the table `PACK_DEFAULT_TABLE`.

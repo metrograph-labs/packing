@@ -446,7 +446,7 @@ export const OPTION_INFO: Readonly<Record<keyof AnyOptions, OptionInfo>> = {
   band: { type: "number", note: "The largest loss that the rules `threshold` and `record` of `walk` take, from 0.0001 to 1." },
   direction: { type: oneOf(COMPACT_DIRECTIONS), note: "The direction of the compaction of `compact`: up, left, or left and then up." },
   history: { type: "number", note: "The count of the steps back that the rule `late` of `walk` compares with, from 1 to 1024." },
-  restart: { type: oneOf(WALK_RESTARTS), note: "The restart rule of `walk`: one round, a random greedy order, the best order after some swaps, or the best order after one move." },
+  restart: { type: oneOf(WALK_RESTARTS), note: "The restart rule of `walk`: one round, a random greedy order, the same with a learned share, the best order after some swaps, or the best order after one move." },
   patience: { type: "number", note: "The count of the steps of `walk` with no better order that end a round, from 1 to 1024." },
   alpha: { type: "number", note: "The share of the items that remain from which `grasp` picks the next item, above 0 and to 1." },
   kicks: { type: "number", note: "The count of the random swaps of `ils`, from 1 to 1024." },

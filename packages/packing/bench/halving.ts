@@ -18,7 +18,7 @@ import { GAP_TO_BOUND } from "./gap-to-bound.ts";
 import { PackGuard } from "./pack-guard.ts";
 import { SHORT_MS } from "./run-cost.ts";
 import { hasClockLimit, pairValues, parseCorpus } from "./run.ts";
-import { commitOf, envOf, FAMILY_STAGE, firstPackWithin, optionOf, SLOW_PAIR, wholeOf } from "./sample-space.ts";
+import { commitOf, envOf, FAMILY_STAGE, firstPackWithin, optionOf, SEARCH_STAGE, SLOW_PAIR, wholeOf } from "./sample-space.ts";
 import { parseShard, shardInputs, type Shard } from "./shard.ts";
 
 /** The schema of a plan, of the lines of a shard and of a joined screen. */
@@ -32,6 +32,9 @@ export const DEFAULT_CONFIGS = 1008;
 
 /** The levels of each number param in the grid of the grammar. */
 export const GRID_LEVELS = 2;
+
+/** The configs of each search over orders in the draw. A search has more configs than all the placements, so a grid of them has no use. */
+export const SEARCH_CONFIGS = 64;
 
 /** The packs of one pair: the pack of the guard and the pack of the measures. */
 export const PACKS_OF_PAIR = 2;
@@ -74,7 +77,7 @@ export function checkSchedule({ rungs, eta, keep }: Schedule, inputs: number): v
   if (!Number.isInteger(keep) || keep < 1) throw new RangeError(`A group keeps 1 config or more, not ${keep}.`);
 }
 
-/** One config of a screen, with its id and its placement option. */
+/** One config of a screen, with its id and its family: the placement option, or the search of the stage `local-search`, for example `local-search.tabu`. */
 export interface ScreenConfig {
   readonly id: string;
   readonly family: string;
@@ -84,16 +87,27 @@ export interface ScreenConfig {
 /**
  * This function draws `n` configs with different ids from the grid of a space. The grid has no `combine` option.
  *
- * - The placement options take turns, and each turn takes the next config of a seeded order. So a small family is in the screen with all its configs.
+ * - The placement options and the searches of the stage `local-search` take turns. Each turn takes the next config of a seeded order.
+ * - Thus a small family is in the screen with all its configs.
+ * - The grid has no search. Each search is a family of its own, with a seeded sample of `SEARCH_CONFIGS` configs. Its placements have equal shares.
  * - A config with a clock limit is not in the grid, because its output can change each time.
  * - A grid with fewer than `n` configs gives a `RangeError`.
  */
 export function drawGrid(space: StrategySpace, n: number, seed: number, levels = GRID_LEVELS): ScreenConfig[] {
   const families = new Map<string, StrategyConfig[]>();
-  for (const config of enumerateSpace(space, { mode: "grid", levels })) {
+  const searches = (space.stages.find((s) => s.name === SEARCH_STAGE)?.options ?? []).filter((o) => o.identity !== true).map((o) => o.id);
+  const plain = { ...space, stages: space.stages.map((s) => (s.name === SEARCH_STAGE ? { ...s, options: s.options.filter((o) => o.identity === true) } : s)) };
+  for (const config of enumerateSpace(plain, { mode: "grid", levels })) {
     if (hasClockLimit(config)) continue;
     const family = config.stages[FAMILY_STAGE]?.option ?? "none";
-    families.set(family, [...(families.get(family) ?? []), config]);
+    // A push, because a new list for each of the 85,000 configs takes 10 seconds.
+    const list = families.get(family);
+    if (list === undefined) families.set(family, [config]);
+    else list.push(config);
+  }
+  for (const id of searches) {
+    const sample = [...enumerateSpace(space, { mode: "sample", n: SEARCH_CONFIGS, seed, draw: "walk", fixed: { [SEARCH_STAGE]: id } })];
+    families.set(`${SEARCH_STAGE}.${id}`, [...new Map(sample.map((config) => [configId(space, config), config])).values()]);
   }
   const queues = [...families].map(([family, configs]) => ({ family, configs: random(seed).fork(family).shuffle(configs) }));
   const total = queues.reduce((sum, q) => sum + q.configs.length, 0);

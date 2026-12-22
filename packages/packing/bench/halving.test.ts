@@ -31,7 +31,7 @@ import {
   type ShardResult,
 } from "./halving.ts";
 import { hasClockLimit } from "./run.ts";
-import { FAMILY_STAGE } from "./sample-space.ts";
+import { FAMILY_STAGE, SEARCH_STAGE } from "./sample-space.ts";
 
 const cellOf = (loss: number, hash = String(loss)): Cell => ({ loss, end: "measured", hash, ms: 1 });
 
@@ -90,7 +90,7 @@ describe("the halving of a group", () => {
 describe("the configs and the inputs of a screen", () => {
   const configs = drawGrid(packSpace, DEFAULT_CONFIGS, 1);
 
-  it("draws more than 1,000 different configs that the space accepts, with each placement option", () => {
+  it("draws more than 1,000 different configs that the space accepts, with each placement option and each search of the stage local-search", () => {
     expect(configs.length).toBeGreaterThanOrEqual(1000);
     expect(new Set(configs.map((c) => c.id)).size).toBe(configs.length);
     for (const { config } of configs) {
@@ -98,7 +98,10 @@ describe("the configs and the inputs of a screen", () => {
       expect(hasClockLimit(config)).toBe(false);
     }
     const options = packSpace.stages.find((s) => s.name === FAMILY_STAGE)!.options.map((o) => o.id);
-    expect([...new Set(configs.map((c) => c.family))].sort()).toEqual([...options].sort());
+    // The grid with the searches of the stage local-search (k212) has 513738 configs, more than the limit of enumerateSpace. Thus each search is a family of its own.
+    const searches = packSpace.stages.find((s) => s.name === SEARCH_STAGE)!.options.filter((o) => o.identity !== true).map((o) => o.id);
+    expect([...new Set(configs.map((c) => c.family))].sort()).toEqual([...options, ...searches.map((id) => `${SEARCH_STAGE}.${id}`)].sort());
+    for (const { family, config } of configs) expect(config.stages[SEARCH_STAGE]!.option).toBe(family.startsWith(`${SEARCH_STAGE}.`) ? family.slice(SEARCH_STAGE.length + 1) : "none");
   });
 
   it("gives the same draw for a seed and another draw for another seed, and refuses more configs than the grid has", () => {

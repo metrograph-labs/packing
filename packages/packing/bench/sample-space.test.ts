@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BEST_FIT_SIDES, BOTTOM_LEFT_RULES, corpusFamilies, generator, BIN_ORDERS, GRAPH_ORDERS, type GeneratedInput, GUILLOTINE_CHOICES, GUILLOTINE_SPLITS, HOLE_DEGREE_MAX_STEPS, MAXRECTS_RULES, packSpace, SHELF_FITS, SKYLINE_RULES, ORDER_RULES, SORT_ORDERS, toPackInput } from "@mark1russell7/packing";
+import { BEST_FIT_SIDES, BOTTOM_LEFT_RULES, corpusFamilies, generator, INPUT_ORDER_STRATEGIES, BIN_ORDERS, GRAPH_ORDERS, type GeneratedInput, GUILLOTINE_CHOICES, GUILLOTINE_SPLITS, HOLE_DEGREE_MAX_STEPS, MAXRECTS_RULES, packSpace, SHELF_FITS, SKYLINE_RULES, ORDER_RULES, SORT_ORDERS, toPackInput } from "@mark1russell7/packing";
 import {
   checkConfig,
   checkSpace,
@@ -16,6 +16,7 @@ import {
   type StrategySpace,
 } from "@mark1russell7/layout-contract";
 import { hasClockLimit } from "./run.ts";
+import type { StrategyConfig } from "@mark1russell7/layout-contract";
 import {
   CLOCK_STRATUM,
   clockFree,
@@ -86,7 +87,11 @@ const DEFAULT_UNIFORM_IDS = ["88c16d61d997aead", "e161c360350270b9", "b2a3f4fd2d
 // Roadmap item k89 adds the base configs of learned-order. Before k89 the counts were 15772153080973770242218540409960226 and 15772153080973770242195223351943890.
 // The walks with rounds of k212 and the move turn have no clock limit. Before them the count was 15951956076078620827574058185944866.
 // The stage order-rule of k210 adds 3 forms to the members with a sort order. Before it the counts were 15951956076078620827605738937060386 and 15951956076078620827550665053627090.
-const CLOCK_FREE_META = 5305761928957217735960492830571702370n;
+// The restart rule reactive-grasp of k212 has no clock limit. Before it the count was 5305761928957217735960492830571702370.
+const CLOCK_FREE_META = 5305761928957217735960495788835203170n;
+
+/** The searches over orders of the stage local-search (k212). */
+const SEARCH_IDS = ["anneal", "genetic", "tabu", "climb", "threshold", "record", "late", "grasp", "reactive-grasp", "ils", "vns"];
 // Roadmap item k29 adds the base config of shelf-breaks to the members. Before k29 the counts were 97223615252208789169500820039 and 97223615252208787963100427090.
 // Roadmap item k30 adds the base configs of shelf-online to the members. Before k30 the counts were 97225989163093744903710893550 and 97225989163093743697304199810.
 // The base config of treemap-spiral (k29) adds to the members. Before treemap-spiral the counts were 97230737123976843015729743524 and 97230737123976841809310448190.
@@ -197,7 +202,7 @@ describe("the counts of the configs", () => {
     // Roadmap item k210 adds the optional stage order-rule: each sort order but input and height-asc has 3 more forms. Before it the count was 2260947.
     const ruled = (SORT_ORDERS.length - 2) * ORDER_RULES.length;
     expect(counts.base).toBe(4n * BigInt((SORT_ORDERS.length + GRAPH_ORDERS.length + BIN_ORDERS.length + ruled) * 181 * placements + (SORT_ORDERS.length + ruled) * 64 + 5 * 2716) + circleOnly);
-    expect(counts.meta.map((m) => m.option.id)).toEqual(["portfolio", "cell-portfolio", "select", "aspect-fit", "restarts", "bbox", "ruin-recreate", "overlap-min", "anneal", "genetic", "tabu", "climb", "threshold", "record", "late", "grasp", "ils", "vns", "relax", "relax-pull", "force", "side-anchors"]);
+    expect(counts.meta.map((m) => m.option.id)).toEqual(["portfolio", "cell-portfolio", "select", "aspect-fit", "restarts", "bbox", "ruin-recreate", "overlap-min", "anneal", "genetic", "tabu", "climb", "threshold", "record", "late", "grasp", "reactive-grasp", "ils", "vns", "relax", "relax-pull", "force", "side-anchors"]);
     expect(counts.meta.find((m) => m.option.id === "cell-portfolio")!.lists).toBe(1n);
   });
 });
@@ -225,6 +230,53 @@ describe("the draw of a config", () => {
     const counts = spaceCounts(packSpace);
     const r = stepRandom(5, "pack");
     for (let i = 0; i < 40; i++) expect(checkConfig(packSpace, drawConfig(r, packSpace, counts, i % 2 === 0 ? "uniform" : "option"))).toEqual([]);
+  });
+});
+
+describe("the searches of the stage local-search (k212)", () => {
+  const counts = spaceCounts(packSpace);
+  const searchOf = (c: StrategyConfig): string => c.stages["local-search"]!.option;
+
+  it("counts the configs with a search apart from the base configs, and no member has a search", () => {
+    expect(counts.searches.map((s) => s.option.id)).toEqual(SEARCH_IDS);
+    expect(counts.combos.every((c) => c.options.get("local-search")!.identity === true)).toBe(true);
+    // The searches have approximately 3300 times the configs of the base. In one list with them, nearly each base draw is a search.
+    expect(counts.searches.reduce((s, x) => s + x.weight, 0n)).toBeGreaterThan(3000n * counts.base);
+    const r = stepRandom(3, "members");
+    for (let i = 0; i < 200; i++) for (const m of drawConfig(r, packSpace, counts, "option").stages["combine"]?.members ?? []) expect(searchOf(m)).toBe("none");
+  });
+
+  it("gives a search the weight of one composite, and each placement of a search the same chance, with option", () => {
+    const r = stepRandom(7, "searches");
+    const n = 6000;
+    const seen: Record<string, number> = {};
+    const placements: Record<string, number> = {};
+    for (let i = 0; i < n; i++) {
+      const c = drawConfig(r, packSpace, counts, "option");
+      if (c.stages["combine"] != null || searchOf(c) === "none") continue;
+      seen[searchOf(c)] = (seen[searchOf(c)] ?? 0) + 1;
+      const placement = c.stages["placement"]!.option;
+      placements[placement] = (placements[placement] ?? 0) + 1;
+    }
+    // The base, each meta option and each search have the same chance.
+    const each = n / (1 + counts.meta.length + counts.searches.length);
+    for (const id of SEARCH_IDS) expect(Math.abs(seen[id]! - each), id).toBeLessThan(5 * Math.sqrt(each));
+    const all = Object.values(placements).reduce((s, x) => s + x, 0);
+    expect(Object.keys(placements).sort()).toEqual([...INPUT_ORDER_STRATEGIES].sort());
+    for (const [id, x] of Object.entries(placements)) expect(Math.abs(x - all / 4), id).toBeLessThan(5 * Math.sqrt(all / 4));
+  });
+
+  it("draws from the stratum of a search only configs of that search", () => {
+    const strata = strataOf(packSpace, counts).filter((s) => s.search === true);
+    expect(strata.map((s) => s.id)).toEqual(SEARCH_IDS.map((id) => `local-search.${id}:1`));
+    const r = stepRandom(9, "strata");
+    for (const s of strata) {
+      for (let i = 0; i < 5; i++) {
+        const c = drawStratum(r, packSpace, counts, s);
+        expect(checkConfig(packSpace, c), s.id).toEqual([]);
+        expect(stratumOf(packSpace, c)).toBe(s.id);
+      }
+    }
   });
 });
 
@@ -481,8 +533,8 @@ describe("the range of pack.gap on sampled pairs (k118)", () => {
 });
 
 describe("the strata of k115", () => {
-  // Roadmap item k212 adds the 4 strata of the acceptance rules, then the 3 strata of the restart rules.
-  it("gives 60 strata of packSpace, and their counts sum to the count of the space", () => {
+  // Roadmap item k212 adds the 4 strata of the acceptance rules, then the 4 strata of the restart rules, then the 11 strata of the stage local-search. Before reactive-grasp:1 and that stage the count was 60.
+  it("gives 72 strata of packSpace, and their counts sum to the count of the space", () => {
     const counts = spaceCounts(packSpace);
     const strata = strataOf(packSpace, counts);
     expect(strata.map((s) => s.id)).toEqual([
@@ -540,16 +592,18 @@ describe("the strata of k115", () => {
       "record:1",
       "late:1",
       "grasp:1",
+      "reactive-grasp:1",
       "ils:1",
       "vns:1",
       "relax:1",
       "relax-pull:1",
       "force:1",
       "side-anchors:1",
+      ...SEARCH_IDS.map((id) => `local-search.${id}:1`),
     ]);
-    const total = counts.base + counts.meta.reduce((s, m) => s + m.weight, 0n);
+    const total = counts.base + [...counts.meta, ...counts.searches].reduce((s, m) => s + m.weight, 0n);
     expect(strata.reduce((s, x) => s + x.configs, 0n)).toBe(total);
-    expect(strata.filter((s) => s.meta === undefined).reduce((s, x) => s + x.configs, 0n)).toBe(counts.base);
+    expect(strata.filter((s) => s.meta === undefined && s.search === undefined).reduce((s, x) => s + x.configs, 0n)).toBe(counts.base);
   });
 
   it("gives the stratum of each named config", () => {
@@ -639,8 +693,9 @@ describe("the strata of k115", () => {
     // The stratum maxrects-evolved:1 moves the draws again: exact-strip:1 and binary-height:1 gets a pair.
     // The stratum learned-order:1 of k89 gets a pair, and the list of the strata with no pair stays the same.
     // With all these strata, the seed 2 leaves 13 strata with no pair, and the seed 4 leaves 8. With 100 tries, only the 3 strata of circles get no pair.
+    // The strata of the stage local-search of k212 come last. The stratum local-search.threshold:1 draws shelf-online, which takes only an input with a fixed width.
     const without = Object.entries(a.summary.strata!).filter(([, s]) => s.pairs === 0).map(([id]) => id);
-    expect(without).toEqual(["hole-degree:1", "circle-quasi-physical:1", "circle-threshold:1", "corner-points:1", "extreme-points:1", "width-reduction:1", "beam:1", "binary-height:1"]);
+    expect(without).toEqual(["hole-degree:1", "circle-quasi-physical:1", "circle-threshold:1", "corner-points:1", "extreme-points:1", "width-reduction:1", "beam:1", "binary-height:1", "local-search.threshold:1"]);
     for (const [id, s] of Object.entries(a.summary.strata!)) expect([id, s.pairs, s.missed]).toEqual(without.includes(id) ? [id, 0, 1] : [id, 1, 0]);
     // Before L34 the count of rows:1 was 905. The 6 sort orders of k210 double it. Before k210 the count was 1086.
     // The 4 forms of the stage compact of k213 multiply it by 4. Before k213 the count was 2172.

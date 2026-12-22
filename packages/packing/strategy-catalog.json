@@ -6109,6 +6109,30 @@
             "fractionalInputs": 0,
             "nearWholeInputs": 0,
             "source": "whole-positions/1",
+            "optionSet": "reactive-grasp-maxrects-bl-k16",
+            "catalogVersion": "0.20.0"
+          }
+        },
+        {
+          "property": "size-grid",
+          "class": "whole",
+          "evidence": {
+            "inputs": 240,
+            "fractionalInputs": 0,
+            "nearWholeInputs": 0,
+            "source": "whole-positions/1",
+            "optionSet": "reactive-grasp-maxrects-bl-k16",
+            "catalogVersion": "0.20.0"
+          }
+        },
+        {
+          "property": "position-grid",
+          "class": "whole",
+          "evidence": {
+            "inputs": 240,
+            "fractionalInputs": 0,
+            "nearWholeInputs": 0,
+            "source": "whole-positions/1",
             "optionSet": "record-maxrects-bl-k16",
             "catalogVersion": "0.20.0"
           }
@@ -6262,6 +6286,7 @@
           "values": [
             "none",
             "grasp",
+            "reactive-grasp",
             "ils",
             "vns"
           ],
@@ -6277,7 +6302,7 @@
         },
         "alpha": {
           "type": "number",
-          "describe": "The share of the items that remain from which the rule grasp picks the next item.",
+          "describe": "The share of the items that remain from which the rule grasp picks the next item. The rule reactive-grasp does not read it.",
           "min": 0.05,
           "max": 1,
           "default": 0.3

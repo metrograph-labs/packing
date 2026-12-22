@@ -84,6 +84,12 @@ export function paramsHtml(o: OperatorParams, design: ParamResponseDoc["design"]
   return `<details class="sc-resp"><summary>Each param</summary><p>The mean loss over ${o.inputs} inputs with ${design.maxItems} items or fewer, on ${sample}. A smaller loss is better.${flat}${out}</p><table class="sc-rtable"><caption class="sr">The mean loss at each level of each param of ${esc(o.id)}</caption><thead><tr><th scope="col">Param</th><th scope="col">Loss at each level</th><th scope="col">Share alone</th></tr></thead><tbody>${rows}</tbody></table></details>`;
 }
 
+/**
+ * This function gives the operator of a strategy. A search over orders is an operator of the stages `combine` and `local-search`.
+ * Its card shows the one of `combine`, because this one packs the default member of the strategy.
+ */
+export const operatorOf = (operators: readonly OperatorParams[], id: string): OperatorParams | undefined => operators.find((o) => o.id === id && o.stage !== "local-search");
+
 /** This function gives the HTML of the measured response of a card, from the entries and the operator that have its strategy. */
 export function responseHtml(entries: readonly EntryResponse[], operator: OperatorParams | undefined, design: ParamResponseDoc["design"]): string {
   if (entries.length === 0 && operator === undefined) return `<p class="hint">No measured response: the record has no entry of this strategy, and the sweep has no param of it.</p>`;

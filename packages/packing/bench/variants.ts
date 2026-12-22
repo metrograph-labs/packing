@@ -66,13 +66,18 @@ export function withParams(config: StrategyConfig, stage: string, params: Readon
 
 /**
  * This function gives the base config of an operator, or `undefined` with none. It is the first named config of `packSpace`
- * with the option, with the default of each param of the option.
+ * with the option, with the default of each param of the option. When no named config has the option, it is the first
+ * named config that takes the option. The stages `order-rule` and `local-search` have such options.
  */
 export function baseConfig(stage: string, option: string): StrategyConfig | undefined {
   const named = Object.values(packSpace.named ?? {}).map((config) => canonicalConfig(packSpace, config));
   for (const config of named) {
     if (config.stages[stage]?.option !== option) continue;
     const base = withParams(config, stage, {});
+    if (checkConfig(packSpace, base).length === 0) return canonicalConfig(packSpace, base);
+  }
+  for (const config of named) {
+    const base = { ...config, stages: { ...config.stages, [stage]: { option } } };
     if (checkConfig(packSpace, base).length === 0) return canonicalConfig(packSpace, base);
   }
   return undefined;

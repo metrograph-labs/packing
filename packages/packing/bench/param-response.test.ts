@@ -6,7 +6,8 @@ import { DESIGN, designOf, gridOf, meanLoss, operatorResponse, paramResponse, pa
 import { operatorConfigs } from "./variants.ts";
 
 const operators = operatorConfigs();
-const operator = (id: string): (typeof operators)[number] => operators.find((o) => o.id === id)!;
+/** This function gives an operator. A search over orders has the same id in the stages local-search and combine. */
+const operator = (id: string, stage?: string): (typeof operators)[number] => operators.find((o) => o.id === id && (stage === undefined || o.stage === stage))!;
 const stored = readFileSync(PARAM_RESPONSE_FILE, "utf8");
 const file = JSON.parse(stored) as ParamResponseFile;
 
@@ -40,9 +41,9 @@ it("has a row for each operator with a param, or the operator packs no input", (
   expect(file.design).toEqual(DESIGN);
   const { corpus, probes } = responseInputs();
   const withParams = operators.filter((o) => sweptParams(o).length > 0);
-  const missing = withParams.filter((o) => !file.operators.some((r) => r.id === o.id));
+  const missing = withParams.filter((o) => !file.operators.some((r) => r.id === o.id && r.stage === o.stage));
   for (const o of missing) expect([...corpus, ...probes].every((f) => meanLoss(o.config, [f]) === undefined), o.id).toBe(true);
-  for (const r of file.operators) expect(r.params.map((p) => p.name)).toEqual(sweptParams(operator(r.id)).map((p) => p.name));
+  for (const r of file.operators) expect(r.params.map((p) => p.name)).toEqual(sweptParams(operator(r.id, r.stage)).map((p) => p.name));
   expect(paramResponseText(file)).toBe(stored);
 }, 60_000);
 

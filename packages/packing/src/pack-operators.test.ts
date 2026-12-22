@@ -31,11 +31,12 @@ describe("packOperators (k215)", () => {
   // Roadmap item k84 adds the placement maxrects-evolved. Before k84 the counts were 70, 31 and 47.
   // Roadmap item k89 adds the placement learned-order from the literature. Before k89 the counts were 71, 32 and 48.
   // Roadmap item k210 adds the stage order-rule with 1 operator. Its 3 rules are values of a param. Before it the counts were 75 and 12.
-  it("counts 76 operators by stage and by source", () => {
+  // Roadmap item k212 adds the 11 searches of the stage local-search and the restart rule reactive-grasp. Before them the counts were 76, 19 and 52.
+  it("counts 88 operators by stage and by source", () => {
     expect(countOperators(packOperators)).toEqual({
-      total: 76,
-      byStage: { order: 15, "order-rule": 1, "size-search": 1, placement: 33, combine: 19, refine: 4, compact: 3 },
-      bySource: { literature: 52, ours: 13, mutation: 11 },
+      total: 88,
+      byStage: { order: 15, "order-rule": 1, "size-search": 1, placement: 33, "local-search": 11, combine: 20, refine: 4, compact: 3 },
+      bySource: { literature: 64, ours: 13, mutation: 11 },
     });
   });
 

@@ -318,7 +318,9 @@ An operator of `packSpace` is one mechanism at one stage. A value of a param is 
 
 On 2026-12-22, 115 of 152 variants are distinct. 28 variants are the same as an operator, 8 have no read, and 1 repeats another variant. A variant that reads `same` does nothing on small probes. For example, `tabu.tenure` of 32 or 64 has no effect there.
 
-The script writes `packages/site/data/distinct-variants.json`, with the verdict of each variant. The job `rows` of `output-rows.yml` compares the file with a new read. A read takes approximately 1 minute.
+The script writes `packages/site/data/distinct-variants.json`, with the verdict of each variant. The job `rows` of `output-rows.yml` compares the file with a new read. A read takes approximately 3 minutes.
+
+The base config of an operator is the first named config with its option. With no such config, it is the first named config that takes the option. Thus the stages `order-rule` and `local-search` have variants too. With them, 257 of 431 variants are distinct.
 
 ```sh
 node --no-warnings bench/variants.ts            # Writes the file
@@ -647,6 +649,7 @@ node bench/halving.ts join --plan <plan.json> --out <dir> <shard dir>...
 ```
 
 - The configs come from the grid of the grammar at 2 levels of each number param. The placement options take turns, so each option is in the screen. The grid has no `combine` option and no clock limit.
+- Each search of the stage `local-search` takes turns too, as a family of its own. It has a seeded sample of 64 configs, because its grid is too large.
 - The screen has 24 groups of 42 configs. Each group halves alone on 4, 8, 16, 32 and 64 inputs, and it keeps 21, 11, 6 and 3 configs.
 - One matrix thus holds the whole screen, because no group waits for another group. The plan sets the groups, so the count of the jobs does not change the result.
 - The cost of this rule is one error: a group with many good configs can drop a config that another group keeps.
@@ -2489,6 +2492,7 @@ A stratum is a strategy family with one size. `strataOf` and `stratumOf` of `ben
 - Each one is one stratum. The family of their member does not count.
 - Thus `packSpace` has 29 strata. The id of a stratum is `<family>:<size>`, for example `portfolio:3`.
 - A new option of `placement` or `combine` gives new strata.
+- A search of the stage `local-search` is a family of its own, for example `local-search.anneal:1`. Its draw gives each placement the same chance.
 
 ```sh
 node bench/sample-space.ts --out <folder>/sample --n 400 --seed 1 --stratify

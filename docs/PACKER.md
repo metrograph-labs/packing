@@ -1336,7 +1336,7 @@ const out = packWith("walk", input, { member: "maxrects", accept: "late", move: 
 | `move` | `mixed` | The change at each step: `swap`, `insert`, `reverse`, `mixed` or `turn`. `mixed` is a swap or an insert, each with the chance one half. `turn` changes the turn of one item and keeps the order. |
 | `band` | 0.01 | `threshold` and `record` only. The largest loss that the rule takes, in the units of the key levels. A number above 0 and to 1. |
 | `history` | 8 | `late` only. The count of the steps back that the rule compares with. A whole number from 1 to 1024. |
-| `restart` | `none` | The restart rule: `none`, `grasp`, `ils` or `vns`. |
+| `restart` | `none` | The restart rule: `none`, `grasp`, `reactive-grasp`, `ils` or `vns`. |
 | `patience` | 8 | The count of the steps with no better order that end a round. A whole number from 1 to 1024. |
 | `alpha` | 0.3 | `grasp` only. The share of the items that remain from which the rule picks the next item. A number above 0 and to 1. |
 | `kicks` | 3 | `ils` only. The count of the random swaps. A whole number from 1 to 1024. |
@@ -1356,6 +1356,7 @@ The restart rules. A round ends after `patience` steps with no better order. The
 |---|---|---|---|
 | `none` | — | — | The walk has one round. |
 | `grasp` | `search-grasp-order` | Feo 1995 | A random greedy order. Each next item comes at random from the first `alpha` share of the items that remain in the member order. |
+| `reactive-grasp` | `search-grasp` | Alvarez-Valdes 2008 | A random greedy order, as with `grasp`. The walk learns the share from its rounds. |
 | `ils` | `search-ils-order` | Lourenço 2003 | The best order after `kicks` random swaps. |
 | `vns` | `search-vns-order` | Mladenović 1997 | The best order after one move of the next neighborhood: `swap`, `insert`, `reverse`, then `turn` when the member turns items. A round with a better best order goes back to `swap`. |
 
@@ -1363,6 +1364,27 @@ The restart rules. A round ends after `patience` steps with no better order. The
 - The first round starts from the member output, also with `grasp`. Thus each rule is not worse than the member by the key.
 - With a restart rule, the trace also has `walk.restarts`. Without one, the output and the trace are the same as before the restart rules.
 - With a `patience` that no round reaches, each rule gives the walk with one round. A test holds this identity.
+
+How `reactive-grasp` learns its share:
+
+- The shares are `REACTIVE_SHARES`: 0.1, 0.2, 0.3, 0.5 and 1. The rule does not read `alpha`.
+- The published rule weighs a share by the mean value of its solutions. The key of a walk has some levels, so it has no mean value.
+- Thus the walk compares the best order of each round with the best order of each other round. A better round gets 1, and a tie gets one half.
+- The weight of a share is 1 plus the mean of these counts over its rounds. No share gets the weight 0.
+- A share with no round gets the weight of a round that beats each other round. Thus the walk tries each share.
+- The trace has `walk.share.<i>`: the count of the rounds from the share `REACTIVE_SHARES[i]`.
+
+This table compares the output of each rule with the output of `grasp`. It has 30 made-up inputs: the seeds 1 to 10 of `rect-grid` with 20 boxes and 3 kinds of container. The member is `maxrects-bl`.
+
+| `iterations` | `patience` | Better than `grasp` | Worse than `grasp` | Rounds of the 5 shares |
+|---|---|---|---|---|
+| 48 | 4 | 9 | 9 | 42, 42, 44, 32, 43 |
+| 48 | 8 | 6 | 6 | 21, 20, 24, 18, 12 |
+| 192 | 4 | 9 | 7 | 255, 168, 197, 128, 107 |
+| 192 | 8 | 11 | 5 | 100, 98, 97, 61, 61 |
+
+- With few rounds, the two rules are equal. With more rounds, the walk moves to the small shares.
+- The sample is small, so the table is no proof that `reactive-grasp` is better.
 
 - The start is the member output. Each step changes the current order with the move, or turns an item when the member turns items.
 - The compare is the key of `restarts`, with `selectBest`. The loss is the difference on the first level that is worse.
@@ -1376,9 +1398,7 @@ The choices of this project:
 
 - Each rule is its own option of the stage `combine`, with 1 member, as `anneal`, `genetic` and `tabu`. Thus each rule is one operator of `packOperators`.
 - Each restart rule is an option of `combine` too, with the acceptance rule `climb`. `packSpace` holds no restart rule with another acceptance rule. The strategy takes each pair.
-- `grasp` does not learn `alpha` from the results, as the reactive GRASP of Alvarez-Valdes 2008 does. That row of the catalog stays planned.
-- A stage `local-search` with each rule and each move as options multiplies the base configs by approximately 600. Then the sampler draws mostly walks. Thus the walks go in `combine`, and the stage `local-search` keeps the option `none` only.
-- The move of `anneal`, `genetic` and `tabu` into the same stage waits for a weight design of the sampler (roadmap item k214).
+- `grasp` does not learn `alpha` from the results. `reactive-grasp` learns it.
 - The space has a smaller range than the engine for `history`: 1 to 64.
 
 The counts of `packSpace`:
@@ -1411,6 +1431,46 @@ The counts of the move `turn` and of the options `grasp`, `ils` and `vns`:
 
 - The base configs stay 42845 and 42836 for `rect`.
 - The strata of `strataOf`: 57 before, 60 after.
+
+### The stage local-search
+
+The stage `local-search` of `packSpace` has the option `none` and the 11 searches over orders:
+
+`anneal`, `genetic`, `tabu`, `climb`, `threshold`, `record`, `late`, `grasp`, `reactive-grasp`, `ils` and `vns`.
+
+- Each search has the params of the option of `combine` with the same id. One function of the engine runs both.
+- A search goes with a placement of `INPUT_ORDER_STRATEGIES`: `shelf-breaks`, `shelf-online`, `masonry` and `treemap`. These 4 placements keep the order of the input.
+- A constraint holds each other placement at `none`. A placement of the registry has its search in `combine`, so each layout has one config.
+- The other standalone placements sort the boxes, so a new order changes only their ties. `global-place` reads `links`, which name the boxes by their index.
+- The strategies `anneal`, `genetic`, `tabu` and `walk` take these 4 strategies as their `member` too. `configOfStrategy` gives the config with the stage.
+- The stages `refine` and `compact` get the output of the search.
+- `none` is the default of the stage, so each earlier config keeps its `configId`.
+- The default method `squarified` of `treemap` sorts the boxes by area. A search changes only its ties. Each other method reads the order.
+
+Ruin and recreate stays an option of `combine` only. It needs fixed boxes, and these 4 placements refuse them. `beam` is a placement, because it makes the layout itself.
+
+```ts
+const point = configOfStrategy("tabu", { member: "shelf-online", iterations: 64 });
+if (point.ok) packConfig(input, point.config, 1);
+```
+
+The weights of the sampler:
+
+- The searches of the stage have approximately 3300 times the configs of the base. In one list, nearly each base draw is a search.
+- Thus `spaceCounts` holds the searches apart from the base, in `searches`. The base and the member lists have no config with a search.
+- The draw `option` gives each search the weight of one composite. In a search, each of the 4 placements has the same chance.
+- The draw `uniform` keeps its rule: each config has the same chance.
+- `strataOf` gives one stratum for each search, for example `local-search.tabu:1`. They are the last strata.
+
+| `spaceSize` | Before the stage | Since the stage |
+|---|---|---|
+| 3 levels, base | 135725 | 1613225 |
+| 1 level, base | 40743 | 105243 |
+| 3 levels, `maxMeta: 10n ** 36n` | 55265194031211176011974461625 | 13111535078868680343506482843959750 |
+| 1 level, `maxMeta: 10n ** 30n` | 20204196689351861915361183 | 2323814526250566236772373758 |
+
+- The strata of `strataOf`: 60 before, 72 after. One of the 12 is `reactive-grasp:1` of `combine`.
+- `packOperators` has 88 operators: 11 for the stage, and 1 for `reactive-grasp` in `combine`.
 
 ## The registry
 

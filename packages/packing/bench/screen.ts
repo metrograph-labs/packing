@@ -58,6 +58,7 @@ export const MOVE_OF: Readonly<Record<string, string>> = Object.freeze({
   "record-maxrects-bl-k16": "move.walk",
   "late-maxrects-bl-k16": "move.walk",
   "grasp-maxrects-bl-k16": "move.walk",
+  "reactive-grasp-maxrects-bl-k16": "move.walk",
   "ils-maxrects-bl-k16": "move.walk",
   "vns-maxrects-bl-k16": "move.walk",
   "relax-rows": "move.relax",

@@ -182,6 +182,7 @@ export const ORDER_SEARCH_ENTRIES: readonly BenchEntry[] = Object.freeze([
   { id: "record-maxrects-bl-k16", strategy: "walk", options: { member: { id: "maxrects-bl", strategy: "maxrects", options: { rule: "bl" } }, iterations: 16, accept: "record" }, base: "maxrects-bl" },
   { id: "late-maxrects-bl-k16", strategy: "walk", options: { member: { id: "maxrects-bl", strategy: "maxrects", options: { rule: "bl" } }, iterations: 16, accept: "late" }, base: "maxrects-bl" },
   { id: "grasp-maxrects-bl-k16", strategy: "walk", options: { member: { id: "maxrects-bl", strategy: "maxrects", options: { rule: "bl" } }, iterations: 16, restart: "grasp", patience: 4 }, base: "maxrects-bl" },
+  { id: "reactive-grasp-maxrects-bl-k16", strategy: "walk", options: { member: { id: "maxrects-bl", strategy: "maxrects", options: { rule: "bl" } }, iterations: 16, restart: "reactive-grasp", patience: 4 }, base: "maxrects-bl" },
   { id: "ils-maxrects-bl-k16", strategy: "walk", options: { member: { id: "maxrects-bl", strategy: "maxrects", options: { rule: "bl" } }, iterations: 16, restart: "ils", patience: 4 }, base: "maxrects-bl" },
   { id: "vns-maxrects-bl-k16", strategy: "walk", options: { member: { id: "maxrects-bl", strategy: "maxrects", options: { rule: "bl" } }, iterations: 16, restart: "vns", patience: 4 }, base: "maxrects-bl" },
 ]);

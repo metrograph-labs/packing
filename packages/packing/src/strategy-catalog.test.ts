@@ -229,7 +229,9 @@ const STAGE_OFF = "This value turns the stage off.";
 /** The walks of roadmap item k212. Each option of the space is the strategy `walk` with one value of its option `accept`. */
 const WALKS: readonly string[] = ["climb", "late", "record", "threshold"];
 /** The walks with rounds of roadmap item k212. Each option of the space is the strategy `walk` with one value of its option `restart`. */
-const ROUNDS: readonly string[] = ["grasp", "ils", "vns"];
+const ROUNDS: readonly string[] = ["grasp", "reactive-grasp", "ils", "vns"];
+/** The searches over orders of the stage `local-search`. Each one is the strategy of the option of `combine` with the same id. */
+const SEARCHES: readonly string[] = ["anneal", "genetic", "tabu", ...WALKS, ...ROUNDS];
 
 /** The params of the space that hold another form of an option value, with the function that gives the value. */
 const VALUE_ROUTES: Readonly<Record<string, ParamRoute>> = {
@@ -249,6 +251,7 @@ const SPACE_ONLY_REASONS: Readonly<Record<string, string>> = {
   "combine/climb.limitWork": WORK_FLAG,
   "combine/genetic.limitWork": WORK_FLAG,
   "combine/grasp.limitWork": WORK_FLAG,
+  "combine/reactive-grasp.limitWork": WORK_FLAG,
   "combine/ils.limitWork": WORK_FLAG,
   "combine/late.limitWork": WORK_FLAG,
   "combine/portfolio.aspectFit": "This flag of the space puts the strategy `aspect-fit` around the portfolio.",
@@ -265,6 +268,7 @@ const SPACE_ONLY_REASONS: Readonly<Record<string, string>> = {
   "combine/threshold.limitWork": WORK_FLAG,
   "combine/vns.limitWork": WORK_FLAG,
   "local-search/none": STAGE_OFF,
+  ...Object.fromEntries(SEARCHES.map((id) => [`local-search/${id}.limitWork`, WORK_FLAG])),
   "order-rule/keyed": "This stage of the space gives the option `sortOrder` of the placement its direction and its tie-break.",
   "order/area-desc": ORDER_VALUE,
   "order/area-bins": ORDER_VALUE,
@@ -292,6 +296,8 @@ const paramRoutes: Readonly<Record<string, ParamRoute>> = {
   ...VALUE_ROUTES,
   ...Object.fromEntries(WALKS.map((accept) => [`combine/${accept}`, { strategy: "walk", fixed: { accept } }])),
   ...Object.fromEntries(ROUNDS.map((restart) => [`combine/${restart}`, { strategy: "walk", fixed: { restart } }])),
+  ...Object.fromEntries(WALKS.map((accept) => [`local-search/${accept}`, { strategy: "walk", fixed: { accept } }])),
+  ...Object.fromEntries(ROUNDS.map((restart) => [`local-search/${restart}`, { strategy: "walk", fixed: { restart } }])),
   "combine/relax-pull": { strategy: "relax", fixed: { strength: 0 } },
   // Each option of the stage compact (k213) is the strategy `compact` with one value of its option `direction`.
   ...Object.fromEntries(COMPACT_DIRECTIONS.map((direction) => [`compact/${direction}`, { strategy: "compact", fixed: { direction } }])),
