@@ -1,6 +1,7 @@
 // The spatial order of roadmap item k29 (docs/PACKER.md, "Rows near the given places"): rows of boxes that each have a given place.
 // The idea comes from the spatially ordered treemaps of Wood 2008 and Nmap of Duarte 2014. The boxes keep their sizes here. No default uses it.
 
+import { rectCenter } from "@mark1russell7/layout-contract";
 import type { Item, PackInput, PackOutput, Placement } from "./contract.ts";
 import { byRank } from "./frame.ts";
 import { sleatorRefusal } from "./sleator.ts";
@@ -39,7 +40,7 @@ export function spatialShelf(input: PackInput, places: readonly WantedPlace[]): 
   const centers = new Map<Item, { readonly x: number; readonly y: number }>();
   for (const item of input.items) {
     const p = wanted.get(item.id);
-    if (p !== undefined) centers.set(item, { x: p.x + item.w / 2, y: p.y + item.h / 2 });
+    if (p !== undefined) centers.set(item, rectCenter({ x: p.x, y: p.y, w: item.w, h: item.h }));
   }
   const order = byRank(input.items);
   const known = order.filter((item) => centers.has(item)).toSorted((a, b) => centers.get(a)!.y - centers.get(b)!.y || centers.get(a)!.x - centers.get(b)!.x);
