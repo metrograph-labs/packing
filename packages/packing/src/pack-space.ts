@@ -676,8 +676,8 @@ export const PACK_SPACE_OPTIONS: Readonly<Record<string, Readonly<Record<string,
   beam: { width: "placement.beam.width" } satisfies Places<BeamOptions>,
   "exact-strip": { nodeLimit: "placement.exact-strip.nodeLimit" } satisfies Places<ExactStripOptions>,
   "binary-height": { trials: "placement.binary-height.trials", seed: null, precision: null } satisfies Places<BinaryHeightOptions>,
-  "near-rects": { rounds: "placement.near-rects.rounds", cell: null, seed: null } satisfies Places<NearRectsOptions>,
-  "raster-nofit": { trials: "placement.raster-nofit.trials", cell: null, seed: null } satisfies Places<RasterNofitOptions>,
+  "near-rects": { rounds: "placement.near-rects.rounds", cell: null, seed: null, settle: null } satisfies Places<NearRectsOptions>,
+  "raster-nofit": { trials: "placement.raster-nofit.trials", cell: null, seed: null, settle: null } satisfies Places<RasterNofitOptions>,
   masonry: { method: "placement.masonry.method", columns: "placement.masonry.columns", columnWidth: null } satisfies Places<MasonryStrategyOptions>,
   treemap: { method: "placement.treemap.method", pivot: "placement.treemap.pivot" } satisfies Places<TreemapStrategyOptions>,
   "side-anchors": {
@@ -694,6 +694,9 @@ const SEED_ARGUMENT = "The seed is an argument of `packConfig`, not a point of t
 
 /** The reason of `cell` of a strategy with a grid. */
 const CELL_OF_INPUT = "The default comes from the sizes of the input. One fixed value does not fit each input.";
+
+/** The reason of `settle` of a strategy that places shapes. */
+const SETTLE_LATER = "It is a step after the placement, not a choice of the placement. The space gets it when a speed gate holds its cost.";
 
 /** The reason of `fit` of a strategy that does not read it. */
 const ONLY_SHELF = "Only the strategy `shelf` reads it. The param `placement.shelf.fit` sets it.";
@@ -715,8 +718,10 @@ export const PACK_SPACE_LEFT_OUT: Readonly<Record<string, string>> = Object.free
   "binary-height.precision": "It is a length, so one range does not fit each input. The default stops the search.",
   "near-rects.seed": SEED_ARGUMENT,
   "near-rects.cell": CELL_OF_INPUT,
+  "near-rects.settle": SETTLE_LATER,
   "raster-nofit.seed": SEED_ARGUMENT,
   "raster-nofit.cell": CELL_OF_INPUT,
+  "raster-nofit.settle": SETTLE_LATER,
   "masonry.columnWidth": "The default is the widest box of the input. One fixed value does not fit each input.",
   "side-anchors.anchors": "It names items of one input. The option `first` gives the anchor that each input has.",
   "side-anchors.precision": "It stops the search of the length. A param adds configs with the same kind of layout.",

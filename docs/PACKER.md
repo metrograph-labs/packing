@@ -462,7 +462,7 @@ The rounding rule keeps each answer conservative. A placement that is valid on t
 - A sloped edge or a curve fills each cell that it enters, after the cell grows by a pad of `2**-20` cells.
 - A cell with no border in it takes the state of its center, by `regionHitsRect` of the contract.
 - The test `src/raster-nofit.test.ts` proves the claim on made-up shapes. It splits them into convex parts, and it compares the placed parts in exact `BigInt` arithmetic.
-- That test does not use the exact predicates of their home, because `@mark1russell7/predicates` is not on npm.
+- That test does not use the exact predicates of `@mark1russell7/predicates`: its own integers prove the result apart from the code of the package.
 - The walls use the real extent of the shape and an exact sum. Thus a partial cell of a shape can pass the wall of a rectangle container.
 - A container with a shape keeps only the cells that are fully in it.
 
@@ -1724,6 +1724,42 @@ A pack is not monotone in the length. Thus the result is a good layout, not a pr
 The function has no use in a default. It refuses a shaped container, a container with no fixed side, and an anchor on a locked item, a shaped item or an item with a margin.
 
 Two anchors can have one place at each length. Then no length is good, and the result has `good: false`. Two anchors on one side can also force a tall layout. The input sets that height, not the search.
+
+## A collision engine
+
+`CollisionEngine` holds placed shapes. It tells which of them a shape overlaps at a place, and how far a shape can move before it touches one. The source of the idea is Gardeyn 2026.
+
+```ts
+const engine = new CollisionEngine();
+const shape = collisionShape({ kind: "polygon", points });
+engine.add("a", shape, 0, 0);
+engine.collides(shape, 3, 4);
+engine.slide(shape, 20, 4, -1, 0, 20);
+```
+
+| Layer | Rule | Decides |
+|---|---|---|
+| Tree of cells | The side of a cell doubles from level to level. A shape is in one cell of the level of its size. | the shapes that are near |
+| Polygon with 8 sides at most | It is around the shape. Two shapes with separate polygons do not overlap. | most of the near pairs that are apart |
+| Circles inside the shape | A shape has 4 circles at most. Two shapes with crossing circles overlap. | the pairs that are deep in each other |
+| Convex parts | `convexParts` cuts a shape at its corner lines and joins the trapezoids. A side of one of two parts separates them, or they overlap. | each other pair |
+
+- Two shapes overlap when they are deeper in each other than the tolerance, `1e-6` by default. Shapes that touch do not overlap.
+- The two simple layers do not change an answer. The test `src/collision.test.ts` compares the engine with an audit that uses no convex part.
+- A circle is exact. An ellipse is a polygon with 32 sides around it, so other shapes stay 0.5 % farther away at most.
+- `slide` calculates the length from the outlines. It does no search and has no step size.
+- `counts` holds the work: the questions, the near pairs, and the pairs that each layer decided. `collisionMeasures` gives them as trace measures.
+
+The option `settle` of `packRasterNofit` and `packNearRects` uses the engine. A pack on a grid leaves up to one cell between two shapes. With `settle: true`, each shape moves up and left to the real touch after the search. A free height does not grow.
+
+| Pack | Shapes | Density | Density with `settle` |
+|---|---|---|---|
+| `raster-nofit` | 24 | 71.5 % | 72.7 % |
+| `raster-nofit` | 60 | 73.1 % | 74.4 % |
+| `near-rects` | 24 | 66.2 % | 66.9 % |
+| `near-rects` | 60 | 70.2 % | 71.7 % |
+
+Each row is the mean of the seeds 0 to 5 of `rasterFamily` in `bench/raster-nofit.ts`, with the default options. The default of `settle` is `false`, so no other output changes.
 
 ## Groups as near rectangles
 

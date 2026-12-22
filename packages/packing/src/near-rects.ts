@@ -6,6 +6,7 @@ import { boundsOf, regionArea } from "@mark1russell7/layout-contract";
 import { marginOf, turnItem, type Item, type PackInput, type PackOutput, type Placement, type Region } from "./contract.ts";
 import { cellOf, outlineOf, rasterCover, wallsOf } from "./raster-nofit.ts";
 import { packWith } from "./registry.ts";
+import { settleShapes } from "./settle.ts";
 
 /** The options of `packNearRects`. */
 export interface NearRectsOptions {
@@ -15,6 +16,8 @@ export interface NearRectsOptions {
   rounds?: number;
   /** The seed of the member. The default is 0. */
   seed?: number;
+  /** `true` moves each placed shape up and left to the real touch after the search, with the collision engine. The default is `false`. */
+  settle?: boolean;
 }
 
 /** The id of the trace stage of `packNearRects`. */
@@ -215,6 +218,7 @@ function firstGroup(item: Item, index: number, cell: number, maxCols: number): G
  * - The member of `bbox`, `maxrects` with the rule `bl`, packs one box for each group: the true extent of its shapes, not its cells.
  * - Thus the grid costs nothing for a shape that joins no group, and an input with no join gives the layout of `bbox`.
  * - Disjoint covers keep the shapes of a group apart, and a box holds its shapes. Thus the output has no overlap.
+ * - With `settle`, each shape then moves up and left to the real touch, past the box of its group.
  *
  * The cost of a round is about `n ** 2` pair searches. A pair of groups with the same cells gets one search.
  * The input has no locked item, margin, gap, inset or container shape. The function throws a `RangeError` for each of them.
@@ -257,10 +261,12 @@ export function packNearRects(input: PackInput, options: NearRectsOptions = {}):
       at.set(member.index, member.turned ? { id: item.id, x, y, turn: 90 } : { id: item.id, x, y });
     });
   });
-  const placements = input.items.flatMap((_, index) => at.get(index) ?? []);
+  const grouped = input.items.flatMap((_, index) => at.get(index) ?? []);
+  const settled = options.settle === true ? settleShapes(input, grouped) : undefined;
+  const placements = settled?.placements ?? grouped;
   const shapeArea = input.items.reduce((sum, item, index) => sum + (at.has(index) ? regionArea(outlineOf(item)) : 0), 0);
   const boxArea = boxes.reduce((sum, box) => sum + box.w * box.h, 0);
-  const measures = { "pack.overflow": overflow.length, "near.cell": cell, "near.groups": groups.length, "near.boxFill": boxArea > 0 ? shapeArea / boxArea : 1 };
-  const size = { w: walls.x1 - walls.x0, h: input.container.fixed === "size" ? input.container.h! : bottom };
+  const measures = { "pack.overflow": overflow.length, "near.cell": cell, "near.groups": groups.length, "near.boxFill": boxArea > 0 ? shapeArea / boxArea : 1, ...settled?.measures };
+  const size = { w: walls.x1 - walls.x0, h: input.container.fixed === "size" ? input.container.h! : settled?.bottom ?? bottom };
   return { placements, overflow: overflow.sort(), size, moved: [], trace: [{ id: NEAR_RECTS_STAGE, measures }] };
 }

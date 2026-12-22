@@ -65,6 +65,11 @@ type ChangeWalkKind: build/index.d.ts#ChangeWalkKind
 type ChangeWalkParams: build/index.d.ts#ChangeWalkParams
 type CircleQuasiPhysicalOptions: build/circle-quasi-physical.d.ts#CircleQuasiPhysicalOptions
 type ClassContainer: build/index.d.ts#ClassContainer
+type CollisionBody: build/index.d.ts#CollisionBody
+type CollisionCounts: build/index.d.ts#CollisionCounts
+CollisionEngine: build/index.d.ts#CollisionEngine
+type CollisionOptions: build/index.d.ts#CollisionOptions
+type CollisionShape: build/index.d.ts#CollisionShape
 type ColumnBalance: build/index.d.ts#ColumnBalance
 type ColumnReading: build/index.d.ts#ColumnReading
 type ConsecutiveSquaresParams: build/index.d.ts#ConsecutiveSquaresParams
@@ -221,7 +226,7 @@ RUIN_KINDS: build/index.d.ts#RUIN_KINDS
 RUIN_RECREATE_STAGE: build/index.d.ts#RUIN_RECREATE_STAGE
 type RasterCover: build/index.d.ts#RasterCover
 type RasterNofitOptions: build/index.d.ts#RasterNofitOptions
-Rect: build/order.d.ts#Rect
+Rect: build/order.d.ts#Rect$1
 type RectGridParams: build/index.d.ts#RectGridParams
 type RectGridV2Params: build/index.d.ts#RectGridV2Params
 type RectScatteredParams: build/index.d.ts#RectScatteredParams
@@ -250,6 +255,7 @@ type SelectLevel: @mark1russell7/layout-contract#SelectLevel (external)
 type SelectNode: build/index.d.ts#SelectNode
 type SelectNumberFeature: build/index.d.ts#SelectNumberFeature
 type SelectStrategyOptions: build/index.d.ts#SelectStrategyOptions
+type Settled: build/index.d.ts#Settled
 type ShelfBreaksResult: build/index.d.ts#ShelfBreaksResult
 type ShelfFit: build/layout-strategy.d.ts#ShelfFit
 type ShelfLevelsResult: build/index.d.ts#ShelfLevelsResult
@@ -355,6 +361,8 @@ circleOverlaps: build/hole-degree.d.ts#circleOverlaps
 circleQuasiPhysical: build/circle-quasi-physical.d.ts#circleQuasiPhysical
 circlesOutside: build/circle-quasi-physical.d.ts#circlesOutside
 classGenerators: build/index.d.ts#classGenerators
+collisionMeasures: build/index.d.ts#collisionMeasures
+collisionShape: build/index.d.ts#collisionShape
 columnBalance: build/index.d.ts#columnBalance
 columnReading: build/index.d.ts#columnReading
 columnsCssBalance: build/index.d.ts#columnsCssBalance
@@ -366,6 +374,7 @@ composites: build/index.d.ts#composites
 configOfStrategy: build/index.d.ts#configOfStrategy
 consecutiveSquares: build/index.d.ts#consecutiveSquares
 consecutiveSquaresFamily: build/index.d.ts#consecutiveSquaresFamily
+convexParts: build/index.d.ts#convexParts
 corpus: build/index.d.ts#corpus
 corpusFamilies: build/index.d.ts#corpusFamilies
 countCell: build/index.d.ts#countCell
@@ -489,7 +498,9 @@ ruinRecreateStrategy: build/index.d.ts#ruinRecreateStrategy
 selectFeatures: build/index.d.ts#selectFeatures
 selectLeaf: build/index.d.ts#selectLeaf
 selectStrategy: build/index.d.ts#selectStrategy
+settleShapes: build/index.d.ts#settleShapes
 shapeStrategies: build/index.d.ts#shapeStrategies
+shapesOverlap: build/index.d.ts#shapesOverlap
 shelf: build/shelf-strategy.d.ts#shelf
 shelfBreaks: build/index.d.ts#shelfBreaks
 shelfBreaksRefusal: build/index.d.ts#shelfBreaksRefusal
@@ -577,7 +588,7 @@ type GuillotineStrategyOptions: build/layout-strategy.d.ts#GuillotineStrategyOpt
 type PackContext: build/strategy.d.ts#PackContext
 type PackInput: @mark1russell7/layout-contract#PackInput (external)
 type PackOutput: @mark1russell7/layout-contract#PackOutput (external)
-Rect: build/order.d.ts#Rect
+Rect: build/order.d.ts#Rect$1
 type Strategy: build/strategy.d.ts#Strategy
 createContext: build/strategy.d.ts#createContext
 guillotine: build/guillotine-strategy.d.ts#guillotine
@@ -606,7 +617,7 @@ type MaxRectsStrategyOptions: build/layout-strategy.d.ts#MaxRectsStrategyOptions
 type PackContext: build/strategy.d.ts#PackContext
 type PackInput: @mark1russell7/layout-contract#PackInput (external)
 type PackOutput: @mark1russell7/layout-contract#PackOutput (external)
-Rect: build/order.d.ts#Rect
+Rect: build/order.d.ts#Rect$1
 type Strategy: build/strategy.d.ts#Strategy
 createContext: build/strategy.d.ts#createContext
 maxrects: build/maxrects-strategy.d.ts#maxrects
@@ -619,7 +630,7 @@ type PackInput: @mark1russell7/layout-contract#PackInput (external)
 type PackOutput: @mark1russell7/layout-contract#PackOutput (external)
 type PushOptions: build/push-strategy.d.ts#PushOptions
 type PushStrategyOptions: build/push-strategy.d.ts#PushStrategyOptions
-Rect: build/order.d.ts#Rect
+Rect: build/order.d.ts#Rect$1
 type Strategy: build/strategy.d.ts#Strategy
 createContext: build/strategy.d.ts#createContext
 push: build/push-strategy.d.ts#push
@@ -632,7 +643,7 @@ type PackContext: build/strategy.d.ts#PackContext
 type PackInput: @mark1russell7/layout-contract#PackInput (external)
 type PackOptions: build/layout-strategy.d.ts#PackOptions
 type PackOutput: @mark1russell7/layout-contract#PackOutput (external)
-Rect: build/order.d.ts#Rect
+Rect: build/order.d.ts#Rect$1
 type Strategy: build/strategy.d.ts#Strategy
 createContext: build/strategy.d.ts#createContext
 packRows: build/layout-strategy.d.ts#packRows
@@ -644,7 +655,7 @@ type LayoutStrategyOptions: build/layout-strategy.d.ts#LayoutStrategyOptions
 type PackContext: build/strategy.d.ts#PackContext
 type PackInput: @mark1russell7/layout-contract#PackInput (external)
 type PackOutput: @mark1russell7/layout-contract#PackOutput (external)
-Rect: build/order.d.ts#Rect
+Rect: build/order.d.ts#Rect$1
 SHELF_FITS: build/layout-strategy.d.ts#SHELF_FITS
 type ShelfFit: build/layout-strategy.d.ts#ShelfFit
 type ShelfOptions: build/layout-strategy.d.ts#ShelfOptions
@@ -658,7 +669,7 @@ shelf: build/shelf-strategy.d.ts#shelf
 type PackContext: build/strategy.d.ts#PackContext
 type PackInput: @mark1russell7/layout-contract#PackInput (external)
 type PackOutput: @mark1russell7/layout-contract#PackOutput (external)
-Rect: build/order.d.ts#Rect
+Rect: build/order.d.ts#Rect$1
 SKYLINE_RULES: build/layout-strategy.d.ts#SKYLINE_RULES
 type SkylineOptions: build/layout-strategy.d.ts#SkylineOptions
 type SkylineRule: build/layout-strategy.d.ts#SkylineRule
@@ -982,6 +993,51 @@ type ChangeWalkParams = {
 
 ### build/index.d.ts#ClassContainer
 type ClassContainer = "fixed" | "freeHeight" | "freeAspect" | "freeArea";
+
+### build/index.d.ts#CollisionBody
+interface CollisionBody {
+  readonly id: string;
+  readonly shape: CollisionShape;
+  readonly x: number;
+  readonly y: number;
+}
+
+### build/index.d.ts#CollisionCounts
+interface CollisionCounts {
+  queries: number;
+  pairs: number;
+  sureMisses: number;
+  sureHits: number;
+  exact: number;
+}
+
+### build/index.d.ts#CollisionEngine
+export declare class CollisionEngine {
+  readonly tolerance: number;
+  readonly counts: CollisionCounts;
+  constructor(options?: CollisionOptions);
+  get size(): number;
+  add(id: string, shape: CollisionShape, x: number, y: number): void;
+  remove(id: string): boolean;
+  hits(shape: CollisionShape, x: number, y: number): string[];
+  collides(shape: CollisionShape, x: number, y: number): boolean;
+  overlaps(): [string, string][];
+  slide(shape: CollisionShape, x: number, y: number, ux: number, uy: number, limit: number): number;
+}
+
+### build/index.d.ts#CollisionOptions
+interface CollisionOptions {
+  tolerance?: number;
+}
+
+### build/index.d.ts#CollisionShape
+interface CollisionShape {
+  readonly bounds: Rect$1;
+  readonly spans: readonly (readonly [number, number])[];
+  readonly poles: readonly Disc[];
+  readonly parts: readonly Part$1[];
+  readonly disc: Disc | undefined;
+}
 
 ### build/index.d.ts#ColumnBalance
 interface ColumnBalance {
@@ -1367,6 +1423,7 @@ interface NearRectsOptions {
   cell?: number;
   rounds?: number;
   seed?: number;
+  settle?: boolean;
 }
 
 ### build/index.d.ts#OVERLAP_MIN_STAGE
@@ -1590,6 +1647,7 @@ interface RasterNofitOptions {
   cell?: number;
   trials?: number;
   seed?: number;
+  settle?: boolean;
 }
 
 ### build/index.d.ts#RectGridParams
@@ -1716,6 +1774,13 @@ type SelectNumberFeature = "count" | "spread";
 interface SelectStrategyOptions {
   members?: readonly (string | PortfolioEntry)[];
   table?: SelectNode;
+}
+
+### build/index.d.ts#Settled
+interface Settled {
+  readonly placements: Placement[];
+  readonly bottom: number;
+  readonly measures: Readonly<Record<string, number>>;
 }
 
 ### build/index.d.ts#ShelfBreaksResult
@@ -2062,6 +2127,12 @@ export declare function checkSideAnchors(input: PackInput, output: PackOutput, a
 ### build/index.d.ts#classGenerators
 export declare const classGenerators: readonly CorpusGenerator[];
 
+### build/index.d.ts#collisionMeasures
+export declare function collisionMeasures(counts: CollisionCounts): Record<string, number>;
+
+### build/index.d.ts#collisionShape
+export declare function collisionShape(region: Region): CollisionShape;
+
 ### build/index.d.ts#columnBalance
 export declare function columnBalance(input: PackInput, output: PackOutput, options: MasonryOptions): ColumnBalance;
 
@@ -2091,6 +2162,9 @@ export declare const consecutiveSquares: CorpusGenerator<ConsecutiveSquaresParam
 
 ### build/index.d.ts#consecutiveSquaresFamily
 export declare const consecutiveSquaresFamily: CorpusFamily<GeneratedInput>;
+
+### build/index.d.ts#convexParts
+export declare function convexParts(region: Region): Corner[][];
 
 ### build/index.d.ts#corpus
 export declare function corpus(name: string, specs: readonly CorpusSpec[]): Corpus;
@@ -2425,8 +2499,14 @@ export declare function selectLeaf(features: SelectFeatures, table?: SelectNode)
 ### build/index.d.ts#selectStrategy
 export declare const selectStrategy: Strategy<SelectStrategyOptions>;
 
+### build/index.d.ts#settleShapes
+export declare function settleShapes(input: PackInput, placements: readonly Placement[]): Settled;
+
 ### build/index.d.ts#shapeStrategies
 export declare const shapeStrategies: readonly Strategy[];
+
+### build/index.d.ts#shapesOverlap
+export declare function shapesOverlap(a: Omit<CollisionBody, "id">, b: Omit<CollisionBody, "id">, tolerance?: number): boolean;
 
 ### build/index.d.ts#shelfBreaks
 export declare function shelfBreaks(input: PackInput): ShelfBreaksResult;
@@ -2720,19 +2800,19 @@ declare function lowestWindow(skyline: ArrayLike<number>, width: number, rw: num
 };
 
 ### build/layout-strategy.d.ts#packGuillotine
-declare function packGuillotine<T>(rects: Rect<T>[], outer: Rect<T>, options?: GuillotineOptions): Rect<T>;
+declare function packGuillotine<T>(rects: Rect$1<T>[], outer: Rect$1<T>, options?: GuillotineOptions): Rect$1<T>;
 
 ### build/layout-strategy.d.ts#packMaxRects
-declare function packMaxRects<T>(rects: Rect<T>[], outer: Rect<T>, options?: MaxRectsOptions): Rect<T>;
+declare function packMaxRects<T>(rects: Rect$1<T>[], outer: Rect$1<T>, options?: MaxRectsOptions): Rect$1<T>;
 
 ### build/layout-strategy.d.ts#packRows
-declare function packRows<T>(rects: Rect<T>[], outer: Rect<T>, options?: PackOptions): Rect<T>;
+declare function packRows<T>(rects: Rect$1<T>[], outer: Rect$1<T>, options?: PackOptions): Rect$1<T>;
 
 ### build/layout-strategy.d.ts#packShelf
-declare function packShelf<T>(rects: Rect<T>[], outer: Rect<T>, options?: ShelfOptions): Rect<T>;
+declare function packShelf<T>(rects: Rect$1<T>[], outer: Rect$1<T>, options?: ShelfOptions): Rect$1<T>;
 
 ### build/layout-strategy.d.ts#packSkyline
-declare function packSkyline<T>(rects: Rect<T>[], outer: Rect<T>, options?: SkylineOptions): Rect<T>;
+declare function packSkyline<T>(rects: Rect$1<T>[], outer: Rect$1<T>, options?: SkylineOptions): Rect$1<T>;
 
 ### build/maxrects-strategy.d.ts#maxrects
 declare const maxrects: Strategy<MaxRectsStrategyOptions>;
@@ -2749,8 +2829,8 @@ type ItemLink = PackLink;
 ### build/order.d.ts#ItemOrder
 type ItemOrder = SortOrder | GraphOrder;
 
-### build/order.d.ts#Rect
-declare class Rect<T = unknown> {
+### build/order.d.ts#Rect$1
+declare class Rect$1<T = unknown> {
   id?: T;
   wasPacked: boolean;
   fixedWidth: boolean;
@@ -2763,11 +2843,11 @@ declare class Rect<T = unknown> {
   shrinkLeft(amount: number): this;
   translateBy(offset: Vector): this;
   area(): number;
-  static packed<U>(rects: Rect<U>[]): Rect<U>[];
-  static unpacked<U>(rects: Rect<U>[]): Rect<U>[];
-  static resetPacked<U>(rects: Rect<U>[]): void;
-  static maxRight<U>(rects: Rect<U>[]): number;
-  static maxBottom<U>(rects: Rect<U>[]): number;
+  static packed<U>(rects: Rect$1<U>[]): Rect$1<U>[];
+  static unpacked<U>(rects: Rect$1<U>[]): Rect$1<U>[];
+  static resetPacked<U>(rects: Rect$1<U>[]): void;
+  static maxRight<U>(rects: Rect$1<U>[]): number;
+  static maxBottom<U>(rects: Rect$1<U>[]): number;
 }
 
 ### build/order.d.ts#SORT_ORDERS
@@ -2796,16 +2876,16 @@ declare class Vector {
 }
 
 ### build/order.d.ts#compareRects
-declare function compareRects(order: SortOrder): <T>(a: Rect<T>, b: Rect<T>) => number;
+declare function compareRects(order: SortOrder): <T>(a: Rect$1<T>, b: Rect$1<T>) => number;
 
 ### build/order.d.ts#graphOrder
-declare function graphOrder<T>(rects: readonly Rect<T>[], links?: readonly ItemLink[]): number[];
+declare function graphOrder<T>(rects: readonly Rect$1<T>[], links?: readonly ItemLink[]): number[];
 
 ### build/order.d.ts#isGraphOrder
 declare function isGraphOrder(order: ItemOrder): order is GraphOrder;
 
 ### build/order.d.ts#orderRects
-declare function orderRects<T>(rects: readonly Rect<T>[], order: ItemOrder, links?: readonly ItemLink[]): Rect<T>[];
+declare function orderRects<T>(rects: readonly Rect$1<T>[], order: ItemOrder, links?: readonly ItemLink[]): Rect$1<T>[];
 
 ### build/order.d.ts#sortKey
 declare function sortKey(order: SortOrder, w: number, h: number): number;

@@ -107,7 +107,7 @@ Status: done, done, waiting, next, done.
 | k98 | The ESICUP nesting sets (idea S9 of the survey) | measure | later | k75 |
 | k99 | Phi-functions (idea S10 of the survey) | strategies | later | k75 |
 | k100 | The best search for circles (idea S11 of the survey) | strategies | later | k75 |
-| k101 | A collision engine (idea S12 of the survey) | core | later | k75 |
+| k101 | A collision engine (idea S12 of the survey): `CollisionEngine`, and the option `settle` of the two shape packs | core | done | k75 |
 | k102 | No-fit polygons by Minkowski sums (idea S13 of the survey) | core | later | k75 |
 | k103 | Packomania as a reference (idea S14 of the survey) | measure | later | k75 |
 | k104 | Exact models for few polygons (idea S15 of the survey) | strategies | later | k75, k10 |
