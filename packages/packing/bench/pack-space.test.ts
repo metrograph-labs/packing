@@ -19,6 +19,8 @@ const STANDALONE_INPUTS: readonly PackInput[] = [
   ].map((params, i) => toPackInput(rectGrid.generate(i + 1, params as never))),
   // The strategy exact-strip takes few items of whole sizes.
   { container: { w: 10, fixed: "width" }, items: [{ id: "a", w: 6, h: 4 }, { id: "b", w: 4, h: 4 }, { id: "c", w: 5, h: 3 }, { id: "d", w: 5, h: 2 }] },
+  // The strategy five-block takes boxes of one size.
+  { container: { w: 23, h: 17, fixed: "size" }, items: Array.from({ length: 14 }, (_, i) => ({ id: `s${i}`, w: 7, h: 3, turnable: true })) },
 ];
 
 // The configs of overlap-min (k80) make 8192 moves on each strip. This test gives them 256 moves on both sides, so it stays fast.

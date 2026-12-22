@@ -6,6 +6,7 @@ import { packBinaryHeight, type BinaryHeightOptions } from "./binary-height.ts";
 import type { PackInput, PackOutput } from "./contract.ts";
 import { cornerPoints, extremePoints, skylineScore } from "./corner-places.ts";
 import { exactStrip, exactStripRefusal, type ExactStripOptions } from "./exact-strip.ts";
+import { FIVE_BLOCK_NODE_LIMIT, fiveBlockRefusal, packFiveBlock, type FiveBlockOptions } from "./five-block.ts";
 import { columnsLinearPartition, masonryLpt, masonryShortest, type MasonryOptions } from "./masonry.ts";
 import { packNearRects, type NearRectsOptions } from "./near-rects.ts";
 import { packRasterNofit, type RasterNofitOptions } from "./raster-nofit.ts";
@@ -16,6 +17,8 @@ import { shelfOnline, shelfOnlineRefusal, type ShelfOnlineOptions } from "./shel
 import { shelfFloorCeiling, shelfKnapsack, shelfLevelsRefusal, shelfSplitFit } from "./shelf-levels.ts";
 import { sleatorRefusal, sleatorStrip } from "./sleator.ts";
 import { assertSupported, refusal, type PackContext, type Strategy, type Supports } from "./strategy.ts";
+import { GLOBAL_PLACE_DEPTH, GLOBAL_PLACE_ROUNDS, GLOBAL_PLACE_WINDOW, globalPlaceRefusal, packGlobalPlace, type GlobalPlaceOptions } from "./global-place.ts";
+import { packWidthReduction, WIDTH_REDUCTION_TRIALS, WIDTH_REDUCTION_WIDTHS, widthReductionRefusal, type WidthReductionOptions } from "./width-reduction.ts";
 import {
   treemapPack,
   treemapPivotMiddle,
@@ -28,7 +31,7 @@ import {
   type TreemapLayout,
 } from "./treemap.ts";
 
-/** The largest count of items that `binary-height`, `near-rects` and `raster-nofit` take. Their search time grows fast with the count. */
+/** The largest count of items that `binary-height`, `width-reduction`, `near-rects` and `raster-nofit` take. Their search time grows fast with the count. */
 export const STANDALONE_MAX_ITEMS = 256;
 
 /** The node limit of the strategy `exact-strip`. The function `exactStrip` has a higher limit of its own. */
@@ -165,6 +168,55 @@ export const extremePointsStrategy: Strategy<Record<string, never>> = /* @__PURE
 
 /** The strategy `skyline-score`: `skylineScore` of roadmap item k211. The lowest segment of the skyline takes the box that fits it best. */
 export const skylineScoreStrategy: Strategy<Record<string, never>> = /* @__PURE__ */ levelStrategy("skyline-score", skylineScore, "skyline", ["skyline-score"]);
+
+/** The strategy `five-block`: `packFiveBlock` for boxes of one size. It refuses an input with two sizes. */
+export const fiveBlockStrategy: Strategy<FiveBlockOptions> = {
+  id: "five-block",
+  family: "five-block",
+  catalog: ["identical-five-block"],
+  supports: /* @__PURE__ */ cells({ containerSize: ["fixed", "freeHeight"] }),
+  defaults: { nodeLimit: FIVE_BLOCK_NODE_LIMIT },
+  deterministic: true,
+  pack(input: PackInput, options: FiveBlockOptions): PackOutput {
+    assertSupported(fiveBlockStrategy.supports, input);
+    const reason = fiveBlockRefusal(input);
+    if (reason !== null) throw refusal(reason);
+    return refusing(() => packFiveBlock(input, options).output);
+  },
+};
+
+/** The strategy `width-reduction`: `packWidthReduction` for a free width and a free height. The context gives the seed. */
+export const widthReductionStrategy: Strategy<WidthReductionOptions> = {
+  id: "width-reduction",
+  family: "width-reduction",
+  catalog: ["width-dynamic-reduction"],
+  supports: FREE_SUPPORTS,
+  defaults: { widths: WIDTH_REDUCTION_WIDTHS, trials: WIDTH_REDUCTION_TRIALS },
+  deterministic: true,
+  pack(input: PackInput, options: WidthReductionOptions, context: PackContext): PackOutput {
+    assertSupported(widthReductionStrategy.supports, input);
+    assertCount(input);
+    const reason = widthReductionRefusal(input);
+    if (reason !== null) throw refusal(reason);
+    return refusing(() => packWidthReduction(input, { seed: context.seed, ...options }).output);
+  },
+};
+
+/** The strategy `global-place`: `packGlobalPlace` for a strip with many linked boxes. The context gives the seed. It has no limit of the count, because its time grows almost in a line. */
+export const globalPlaceStrategy: Strategy<GlobalPlaceOptions> = {
+  id: "global-place",
+  family: "global-place",
+  catalog: ["place-electrostatic"],
+  supports: STRIP_SUPPORTS,
+  defaults: { rounds: GLOBAL_PLACE_ROUNDS, window: GLOBAL_PLACE_WINDOW, depth: GLOBAL_PLACE_DEPTH },
+  deterministic: true,
+  pack(input: PackInput, options: GlobalPlaceOptions, context: PackContext): PackOutput {
+    assertSupported(globalPlaceStrategy.supports, input);
+    const reason = globalPlaceRefusal(input);
+    if (reason !== null) throw refusal(reason);
+    return refusing(() => packGlobalPlace(input, { seed: context.seed, ...options }).output);
+  },
+};
 
 /** The strategy `beam`: `beamStrip` of roadmap item k85. It has no catalog row, because this first slice is not the method of either beam row. */
 export const beamStrategy: Strategy<BeamOptions> = {
@@ -358,4 +410,4 @@ export const sideAnchorsStrategy: Strategy<SideAnchorStrategyOptions> = {
 /**
  * The single strategies that a bench entry reaches by id. Each corpus run skips the cells that a strategy does not support.
  */
-export const standaloneStrategies: readonly Strategy[] = /* @__PURE__ */ Object.freeze([sleatorStrategy, shelfBreaksStrategy, shelfOnlineStrategy, shelfSplitFitStrategy, shelfFloorCeilingStrategy, shelfKnapsackStrategy, cornerPointsStrategy, extremePointsStrategy, skylineScoreStrategy, beamStrategy, exactStripStrategy, binaryHeightStrategy, nearRectsStrategy, rasterNofitStrategy, masonryStrategy, treemapStrategy] as Strategy[]);
+export const standaloneStrategies: readonly Strategy[] = /* @__PURE__ */ Object.freeze([sleatorStrategy, shelfBreaksStrategy, shelfOnlineStrategy, shelfSplitFitStrategy, shelfFloorCeilingStrategy, shelfKnapsackStrategy, cornerPointsStrategy, extremePointsStrategy, skylineScoreStrategy, fiveBlockStrategy, widthReductionStrategy, globalPlaceStrategy, beamStrategy, exactStripStrategy, binaryHeightStrategy, nearRectsStrategy, rasterNofitStrategy, masonryStrategy, treemapStrategy] as Strategy[]);

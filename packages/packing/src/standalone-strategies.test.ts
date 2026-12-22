@@ -11,6 +11,9 @@ const strip: PackInput = { container: { fixed: "width", w: 10 }, items };
 const free: PackInput = { container: { fixed: "none" }, items };
 const fixed: PackInput = { container: { fixed: "size", w: 16, h: 16 }, items };
 
+const same: PackInput = { ...strip, items: SIDES.map((_, i) => ({ id: `i${i}`, w: 3, h: 2, turnable: true })) };
+const sameFixed: PackInput = { ...same, container: { fixed: "size", w: 7, h: 8 } };
+
 /** The ids of the strategies that take each input of a cell, and the input. */
 const INPUTS: readonly (readonly [string, PackInput])[] = [
   ["sleator", strip],
@@ -22,6 +25,10 @@ const INPUTS: readonly (readonly [string, PackInput])[] = [
   ["corner-points", strip],
   ["extreme-points", strip],
   ["skyline-score", strip],
+  ["five-block", same],
+  ["five-block", sameFixed],
+  ["width-reduction", free],
+  ["global-place", strip],
   ["beam", strip],
   ["exact-strip", strip],
   ["binary-height", strip],
@@ -57,7 +64,7 @@ describe("the standalone strategies", () => {
   });
 
   it.each(STANDALONE_ENTRIES.map((e) => [e.id, e] as const))("the entry %s packs an input of its cell", (_, entry) => {
-    const input = entry.strategy === "masonry" || entry.strategy === "treemap" ? free : strip;
+    const input = ["masonry", "treemap", "width-reduction"].includes(entry.strategy) ? free : entry.strategy === "five-block" ? same : strip;
     const output = packWith(entry.strategy, input, entry.options);
     expect(output.placements).toHaveLength(input.items.length);
     expect(breaks(input, output)).toBe(0);
@@ -74,18 +81,23 @@ describe("the standalone strategies", () => {
   });
 
   it("gives an UnsupportedCell for an input outside the cells", () => {
-    for (const id of ["sleator", "shelf-breaks", "shelf-online", "shelf-split-fit", "shelf-floor-ceiling", "shelf-knapsack", "corner-points", "extreme-points", "skyline-score", "beam", "exact-strip", "binary-height"]) expect(() => packWith(id, free), id).toThrow(UnsupportedCell);
-    for (const id of ["masonry", "treemap"]) expect(() => packWith(id, strip), id).toThrow(UnsupportedCell);
+    for (const id of ["sleator", "shelf-breaks", "shelf-online", "shelf-split-fit", "shelf-floor-ceiling", "shelf-knapsack", "corner-points", "extreme-points", "skyline-score", "five-block", "global-place", "beam", "exact-strip", "binary-height"]) expect(() => packWith(id, free), id).toThrow(UnsupportedCell);
+    for (const id of ["masonry", "treemap", "width-reduction"]) expect(() => packWith(id, strip), id).toThrow(UnsupportedCell);
   });
 
   it("gives an UnsupportedCell for an input that a function refuses", () => {
     const gapped: PackInput = { ...strip, gap: 1 };
-    for (const id of ["sleator", "shelf-breaks", "shelf-online", "shelf-split-fit", "shelf-floor-ceiling", "shelf-knapsack", "corner-points", "extreme-points", "skyline-score", "beam", "exact-strip", "binary-height", "near-rects", "raster-nofit"]) expect(() => packWith(id, gapped), id).toThrow(UnsupportedCell);
+    for (const id of ["sleator", "shelf-breaks", "shelf-online", "shelf-split-fit", "shelf-floor-ceiling", "shelf-knapsack", "corner-points", "extreme-points", "skyline-score", "five-block", "global-place", "beam", "exact-strip", "binary-height", "near-rects", "raster-nofit"]) expect(() => packWith(id, gapped), id).toThrow(UnsupportedCell);
   });
 
   it("refuses a count of items above the limit of a search", () => {
     const many: PackInput = { ...strip, items: Array.from({ length: STANDALONE_MAX_ITEMS + 1 }, (_, i) => ({ id: `m${i}`, w: 1, h: 1 })) };
     for (const id of ["binary-height", "near-rects", "raster-nofit"]) expect(() => packWith(id, many), id).toThrow(UnsupportedCell);
+  });
+
+  it("refuses a gap and too many items in a free container", () => {
+    expect(() => packWith("width-reduction", { ...free, gap: 1 })).toThrow(UnsupportedCell);
+    expect(() => packWith("width-reduction", { ...free, items: Array.from({ length: STANDALONE_MAX_ITEMS + 1 }, (_, i) => ({ id: `m${i}`, w: 1, h: 1 })) })).toThrow(UnsupportedCell);
   });
 
   it("packs shapes with near-rects and raster-nofit", () => {

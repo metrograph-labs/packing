@@ -1587,6 +1587,104 @@
       }
     },
     {
+      "key": "global-place",
+      "id": "global-place",
+      "family": "global-place",
+      "kind": "single",
+      "describe": "This strategy moves all boxes at one time, with pulls from the links, and then puts each box close to its target.",
+      "supports": {
+        "containerSize": [
+          "freeHeight"
+        ],
+        "containerShape": [
+          "rect"
+        ],
+        "obstacleMove": [],
+        "itemShape": [
+          "rect"
+        ],
+        "rotation": [
+          "none",
+          "quarter"
+        ],
+        "order": [
+          "free",
+          "soft"
+        ],
+        "groups": [
+          "none"
+        ],
+        "mode": [
+          "offline"
+        ]
+      },
+      "limits": {},
+      "deterministic": true,
+      "optIn": true,
+      "output": [
+        {
+          "property": "position-grid",
+          "class": "untested",
+          "evidence": {
+            "inputs": 6,
+            "fractionalInputs": 0,
+            "nearWholeInputs": 0,
+            "source": "whole-positions/1",
+            "optionSet": "default",
+            "catalogVersion": "0.20.0"
+          }
+        },
+        {
+          "property": "size-grid",
+          "class": "untested",
+          "evidence": {
+            "inputs": 6,
+            "fractionalInputs": 0,
+            "nearWholeInputs": 0,
+            "source": "whole-positions/1",
+            "optionSet": "default",
+            "catalogVersion": "0.20.0"
+          }
+        }
+      ],
+      "fingerprint": "61c8169bd0a95eae",
+      "options": {
+        "rounds": {
+          "type": "integer",
+          "describe": "The limit of the rounds of the spread.",
+          "min": 0,
+          "max": 10000,
+          "default": 500
+        },
+        "window": {
+          "type": "integer",
+          "describe": "The count of the boxes that the legalization compares for one place.",
+          "min": 1,
+          "max": 1024,
+          "scale": "log",
+          "default": 32
+        },
+        "depth": {
+          "type": "number",
+          "describe": "The cost of one unit of height against one unit of distance on x.",
+          "min": 0.001,
+          "max": 1000,
+          "scale": "log",
+          "default": 8
+        },
+        "seed": {
+          "type": "integer",
+          "describe": "The seed of the random stream.",
+          "min": 0,
+          "max": 4294967295,
+          "noDefault": {
+            "reason": "derived",
+            "describe": "Without a seed, the strategy uses the seed of the call."
+          }
+        }
+      }
+    },
+    {
       "key": "guillotine",
       "id": "guillotine",
       "family": "guillotine",
@@ -5229,6 +5327,103 @@
             "in": [
               "pivot-split"
             ]
+          }
+        }
+      }
+    },
+    {
+      "key": "width-reduction",
+      "id": "width-reduction",
+      "family": "width-reduction",
+      "kind": "single",
+      "describe": "This strategy reduces the width of a free container step by step, with a seeded search at each width.",
+      "supports": {
+        "containerSize": [
+          "freeAspect",
+          "freeArea"
+        ],
+        "containerShape": [
+          "rect"
+        ],
+        "obstacleMove": [],
+        "itemShape": [
+          "rect"
+        ],
+        "rotation": [
+          "none",
+          "quarter"
+        ],
+        "order": [
+          "free",
+          "soft"
+        ],
+        "groups": [
+          "none"
+        ],
+        "mode": [
+          "offline"
+        ]
+      },
+      "limits": {
+        "items": {
+          "max": 256,
+          "describe": "The strategy refuses an input with more items, because its search time grows fast."
+        }
+      },
+      "deterministic": true,
+      "optIn": true,
+      "output": [
+        {
+          "property": "position-grid",
+          "class": "untested",
+          "evidence": {
+            "inputs": 12,
+            "fractionalInputs": 0,
+            "nearWholeInputs": 0,
+            "source": "whole-positions/1",
+            "optionSet": "default",
+            "catalogVersion": "0.20.0"
+          }
+        },
+        {
+          "property": "size-grid",
+          "class": "untested",
+          "evidence": {
+            "inputs": 12,
+            "fractionalInputs": 0,
+            "nearWholeInputs": 0,
+            "source": "whole-positions/1",
+            "optionSet": "default",
+            "catalogVersion": "0.20.0"
+          }
+        }
+      ],
+      "fingerprint": "6a8670be665b409e",
+      "options": {
+        "widths": {
+          "type": "integer",
+          "describe": "The count of the widths between the first width and the last width.",
+          "min": 1,
+          "max": 1024,
+          "scale": "log",
+          "default": 96
+        },
+        "trials": {
+          "type": "integer",
+          "describe": "The count of the decoded orders of one search.",
+          "min": 1,
+          "max": 1024,
+          "scale": "log",
+          "default": 32
+        },
+        "seed": {
+          "type": "integer",
+          "describe": "The seed of the random stream.",
+          "min": 0,
+          "max": 4294967295,
+          "noDefault": {
+            "reason": "derived",
+            "describe": "Without a seed, the strategy uses the seed of the call."
           }
         }
       }

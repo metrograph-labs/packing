@@ -36,6 +36,8 @@ export const SKIP_ROWS: readonly SkipRow[] = [
       "beam",
       "binary-height",
       "exact-strip",
+      "five-block",
+      "global-place",
       "force-maxrects-bl",
       "corner-points",
       "extreme-points",
@@ -72,6 +74,12 @@ export const SKIP_ROWS: readonly SkipRow[] = [
     reasons: SHAPES,
     word: "other algorithm",
     why: "A treemap cuts a rectangle into cells. This shape needs another partition, for example a Voronoi treemap or a circle treemap.",
+  },
+  {
+    entries: ["width-reduction"],
+    reasons: SHAPES,
+    word: "not done",
+    why: "The decoder reads one skyline of a rectangle, and `FreeSpace` knows each shape.",
   },
   {
     entries: ["best-fit", "best-fit-short", "best-fit-tall"],

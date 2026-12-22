@@ -58,6 +58,7 @@ const ENV = { node: "v0", os: "test", arch: "x64", runner: "test", cpu: "test", 
 // The 8 placement options of k142 changed one draw. Before k142 the second pin was e824ad73e7edf6a5.
 // The 6 sort orders of k210 changed the draws. Before k210 the pins were 66db355601b45ab6, 20963f4950107879, 3f8e28feceedef44 and c7a8ed52072f03a8.
 // The orders with two keys and the order area-bins of k210 changed the draws. Before them the pins were 43a83b0a6231aa99, d3f7ab76483b81d6, 864f0e079017563a and 7c8b020a5b34166f.
+// The width of width-reduction and the two other placements of items k86 to k88 changed the draws too.
 const DEFAULT_UNIFORM_IDS = ["0290db5509294d9f", "3214b441a39fb0d1", "60f54ecfc0924f1b", "19a2fb2f1a634cae"];
 // The table pack of select (k135) gives 2 values of the param table, not 1. Before k135 the count was 28789137749597439775634398876.
 // The option relax-pull of k137 has no clock limit. Before k137 the count was 79943291102292057106200315504.
@@ -158,8 +159,11 @@ describe("the counts of the configs", () => {
     // Roadmap item k211 adds the standalone placements shelf-split-fit, shelf-floor-ceiling and shelf-knapsack with 1 config each. Before k211 the count was 1411.
     // The 3 packers of the corner places (k211) have 1 config each. Before them the count was 1414.
     // Roadmap item k213 adds the stage refine with 4 passes. Each of the 1417 standalone configs has 5 forms.
+    // Roadmap item k88 adds the standalone placement five-block with 3 configs. Before k88 the count was 1414.
+    // Roadmap item k87 adds the standalone placement width-reduction with 768 configs. Before k87 the count was 1417.
+    // Roadmap item k86 adds the standalone placement global-place with 12 configs. Before k86 the count was 2185.
     const placements = 1 + SKYLINE_RULES.length * 4 + (1 + SHELF_FITS.length) + MAXRECTS_RULES.length * 4 + GUILLOTINE_CHOICES.length * GUILLOTINE_SPLITS.length * 4 + BOTTOM_LEFT_RULES.length + BEST_FIT_SIDES.length;
-    expect(counts.base).toBe(BigInt((SORT_ORDERS.length + GRAPH_ORDERS.length + BIN_ORDERS.length) * 181 * placements + SORT_ORDERS.length * 64 + HOLE_DEGREE_MAX_STEPS + 1 + 1025 + 5 * 1417));
+    expect(counts.base).toBe(BigInt((SORT_ORDERS.length + GRAPH_ORDERS.length + BIN_ORDERS.length) * 181 * placements + SORT_ORDERS.length * 64 + HOLE_DEGREE_MAX_STEPS + 1 + 1025 + 5 * 2200));
     expect(counts.meta.map((m) => m.option.id)).toEqual(["portfolio", "cell-portfolio", "select", "aspect-fit", "restarts", "bbox", "ruin-recreate", "overlap-min", "anneal", "genetic", "tabu", "relax", "relax-pull", "force", "side-anchors"]);
     expect(counts.meta.find((m) => m.option.id === "cell-portfolio")!.lists).toBe(1n);
   });
@@ -461,6 +465,9 @@ describe("the strata of k115", () => {
       "corner-points:1",
       "extreme-points:1",
       "skyline-score:1",
+      "five-block:1",
+      "width-reduction:1",
+      "global-place:1",
       "beam:1",
       "exact-strip:1",
       "binary-height:1",
@@ -571,6 +578,9 @@ describe("the strata of k115", () => {
     // The 3 strata of the corner places (k211) move the draws again. Before them, only exact-strip:1 of the rectangle strata got no pair.
     // The stage refine of k213 moves the draws again. Before it, corner-points:1, exact-strip:1 and binary-height:1 got no pair.
     // The shapes of masonry (k169) give masonry:1 a pair. Before them, it got none.
+    // The stratum five-block:1 takes only boxes of one size, and it gets a pair. It moves the draws again, and masonry:1 gets no pair.
+    // The stratum width-reduction:1 moves the draws again: exact-strip:1 and masonry:1 gets a pair, and treemap:1 gets no pair.
+    // The stratum global-place:1 moves the draws again: treemap:1 gets a pair, and exact-strip:1 and binary-height:1 gets no pair.
     const without = Object.entries(a.summary.strata!).filter(([, s]) => s.pairs === 0).map(([id]) => id);
     expect(without).toEqual(["hole-degree:1", "circle-quasi-physical:1", "shelf-breaks:1", "shelf-floor-ceiling:1", "shelf-knapsack:1"]);
     for (const [id, s] of Object.entries(a.summary.strata!)) expect([id, s.pairs, s.missed]).toEqual(without.includes(id) ? [id, 0, 1] : [id, 1, 0]);
@@ -594,7 +604,7 @@ describe("the strata of k115", () => {
     const at = strata.indexOf("hole-degree:1");
     const tries = 60;
     // Roadmap item k142: a standalone stratum accepts few inputs, so it draws many. This test counts only the draws of hole-degree:1.
-    const outside = new Set<string | null>(["sleator", "shelf-breaks", "shelf-online", "shelf-split-fit", "shelf-floor-ceiling", "shelf-knapsack", "corner-points", "extreme-points", "skyline-score", "beam", "exact-strip", "binary-height", "near-rects", "raster-nofit", "masonry", "treemap"]);
+    const outside = new Set<string | null>(["sleator", "shelf-breaks", "shelf-online", "shelf-split-fit", "shelf-floor-ceiling", "shelf-knapsack", "corner-points", "extreme-points", "skyline-score", "five-block", "width-reduction", "global-place", "beam", "exact-strip", "binary-height", "near-rects", "raster-nofit", "masonry", "treemap"]);
     const space = {
       ...packSpace,
       stages: packSpace.stages.filter((s) => s.name !== "combine").map((s) => ({ ...s, options: s.options.filter((o) => !(s.name === "placement" && outside.has(o.id))) })),

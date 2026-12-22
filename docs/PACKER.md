@@ -1856,6 +1856,66 @@ The other rules of the survey are values of options that existed before:
 
 The test `src/corner-places.test.ts` has hand cases for each function. It compares each height with the exact height of small inputs, and it examines the hard rules on 60 made-up inputs.
 
+## The five blocks
+
+The function `packFiveBlock` packs boxes of one size, as on a pallet. It uses the five blocks of Birgin 2010. The strategy `five-block` wraps it, and no default uses it.
+
+1. Two cuts of the width and two cuts of the height make a block in the middle and four blocks around it. One cut makes two blocks.
+2. The cuts come from the raster points: the sums of whole counts of the two sides, seen from the two ends of the container.
+3. Each block splits again. The last blocks have the better of two grids: straight boxes, or boxes with a turn.
+4. The search adds one level of splits at a time. It ends at the bound of the area, at a level with no gain, or at `nodeLimit`.
+
+- The container has a fixed size or a fixed width. In a fixed size, the items with no place go to `overflow`. In a strip, a binary search finds a low height.
+- The boxes turn only when each item is `turnable`. Without turns, a grid is the best layout, and the function gives that grid.
+- The function refuses two sizes of items, a gap, a margin, a lock, a shape and an obstacle. `fiveBlockRefusal` tells the reason.
+- The result has the count of the boxes that the container holds, the bound of the area and the count of the splits. The trace stage `five-block` has the same three measures.
+- The L shapes of Birgin 2010 are not in this function. For the pallet of 43 by 26 and boxes of 7 by 3, it finds 52 boxes, and the bound of the area is 53.
+
+The test `src/five-block.test.ts` compares the counts with the bound of the area on pallets of the literature. It compares the heights of 30 small strips with `exactStrip`. On 300 made-up pallets, no count is below the better grid.
+
+## The reduction of the width
+
+The function `packWidthReduction` packs a container with a free width and a free height. It takes the idea of the paper He 2015: a series of fixed containers, where each container comes from the last result. The strategy `width-reduction` wraps it, and no default uses it.
+
+1. The first strip is wide. Its width is 1.6 times the side of a full container with the target aspect.
+2. Each step calculates the height at which a layout of this width is better than the best layout.
+3. A seeded swap search looks for an order that places each item under that height. The best order so far is one of its starts.
+4. A better layout keeps the width and gives a lower height. A search with no better layout makes the strip narrower.
+
+- A width with too little area under its height gets no search. This removes most of the narrow widths when the objective is good.
+- The decoder is the skyline decoder of `packBinaryHeight`, not the rule "least injury first" of the paper. This function is thus not a copy of the method, and this repository has no comparison with its published values.
+- The objective is the area times `1 + aspectWeight * aspectError`, as in `packFree`. The trace stage `width-reduction` has the count of the steps, the count of the decoded orders and the gain on the first layout.
+- The strategy refuses more than 256 items. With 256 items it took approximately 5 seconds on one computer, and with 60 items 0.2 to 0.4 seconds.
+
+The table has the mean objective divided by the area of the items, on 12 made-up inputs for each row with no turns. The two other columns are the width search of `packFree`. Lower is better.
+
+| Items | `aspectWeight` | `width-reduction` | `skyline` | `maxrects` with the rule `bl` |
+| --- | --- | --- | --- | --- |
+| 8 | 0 | 1.081 | 1.157 | 1.131 |
+| 20 | 0 | 1.069 | 1.093 | 1.090 |
+| 60 | 0 | 1.071 | 1.073 | 1.057 |
+| 20 | 1 | 1.151 | 1.231 | 1.194 |
+| 60 | 1 | 1.120 | 1.143 | 1.095 |
+
+The search helps for few items. With 60 items, `maxrects` is better and faster. With turns and a weight above 0, `maxrects` is equal or better from 20 items on.
+
+## The global placement
+
+The function `packGlobalPlace` packs a strip with many linked boxes, as a program that places the cells of a chip. It takes the energy method of Lu 2015. The strategy `global-place` wraps it, and no default uses it.
+
+1. Each box starts close to the middle of a region of the strip width. The boxes fill 90 % of the region.
+2. The spread moves all boxes in each round. The links pull boxes together. Each box is also a charge, and the field of the charges pushes boxes out of the full bins.
+3. The weight of the field grows in each round. The spread stops when 10 % of the box area or less is above a full bin, or after `rounds` rounds. Boxes can overlap at this time.
+4. The legalization removes the overlaps. It takes the boxes in the order of the top of their targets, and it compares the next `window` boxes at each end of each piece of a skyline.
+5. A place costs its distance to the target on x and `depth` times its height. A higher `depth` gives a lower strip and longer wires.
+
+- The field comes from cosine series on a grid of 8 to 64 bins on each side. The angles come from square roots and products, so each JavaScript engine gives the same bytes.
+- The boxes do not turn. The function refuses a gap, a margin, a lock, a shape, an inset and an obstacle, and `globalPlaceRefusal` tells the reason.
+- The trace stage `global-place` has the rounds, the overflow, the wire length of the targets, the wire length of the layout and the mean distance between a box and its target.
+- Use it only for an input with links. Without links, `maxrects` gives a lower strip in less time.
+
+With 10,000 linked boxes, a link is 13 times shorter than with `maxrects` and the rule `wire`, and the strip is 11 to 12 % higher. `docs/BENCH.md`, "The global placement", has the table.
+
 ## Side anchors
 
 An anchor fixes an item to one side of the container, at a fraction of the side or at an offset from its start. It is the field `anchor` of an item:
@@ -2220,6 +2280,9 @@ The registry does not hold these strategies. `strategy`, `packWith` and `allStra
 | `skyline-score` | `skylineScore` | `skyline` | `single` | `freeHeight` | `rect` |
 | `exact-strip` | `exactStrip` | `exact` | `single` | `freeHeight` | `rect` |
 | `binary-height` | `packBinaryHeight` | `binary-height` | `single` | `freeHeight` | `rect` |
+| `five-block` | `packFiveBlock` | `five-block` | `single` | `fixed`, `freeHeight` | `rect`, boxes of one size |
+| `width-reduction` | `packWidthReduction` | `width-reduction` | `single` | `freeAspect`, `freeArea` | `rect` |
+| `global-place` | `packGlobalPlace` | `global-place` | `single` | `freeHeight` | `rect` |
 | `beam` | `beamStrip` | `beam` | `single` | `freeHeight` | `rect` |
 | `near-rects` | `packNearRects` | `near-rects` | `single` | `fixed`, `freeHeight` | `rect`, `polygon`, `circle`, `mixed` |
 | `raster-nofit` | `packRasterNofit` | `raster-nofit` | `single` | `fixed`, `freeHeight` | `rect`, `polygon`, `circle`, `mixed` |
@@ -2230,7 +2293,7 @@ The registry does not hold these strategies. `strategy`, `packWith` and `allStra
 - The option `method` of `masonry` picks one of its three functions. The option `method` of `treemap` picks one of its five layouts.
 - `beam` has no catalog row. The first slice is neither the filtered search of Chen 2025 nor the parallel search of Wen 2025.
 - `exact-strip` has a limit of 100,000 nodes, and `binary-height` has 32 trials. The functions have higher defaults. These strategies take less time in a bench or on a page.
-- `binary-height`, `near-rects` and `raster-nofit` refuse more than 256 items, because the time of their search grows fast with the count.
+- `binary-height`, `width-reduction`, `near-rects` and `raster-nofit` refuse more than 256 items, because the time of their search grows fast with the count.
 - A refusal of a function becomes an `UnsupportedCell` with the dimension `containerSize` and the value `refused`. The taxonomy has no dimension for the reason. The message tells it.
 - The option `first` of `side-anchors` anchors the first item. An entry of the bench uses it, because an entry cannot name the items of each input. With no anchor, the strategy gives the layout of its member.
 
@@ -2263,6 +2326,12 @@ Roadmap item k142 gives each strategy of this section a point in `packSpace`. Th
 | `corner-points` | `placement` | none | | |
 | `extreme-points` | `placement` | none | | |
 | `skyline-score` | `placement` | none | | |
+| `five-block` | `placement` | `nodeLimit` | 2,000, 20,000, 200,000 | 200,000 |
+| `width-reduction` | `placement` | `widths` | 24, 48, 96 | 96 |
+| `width-reduction` | `placement` | `trials` | 1 to 256, log scale | 32 |
+| `global-place` | `placement` | `rounds` | 125, 500 | 500 |
+| `global-place` | `placement` | `window` | 8, 32 | 32 |
+| `global-place` | `placement` | `depth` | 2, 8, 32 | 8 |
 | `beam` | `placement` | `width` | 1 to 64, log scale | 16 |
 | `exact-strip` | `placement` | `nodeLimit` | 1,000, 10,000, 100,000 | 100,000 |
 | `binary-height` | `placement` | `trials` | 1 to 1,024, log scale | 32 |

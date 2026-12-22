@@ -153,6 +153,21 @@ export const STRATEGY_STAGES: Readonly<Record<string, StageInfo>> = {
     rule: "Take the lowest segment of the skyline. Put on it the box with the most sides that fit the segment and its neighbors exactly.",
     cost: "`O(n^2)`",
   },
+  "five-block": {
+    stage: "placement",
+    rule: "Take boxes of one size. Cut the container into four blocks around a middle block, split each block again, and fill the last blocks with grids.",
+    cost: "at most 200,000 splits",
+  },
+  "width-reduction": {
+    stage: "size-search",
+    rule: "Start with a wide strip. Look for a better layout at one width, then make the strip narrower, and keep the best layout.",
+    cost: "at most 96 widths with 32 orders each, and more after each gain",
+  },
+  "global-place": {
+    stage: "placement",
+    rule: "Let the links pull all boxes together while a field pushes them apart. Then put each box low on the skyline, close to its target.",
+    cost: "at most 500 rounds, and 32 boxes for each place",
+  },
   beam: {
     stage: "placement",
     rule: "Keep the `width` best partial layouts. Give each state one more box in its lowest valley, and rank the children by a greedy completion.",

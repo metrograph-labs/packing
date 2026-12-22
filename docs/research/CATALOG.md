@@ -252,7 +252,7 @@ A search changes the input of a fast packer, the "decoder", and keeps the best r
 | `enc-corner-block-list` | Corner block list (CBL) | Encode the layout by the order in which the box in the top-right corner goes away. | Hong 2000 | density | `O(n)` for each decode | — | planned | k26 |
 | `enc-tcg` | Transitive closure graph (TCG) | Encode the layout as two graphs, "left of" and "below". | Lin 2001 | density | `O(n^2)` for each decode | — | planned | k26 |
 | `search-svc` | Sequential value correction, SVC(SubKP) | Build each layout from the bottom with a one-dimensional knapsack of the widths and a price for each box. After each layout, raise the price of the boxes that made waste. | Belov 2008 | density | iterations x `O(n W)` | — | planned | new item |
-| `search-binary-height` | Binary search on the height | Fix a height. Test with fast decoders (least waste first, minimal inflexion first) and a random local search over orders if all boxes fit. Halve the interval of heights. | Zhang 2013 | density | `O(log H)` x steps x decoder | — | planned | new item |
+| `search-binary-height` | Binary search on the height | Fix a height. Test with fast decoders (least waste first, minimal inflexion first) and a random local search over orders if all boxes fit. Halve the interval of heights. | Zhang 2013 | density | `O(log H)` x steps x decoder | — | implemented | k81 |
 | `search-sa-layout` | Annealing on layouts | Anneal over complete layouts, not only over orders. A second form anneals over the input of a constructive heuristic. | Rakotonirainy 2020 | density | steps x decoder | — | planned | new item |
 | `search-beam-parallel` | Parallel beam search (BSPA) | Do a beam search over partial layouts on many threads at once. The authors give the code and the data. | Wen 2025 | density, speed | `O(n^2 k)` on `t` threads | — | planned | new item |
 | `search-goal-driven` | Goal-driven search for bins | Split the search space of the bins into ordered sets, and search them in order toward a goal of total area. The rule in detail is unverified. | Wei 2013 | density in bins | steps x decoder | — | planned | new item |
@@ -324,7 +324,7 @@ The general method is a search over widths: pack at each width, and keep the wid
 | `exact-huang-korf-precision` | High-precision rectangles | Do the search over relative places when the sizes are not small integers. | Huang 2011 | area | exponential | exact: `OPT` | planned | k33 |
 | `cp-min-area` | Constraint model for the enclosing rectangle | Do `cp-search-strategies` for each candidate rectangle in order of area. | Simonis 2008, Simonis 2011 | area | exponential | exact: `OPT` | planned | k33 |
 | `rpamp-reduction` | Reduction to strip and knapsack problems | Reduce the area problem to strip packing with candidate widths, and to knapsack problems. | Bortfeldt 2013 | area | candidates x strip heuristic | — | planned | k33 |
-| `width-dynamic-reduction` | Dynamic reduction | Change the area problem into a series of fixed containers. Choose each next container from the result of the last one. Pack each with the rule "least injury first". | He 2015 | area | containers x pack | — | planned | new item |
+| `width-dynamic-reduction` | Dynamic reduction | Change the area problem into a series of fixed containers. Choose each next container from the result of the last one. Pack each with the rule "least injury first". | He 2015 | area | containers x pack | — | implemented | k87 |
 
 Notes:
 
@@ -538,7 +538,7 @@ These methods fill a fixed container. A knapsack method chooses which boxes go i
 |---|---|---|---|---|---|---|---|---|
 | `knapsack-tabu` | Tabu search for the non-guillotine knapsack | Build a layout with a constructive rule. Then move boxes into and out of the layout, with a tabu memory of the last moves. | Alvarez-Valdes 2007 | overflow | steps x `O(n F)` | — | planned | new item |
 | `knapsack-bidirectional` | Bidirectional building for the guillotine knapsack | Build guillotine blocks of boxes from two directions, and keep the best layout. The rule in detail is unverified. | Wei 2015 | overflow | blocks x `O(n)` | — | planned | new item |
-| `identical-five-block` | Recursive five-block and L-approach | Cut the container into five blocks or into L shapes, recursively. Fill each block with a grid of the box, in the two orientations. | Birgin 2010 | density | pseudo-polynomial | — | planned | new item |
+| `identical-five-block` | Recursive five-block and L-approach | Cut the container into five blocks or into L shapes, recursively. Fill each block with a grid of the box, in the two orientations. | Birgin 2010 | density | pseudo-polynomial | — | implemented | k88 |
 
 Notes:
 
@@ -551,7 +551,7 @@ These methods come from the placement of cells on chips. A global placer spreads
 
 | `id` | Name | Rule | Source | Goal | Cost | Guarantee | Status | Item |
 |---|---|---|---|---|---|---|---|---|
-| `place-electrostatic` | Electrostatic global placement (ePlace) | Each box is a charge. The density penalty is the energy of the field, solved with a fast Fourier transform. Nesterov's method moves the boxes. | Lu 2015 | density, edges | iterations x `O(n log n)` | — | planned | new item |
+| `place-electrostatic` | Electrostatic global placement (ePlace) | Each box is a charge. The density penalty is the energy of the field, solved with a fast Fourier transform. Nesterov's method moves the boxes. | Lu 2015 | density, edges | iterations x `O(n log n)` | — | implemented | k86 |
 | `place-gpu` | Analytical placement as training (DREAMPlace) | Do `place-electrostatic` as the training of a neural network, with kernels for a graphics processor. | Lin 2019, Lin 2021 | speed, edges | iterations x `O(n log n)` | — | planned | new item |
 | `legalize-greedy` | Greedy legalization | Sort the boxes by their x place. Put each box, in that order, in the free place nearest to its target. | Hill 2002 (the name "Tetris" for it is unverified) | stability | `O(n log n + n F)` | — | planned | new item |
 | `legalize-abacus` | Abacus | Take the boxes in order of x. Test each row: put the box at its end and move the clusters of the row to the least squared movement. Keep the best row. | Spindler 2008 | stability, order | `O(n r)` for `r` rows | — | planned | new item |

@@ -52,6 +52,9 @@ export const POOL_OUT: Readonly<Record<string, string>> = Object.freeze({
   "corner-points": "It came to the benchmark after the search of version 3. The next version of the search adds it to its pool.",
   "extreme-points": "It came to the benchmark after the search of version 3. The next version of the search adds it to its pool.",
   "skyline-score": "It came to the benchmark after the search of version 3. The next version of the search adds it to its pool.",
+  "five-block": "It came to the benchmark after the search of version 3. The next version of the search adds it to its pool.",
+  "width-reduction": "It came to the benchmark after the search of version 3. The next version of the search adds it to its pool.",
+  "global-place": "It came to the benchmark after the search of version 3. The next version of the search adds it to its pool.",
 });
 
 /**
