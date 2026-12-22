@@ -6,7 +6,7 @@ import { guillotine, maxrects, push, rows, shelf, skyline } from "./adapters.ts"
 import { turnItem, type Item, type PackInput, type PackOutput } from "./contract.ts";
 import { byRank } from "./frame.ts";
 import { PORTFOLIO_LEVELS, type PortfolioEntry } from "./portfolio.ts";
-import { packWith, strategy } from "./registry.ts";
+import type { Registry } from "./registry-access.ts";
 import { memberOrder, rankSorted } from "./restarts.ts";
 import type { ItemOrder } from "./order.ts";
 import { measureKey } from "./select-key.ts";
@@ -126,10 +126,10 @@ interface Common {
 }
 
 /** This function checks the common options of a search, and gives them. It throws a `RangeError` for a bad option. */
-function checkedCommon(owner: string, options: { member?: string | PortfolioEntry; iterations?: number; budgetWork?: number }): Common {
+function checkedCommon(registry: Registry, owner: string, options: { member?: string | PortfolioEntry; iterations?: number; budgetWork?: number }): Common {
   const given = options.member ?? DEFAULT_MEMBER;
   const member = typeof given === "string" ? { id: given, strategy: given } : given;
-  const defaults = strategy(member.strategy).defaults as Record<string, unknown>;
+  const defaults = registry.strategy(member.strategy).defaults as Record<string, unknown>;
   if (!("sortOrder" in defaults)) throw new RangeError(`The member of ${owner} is a strategy with the option sortOrder, not "${member.strategy}".`);
   const { iterations } = options;
   if (iterations !== undefined && !(Number.isInteger(iterations) && iterations >= 1)) throw new RangeError(`The option iterations of ${owner} is a whole number of 1 or more, not ${String(iterations)}.`);
@@ -165,6 +165,7 @@ const pick = (r: () => number, n: number): number => Math.floor(r() * n);
  * The class counts the packs and the work, and it compares two outputs by the key.
  */
 class OrderSearch {
+  private readonly registry: Registry;
   readonly input: PackInput;
   readonly member: PortfolioEntry;
   readonly seed: number;
@@ -189,7 +190,8 @@ class OrderSearch {
   private readonly index: ReadonlyMap<string, number>;
   private readonly cache = new Map<string, Scored>();
 
-  constructor(input: PackInput, common: Common, seed: number) {
+  constructor(registry: Registry, input: PackInput, common: Common, seed: number) {
+    this.registry = registry;
     this.input = input;
     this.member = common.member;
     this.seed = seed;
@@ -201,11 +203,11 @@ class OrderSearch {
     const isFixed = (i: Item): boolean => i.locked === true && i.x !== undefined && i.y !== undefined;
     this.fixed = order.filter(isFixed).map(unranked);
     const movable = order.filter((i) => !isFixed(i));
-    const options = { ...(strategy(this.member.strategy).defaults as object), ...(this.member.options as object | undefined) } as { rotate?: boolean };
+    const options = { ...(registry.strategy(this.member.strategy).defaults as object), ...(this.member.options as object | undefined) } as { rotate?: boolean };
     const turnable = movable.filter((i) => i.turnable === true && i.locked !== true).map((i) => i.id);
     this.turns = options.rotate === true && turnable.length > 0 && cellOf(input).rotation === "quarter";
     this.turnable = this.turns ? turnable : [];
-    const output = packWith(this.member.strategy, input, this.member.options, seed);
+    const output = registry.packWith(this.member.strategy, input, this.member.options, seed);
     this.spent = packWork(input, output);
     const turned = new Set(this.turns ? output.placements.filter((p) => p.turn === 90).map((p) => p.id) : []);
     const genome: Genome = { order: movable.map((i) => i.id), turned };
@@ -255,7 +257,7 @@ class OrderSearch {
       return undefined;
     }
     const x = this.decodedInput(genome);
-    const out = packWith(this.member.strategy, x, { ...(this.member.options as object | undefined), sortOrder: "input" }, this.seed);
+    const out = this.registry.packWith(this.member.strategy, x, { ...(this.member.options as object | undefined), sortOrder: "input" }, this.seed);
     this.spent += packWork(x, out);
     const placements = this.turns ? out.placements.map((p) => (genome.turned.has(p.id) ? { ...p, turn: 90 as const } : p)) : out.placements;
     const output = rankSorted({ ...out, placements }, this.index);
@@ -340,33 +342,25 @@ class OrderSearch {
   }
 }
 
-/**
- * The strategy `anneal`: simulated annealing over the order of the items (catalog row `search-sa-order`, Kirkpatrick 1983, Hopper 2001).
- * `docs/PACKER.md` tells the method and the choices of this project.
- *
- * - The start is the member output. Each step changes the current genome: a swap or an insert, or a turn when the member turns items.
- * - The member packs the new order with the sort order `input`. The compare is the key of `restarts`, with `selectBest`.
- * - A better candidate or a tie replaces the current genome. A worse candidate replaces it with the chance `exp(-delta / T)`.
- * - `delta` is the loss on the first worse level of the key. A candidate with more hard breaks does not replace the current genome at any time.
- * - The temperature `T` falls geometrically from `temperature` to `temperature * cooling` over the packs.
- * - Step `t` gets the random numbers `stepRandom(seed, "anneal:<t>")` of the contract. The strategy reads no clock.
- * - The output gets the trace stage `anneal` with `move.anneal`, `anneal.packs`, `anneal.bestAt`, `anneal.accepted` and `anneal.uphill`.
- */
-export const annealStrategy: Strategy<AnnealStrategyOptions> = {
+/** The supports of the strategies of this module */
+const SUPPORTS: Supports = /* @__PURE__ */ orderSupports();
+
+/** This function makes the strategy `anneal` for the members of a registry. `annealStrategy` of the registry tells the strategy. */
+export const createAnneal = (registry: Registry): Strategy<AnnealStrategyOptions> => ({
   id: "anneal",
   family: "order-search",
   catalog: ["search-sa-order"],
-  supports: orderSupports(),
+  supports: SUPPORTS,
   defaults: { iterations: DEFAULT_ITERATIONS, temperature: 0.01, cooling: 0.01 },
   deterministic: true,
   pack(input: PackInput, options: AnnealStrategyOptions, context: PackContext): PackOutput {
-    assertSupported(annealStrategy.supports, input);
-    const common = checkedCommon("anneal", options);
+    assertSupported(SUPPORTS, input);
+    const common = checkedCommon(registry, "anneal", options);
     checkRange("anneal", "temperature", options.temperature, 0, 1, true);
     checkRange("anneal", "cooling", options.cooling, 0, 1, true);
     const t0 = options.temperature ?? 0.01;
     const cooling = options.cooling ?? 0.01;
-    const search = new OrderSearch(input, common, context.seed);
+    const search = new OrderSearch(registry, input, common, context.seed);
     let current = search.start;
     let best = current;
     let accepted = 0;
@@ -394,7 +388,7 @@ export const annealStrategy: Strategy<AnnealStrategyOptions> = {
     }
     return search.finish(ANNEAL_STAGE, "move.anneal", best, { "anneal.accepted": accepted, "anneal.uphill": uphill });
   },
-};
+});
 
 /** This function gives the child of two parents by the order crossover (OX). The child has a slice of `a`, then the other items in the order of `b`. */
 function orderCrossover(a: Genome, b: Genome, r: () => number): Genome {
@@ -419,32 +413,22 @@ function orderCrossover(a: Genome, b: Genome, r: () => number): Genome {
   return { order, turned };
 }
 
-/**
- * The strategy `genetic`: a genetic algorithm over the order of the items (catalog row `search-ga-order`, Jakobs 1996, Hopper 2001).
- * `docs/PACKER.md` tells the method and the choices of this project.
- *
- * - The first generation is the member output and `population - 1` random changes of the member order. Child `i` has `i` changes.
- * - Each next generation keeps the best genome (elitism). Each other child comes from two parents of two tournaments of 2.
- * - A child is the order crossover (OX) of its parents. With the chance `mutation`, it gets one more random change: a swap or a turn.
- * - The compare is the key of `restarts`, with `selectBest`. A tie of a tournament keeps the first genome.
- * - Child `t` gets the random numbers `stepRandom(seed, "genetic:<t>")` of the contract. The strategy reads no clock.
- * - The output gets the trace stage `genetic` with `move.genetic`, `genetic.packs`, `genetic.bestAt` and `genetic.generations`.
- */
-export const geneticStrategy: Strategy<GeneticStrategyOptions> = {
+/** This function makes the strategy `genetic` for the members of a registry. `geneticStrategy` of the registry tells the strategy. */
+export const createGenetic = (registry: Registry): Strategy<GeneticStrategyOptions> => ({
   id: "genetic",
   family: "order-search",
   catalog: ["search-ga-order"],
-  supports: orderSupports(),
+  supports: SUPPORTS,
   defaults: { iterations: DEFAULT_ITERATIONS, population: 8, mutation: 0.5 },
   deterministic: true,
   pack(input: PackInput, options: GeneticStrategyOptions, context: PackContext): PackOutput {
-    assertSupported(geneticStrategy.supports, input);
-    const common = checkedCommon("genetic", options);
+    assertSupported(SUPPORTS, input);
+    const common = checkedCommon(registry, "genetic", options);
     checkWhole("genetic", "population", options.population, 2, 256);
     checkRange("genetic", "mutation", options.mutation, 0, 1, false);
     const size = options.population ?? 8;
     const mutation = options.mutation ?? 0.5;
-    const search = new OrderSearch(input, common, context.seed);
+    const search = new OrderSearch(registry, input, common, context.seed);
     let best = search.start;
     let generations = 0;
     let t = 0;
@@ -489,35 +473,24 @@ export const geneticStrategy: Strategy<GeneticStrategyOptions> = {
     }
     return search.finish(GENETIC_STAGE, "move.genetic", best, { "genetic.generations": generations });
   },
-};
+});
 
-/**
- * The strategy `tabu`: a tabu search over swaps of two items in the order (catalog row `search-tabu`, Glover 1986, Iori 2003).
- * `docs/PACKER.md` tells the method and the choices of this project.
- *
- * - The start is the member output. Each step tries `neighbors` random swaps of the current genome, or turns when the member turns items.
- * - The step moves to the best move that is not tabu, also when it is worse than the current genome.
- * - A swapped pair of items, or a turned item, stays tabu for `tenure` steps.
- * - The aspiration rule: the search can take a tabu move when it is better than the best genome.
- * - The compare is the key of `restarts`, with `selectBest`. A tie keeps the earlier move.
- * - Step `t` gets the random numbers `stepRandom(seed, "tabu:<t>")` of the contract. The strategy reads no clock.
- * - The output gets the trace stage `tabu` with `move.tabu`, `tabu.packs`, `tabu.bestAt`, `tabu.steps` and `tabu.aspirations`.
- */
-export const tabuStrategy: Strategy<TabuStrategyOptions> = {
+/** This function makes the strategy `tabu` for the members of a registry. `tabuStrategy` of the registry tells the strategy. */
+export const createTabu = (registry: Registry): Strategy<TabuStrategyOptions> => ({
   id: "tabu",
   family: "order-search",
   catalog: ["search-tabu"],
-  supports: orderSupports(),
+  supports: SUPPORTS,
   defaults: { iterations: DEFAULT_ITERATIONS, tenure: 7, neighbors: 8 },
   deterministic: true,
   pack(input: PackInput, options: TabuStrategyOptions, context: PackContext): PackOutput {
-    assertSupported(tabuStrategy.supports, input);
-    const common = checkedCommon("tabu", options);
+    assertSupported(SUPPORTS, input);
+    const common = checkedCommon(registry, "tabu", options);
     checkWhole("tabu", "tenure", options.tenure, 0, 1024);
     checkWhole("tabu", "neighbors", options.neighbors, 1, 1024);
     const tenure = options.tenure ?? 7;
     const neighbors = options.neighbors ?? 8;
-    const search = new OrderSearch(input, common, context.seed);
+    const search = new OrderSearch(registry, input, common, context.seed);
     let current = search.start;
     let best = current;
     let steps = 0;
@@ -560,4 +533,4 @@ export const tabuStrategy: Strategy<TabuStrategyOptions> = {
     }
     return search.finish(TABU_STAGE, "move.tabu", best, { "tabu.steps": steps, "tabu.aspirations": aspirations });
   },
-};
+});

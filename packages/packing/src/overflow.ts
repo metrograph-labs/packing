@@ -2,15 +2,8 @@
 // packer can place in a fixed container. `measure` uses it for `pack.overflow.forced` and `pack.overflow.forcedArea`.
 
 import { boundsOf, overlapOf } from "@mark1russell7/layout-contract";
-import { DEFAULT_TOLERANCE, marginOf, type Item, type PackInput, type Region, type Sides } from "./contract.ts";
-
-/** A rectangle: its top-left corner and its size. */
-interface Box {
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-}
+import { DEFAULT_TOLERANCE, type Item, type PackInput, type Region } from "./contract.ts";
+import { containerBox, fitsRoom, itemBox, roomOf, sidesOf, type Box } from "./overflow-reasons.ts";
 
 /** A ring of a polygon. */
 type Ring = readonly (readonly [number, number])[];
@@ -206,21 +199,8 @@ function unionArea(boxes: readonly Box[], clip: Box): number {
   return area;
 }
 
-/** This function gives the rectangle of the container: the bounding box of its shape, or 0, 0, `w`, `h`. */
-function containerBox(input: PackInput): Box {
-  const { container } = input;
-  if (container.shape !== undefined) return boundsOf(container.shape);
-  return { x: 0, y: 0, w: container.w ?? Infinity, h: container.h ?? Infinity };
-}
-
 /** This function tells if an item is locked at a position. Such an item is not a candidate of the overflow. */
 const lockedAt = (item: Item): boolean => item.locked === true && item.x !== undefined && item.y !== undefined;
-
-/** This function gives the rectangle of an item at its position: the bounding box of its shape, or its size. */
-function itemBox(item: Item): Box {
-  const s = item.shape === undefined ? { x: 0, y: 0, w: item.w, h: item.h } : boundsOf(item.shape);
-  return { x: (item.x ?? 0) + s.x, y: (item.y ?? 0) + s.y, w: s.w, h: s.h };
-}
 
 /** This function gives the smallest area of an item: its rectangle, or the area of its shape when that is smaller. */
 function itemArea(item: Item): number {
@@ -237,12 +217,6 @@ export function pairedIds(input: Pick<PackInput, "pairGaps">): ReadonlySet<strin
     ids.add(p.b);
   }
   return ids;
-}
-
-/** This function gives the margin of an item on each side, with each side below 0 made 0. A smaller margin keeps a bound sound. */
-function sidesOf(item: Item): Sides {
-  const m = marginOf(item);
-  return { top: Math.max(0, m.top), right: Math.max(0, m.right), bottom: Math.max(0, m.bottom), left: Math.max(0, m.left) };
 }
 
 /**
@@ -374,8 +348,7 @@ export function overflowBound(input: PackInput): OverflowBound {
   const tol = DEFAULT_TOLERANCE.overlap;
   const bounds = containerBox(input);
   const inset = container.inset ?? 0;
-  const maxW = fixedW ? bounds.w - 2 * inset + 2 * tol : Infinity;
-  const maxH = fixedH ? bounds.h - 2 * inset + 2 * tol : Infinity;
+  const room = roomOf(input, 2 * tol);
   const paired = pairedIds(input);
   const gap = Math.max(0, input.gap ?? 0);
 
@@ -392,10 +365,8 @@ export function overflowBound(input: PackInput): OverflowBound {
     const m = sidesOf(item);
     const mw = m.left + m.right;
     const mh = m.top + m.bottom;
-    // The turn moves each side of the margin one side clockwise, so the turned width is h + mh
-    const fits = (w + mw <= maxW && h + mh <= maxH) || (item.turnable === true && h + mh <= maxW && w + mw <= maxH);
     const a = itemArea(item);
-    if (!fits) {
+    if (!fitsRoom(item, room)) {
       forced += 1;
       area += a;
       continue;

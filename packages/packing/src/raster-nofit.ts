@@ -3,6 +3,7 @@
 
 import { boundsOf, EPS, randomInt, rectInRegion, regionArea, regionHitsRect, stepRandom, translate, type Rect } from "@mark1russell7/layout-contract";
 import { marginOf, turnItem, type Item, type PackInput, type PackOutput, type Placement, type Region } from "./contract.ts";
+import { settleShapes } from "./settle.ts";
 
 /** The options of `packRasterNofit`. */
 export interface RasterNofitOptions {
@@ -12,6 +13,8 @@ export interface RasterNofitOptions {
   trials?: number;
   /** The seed of the moves of the search. The default is 0. */
   seed?: number;
+  /** `true` moves each placed shape up and left to the real touch after the search, with the collision engine. The default is `false`. */
+  settle?: boolean;
 }
 
 /** The cells of one region on the grid: the lines of the grid are the whole multiples of `cell`. */
@@ -514,11 +517,15 @@ export function moved<T>(order: readonly T[], r: () => number): T[] {
  * - The function refuses a `gap`, `pairGaps` and a margin with a `RangeError`. An obstacle stays, and a locked item keeps its place.
  * - A locked item off the grid is a float sum, so each of its edges fills the cells near it by the pad.
  *
+ * - With `settle`, each shape then leaves the grid: it moves up and left to the real touch. This step needs a container that is a rectangle.
+ *
  * The same input and options give the same output, byte for byte.
  */
 export function packRasterNofit(input: PackInput, options: RasterNofitOptions = {}): PackOutput {
   const trials = options.trials ?? DEFAULT_TRIALS;
   checkRasterInput(input, trials);
+  const { shape } = input.container;
+  if (options.settle === true && shape !== undefined && shape.kind !== "rect") throw new RangeError("raster-nofit settles the shapes only in a container that is a rectangle.");
   const walls = wallsOf(input);
   const cell = cellOf(input, walls, options.cell);
   const free = input.items.filter((i) => !(i.locked === true && i.x !== undefined && i.y !== undefined));
@@ -549,11 +556,11 @@ export function packRasterNofit(input: PackInput, options: RasterNofitOptions = 
     done++;
     if (!better(best, tried)) [best, bestOrder] = [tried, order];
   }
-  return outputOf(input, pieces, locked, best, board, done);
+  return outputOf(input, pieces, locked, best, board, done, options.settle === true);
 }
 
 /** This function gives the output of the best order, in the order of the input items. */
-function outputOf(input: PackInput, pieces: readonly Piece[], locked: readonly Item[], best: Decoded, board: Board, done: number): PackOutput {
+function outputOf(input: PackInput, pieces: readonly Piece[], locked: readonly Item[], best: Decoded, board: Board, done: number, settle: boolean): PackOutput {
   const { cell, walls } = board;
   const at = new Map<string, Placement>();
   const overflow: string[] = [];
@@ -571,13 +578,15 @@ function outputOf(input: PackInput, pieces: readonly Piece[], locked: readonly I
     at.set(piece.id, place.stamp.turn === 90 ? { ...placement, turn: 90 } : placement);
   });
   for (const item of locked) at.set(item.id, { id: item.id, x: item.x!, y: item.y! });
-  const placements = input.items.flatMap((item) => at.get(item.id) ?? []);
+  const gridPlacements = input.items.flatMap((item) => at.get(item.id) ?? []);
+  const settled = settle ? settleShapes(input, gridPlacements) : undefined;
+  const placements = settled?.placements ?? gridPlacements;
   const lockedBottom = locked.reduce((most, item) => Math.max(most, item.y! + extentOf(outlineOf(item)).y1), -Infinity);
-  const bottom = Math.max(best.length, lockedBottom);
+  const bottom = settled !== undefined && placements.length > 0 ? settled.bottom : Math.max(best.length, lockedBottom);
   const { fixed, inset, shape } = input.container;
   const origin = shape === undefined ? 0 : boundsOf(shape).y;
   const height = walls.y1 === Infinity ? (Number.isFinite(bottom) ? bottom - origin + (inset ?? 0) : 0) : walls.y1 - origin + (inset ?? 0);
   const width = walls.x1 - walls.x0 + 2 * (inset ?? 0);
-  const measures = { "pack.overflow": overflow.length, "raster.cell": cell, "raster.trials": done, "raster.coverShare": coverArea > 0 ? shapeArea / coverArea : 1 };
+  const measures = { "pack.overflow": overflow.length, "raster.cell": cell, "raster.trials": done, "raster.coverShare": coverArea > 0 ? shapeArea / coverArea : 1, ...settled?.measures };
   return { placements, overflow, size: { w: width, h: fixed === "size" ? input.container.h ?? height : height }, moved: [], trace: [{ id: RASTER_NOFIT_STAGE, measures }] };
 }

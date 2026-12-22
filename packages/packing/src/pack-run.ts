@@ -4,6 +4,7 @@
 
 import { frameOf, outputOf, type FrameSource, type LayoutFrame } from "@mark1russell7/layout-contract";
 import type { PackInput, PackOutput } from "./contract.ts";
+import { outputIds } from "./output-ids.ts";
 import { createContext, type PackContext } from "./strategy.ts";
 
 /**
@@ -24,13 +25,12 @@ export interface PackRun {
 /** This function tells if a start is a frame. */
 const isFrame = (start: LayoutFrame | PackOutput): start is LayoutFrame => "schema" in start;
 
-/** This function gives the frame of an output: each placed box with the size of its item, turned with the placement. */
+/** This function gives the frame of an output: each placed box with the size of its item, turned with the placement. An id gets one box: its first placement, as in `checkHard`. */
 export function frameOfOutput(input: PackInput, output: PackOutput): LayoutFrame {
   const items = new Map(input.items.map((i) => [i.id, i]));
   const boxes: FrameSource[] = [];
-  for (const p of output.placements) {
-    const item = items.get(p.id);
-    if (item === undefined) continue;
+  for (const p of outputIds(items.keys(), output).placements.values()) {
+    const item = items.get(p.id)!;
     const [w, h] = p.turn === 90 ? [item.h, item.w] : [item.w, item.h];
     boxes.push(p.turn === undefined ? { id: p.id, x: p.x, y: p.y, w, h } : { id: p.id, x: p.x, y: p.y, w, h, turn: p.turn });
   }
