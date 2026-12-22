@@ -446,6 +446,8 @@ A chain corpus goes with `--budget`. The rules for an input with a `base` are th
 
 `--interleave` and `--anchor` do not go with `--budget`. The passes of `--heap` count in the budget of the pair.
 
+With `--baseline`, each pair has 2 arms, so each wall budget is 2 times the value of the table. `run.json` states the values that the run used.
+
 The estimate of the first run comes from a power law over the times of workflows `41897623562` and `41942254149`. Each has at most 100 items, so the estimate is not a measurement:
 
 | Corpus | Estimate of the job minutes |
@@ -456,6 +458,23 @@ The estimate of the first run comes from a power law over the times of workflows
 | `pack-select-v1` | 832 |
 | `pack-select-v2` | 832 |
 | `pack-known-v1` | 56 |
+
+## The baseline arm
+
+The times of two runs compare only on the same kind of computer, and a shared runner drifts in one job too. The flag `--baseline <dir>` of `run` names a checkout of another commit, with its dependencies. The runner loads the packer of that folder in the same process.
+
+```
+node bench/main.ts run --corpus pack-screen-v1 --prediction <id> --strategies skyline --baseline ../base
+```
+
+- For each pair, the runner does the warm-up passes of the two arms. Then the timed passes alternate in ABBA order, so a drift of the computer cancels in the ratio.
+- The record gets `baseline`: `commit`, `ms`, `msRuns`, `ratio` and `sameOutput`. The ratio is the median over the repeats of the time of this commit over the time of the baseline.
+- `sameOutput` tells if the two arms give the same placements. Read the ratio of the pairs with the same output, because another output is other work.
+- The other fields of the record do not change. The section `Baseline` of the summary gives the median ratio of each strategy.
+- A pair has no `baseline` when the baseline refuses the input, and when the entry is a control. A step of a chain that reads the output of its base has none too.
+- `--baseline` goes with `--budget` and with `--heap`. It does not go with `--interleave`.
+
+The flag needs no change of the promotion rules. The workflow `paired.yml` stays the test for one strategy on two refs, and it has the classes of the inputs.
 
 ## The corpora
 

@@ -274,6 +274,7 @@ A record can also have these optional fields:
 - `outputHash` gives the first 16 hex characters of the SHA-256 of the canonical output of the stage. The packer hashes its placements, sorted by id.
 - `env` gives the computer of the run: `node`, `os`, `arch`, `runner`, `cpu` and `cpus`. The optional `mode` and `context` of the contract can also be in it.
 - `allocBytes` gives the bytes that one pass allocates on the heap. Only a run with the flag `--heap` has it.
+- `baseline` gives the arm of the baseline: `commit`, `ms`, `msRuns`, `ratio` and `sameOutput`. Only a run with the flag `--baseline` has it.
 - `skipped` gives the reason when the strategy did not start, for example a cell that the strategy does not support.
 
 A skipped record has no measures and no hard counts: `measures` and `hard` are empty objects. Its `ms` is 0, its `deterministic` is `null`, and it has no `msRuns` and no `outputHash`. A reader of the measures and the times ignores a skipped record.

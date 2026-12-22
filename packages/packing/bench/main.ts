@@ -1,6 +1,6 @@
 // The command line of the benchmark runner (`docs/BENCH.md`). The workflows `bench.yml` and `bench-smoke.yml` start it in CI.
 //
-//   node bench/main.ts run --corpus <name> --prediction <id> [--strategies a,b|all] [--repeats 5] [--warmup 2] [--interleave] [--anchor] [--heap] [--out dir] [--commit sha]
+//   node bench/main.ts run --corpus <name> --prediction <id> [--strategies a,b|all] [--repeats 5] [--warmup 2] [--interleave] [--anchor] [--heap] [--baseline <dir>] [--out dir] [--commit sha]
 //   node bench/main.ts list [--strategies a,b|all]
 //   node bench/main.ts paired --corpus <name> --prediction <id> --arms base,a,b [--mode fresh|process] [--repeats 5] [--warmup 1] [--passes 1] [--events] [--no-aa] [--only text] [--out dir]
 //   node bench/main.ts paired-child --corpus <name> --index <file> --arm <id> --input <id> --warmup <n> [--passes <n>] [--events]
@@ -41,7 +41,8 @@ import {
 } from "./run.ts";
 import { timeArm } from "@mark1russell7/rigor-bench";
 import { eventProbe, peakRss } from "@mark1russell7/rigor-bench/fresh";
-import { runBudgeted, runCases } from "./budget.ts";
+import { loadBaseline, type BaselineArm } from "./baseline.ts";
+import { baselineOfJob, runBudgeted, runCases } from "./budget.ts";
 import { controlRead, controlReadText } from "./control-read.ts";
 import { fillWidthsJson, fillWidthsOfRuns, fillWidthsText } from "./fill-widths.ts";
 import { measureIsolated, pairedMarkdown, type Arm, type PairedReport } from "./paired-time.ts";
@@ -374,10 +375,13 @@ function main(): number | Promise<number> {
         const passed = gate(result.records);
         return result.run.errors.length > 0 || !passed ? 1 : 0;
       };
+      // The flag --baseline names a checkout of another commit, with its dependencies (roadmap item k69)
+      const baseDir = opt("--baseline");
+      if (baseDir !== undefined && rest.includes("--interleave")) throw new Error("A run with --baseline has no --interleave.");
       if (rest.includes("--budget")) {
         if (rest.includes("--interleave") || rest.includes("--anchor")) throw new Error("A run with --budget has no --interleave and no --anchor.");
         const deadline = opt("--deadline-minutes");
-        return runBudgeted({
+        const budgeted = async (): Promise<BenchResult> => runBudgeted({
           corpusFile: file,
           corpusName: name,
           prediction,
@@ -385,12 +389,14 @@ function main(): number | Promise<number> {
           repeats: count("--repeats", DEFAULT_REPEATS),
           warmup: count("--warmup", DEFAULT_WARMUP),
           ...(rest.includes("--heap") ? { heap: true as const } : {}),
+          ...(baseDir !== undefined ? { baseline: { dir: resolve(baseDir), commit: (await loadBaseline(baseDir)).commit } } : {}),
           env: env(),
           ...(sha !== undefined ? { commit: sha } : {}),
           ...(deadline !== undefined ? { deadlineMinutes: count("--deadline-minutes", 0) } : {}),
-        }).then(report);
+        });
+        return budgeted().then(report);
       }
-      return report(runBench({
+      const run = (baseline?: BaselineArm): number => report(runBench({
         corpus: parseCorpus(readFileSync(file, "utf8"), name),
         prediction,
         strategies: strategyIds(opt("--strategies")),
@@ -402,14 +408,23 @@ function main(): number | Promise<number> {
         ...(rest.includes("--anchor") ? { anchor: true } : {}),
         // The flag --heap adds allocBytes, the bytes that one pass allocates (roadmap item k13), to each measured record
         ...(rest.includes("--heap") ? { heap: true } : {}),
+        ...(baseline !== undefined ? { baseline } : {}),
         env: env(),
         ...(sha !== undefined ? { commit: sha } : {}),
       }));
+      return baseDir === undefined ? run() : loadBaseline(baseDir).then(run);
     }
     case "run-cases": {
       // The child of a run with --budget: the supervisor gives the file of the job and the file of the pairs
       const [jobFile, pairsFile] = rest.filter((arg) => !arg.startsWith("--"));
       if (jobFile === undefined || pairsFile === undefined) throw new Error("A child of a run needs the file of the job and the file of the pairs.");
+      const base = baselineOfJob(jobFile);
+      if (base !== undefined) {
+        return loadBaseline(base.dir).then((baseline) => {
+          runCases(jobFile, pairsFile, baseline);
+          return 0;
+        });
+      }
       runCases(jobFile, pairsFile);
       return 0;
     }
