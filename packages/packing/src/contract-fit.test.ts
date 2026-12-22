@@ -85,6 +85,9 @@ describe("the types of packing and of the contract", () => {
     const [major, minor, patch] = generators.slice(1).split(".").map(Number) as [number, number, number];
     expect(major > 0 || minor > 1 || (minor === 1 && patch >= 6)).toBe(true);
     expect(pkg.devDependencies?.["@mark1russell7/rigor-generators"]).toBeUndefined();
+    // The median of justifiedRows comes from its home at run time, so the package is a dependency, not a dev dependency.
+    expect(pkg.dependencies?.["@mark1russell7/rigor-statistics"]).toMatch(/^\^\d+\.\d+\.\d+$/);
+    expect(pkg.devDependencies?.["@mark1russell7/rigor-statistics"]).toBeUndefined();
   });
 
   it("gap 1 is closed: the arrays and the fields of packing are readonly, as in the contract", () => {
