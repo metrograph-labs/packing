@@ -184,6 +184,13 @@ describe("the drawings of the views", () => {
     expect(rankHtml(small, rankRecord(small, [{ measure: "fill", tolerance: 0 }]), "a").match(/<tr class="on"/g)).toHaveLength(1);
   });
 
+  // The check of the built site fails on a table that goes out of view on a phone with no cue.
+  it("puts each table in a box that scrolls, with a cue, a tab stop and a name", () => {
+    for (const html of [winMapHtml(winMap(small, "fill", "family", "count"), "a"), rankHtml(small, rankRecord(small, [{ measure: "fill", tolerance: 0 }]), "a")]) {
+      expect(html).toMatch(/^<div class="scroll scroll-cue" tabindex="0" aria-label="The [^"]+"><table/);
+    }
+  });
+
   it("gives the text of a value with its unit", () => {
     expect([unitValue(measures[0]!, 0.5), unitValue(measures[1]!, 0.01234), unitValue(measures[2]!, 12345)]).toEqual(["50.0%", "0.0123 ms", "12,345"]);
   });

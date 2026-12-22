@@ -1,6 +1,7 @@
 // The part of the explorer page with each view of the record (roadmap item k216). The page imports it after the explorer.
 
 import type { ResponseRecord } from "@mark1russell7/rigor-statistics";
+import "@mark1russell7/site-pages/scroll-cue.css";
 import { esc } from "./format.ts";
 import { frontChart } from "./front.ts";
 import { everyFront, everyView, everyWinMap, rankHtml, rankRecord, viewsHtml, winMapHtml } from "./views-model.ts";

@@ -350,7 +350,7 @@ export function winMapHtml(map: WinMap, pick: string): string {
   const wide = map.columnNames.length;
   const rows = map.rowNames.map((r, i) => `<tr><th scope="row">${esc(r)}</th>${map.cells.slice(i * wide, (i + 1) * wide).map(cell).join("")}</tr>`);
   const clear = map.cells.filter((c) => c.clear).length;
-  return `<div class="scroll"><table class="vtable winmap"><caption>${esc(map.measure.label)}: ${esc(map.rows.label)} against ${esc(map.columns.label)}. ${clear} of ${map.cells.length} wins are clear.</caption><thead><tr><td></td>${map.columnNames.map((c) => `<th scope="col">${esc(c)}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table></div>`;
+  return `<div class="scroll scroll-cue" tabindex="0" aria-label="The wins of ${esc(map.measure.label)}, ${esc(map.rows.label)} against ${esc(map.columns.label)}"><table class="vtable winmap"><caption>${esc(map.measure.label)}: ${esc(map.rows.label)} against ${esc(map.columns.label)}. ${clear} of ${map.cells.length} wins are clear.</caption><thead><tr><td></td>${map.columnNames.map((c) => `<th scope="col">${esc(c)}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table></div>`;
 }
 
 /** This function gives the rank of the strategies under an objective as a table, with the mean of each measure. */
@@ -360,5 +360,5 @@ export function rankHtml(data: ViewData, ranked: readonly StrategyMeans[], pick:
     const cells = data.measures.map((m) => `<td class="num">${s.means.has(m.id) ? esc(unitValue(m, s.means.get(m.id)!)) : "none"}</td>`);
     return `<tr${s.id === pick ? ' class="on"' : ""}><td class="num">${i + 1}</td><th scope="row"><code>${esc(s.id)}</code></th>${cells.join("")}</tr>`;
   });
-  return `<div class="scroll"><table class="vtable"><thead><tr><th scope="col">Rank</th><th scope="col">Strategy</th>${head}</tr></thead><tbody>${rows.join("")}</tbody></table></div>`;
+  return `<div class="scroll scroll-cue" tabindex="0" aria-label="The rank of the strategies"><table class="vtable"><thead><tr><th scope="col">Rank</th><th scope="col">Strategy</th>${head}</tr></thead><tbody>${rows.join("")}</tbody></table></div>`;
 }
