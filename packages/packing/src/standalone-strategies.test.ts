@@ -24,6 +24,8 @@ const INPUTS: readonly (readonly [string, PackInput])[] = [
   ["binary-height", strip],
   ["near-rects", strip],
   ["near-rects", fixed],
+  ["phi-nlp", strip],
+  ["phi-nlp", fixed],
   ["raster-nofit", strip],
   ["raster-nofit", fixed],
   ["masonry", free],
@@ -82,11 +84,11 @@ describe("the standalone strategies", () => {
 
   it("refuses a count of items above the limit of a search", () => {
     const many: PackInput = { ...strip, items: Array.from({ length: STANDALONE_MAX_ITEMS + 1 }, (_, i) => ({ id: `m${i}`, w: 1, h: 1 })) };
-    for (const id of ["binary-height", "near-rects", "raster-nofit"]) expect(() => packWith(id, many), id).toThrow(UnsupportedCell);
+    for (const id of ["binary-height", "near-rects", "phi-nlp", "raster-nofit"]) expect(() => packWith(id, many), id).toThrow(UnsupportedCell);
   });
 
-  it("packs shapes with near-rects and raster-nofit", () => {
+  it("packs shapes with near-rects, phi-nlp and raster-nofit", () => {
     const shapes: PackInput = { container: { fixed: "width", w: 12 }, items: [{ id: "c", w: 4, h: 4, shape: { kind: "circle", cx: 2, cy: 2, r: 2 } }, ...items.slice(0, 2)] };
-    for (const id of ["near-rects", "raster-nofit"]) expect(packWith(id, shapes).placements, id).toHaveLength(3);
+    for (const id of ["near-rects", "phi-nlp", "raster-nofit"]) expect(packWith(id, shapes).placements, id).toHaveLength(3);
   });
 });

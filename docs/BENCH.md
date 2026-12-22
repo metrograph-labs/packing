@@ -2661,6 +2661,43 @@ The densities do not depend on the machine. These values are from a run of 2026-
 - The raster no-fit is denser on each input. The groups are the cheaper method, because their time has no search over orders.
 - `crossings` was 0 for each output. The rows of the public instances need a CI run, because the workflow fetches the files.
 
+## Phi-functions
+
+`bench/phi-nlp.ts` compares `packPhi` of roadmap item `k99` with the baselines for nesting and for circles. The densities do not depend on the machine, so any computer can start it. The times need a CI run.
+
+```bash
+node bench/phi-nlp.ts --out <file.json> [--seeds 30] [--count 30] [--starts 32] [--trials 64]
+```
+
+- The set `nest` is the family `raster-k92`: stars, boxes and circles on a strip.
+- The set `circles` is the circle family of `shapes-k91`: circles of many sizes on a strip.
+- The density is `densityOf`, and `crossingPairs` audits each output with no phi-function.
+- `near-rects` has `keep: "best"`, and `raster-nofit` has cells of 1/32 of the mean box side.
+
+These values are from a run of 2026-12-22, with 30 seeds of 30 items, 32 starts, 64 trials and a two-sided sign test:
+
+| Set | Against | Mean density | Points | Wins and losses | p |
+|---|---|---|---|---|---|
+| `nest` | `bbox` | 75.68 % against 67.09 % | +8.59 | 30 and 0 | below 0.00001 |
+| `nest` | `near-rects` | 75.68 % against 69.68 % | +6.00 | 30 and 0 | below 0.00001 |
+| `nest` | `raster-nofit` | 75.68 % against 75.11 % | +0.57 | 18 and 12 | 0.36 |
+| `circles` | `bbox` | 79.52 % against 68.05 % | +11.47 | 30 and 0 | below 0.00001 |
+| `circles` | `raster-nofit` | 79.52 % against 75.98 % | +3.54 | 30 and 0 | below 0.00001 |
+| `circles` | `hole-degree` | 79.52 % against 81.44 % | -1.92 | 3 and 27 | 0.00001 |
+
+- `crossings` was 0 for each output.
+- On the nesting set, `phi-nlp` does not separate from the raster no-fit.
+- On circles, the special method `hole-degree` stays denser. The phi-functions are the general method, and they have no rule for circles.
+
+With 256 starts, the search takes near 10 times as long:
+
+| Set | Against | Mean density | Points | Wins and losses | p |
+|---|---|---|---|---|---|
+| `nest` | `raster-nofit` at 64 trials | 78.41 % against 75.11 % | +3.30 | 29 and 1 | below 0.00001 |
+| `circles` | `hole-degree` | 80.96 % against 81.44 % | -0.48 | 11 and 19 | 0.20 |
+
+The raster no-fit had 64 trials in both runs, so the row with 256 starts does not compare at an equal time.
+
 ## The evolved place score
 
 The workflow `GP score` (`.github/workflows/gp-score.yml`, roadmap item k83) searches for a place score of `maxrects` with genetic programming. It has no gate.

@@ -30,6 +30,7 @@ import { BOTTOM_LEFT_RULES } from "./bottom-left.ts";
 import type { ExactStripOptions } from "./exact-strip.ts";
 import { HOLE_DEGREE_MAX_STEPS, type HoleDegreeStrategyOptions } from "./hole-degree.ts";
 import type { NearRectsOptions } from "./near-rects.ts";
+import { PHI_DEFAULT_STARTS, type PhiOptions } from "./phi-nlp.ts";
 import type { RasterNofitOptions } from "./raster-nofit.ts";
 import type { PackInput, PackOutput } from "./contract.ts";
 import { GUILLOTINE_CHOICES, GUILLOTINE_SPLITS } from "./guillotine.ts";
@@ -174,7 +175,7 @@ const TABU_PARAMS: readonly SpaceParam[] = [
  * The placements of the standalone strategies of roadmap item k142. Each one goes with the order `input` and the size search `none`, because it does its own search.
  * A composite finds only a member of the registry, so `packConfig` refuses a composite with one of these members.
  */
-const STANDALONE_PLACEMENTS: readonly string[] = ["sleator", "shelf-breaks", "shelf-online", "shelf-split-fit", "shelf-floor-ceiling", "shelf-knapsack", "beam", "exact-strip", "binary-height", "near-rects", "raster-nofit", "masonry", "treemap"];
+const STANDALONE_PLACEMENTS: readonly string[] = ["sleator", "shelf-breaks", "shelf-online", "shelf-split-fit", "shelf-floor-ceiling", "shelf-knapsack", "beam", "exact-strip", "binary-height", "near-rects", "phi-nlp", "raster-nofit", "masonry", "treemap"];
 
 /** The values of the param `nodeLimit` of `exact-strip`. The largest value is the default of the strategy, so a draw costs no more than the named config. */
 const EXACT_NODE_LIMITS: readonly number[] = [1000, 10000, EXACT_STRATEGY_NODE_LIMIT];
@@ -204,7 +205,7 @@ const CIRCLE_SPACE_MAX_ITERATIONS = 1024;
 const CIRCLE_ONLY: OptionSupports = Object.freeze({ shape: Object.freeze(["circle"] as const) });
 
 /**
- * The inputs of the options `near-rects` of roadmap item k97 and `raster-nofit` of roadmap item k92: `rect`, `polygon` and `circle`.
+ * The inputs of the options `near-rects` of roadmap item k97, `phi-nlp` of roadmap item k99 and `raster-nofit` of roadmap item k92: `rect`, `polygon` and `circle`.
  * These are the item shapes of their entries in the registry (roadmap item k200). A `mixed` input is a mix of these kinds.
  */
 const OUTLINES: OptionSupports = Object.freeze({ shape: Object.freeze(["rect", "polygon", "circle"] as const) });
@@ -345,6 +346,7 @@ const STAGES: readonly SpaceStage[] = [
       { id: "exact-strip", params: [{ name: "nodeLimit", kind: "enum", values: [...EXACT_NODE_LIMITS], default: EXACT_STRATEGY_NODE_LIMIT }], supports: RECT_ONLY },
       { id: "binary-height", params: [{ name: "trials", kind: "int", min: 1, max: 1024, scale: "log", default: BINARY_HEIGHT_TRIALS }], supports: RECT_ONLY },
       { id: "near-rects", params: [{ name: "rounds", kind: "int", min: 0, max: 4, default: 2 }], supports: OUTLINES },
+      { id: "phi-nlp", params: [{ name: "starts", kind: "int", min: 1, max: 256, scale: "log", default: PHI_DEFAULT_STARTS }], supports: OUTLINES },
       { id: "raster-nofit", params: [{ name: "trials", kind: "int", min: 1, max: 256, scale: "log", default: 64 }], supports: OUTLINES },
       {
         id: "masonry",
@@ -434,6 +436,7 @@ const SINGLE: Readonly<Record<string, StrategyConfig>> = {
   "exact-strip": baseConfig("exact-strip"),
   "binary-height": baseConfig("binary-height"),
   "near-rects": baseConfig("near-rects"),
+  "phi-nlp": baseConfig("phi-nlp"),
   "raster-nofit": baseConfig("raster-nofit"),
   masonry: baseConfig("masonry"),
   "masonry-shortest": baseConfig("masonry", { method: "shortest" }),
@@ -677,6 +680,7 @@ export const PACK_SPACE_OPTIONS: Readonly<Record<string, Readonly<Record<string,
   "exact-strip": { nodeLimit: "placement.exact-strip.nodeLimit" } satisfies Places<ExactStripOptions>,
   "binary-height": { trials: "placement.binary-height.trials", seed: null, precision: null } satisfies Places<BinaryHeightOptions>,
   "near-rects": { rounds: "placement.near-rects.rounds", cell: null, seed: null, keep: null } satisfies Places<NearRectsOptions>,
+  "phi-nlp": { starts: "placement.phi-nlp.starts", seed: null } satisfies Places<PhiOptions>,
   "raster-nofit": { trials: "placement.raster-nofit.trials", cell: null, seed: null } satisfies Places<RasterNofitOptions>,
   masonry: { method: "placement.masonry.method", columns: "placement.masonry.columns", columnWidth: null } satisfies Places<MasonryStrategyOptions>,
   treemap: { method: "placement.treemap.method", pivot: "placement.treemap.pivot" } satisfies Places<TreemapStrategyOptions>,
@@ -716,6 +720,7 @@ export const PACK_SPACE_LEFT_OUT: Readonly<Record<string, string>> = Object.free
   "near-rects.seed": SEED_ARGUMENT,
   "near-rects.cell": CELL_OF_INPUT,
   "near-rects.keep": "It picks the shortest layout of other points. A param adds configs with the same kinds of layout.",
+  "phi-nlp.seed": SEED_ARGUMENT,
   "raster-nofit.seed": SEED_ARGUMENT,
   "raster-nofit.cell": CELL_OF_INPUT,
   "masonry.columnWidth": "The default is the widest box of the input. One fixed value does not fit each input.",
@@ -881,11 +886,11 @@ const BBOX_CHECK: ShapeCheck = Object.freeze({ level: "safe" });
 const CIRCLE_CHECK: ShapeCheck = Object.freeze({ level: "safe" });
 
 /**
- * The placements that take the level `CIRCLE_CHECK`. `near-rects` and `raster-nofit` place the outline of each item (roadmap item k200).
+ * The placements that take the level `CIRCLE_CHECK`. `near-rects`, `phi-nlp` and `raster-nofit` place the outline of each item (roadmap item k200).
  * Two outlines that nest have bounding boxes that overlap, and the measures of `MEASURE_SPECS` read only `rect` items.
  * Thus these placements get only the hard rules, at the level `safe`.
  */
-const CIRCLE_PLACEMENTS: readonly string[] = ["hole-degree", "circle-quasi-physical", "near-rects", "raster-nofit"];
+const CIRCLE_PLACEMENTS: readonly string[] = ["hole-degree", "circle-quasi-physical", "near-rects", "phi-nlp", "raster-nofit"];
 
 /** The id of the input in the breaks of `checkShapes`. A `PackInput` has no id. */
 const SHAPE_INPUT_ID = "pack-input";

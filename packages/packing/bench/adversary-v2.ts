@@ -44,6 +44,7 @@ export const POOL_OUT: Readonly<Record<string, string>> = Object.freeze({
   push: "It packs only a change of an earlier layout, so it has no value on a new input.",
   beam: "One pack of 60 items took 63 ms on `freeHeight`, more than 50 ms.",
   "near-rects": "One pack of 60 items took 143 to 156 ms, more than 50 ms.",
+  "phi-nlp": "One pack of 60 items took 568 to 632 ms on `freeHeight`, more than 50 ms.",
   "raster-nofit": "One pack of 60 items took 146 to 2045 ms, more than 50 ms.",
   "exact-strip": "It is an exact search that refuses 60 items.",
   "shelf-breaks": "It came to the benchmark after the read of the stored rows. Item k189 adds it to the pool of the next version.",

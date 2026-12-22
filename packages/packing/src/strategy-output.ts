@@ -103,6 +103,9 @@ export const STRATEGY_OUTPUT: OutputTable = {
     {"optionSet":"overlap-min-maxrects-bl-k8192","inputs":96,"position":{"fractional":52,"nearWhole":0},"size":{"fractional":52,"nearWhole":0}},
     {"optionSet":"overlap-min-skyline-k8192","inputs":96,"position":{"fractional":54,"nearWhole":0},"size":{"fractional":54,"nearWhole":0}},
   ],
+  "phi-nlp": [
+    {"optionSet":"default","inputs":48,"position":{"fractional":2,"nearWhole":0},"size":{"fractional":2,"nearWhole":0}},
+  ],
   "portfolio": [
     {"optionSet":"default","inputs":240,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
     {"optionSet":"portfolio-area-rows-bl","inputs":240,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},

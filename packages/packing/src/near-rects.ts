@@ -25,7 +25,7 @@ export interface NearRectsOptions {
 }
 
 /** The rules of `maxrects` that `keep: "best"` tries, in their order. A tie keeps the first one. */
-export const NEAR_RECTS_RULES = ["bl", "bssf", "baf", "cp"] as const satisfies readonly MaxRectsRule[];
+export const NEAR_RECTS_RULES: readonly ["bl", "bssf", "baf", "cp"] = ["bl", "bssf", "baf", "cp"] as const satisfies readonly MaxRectsRule[];
 
 /** The id of the trace stage of `packNearRects`. */
 export const NEAR_RECTS_STAGE = "near-rects";

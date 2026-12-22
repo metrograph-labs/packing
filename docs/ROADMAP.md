@@ -105,7 +105,7 @@ Status: done, done, waiting, next, done.
 | k96 | Overlap minimization for polygons (idea S7 of the survey) | strategies | later | k75, k101 |
 | k97 | Groups of pieces as near rectangles (idea S8 of the survey): `packNearRects` with no learned model. `keep: "best"` packs each round and is never longer than `bbox`: +2.7 points of density on the family `raster-k92` | strategies | done | k75 |
 | k98 | The ESICUP nesting sets (idea S9 of the survey) | measure | later | k75 |
-| k99 | Phi-functions (idea S10 of the survey) | strategies | later | k75 |
+| k99 | Phi-functions (idea S10 of the survey): `phiFunction` for rectangles, polygons and circles, and `packPhi`, a nonlinear program from many starts. On the family `raster-k92` the density is 8.6 points over `bbox`. The turns are 0 and 90 degrees only | strategies | done | k75 |
 | k100 | The best search for circles (idea S11 of the survey) | strategies | later | k75 |
 | k101 | A collision engine (idea S12 of the survey) | core | later | k75 |
 | k102 | No-fit polygons by Minkowski sums (idea S13 of the survey) | core | later | k75 |

@@ -26,6 +26,7 @@ export const STRATEGY_FINGERPRINT: Readonly<Record<string, string>> = {
   "maxrects": "19b7996e9638bc13",
   "near-rects": "4187c13a8f526ecf",
   "overlap-min": "7690fb7708489999",
+  "phi-nlp": "a28d44cc8b58642c",
   "portfolio": "4f06b981ddc2ea2b",
   "push": "5c0341ee88866405",
   "raster-nofit": "cd6d3c26b631fa32",
