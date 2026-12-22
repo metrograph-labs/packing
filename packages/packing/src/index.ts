@@ -267,6 +267,34 @@ export { GLOBAL_PLACE_DEPTH, GLOBAL_PLACE_ROUNDS, GLOBAL_PLACE_STAGE, GLOBAL_PLA
 export { BEAM_WIDTH, beamStrip, type BeamOptions, type BeamResult } from "./beam.ts";
 export { EXACT_STRIP_MAX_ITEMS, EXACT_STRIP_MAX_SIDE, EXACT_STRIP_NODE_LIMIT, exactStrip, exactStripRefusal, type ExactStripOptions, type ExactStripResult } from "./exact-strip.ts";
 export { exactStripTwoStep } from "./exact-two-step.ts";
+export { FLEX_GROW_STAGE, flexWrapGrow, flexWrapGrowRefusal, type FlexGrowShare, type FlexWrapGrowOptions, type FlexWrapGrowResult } from "./flex-grow.ts";
+export { RAGGED_BREAKS_STAGE, raggedBreaks, raggedBreaksRefusal, type RaggedBreaksResult } from "./ragged-breaks.ts";
+export { SPATIAL_SHELF_STAGE, spatialShelf, spatialShelfRefusal, type WantedPlace } from "./spatial-shelf.ts";
+export { STABLE_MOVES_STAGE, stableMoves, type StableMovesOptions, type StableMovesResult } from "./stable-moves.ts";
+export { changeFrames, type ChangeFramesOptions } from "./change-frames.ts";
+export { mentalMap, type MentalMap, type MentalMapOptions } from "./mental-map.ts";
+export { shelfHarmonic, shelfHarmonicRefusal, SHELF_HARMONIC_STAGE, type ShelfHarmonicOptions, type ShelfHarmonicResult } from "./shelf-harmonic.ts";
+export { dynamicPack, dynamicRefusal, dynamicStep, DYNAMIC_STAGE, type DynamicEvent, type DynamicResult, type DynamicState } from "./dynamic.ts";
+export { insertionPack, insertionRefusal, INSERTION_STAGE, type InsertionResult, type LayoutTree } from "./insertion.ts";
+export { shelfLookahead, shelfLookaheadRefusal, SHELF_LOOKAHEAD_STAGE, type ShelfLookaheadOptions, type ShelfLookaheadResult } from "./shelf-lookahead.ts";
+export { rowsStack, rowsStackRefusal, ROWS_STACK_STAGE, type RowsStackResult } from "./rows-stack.ts";
+export { treemapShelf, treemapShelfRefusal, TREEMAP_SHELF_STAGE } from "./treemap-shelf.ts";
+export { rankMaxRects, rankMaxRectsRefusal, RANK_MAXRECTS_STAGE, type RankMaxRectsOptions, type RankMaxRectsResult } from "./rank-maxrects.ts";
+export { GROUPS_STAGE, packGroups, packGroupsRefusal, type GroupFrame, type PackGroup, type PackGroupsOptions, type PackGroupsResult } from "./group-pack.ts";
+export { OBSTACLE_MOVES_STAGE, packMovable, packMovableRefusal, type PackMovableOptions, type PackMovableResult } from "./obstacle-moves.ts";
+export { ASSIGNS, binAssignment, orderFlow, packAssigned, readingGreedy, type Assign, type AssignOptions } from "./assign.ts";
+export { reverseFit, REVERSE_FIT_STAGE } from "./reverse-fit.ts";
+export { steinbergHeight, steinbergStrip, STEINBERG_STAGE } from "./steinberg.ts";
+export { COMPONENTS_STAGE, componentsOf, packComponents, type ComponentOptions, type ComponentPacker, type DrawnBox, type DrawnGraph } from "./components.ts";
+export {
+  FOUR_PLACE_STAGE, fourPlaceLabels, LABEL_PLACES, LABELS_STAGE, placeLabels,
+  type FourPlaceResult, type LabelledPoint, type LabelOptions, type LabelPlace, type LabelPoint, type LabelResult, type PlacedLabel,
+} from "./labels.ts";
+export {
+  uiGrid, UI_GRID_NODE_LIMIT, UI_GRID_STAGE, uiGridGoals, uiGridProgram,
+  type UiElement, type UiGridConstraint, type UiGridGoals, type UiGridInput, type UiGridPlace, type UiGridProgram, type UiGridResult, type UiGridVariable, type UiGridWeights,
+} from "./ui-grid.ts";
+export { wordSpiral, WORD_SPIRAL_STAGE, wordSpiralRefusal, type WordSpiralOptions } from "./word-spiral.ts";
 export {
   columnBalance,
   columnReading,

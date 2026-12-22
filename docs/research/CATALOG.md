@@ -348,8 +348,8 @@ These results give a bound on the height of a strip packer against the best heig
 | `shelf-split-fit` | Split-Fit | `1.5 OPT + 2` with heights of 1 or less | Coffman 1980 | yes | k21 |
 | `bl-baker` | BL by decreasing width | `3 OPT` | Baker 1980 | yes | k25 |
 | `approx-sleator` | Sleator | `2 OPT + h_max / 2`: pack the wide boxes, then two halves side by side | Sleator 1980 | yes | `sleatorStrip`, k52 |
-| `approx-reverse-fit` | Reverse-Fit | `2 OPT`: pack the wide boxes, then pack the rest from the top down in the reverse direction | Schiermeyer 1994 | yes | new item |
-| `approx-steinberg` | Steinberg | `2 OPT`: a recursive split with a case for each shape of the input | Steinberg 1997 | hard | new item |
+| `approx-reverse-fit` | Reverse-Fit | `2 OPT`: pack the wide boxes, then pack the rest from the top down in the reverse direction | Schiermeyer 1994 | yes | `reverseFit`, k52 |
+| `approx-steinberg` | Steinberg | `2 OPT`: a recursive split with a case for each shape of the input | Steinberg 1997 | hard | `steinbergStrip`, k52 |
 | `approx-kenyon-remila` | APTAS of Kenyon and Rémila | `(1 + e) OPT + O(1 / e^2) h_max`: round the widths, solve a linear program over the configurations | Kenyon 2000 | theory only | none |
 | `approx-harren` | `5/3 + e` | `(5/3 + e) OPT`: a structure theorem and a set of cases | Harren 2014 | theory only | none |
 | `shelf-online-harmonic` | Online shelf | an online bound: refer to [Online and incremental packing](#online-and-incremental-packing) | Csirik 1997 | yes | k30 |
@@ -456,14 +456,14 @@ These methods keep the reading order of the input, or keep the layout when the i
 | `id` | Name | Rule | Source | Goal | Cost | Guarantee | Status | Item |
 |---|---|---|---|---|---|---|---|---|
 | `order-shelf-input` | Shelf in the input order | `shelf-nf` around locked boxes. | this repository | order | `O(n)` | — | implemented: `packShelf` with `sortOrder: "input"` | k29 |
-| `order-ordered-treemaps` | Ordered treemaps | `treemap-pivot-*`, `treemap-strip`, `treemap-split`, `treemap-spiral` and the curves keep the order. | Shneiderman 2001, Bederson 2002 | order | refer to [Treemaps](#treemaps) | — | planned | k29 |
+| `order-ordered-treemaps` | Ordered treemaps | `treemap-pivot-*`, `treemap-strip`, `treemap-split`, `treemap-spiral` and the curves keep the order. | Shneiderman 2001, Bederson 2002 | order | refer to [Treemaps](#treemaps) | — | done | the functions of `src/treemap.ts`, k29 |
 | `order-orthogonal` | Keep the orthogonal order | Move the boxes, but keep each pair "left of" or "above" as it was. | Misue 1995, Hayashi 1998 | stability | `O(n^2)` here | — | implemented: `keepOrthogonal` | k29 |
-| `order-mental-map` | Keep the mental map | Keep the orthogonal order, the near neighbors and the topology of a layout when it changes. | Misue 1995, Eades 1991 | stability | depends on the method | — | planned | k29 |
+| `order-mental-map` | Keep the mental map | Keep the orthogonal order, the near neighbors and the topology of a layout when it changes. | Misue 1995, Eades 1991 | stability | depends on the method | — | done | `mentalMap` reads the three parts. `keepOrthogonal` keeps the order, k29 |
 | `stable-pin-unchanged` | Pin the boxes that do not change | Lock each box that did not change. Pack only the new or changed boxes around them. | this repository | stability | one pack | — | implemented: `pinUnchanged` | k29 |
-| `stable-local-moves` | Local moves | `treemap-local-moves` for packers: search the moves of a layout for the best mix of a measure and the movement. | Sondag 2018 | stability | moves x measure | — | planned | k29 |
+| `stable-local-moves` | Local moves | `treemap-local-moves` for packers: search the moves of a layout for the best mix of a measure and the movement. | Sondag 2018 | stability | moves x measure | not worse than the fresh pack or the old order, for the mixed score | done | `stableMoves`, k29 |
 | `stable-voronoi` | Old sites as the start | `treemap-voronoi-stable`. | Hahn 2014 | stability | refer to [Treemaps](#treemaps) | — | planned | k29 |
-| `stable-animated` | Animated change | Move each box from the old place to the new place in steps. This changes no measure, but it helps a person follow the change. | Heer 2007 | perceived stability | `O(n)` for each frame | — | planned | k29 |
-| `order-spatial` | Near the given place | `treemap-spatial` and `treemap-nmap` for boxes with a given place. | Wood 2008, Duarte 2014 | order | `O(n log n)` | — | planned | k29 |
+| `stable-animated` | Animated change | Move each box from the old place to the new place in steps. This changes no measure, but it helps a person follow the change. | Heer 2007 | perceived stability | `O(n)` for each frame | — | done | `changeFrames`, k29 |
+| `order-spatial` | Near the given place | `treemap-spatial` and `treemap-nmap` for boxes with a given place. | Wood 2008, Duarte 2014 | order | `O(n log n)` | the wanted order of `y` between the rows, and of `x` in a row | done | `spatialShelf`, k29 |
 
 Notes:
 
@@ -478,14 +478,14 @@ An online packer puts each box when it comes, and does not move it later. An inc
 |---|---|---|---|---|---|---|---|---|
 | `online-nfs-r` | Next Fit Shelf with parameter `r` | Round each height up to a power of `r`. Keep one open shelf for each class of height. | Baker 1983 | density, online | `O(n)` | asymptotic `2/r·OPT` (Baker 1983, unverified) | done | `shelfOnline` with `fit: "next"`, k30 |
 | `online-ffs-r` | First Fit Shelf with parameter `r` | Do `online-nfs-r`, but put a box in the first shelf of its class where it fits. | Baker 1983 | density, online | `O(n log n)` | asymptotic `1.7/r·OPT` (Baker 1983, unverified) | done | `shelfOnline` with `fit: "first"`, k30 |
-| `shelf-online-harmonic` | Harmonic shelf | Do `online-ffs-r` with classes of width too, as the harmonic bin packing does. | Csirik 1997 | density, online | `O(n log n)` | asymptotic `1.69·OPT` (Csirik 1997, unverified) | planned | k30 |
-| `online-bl` | Online bottom-left | Do `bl-chazelle` in the order of arrival. Its bound is a lower bound for all online packers. | Brown 1982 | online | `O(n^2)` | — | planned | k30 |
-| `online-dynamic-bins` | Dynamic bin packing | Boxes come and go. Put each new box with First Fit, and do not move the boxes left. | Coffman 1983 | stability | `O(n log n)` | — | planned | k30 |
+| `shelf-online-harmonic` | Harmonic shelf | Do `online-ffs-r` with classes of width too, as the harmonic bin packing does. | Csirik 1997 | density, online | `O(n log n)` | less than `2/r` times the area over the width, plus a constant times the tallest box | done | `shelfHarmonic`, k30 |
+| `online-bl` | Online bottom-left | Do `bl-chazelle` in the order of arrival. Its bound is a lower bound for all online packers. | Brown 1982 | online | `O(n^2)` | no later box changes a place | done | `maxrects` with the rule `bl` and the input order, k30 |
+| `online-dynamic-bins` | Dynamic bin packing | Boxes come and go. Put each new box with First Fit, and do not move the boxes left. | Coffman 1983 | stability | `O(n log n)` | no box moves while it stays | done | `dynamicStep` and `dynamicPack`, k30 |
 | `incremental-push` | Push cascade | Put a box where the user drops it. Push each box that it overlaps away on the axis of the smaller overlap, and push on in turn. | this repository | stability | `O(n^2)` | — | implemented: `pushCascade` | k30 |
 | `incremental-vertical-compact` | Vertical compaction | After a move, move each box up as far as it goes, in order from the top. | react-grid-layout, software | stability, density | `O(n^2)` | — | implemented: `compactUp` | k30 |
-| `incremental-float` | Float grid | Do `incremental-push`, but do not compact. A box stays where the user puts it. | gridstack.js, software | stability | `O(n^2)` | — | planned | k30 |
+| `incremental-float` | Float grid | Do `incremental-push`, but do not compact. A box stays where the user puts it. | gridstack.js, software | stability | `O(n^2)` | only the boxes of the cascade move | done | `pushCascade` with no `compactUp`, k30 |
 | `incremental-suffix` | Pack the suffix again | Keep each box before the first change in the order. Pack only the boxes from the change to the end. | this repository | stability, order | one pack of the suffix | — | implemented: `keepPrefix` | k30 |
-| `incremental-git` | Greedy insertion | `treemap-git` for packers: keep a layout tree, take the removed boxes out, and put each new box next to the worst box. | Vernier 2018 | stability | `O(n F)` | — | planned | k30 |
+| `incremental-git` | Greedy insertion | `treemap-git` for packers: keep a layout tree, take the removed boxes out, and put each new box next to the worst box. | Vernier 2018 | stability | `O(n F)` | an input that does not change keeps its layout | done | `insertionPack`, k30 |
 
 Notes:
 
@@ -498,8 +498,8 @@ These methods come from graph drawing and from the layout of chips. They are nea
 
 | `id` | Name | Rule | Source | Goal | Cost | Guarantee | Status | Item |
 |---|---|---|---|---|---|---|---|---|
-| `components-polyomino` | Polyomino packing | Cover each component with grid cells (a polyomino). Put the polyominoes, from the largest, on the free cells nearest to the center. | Freivalds 2002 | density, aspect | `O(n c^2)` for `c` cells | — | planned | new item |
-| `components-placing` | Placing components | Put each component as a box with a rule for the aspect and the order of the components. The rule is unverified. | Goehlsdorf 2007 | aspect | `O(n log n)` | — | planned | new item |
+| `components-polyomino` | Polyomino packing | Cover each component with grid cells (a polyomino). Put the polyominoes, from the largest, on the free cells nearest to the center. | Freivalds 2002 | density, aspect | `O(n c^2)` for `c` cells | — | done | `packComponents`, k55 |
+| `components-placing` | Placing components | Put each component as a box with a rule for the aspect and the order of the components. The rule is unverified. | Goehlsdorf 2007 | aspect | `O(n log n)` | — | done | `packComponents` with `by: "boxes"`, k55 |
 | `overlap-prism` | PRISM | Build a proximity graph of the boxes. Grow the edges between overlapping boxes, and do a stress layout. Repeat until no overlap is left. | Gansner 2010 | stability | iterations x `O(n log n)` | — | implemented: the rounds of `force` (k125). The graph holds the pairs with a clearance below the target gap, not a Delaunay graph | new item |
 | `overlap-vpsc` | VPSC | For each axis, write "a is left of b by at least the gap" as constraints. Solve the quadratic problem of the smallest movement. | Dwyer 2006 | stability | `O(n log n)` for each axis | — | implemented: `relax`, entries `relax-rows`, `relax-maxrects-bl` and `relax-skyline-bl-waste` (k124) | new item |
 | `overlap-force-scan` | Force-scan | Scan the boxes along each axis. Push each box that overlaps the box before it, along the line between the two centers. | Misue 1995 | stability | `O(n^2)` | — | planned | new item |
@@ -517,6 +517,7 @@ Notes:
 - `compact-1d` after a shelf or a skyline pack removes the gaps that the rows leave. It keeps the order of each pair on each axis, thus it does not add inversions.
 - The overlap removal methods need a start layout. A force layout or a user layout gives it. Then `pack.stability.mean` measures the movement against the start.
 - The item k38 (obstacles that move at a cost) is near to overlap removal. An overlap removal method can be a strategy of k38.
+- `packMovable` is the first method of k38: a search over the places of the movable obstacles around a packer. It moves an obstacle only when the layout gets less high by more than the cost of the move.
 
 ## Text and interface layout
 
@@ -525,14 +526,14 @@ These methods come from the layout of text and of user interfaces. They are pack
 | `id` | Name | Rule | Source | Goal | Cost | Guarantee | Status | Item |
 |---|---|---|---|---|---|---|---|---|
 | `flex-wrap` | Flexbox wrap | `shelf-nf` in the input order, with a rule for the space that is left in each row (start, center, end, between, around or evenly). A rule puts each box at the top, the middle or the bottom of its row. | W3C flexbox, W3C box alignment | order | `O(n)` | — | implemented: `flexWrap`, in `O(n log n)` for the reading order | k28 |
-| `flex-wrap-grow` | Flexbox wrap with grow | Do `flex-wrap`, then give the space left in each row to the boxes that can grow. | W3C flexbox | order, raggedness | `O(n)` | — | planned | k28 |
-| `line-break-knuth-plass` | Line breaking of boxes | Choose all the row breaks of the input order at once. The cost of a row is the square of its free width. The last row has no cost. | Knuth 1981 | order, raggedness | `O(n w)` | the best breaks for its cost (Knuth 1981) | planned | k29 |
+| `flex-wrap-grow` | Flexbox wrap with grow | Do `flex-wrap`, then give the space left in each row to the boxes that can grow. | W3C flexbox | order, raggedness | `O(n)` | the free width of a row is 0, or each box of the row is at its largest width | done | `flexWrapGrow`, k28 |
+| `line-break-knuth-plass` | Line breaking of boxes | Choose all the row breaks of the input order at once. The cost of a row is the square of its free width. The last row has no cost. | Knuth 1981 | order, raggedness | `O(n w)` | the best breaks for its cost (Knuth 1981) | done | `raggedBreaks`, k29 |
 | `line-break-height` | Row breaks of the least height | Choose all the row breaks of the input order at once. The cost of a row is the height of its tallest box. | Knuth 1981, with the height as the cost | order, density | `O(n k)` for rows of at most `k` boxes | the least height of all rows in the input order, and at most the height of `shelf-nf` in the same order | done | `shelfBreaks`, k29 |
-| `label-greedy` | Greedy label placement | For each point, choose one of four places for its label. Take the place with the fewest overlaps. | Christensen 1995 | overlap | `O(n log n)` | — | planned | new item |
-| `label-annealing` | Label placement by annealing | Do `label-greedy`, then anneal over the choices. | Christensen 1995 | overlap | steps x `O(log n)` | — | planned | new item |
-| `label-four-place` | Four-place labels | Choose one of four corners of each point for its square label. Make the labels as large as possible with no overlap. | Formann 1991 | overlap | `O(n log n)` | labels of `1/2` of the best size (Formann 1991, unverified) | planned | new item |
-| `word-cloud-spiral` | Spiral placement | Put each box, from the largest, at the first place without overlap along a spiral from the center. The rule is unverified. | Viégas 2009 | density, aspect | `O(n^2)` | — | planned | new item |
-| `ui-grid-ip` | Grid layout by integer program | Write the layout of interface elements on a grid as an integer program, with goals of alignment and balance. | Dayama 2020 | order, aspect | exponential | — | planned | new item |
+| `label-greedy` | Greedy label placement | For each point, choose one of four places for its label. Take the place with the fewest overlaps. | Christensen 1995 | overlap | `O(n log n)` | — | done | `placeLabels`, k56 |
+| `label-annealing` | Label placement by annealing | Do `label-greedy`, then anneal over the choices. | Christensen 1995 | overlap | steps x `O(log n)` | — | done | `placeLabels` with `by: "annealing"`, k56 |
+| `label-four-place` | Four-place labels | Choose one of four corners of each point for its square label. Make the labels as large as possible with no overlap. | Formann 1991 | overlap | `O(n log n)` | labels of `1/2` of the best size, for points with no shared `x` or `y` | done | `fourPlaceLabels`, k56 |
+| `word-cloud-spiral` | Spiral placement | Put each box, from the largest, at the first place without overlap along a spiral from the center. The rule is unverified. | Viégas 2009 | density, aspect | `O(n^2)` | — | done | `wordSpiral`, k56 |
+| `ui-grid-ip` | Grid layout by integer program | Write the layout of interface elements on a grid as an integer program, with goals of alignment and balance. | Dayama 2020 | order, aspect | exponential | — | done | `uiGrid` and `uiGridProgram`, k56 |
 
 Notes:
 
@@ -682,6 +683,12 @@ These ideas are new for this project. Some of them join two published methods. E
 Results:
 
 - `new-pin-repack` (k31): `repackPinned`. In a container of slack 1.1, it moves 0.47 and 0.50 of the boxes that a fresh pack moves, on `maxrects-bl` and `skyline`. It places each item when a fresh pack does. On a strip, the pin always fits: it moves 0.010 of the boxes, and costs 21 to 32 % of height at step 10 (`bench/pin.ts`). Thus the row claim of a small cost fails on strips. `docs/BENCH.md`, "The pin and repack", has the table.
+- `new-shelf-lookahead` (k31): `shelfLookahead`. The prediction holds for one family of three. With `k = 4`, the whitespace is 21 % less than `shelf-nf` on inputs with wide boxes, but 11 % and 24 % more on the other two. Against the same function with `k = 1`, it is 15 to 32 % less on each family. The inversions stay under 0.04.
+- `new-rank-maxrects` (k31): `rankMaxRects`. The prediction failed. The weight removes 10 to 16 % of the inversions, not half, and costs 0.6 to 3.4 points of whitespace. The turns from the tallest box set the order more than the score does.
+- `new-kp-rows-fill` (k31): `rowsStack`. One half of the prediction holds: it has 0 order breaks, and `rows` has 22 to 30. The raggedness is higher than the one of `rows`, not lower, because the measure counts the short last row.
+- `new-treemap-shelf` (k31): `treemapShelf`. The prediction failed. The whitespace is 0.37 to 0.56, and `aspect-fit` with the shelf has 0.10 to 0.16. A squarified row mixes boxes of one area and of many shapes.
+- `new-group-recursive` (k31): `packGroups`. The prediction failed for the area: it is 33 to 50 % more than the one of a flat pack. The frames of the groups hold no other box, and their area is 4.7 to 5.6 times less than the hulls of the groups in a flat pack.
+- `new-port-aware` (k31): the rule `wire` of `maxrects` (k136) is this idea. The prediction holds. The length of the links is 21 to 26 % less than with `bl`, for 1.5 to 3.1 points of whitespace. `docs/BENCH.md`, "The new ideas", has the table of these six ideas.
 - `new-rank-window` (k31): the prediction of its row failed. On made-up strips of 100 items, window 6 gives 9 % of the height gain, and half of the gain needs window 32. `docs/BENCH.md`, "The rank window", has the curve.
 
 ## Measures to add

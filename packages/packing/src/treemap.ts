@@ -129,8 +129,15 @@ export function worstAspect(sum: number, largest: number, smallest: number, side
   return Math.max((square * largest) / total, total / (square * smallest));
 }
 
-/** This function gives the squarified cells of one level: a row grows along the short side of the free space. */
-function squarify(weights: readonly number[], frame: TreemapFrame): TreemapFrame[] {
+/** One row of a squarified treemap: its members in their order, its frame, and `true` for a row that stands as a column. */
+export interface SquarifiedRow {
+  readonly members: readonly number[];
+  readonly frame: TreemapFrame;
+  readonly column: boolean;
+}
+
+/** This function gives the squarified cells of one level: a row grows along the short side of the free space. `rows` gets each row, from the first. The package root does not export it. */
+export function squarify(weights: readonly number[], frame: TreemapFrame, rows?: SquarifiedRow[]): TreemapFrame[] {
   const scale = (frame.w * frame.h) / sumOf(weights);
   const order = weights.map((_, index) => index).sort((a, b) => weights[b]! - weights[a]! || a - b);
   const rects: TreemapFrame[] = new Array<TreemapFrame>(weights.length);
@@ -154,6 +161,7 @@ function squarify(weights: readonly number[], frame: TreemapFrame): TreemapFrame
     const column = free.w >= free.h;
     const row = column ? { x: free.x, y: free.y, w: depth, h: free.h } : { x: free.x, y: free.y, w: free.w, h: depth };
     const members = order.slice(start, end);
+    rows?.push({ members, frame: row, column });
     const parts = slice(members.map((index) => weights[index]!), row, !column);
     for (const [index, member] of members.entries()) rects[member] = parts[index]!;
     free = column ? { x: free.x + depth, y: free.y, w: free.w - depth, h: free.h } : { x: free.x, y: free.y + depth, w: free.w, h: free.h - depth };

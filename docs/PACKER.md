@@ -145,10 +145,10 @@ interface Split {
 /** A rectangle of the free space, in the coordinates of the container. "whole" is the container of the input. */
 interface Part { id: string; x: number; y: number; w: number; h: number; whole?: boolean; }
 
-/** The assignment of the items to the parts (k43). */
+/** The assignment of the items to the parts (k43). It is in src/assign.ts. */
 interface Assign {
   id: string; // "reading-greedy", "bin-assignment", "order-flow"
-  assign(items: Item[], parts: Part[], context: PackContext): Map<string, Item[]>;
+  assign(items: readonly Item[], parts: readonly Part[], options?: AssignOptions): Map<string, Item[]>;
 }
 
 /** A pass after the placement, for example a compaction (k54) or an overlap removal (k53). */
@@ -170,7 +170,8 @@ function pipeline(parts: {
 
 - `pipeline` computes the `supports` of the result from its stages. A size search adds `freeAspect` and `freeArea`. A split adds the container shapes and the obstacles that it supports.
 - The turn of the axes is a free stage: it gives each strategy of `freeHeight` the cell `freeWidth`.
-- `packParts(input, split, place, options, context)` packs the items through a split, one part after another in reading order. It is the stage `reading-greedy` of k43, before `Assign` exists.
+- `packParts(input, split, place, options, context)` packs the items through a split, one part after another in reading order. The packer itself chooses the items of each part.
+- `packAssigned(input, split, assign, place, options, context)` gives the items to the parts first, with one of the three assignments of k43. "The items of each part" tells the rules.
 - The split `one-region` gives one part with `whole`, so `packParts` gives the output of `place` with no change.
 - The split `obstacle-cuts` cuts the free space at the top edge and the bottom edge of each obstacle and each locked item. Each free span of a band is a part.
 - Each stage writes one `StageTrace`, with its id, its time and its own measures (for example `pack.search.widths`, `pack.split.parts`).
@@ -1544,6 +1545,11 @@ Since roadmap item k64, step 4 compares a part only with the parts and the free 
 - This set does not depend on an order. Thus step 4 does not sort the parts.
 - Each new part goes at once when a part that stays holds it. Else it removes each part that it holds.
 - Only a part that stays gets an object. The new list has the parts that stay in the order of their creation.
+- The cut changes the list in place, and its work lists stay between two calls. Thus a box makes no list.
+- A free rectangle that the box does not hit takes one to four compares. One more compare tells if it touches that side of the box.
+- With the rule `bl`, a free rectangle with a lower bottom edge than the best place gets no more work.
+
+The test `src/maxrects-cut.test.ts` compares the cut with its plain definition on 10,000 cuts: the same list in the same order. A paired read on one shared computer gave 0.55 to 0.66 of the time before the change. It had 100 to 2000 boxes, a free height or a circle, and the rules `bl` and `bssf`. Such a read gives only an order of size. The CI benchmark gives the time that counts.
 
 The option `rule` chooses the free rectangle. The default is `bssf`. A lower score is better. A tie goes to the higher place, then to the left place.
 
@@ -1860,6 +1866,25 @@ The tests compare the bound with a known optimum: 1000 perfect cuts and 100 stri
 
 The source of these steps is the statement in the strip packing article of Wikipedia and the catalog row. The paper is behind a paywall, so this repository has no reading of the proof itself.
 
+## Reverse-Fit and Steinberg
+
+`reverseFit` and `steinbergStrip` (`src/reverse-fit.ts` and `src/steinberg.ts`, k52) pack a strip with a proved bound of two times the optimum. Both take the same inputs as `sleatorStrip`. They have no turns and no search. They are baselines: no default uses them.
+
+- **Reverse-Fit** (Schiermeyer 1994). The wide items go in one stack. The first level fills from the left, and the reverse level fills from the right edge with its tops on one line. The reverse level then falls onto the first level. When its last contact ends in the left half, the last item moves to the left, and the other items fall more. The other items go on levels by first fit.
+- **Steinberg** (Steinberg 1997). `steinbergHeight` gives the least height that the theorem accepts for the width, the area, the widest item and the tallest item. Each step puts some items or cuts the region in two, and each smaller region meets the theorem again.
+
+Reverse-Fit follows the public short descriptions of the method, which leave one case open: an item that does not fit beside the items above its line. The code raises the line to the next top there. The tests check the bound, and they are not a proof for that case.
+
+The table gives the height over the optimum, or over the lower bound for the last row. The inputs are 12,000 perfect cuts, 2,949 small inputs with a proved optimum and 20,000 inputs with real sizes.
+
+| Inputs | `sleatorStrip` mean | `reverseFit` mean | `steinbergStrip` mean | Worst of the three |
+| --- | --- | --- | --- | --- |
+| Perfect cuts | 1.361 | 1.300 | 1.821 | 2.000 |
+| Small, proved optimum | 1.181 | 1.176 | 1.269 | 2.000 |
+| Real sizes, over the bound | 1.252 | 1.234 | 1.414 | 2.000 |
+
+Steinberg has the best theorem and the worst layouts: it fills its region, and the region is near two times the area. Use it to know that a fixed rectangle holds the items, not to get a low strip.
+
 ## The shelf with the best breaks
 
 The function `shelfBreaks` packs a strip into rows that keep the reading order (roadmap item k29). The strategy `shelf-breaks` wraps it. No default uses it.
@@ -1872,6 +1897,26 @@ The function `shelfBreaks` packs a strip into rows that keep the reading order (
 The greedy shelf in the same order fills each row until the next item does not fit. The program examines those breaks too, so the height of `shelfBreaks` is at most the greedy height. The cost is the count of items times the length of the longest row. The function accepts the same inputs as `sleatorStrip`.
 
 The method is the line breaking of Knuth 1981 with a different cost: the cost of a row is its height, not its free width. The read `bench/breaks.ts` compares the two heights on a corpus. Refer to "The shelf with the best breaks" in `docs/BENCH.md`.
+
+## The breaks with the least raggedness
+
+The function `raggedBreaks` packs a strip into rows that keep the reading order, with the most even right edge (roadmap item k29). It is the line breaking of Knuth 1981 for boxes of one fixed size. No default uses it.
+
+1. A row is a run of the order of `byRank` that fits the width.
+2. The cost of a row is the square of its free width. The last row has no cost.
+3. A dynamic program examines each run that fits, so no other way to break the order has a smaller sum of the costs.
+
+The cost does not read the heights, so the height can be more than the height of the greedy shelf. `shelfBreaks` gives the least height, and `raggedBreaks` gives the least raggedness. The test compares each result with an enumeration of all the breaks.
+
+## Rows near the given places
+
+The function `spatialShelf(input, places)` packs a strip into rows that follow a given place of each item (roadmap item k29). The idea comes from the spatially ordered treemaps of Wood 2008 and from Nmap of Duarte 2014. Here, the boxes keep their sizes. No default uses it.
+
+1. The items with a place take the order of the `y` of their wanted centers. The items without a place come after them.
+2. A row takes the next item while the item fits the width.
+3. In a row, the items take the order of the `x` of their wanted centers.
+
+Thus the wanted order of `y` stays between the rows, and the wanted order of `x` stays in each row. Give the old placements as `places` to get a layout near an old one. On each of 100 made-up inputs, the mean distance to the wanted places is less than the one of the shelf in the input order.
 
 ## The online shelf
 
@@ -1887,6 +1932,30 @@ Two shelves of one class that follow each other hold items of more than the widt
 A value of `r` near 0 or 1 can give no class to a height. Then the class index is not a safe whole number, or the shelf height is not finite. The function throws a `RangeError` that names `r` and the height.
 
 The defaults are `r: 0.5` and `fit: "first"`. The read `bench/online.ts` compares the height with the bound and with the greedy shelf. Refer to "The online shelf" in `docs/BENCH.md`.
+
+## The harmonic shelf
+
+The function `shelfHarmonic` is the online shelf with classes of width too (roadmap item k30), after Csirik 1997. No default uses it.
+
+1. The height of an item gives its height class, as in `shelfOnline`.
+2. The width gives its width class. The class `j` has the widths of more than `W / (j + 1)` and not more than `W / j`. Each narrower item has the last class.
+3. Each pair of classes has one open shelf. An item that does not fit opens a new shelf on top.
+
+A closed shelf is always more than half full. Thus the height is less than `2 / r` times the area over the width, plus `classes * hmax / (r (1 - r))`. The memory does not grow with the count of items, because the function reads only the open shelves.
+
+## Boxes that come and go
+
+The function `dynamicStep(state, event)` adds one box or takes one box out (roadmap item k30). The model is the dynamic bin packing of Coffman 1983. A new box takes the lowest free place, and then the leftmost one. No box that is there moves, so the layout can keep holes. The function `dynamicPack(input, events)` applies a list of events. It gives the largest height, and a lower bound of that height for each packer.
+
+## The greedy insertion
+
+The function `insertionPack(input, previous)` keeps a layout tree from one change to the next (roadmap item k30). The idea is the greedy insertion treemap of Vernier 2018. Here, the boxes keep their sizes. No default uses it.
+
+1. When a box goes, its neighbor in the tree takes the place of the two.
+2. A box with a new size keeps its position in the tree. If the tree is then wider than the strip, the boxes with a new size come in again.
+3. A new box goes next to the node that gives the least gain of height, and then the most free area.
+
+The tree is plain data, so it can go into JSON. In 150 changes of made-up inputs, the boxes move less than half as far as in a fresh pack. The cost is the density: the height is about 1.42 times the area over the width, and the skyline has about 1.24 on the same inputs.
 
 ## The level packers
 
@@ -2140,6 +2209,20 @@ These values are for the inputs of the last test of `src/masonry.test.ts`: 200 m
 
 A random order has the footrule share `2/3`, so `masonryLpt` reads as a random order on this family. `masonryShortest` gives 0 when the top margins are equal, because the top of the shortest column does not go down. The tops thus follow the input order. The other reading of a wall, down each column, is the order that `columnsLinearPartition` keeps.
 
+## Rows that grow
+
+The function `flexWrapGrow` packs a strip into rows in the reading order, and the boxes take the free width of their row (roadmap item k28). It is `flex-wrap: wrap` of CSS with a `flex-grow`. No default uses it.
+
+1. A row takes the next box of `byRank` while the box fits the width with its gap and its margins.
+2. The free width goes to each box with a `resize` that lets it be wider. With `share: "equal"`, each such box gets one share. With `share: "width"`, each box gets a share in the ratio of its width.
+3. A box stops at its `maxW`, and the other boxes of the row share its unused part. This is the rule of the flexible lengths in CSS.
+4. A box with the aspect `keep` gets a new height in the same ratio, and it stops at its `maxH` too.
+5. With `growLast: false`, the last row keeps its widths.
+
+A placement has `w` and `h` only when its box has a new size. `packHard` of the contract counts a size out of bounds as `size-kept`. `checkHard` of this package reads the size of the input, so use `packHard` for this function.
+
+At the end, a row has no free width, or each box of the row is at its largest width. The breaks of the rows do not change when the boxes grow. The trace has the stage `flex-wrap-grow` with the count of the rows, the count of the boxes that grew, and the width that they took.
+
 ## The binary search on the height
 
 The function `packBinaryHeight` (roadmap item k81) gives a low layout of a strip. It follows the idea of Zhang 2013: a binary search on the height, with a local search at each height. The strategy `binary-height` wraps it, and no default uses it.
@@ -2237,6 +2320,38 @@ The difference from `pinUnchanged` is the resized box. `pinUnchanged` leaves a r
 
 Use this function only when the order is a hard need. On the dense strips of `bench/orthogonal.ts`, `pinUnchanged` with `compactUp` moves fewer boxes and gives a lower height. `docs/BENCH.md`, "The orthogonal order", has the numbers.
 
+## The local moves
+
+The function `stableMoves(baseInput, baseOutput, changeInput, pack, options)` searches the orders of a changed input for the best mix of the area and the movement (roadmap item k29). The idea comes from the stable treemaps of Sondag 2018. The argument `pack` is a packer that keeps the order of the ranks. No default uses it.
+
+1. The score is the area over the area of the fresh pack, plus `weight` times `pack.stability.mean`.
+2. The search starts at the better one of two orders: the order of the changed input, and the reading order of the old layout.
+3. Each step moves one box to another position of the order and packs. The search keeps the order when the score is not higher.
+
+A layout with fewer boxes in the overflow wins before the score. Thus the result is not worse than the two starts. Each step costs one pack, and the default has 200 steps. The trace has the stage `stable-moves`.
+
+## The frames of a change
+
+The function `changeFrames(baseInput, baseOutput, changeInput, changeOutput, options)` gives the frames of a change, for a viewer that plays them (roadmap item k29). Heer 2007 shows that a person follows a change better in stages.
+
+1. The boxes that are only in the old layout leave.
+2. The boxes of the two layouts go on straight lines to their new places.
+3. The boxes that are only in the new layout enter.
+
+A stage with no work has no frames. The first frame is the old layout, and the last frame is the new layout. The frames are `layout-frame/1` of the contract, and `frameAt` of the contract gives each one. The function changes no layout and no measure.
+
+## The mental map
+
+The function `mentalMap(baseInput, baseOutput, changeInput, changeOutput)` tells how much of the picture of an old layout a new layout keeps (roadmap item k29). The three parts come from Misue 1995 and Eades 1991. Each value goes from 0 to 1, and 1 is best.
+
+| Value | What it counts |
+|---|---|
+| `order` | The share of the pairs of boxes that keep their order on the two axes |
+| `neighbors` | The mean share of the 4 nearest boxes of a box that stay its nearest boxes |
+| `touching` | The share of the touching pairs of the old layout that still touch |
+
+Only the boxes in the two layouts count. The function is a read, and it is not a measure id of `measureChange`. A measure id needs its noise and its smallest effect from a corpus first.
+
 ## The vertical compaction
 
 The function `compactUp` is the first slice of roadmap item k30. It takes a layout and moves each free box up until the box touches a box, a wall or the top of the container. No default uses it.
@@ -2304,6 +2419,115 @@ const { output, input, method, pinned } = repackPinned(baseInput, baseOutput, ch
 3. If an item still overflows, it packs the changed input fresh, with no pin.
 
 The function keeps the first pack with no overflow, and `method` names it. Thus it places each item when a fresh pack places each item. A strip has no overflow, so step 1 is the result there. Check the hard rules of `output` against the `input` of the result, because it has the locks. `docs/BENCH.md`, "The pin and repack", has the numbers.
+
+## The shelf with a look-ahead
+
+The function `shelfLookahead` packs rows near the reading order (roadmap item k31). A row starts with the first box that has no place. It can leave at most `k - 1` boxes for a later row, when that gives a fuller row. The score of a row is its used share of the width plus its fill, less `cost` for each box that it leaves. With `k = 1`, the order stays. No default uses it.
+
+## The breaks with a fill in the row
+
+The function `rowsStack` gives the breaks of `raggedBreaks` to rows with columns (roadmap item k31). A box goes under the box before it when the two fit the height of the row. A box that then reads before the box on its left takes that box out of its column. Thus each box reads before the next box of the order, and `pack.order.breaks` is 0. No default uses it.
+
+## The rows of a treemap
+
+The function `treemapShelf` takes the groups of a squarified treemap, and packs the boxes of each group into shelves (roadmap item k31). The groups go together from the last one to the first one. Each group goes above the block or at its left side, so the aspect stays near the target. No default uses it.
+
+## The max-rects with a cost of the order
+
+The function `rankMaxRects` adds the share of the wrong pairs to the score of a place in max-rects (roadmap item k31). The weight 0 gives the same places as `maxrects` with the rule `bl`. No default uses it.
+
+## Groups in groups
+
+The function `packGroups` packs the boxes of each group first, and then each group as one box of its parent (roadmap item k31). The field `group` of an item names its group, and the option `groups` gives the parents. The result has the frame of each group, and a frame holds only its own boxes. The option `pack` gives the packer of each level. No default uses it.
+
+## Obstacles that move at a cost
+
+The function `packMovable` packs an input and moves its movable obstacles when a move pays for itself (roadmap item k38). The field `move.cost` of an obstacle is the cost of one unit of distance. No default uses it.
+
+The score is a length, and less is better. It has three parts:
+
+- the lowest edge of the items and the obstacles
+- the area of the items with no place, over the width
+- for each obstacle, its cost times the distance from its start.
+
+Thus at a cost of 1, a move of 10 units must make the layout more than 10 units less high. The search takes the movable obstacles in turn, until no move of one of them makes the score less. It tries the places at the sides of the container and of the other obstacles, from the nearest one. The option `maxPacks` limits the packs, and the option `pack` gives the packer.
+
+The strategy `push` also moves an obstacle, but it does not read the cost. The trace has the stage `obstacle-moves` with the count of the moved obstacles, the cost, the gain and the count of the packs.
+
+## The items of each part
+
+A split gives the parts of the free space around the obstacles. An `Assign` gives each item a part before the first pack (roadmap item k43). It reads the sides and the areas only. The option `fill` is the share of a part that the items can fill, and its default is `0.85`. No default uses it.
+
+| `id` | Rule | What it keeps |
+|---|---|---|
+| `reading-greedy` | Each item in the reading order goes to the first part with room for it. | full first parts |
+| `bin-assignment` | From the largest item, each item goes to the part with the least room left. | large holes for large items |
+| `order-flow` | Each part gets one run of the reading order. A dynamic program finds the runs with the least area out of them, and then with the least area in a part with a free height. | the order between the parts |
+
+The function `packAssigned` packs each part with a placement strategy. An item that did not fit goes to the next part, and then it tries each part again. A part takes it only when each item of the part keeps a place.
+
+These are the means of 60 made-up inputs of 60 items with obstacles, with `maxrects` and the rule `bl` in each part. `packParts` gives each part all the items that are left.
+
+| Way | Items with no place, fixed size | Inversions, fixed size | Height, free height | Inversions, free height |
+|---|---|---|---|---|
+| `packParts` | 1.87 | 0.49 | 532 | 0.49 |
+| `reading-greedy` | 2.17 | 0.35 | 544 | 0.35 |
+| `bin-assignment` | 2.33 | 0.49 | 569 | 0.49 |
+| `order-flow` | 2.93 | 0.33 | 582 | 0.35 |
+
+Thus an assignment by area costs density, because it does not see the shape of the free space. `reading-greedy` is the best trade of the three: it removes 28 % of the inversions for 2 % of height.
+
+## The parts of a graph
+
+A layout engine draws each connected part of a graph alone. `packComponents(graph, options)` (`src/components.ts`, k55) then puts the parts together. Each part moves as one rigid drawing. `componentsOf(count, links)` gives the parts. No default uses it.
+
+- **`by: "polyomino"`** (the default, Freivalds 2002) covers the boxes and the links of each part with the cells of a grid. From the largest part, each one goes on the free cells nearest to the center. A small part can go in a bay of a large part. No link of one part crosses another part. The option `cells` is the target count of the cells of each part, and its default is 100.
+- **`by: "boxes"`** puts the bounding box of each part, from the largest, at the corner that keeps the whole smallest for the aspect. The source of the catalog (Goehlsdorf 2007) has a rule that we did not read, so this rule is our own.
+
+The table gives the longer side of the whole over the root of the area of the boxes: the mean of 20 seeds, with 1 to 12 boxes in a part.
+
+| Drawings | Parts | `polyomino`, 25 cells | `polyomino`, 100 cells | `polyomino`, 400 cells | `boxes` |
+|---|---|---|---|---|---|
+| Chains in steps | 5 | 3.64 | 3.52 | 3.53 | 4.06 |
+| Chains in steps | 20 | 3.54 | 3.31 | 3.21 | 4.25 |
+| Chains in steps | 80 | 3.13 | 2.59 | 2.45 | 4.16 |
+| Full rows | 5 | 2.35 | 2.29 | 2.30 | 2.08 |
+| Full rows | 20 | 2.51 | 2.36 | 2.34 | 2.01 |
+| Full rows | 80 | 2.21 | 2.12 | 2.08 | 1.91 |
+
+Use `polyomino` when the drawings have bays, as trees and chains have. Use `boxes` when each drawing fills its bounding box.
+
+## The labels of points
+
+`src/labels.ts` (k56) puts a label at each point of a map or a chart. The corner of the label touches the point, so a label has four places. No default uses it.
+
+- **`placeLabels(points, options)`** keeps the size of each label, and it gives few overlaps. `greedy` takes the place with the fewest overlaps for each point in turn. `annealing` (Christensen 1995) starts there and changes one label at a time. Its result has no more overlaps than `greedy`.
+- **`fourPlaceLabels(points, { most })`** gives square labels of one side with no overlap (Formann 1991). The choice of the places is a 2-SAT problem. The side is at least half of the best side when no two points have the same `x` or the same `y`. With shared lines, the labels have no overlap, and the half is not proved. The tests compare the side with a full search on 150 small inputs.
+
+The table gives the overlaps, the mean of 10 seeds. The points are in a square of 400, with labels of 8 by 10 to 39.
+
+| Points | `greedy` | `annealing` |
+|---|---|---|
+| 50 | 0 | 0 |
+| 100 | 0.8 | 0 |
+| 200 | 17.8 | 3.3 |
+| 400 | 145.9 | 72.8 |
+
+## The spiral of a word cloud
+
+`wordSpiral(input, options)` (`src/word-spiral.ts`, k56) puts each item, from the largest, at the first place with no overlap along a spiral from the center. The container is free on both sides, and its `aspect` gives the ellipse. We did not read the rule of the source (Viégas 2009), so the step of the spiral is our own: half of the shortest side. No default uses it.
+
+The spiral is for the look and not for the density. On `word-cloud` inputs, the bounding box is 1.70 to 1.71 times the area of the items, and it is 1.15 to 1.20 times the area with `packDefault`. An ellipse fills 79 % of its bounding box, so a part of that space is the empty corners.
+
+## The grid of an interface
+
+`uiGrid(input)` (`src/ui-grid.ts`, k56) puts the elements of an interface on a grid of columns and rows. Each element has a list of sizes in cells. The goals are few edge lines (alignment), few empty cells and two halves of equal weight (balance). With `keepOrder`, the top left corners read in the order of the input. No default uses it.
+
+- `uiGridProgram(input)` writes the integer program as data: the variables, the constraints and the objective. An external solver can read it.
+- `uiGrid(input, { nodeLimit })` solves the same program with a search over the cells. The status `optimal` is a proof. The tests compare it with a full list of the layouts on 120 small inputs, and they check that the program accepts these layouts only.
+- `uiGridGoals(input, places)` gives the goals of any layout.
+
+A page of 12 by 6 cells with a bar, a menu, four cards and a list takes 45,176 nodes, and 1,111 nodes with `keepOrder`. The time grows fast with the count of the elements. Use a node limit above 8 elements. The source (Dayama 2020) has the idea of the program and the goals. The variables and the constraints here are our own.
 
 ## The kept prefix
 

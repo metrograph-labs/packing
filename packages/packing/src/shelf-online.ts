@@ -43,7 +43,7 @@ const CLASS_STEPS = 64;
  * The logarithm gives a first value, and the loop corrects a float error at a power of `r`.
  * It throws a `RangeError` when `k` is not a safe whole number, when `r^k` is not finite, or when the loop does not settle.
  */
-function classOf(h: number, r: number): number {
+export function classOf(h: number, r: number): number {
   let k = Math.floor(Math.log(h) / Math.log(r));
   for (let step = 0; step <= CLASS_STEPS && Number.isSafeInteger(k - 1) && Number.isSafeInteger(k + 1); step++) {
     if (r ** k < h) k -= 1;
