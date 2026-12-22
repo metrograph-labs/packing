@@ -123,6 +123,8 @@ The order `input` keeps the order of your array. Use it for a ranked list. `pack
 
 `treemapNmap` takes items with a weight and a given point (Duarte 2014). Its cuts split the items by their points, so near items get near cells. These functions are standalone. They are not strategies of `pack` or of the registry.
 
+`treemapQuantum` lays out groups of elements of one size, for example pictures. The width and the height of each cell are whole multiples of the element size, so all the elements are on one grid.
+
 ```ts
 import { treemapSquarified } from "@mark1russell7/packing";
 
