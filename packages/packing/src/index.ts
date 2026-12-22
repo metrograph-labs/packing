@@ -328,6 +328,7 @@ export {
   beasleyGcutFamily,
   stripGenerators,
   changeWalk,
+  obstacleWalk,
   changeGenerators,
   CHANGE_WALK_KINDS,
   CHANGE_WALK_STEPS,

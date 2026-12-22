@@ -54,8 +54,8 @@ export interface CorpusGenerator<P extends GeneratorParams = GeneratorParams> {
   generate(seed: number, params?: Partial<P>, set?: string): GeneratedInput;
 }
 
-/** The edit of a step of a chain: its kind, and the family of the step before it. */
-type PartChange = { readonly kind: NonNullable<GeneratedInput["change"]>; readonly baseFamily: string };
+/** The edit of a step of a chain: its kind, and the family of the step before it. A kind that the contract does not name is not in the file. */
+type PartChange = { readonly kind?: NonNullable<GeneratedInput["change"]>; readonly baseFamily: string };
 
 /** The parts of a file that a generator makes. A generator of known-best inputs also gives the known best value. A step of a chain gives its edit. */
 type Parts = Pick<GeneratedInput, "container" | "boxes"> & { obstacles: Obstacle[]; known?: KnownBest; change?: PartChange };
@@ -1636,10 +1636,65 @@ export const changeWalk: CorpusGenerator<ChangeWalkParams> = defineGenerator<Cha
   },
 });
 
+/** The parameters of `obstacle-walk`. */
+export type ObstacleWalkParams = { obstacles: number; step: number; count: number };
+
+/** This function gives the family of one step of a chain of `obstacle-walk`. */
+const obstacleFamily = (p: ObstacleWalkParams, step: number): string => `obstacle-walk.o${p.obstacles}.n${p.count}.step${step}`;
+
+/**
+ * The generator `obstacle-walk`, version 1: a chain of moves of an obstacle on a strip with a free height (roadmap item k48).
+ *
+ * - The width is 300 to 600. The items are 20 to 60 wide and 15 to 50 high, with the ids `b0` and on.
+ * - The obstacles are rectangles of 30 to 70 by 20 to 50, with the ids `o0` and on. Each one has its own band of the width, so two of them do not overlap.
+ * - The reference height is the item area over 55% of the width. Each obstacle is in the reference height.
+ * - Step 0 has no base. Each later step is the step before it with one obstacle at a new place of its band. The items do not change.
+ * - The file of a step has a `base` and no `change`, because the contract has no name for a moved obstacle.
+ * - It is not in `corpusFamilies`, so the sampler does not draw it.
+ */
+export const obstacleWalk: CorpusGenerator<ObstacleWalkParams> = defineGenerator<ObstacleWalkParams>({
+  name: "obstacle-walk",
+  version: 1,
+  set: "change-v1",
+  defaults: { obstacles: 2, step: 0, count: 40 },
+  values: {},
+  ranges: { obstacles: [1, 4], step: [0, CHANGE_WALK_STEPS] },
+  family: (p) => obstacleFamily(p, p.step),
+  cell: (p) => cellWith("freeHeight", "rect", "scattered", "uniform", p.count),
+  build(seed, p) {
+    const w = int(stepRandom(seed, "container"), 300, 600);
+    const r = stepRandom(seed, "boxes");
+    const boxes: Item[] = Array.from({ length: p.count }, (_, i) => ({ id: `b${i}`, ...walkBox(r) }));
+    const area = boxes.reduce((s, b) => s + b.w * b.h, 0);
+    const height = Math.max(WALL_LOCKS_MIN_HEIGHT, Math.ceil(area / (0.55 * w)));
+    const band = Math.floor(w / p.obstacles);
+    const o = stepRandom(seed, "obstacles");
+    const places = Array.from({ length: p.obstacles }, (_, i) => {
+      const ow = int(o, 30, 70);
+      const oh = int(o, 20, 50);
+      return { x: i * band + int(o, 0, band - ow), y: int(o, 0, height - oh), w: ow, h: oh };
+    });
+    for (let step = 1; step <= p.step; step++) {
+      const s = stepRandom(seed, `step${step}`);
+      const at = int(s, 0, p.obstacles - 1);
+      const from = places[at]!;
+      const rows = height - from.h + 1;
+      // The new row is another row, so a move is never empty
+      places[at] = { ...from, x: at * band + int(s, 0, band - from.w), y: (from.y + int(s, 1, rows - 1)) % rows };
+    }
+    return {
+      container: { fixed: "width", w },
+      obstacles: places.map((region, i) => ({ id: `o${i}`, region: { kind: "rect", ...region } })),
+      boxes,
+      ...(p.step === 0 ? {} : { change: { baseFamily: obstacleFamily(p, p.step - 1) } }),
+    };
+  },
+});
+
 // ---------------------------------------------------------------------------------------------------------------------
 
 /** Each generator of the package. */
-export const generators: readonly CorpusGenerator[] = Object.freeze([rectScattered, rectGrid, rectGridV2, gallery, dashboard, cards, wordCloud, edgeCases, perfectCut, consecutiveSquares, berkeyWang, martelloVigo, tallRow, skylineGap, blTrap, halfWide, ladder,hopperTurton, burkeKendallWhitwell, beasleyGcut, wallLocks, changeWalk] as CorpusGenerator[]);
+export const generators: readonly CorpusGenerator[] = Object.freeze([rectScattered, rectGrid, rectGridV2, gallery, dashboard, cards, wordCloud, edgeCases, perfectCut, consecutiveSquares, berkeyWang, martelloVigo, tallRow, skylineGap, blTrap, halfWide, ladder,hopperTurton, burkeKendallWhitwell, beasleyGcut, wallLocks, changeWalk, obstacleWalk] as CorpusGenerator[]);
 
 /** The generators of the classes of the literature (roadmap item k106). */
 export const classGenerators: readonly CorpusGenerator[] = Object.freeze([berkeyWang, martelloVigo] as CorpusGenerator[]);
@@ -1648,7 +1703,7 @@ export const classGenerators: readonly CorpusGenerator[] = Object.freeze([berkey
 export const anchorGenerators: readonly CorpusGenerator[] = Object.freeze([wallLocks] as CorpusGenerator[]);
 
 /** The generators of the chains of changes (roadmap item k48). They have no corpus family, so the sampler does not draw them. */
-export const changeGenerators: readonly CorpusGenerator[] = Object.freeze([changeWalk] as CorpusGenerator[]);
+export const changeGenerators: readonly CorpusGenerator[] = Object.freeze([changeWalk, obstacleWalk] as CorpusGenerator[]);
 
 /** The generators of the inputs for the worst case (roadmap item k107). */
 export const worstGenerators: readonly CorpusGenerator[] = Object.freeze([tallRow, skylineGap, blTrap, halfWide, ladder] as CorpusGenerator[]);

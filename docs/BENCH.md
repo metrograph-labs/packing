@@ -542,6 +542,7 @@ Each corpus is a `layout-corpus/1` manifest with its `specs` and no `inputs`. Th
 | `pack-strip-v1` | 528 | The published sets of strip packing of roadmap item k46, by their rules. Write its prediction first. |
 | `pack-anchor-v1` | 51 | The inputs with locked items on the walls of roadmap item k111. Use it with the option `--anchor`. |
 | `pack-change-v1` | 480 | The chains of one edit of roadmap item k48. They give the stability measures. |
+| `pack-obstacle-v1` | 240 | The chains of a moved obstacle of roadmap item k48. [The moved obstacle](#the-moved-obstacle) tells the rules. Write its prediction first. |
 | `pack-order-v1` | 1200 | The inputs with a rank on each item of roadmap item k181. [The power of the order read](#the-power-of-the-order-read) tells the count. Write its prediction first. |
 | `pack-knobs-v1` | 396 | The margins 0, 8 and 24 with the gaps 0, 8 and 24 on 11 kinds of inputs, of roadmap item k65. The points of the two axes have the same boxes, so they are pairs. Write its prediction first. |
 
@@ -840,9 +841,9 @@ The generator `change-walk` makes inputs with a `base` and a `change`. The runne
 The corpus `pack-change-v1` of roadmap item k48 gives the stability measures to a run for the first time. The prediction is `packing-k48-change-walk`.
 
 ```bash
-node bench/change.ts                                 # writes the corpus file
-node bench/change.ts --check                         # compares the file with the builder
-node bench/change.ts --report [--strategies a,b]     # writes the table below
+node bench/change.ts                                 # writes the two corpus files
+node bench/change.ts --check                         # compares the files with the builder
+node bench/change.ts --report [--strategies a,b]     # writes the tables below
 ```
 
 - The corpus has the 4 kinds `add`, `remove`, `resize` and `reorder`. It has the counts 20 and 60, the steps 0 to 5 and the seeds 1 to 10.
@@ -851,7 +852,7 @@ node bench/change.ts --report [--strategies a,b]     # writes the table below
 - The container is a strip with a free height. The width is 300 to 600. The items are 20 to 60 wide and 15 to 50 high.
 - A `reorder` swaps two boxes of the input order. A `resize` keeps the id, so the box stays in the measure.
 - The generator has no corpus family, so the sampler does not draw it. The prior gives it no weight, and the other weights do not change.
-- The contract has no kind of change for a moved obstacle. Thus this corpus has 4 of the 5 kinds of the roadmap row.
+- The fifth kind of the roadmap row is a moved obstacle. It has its own corpus, [`pack-obstacle-v1`](#the-moved-obstacle).
 
 The report reads no time, so any computer can start it. The columns of the kinds are the mean of `pack.stability.moved` over the 100 records of the kind. The last column is the mean of `pack.stability.mean` in widths of the container.
 
@@ -867,6 +868,28 @@ The report reads no time, so any computer can start it. The columns of the kinds
 - The share `moved` does not separate these 4 strategies: their means have a spread of 0.025. The prediction asked for 0.10. The mean distance has a larger spread, from 0.049 to 0.074.
 
 The script `bench/pin.ts` makes its own pairs, so its values are not in these records.
+
+### The moved obstacle
+
+The corpus `pack-obstacle-v1` has 240 inputs, and 200 of them have a base. Each step moves one obstacle, and the items do not change.
+
+- The generator is `obstacle-walk`, version 1. It has 1 or 3 obstacles, the counts 20 and 60, the steps 0 to 5 and the seeds 1 to 10.
+- An obstacle is a rectangle of 30 to 70 by 20 to 50. Each obstacle has its own band of the width, so two obstacles do not overlap.
+- A step file has a `base` and no `change`, because the contract has no name for this kind. The name of the generator tells the kind.
+
+| Strategy | Records | Moved | Mean distance | Mean fill |
+|---|---|---|---|---|
+| `rows` | 200 | 0.398 | 0.101 | 0.722 |
+| `shelf` | 200 | 0.398 | 0.101 | |
+| `skyline` | 200 | 0.799 | 0.181 | |
+| `maxrects-bl` | 200 | 0.384 | 0.098 | 0.826 |
+| `push` | 200 | 0.042 | 0.014 | 0.626 |
+| `keep-shelf` | 200 | 0 | 0 | 0.578 |
+
+- `push` gets its output at the base, and it moves 0.11 of the share of `maxrects-bl`. It pays 0.200 of fill.
+- `skyline` moves 0.799 of the items. It starts at the bottom edge of an obstacle, so an obstacle moves each item below it.
+- `keep-shelf` is the control. It moves no item and has the smallest fill.
+- These values are from a local run and have no interval.
 
 ### The read by step
 

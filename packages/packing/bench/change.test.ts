@@ -1,11 +1,14 @@
-// Roadmap item k48: the chains of the corpus `pack-change-v1`. The data is made up.
+// Roadmap item k48: the chains of the corpora `pack-change-v1` and `pack-obstacle-v1`. The data is made up.
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { CHANGE_WALK_KINDS, CHANGE_WALK_STEPS, allStrategies, changeWalk, corpus, corpusFamilies, generator, measureChange, packWith, toPackInput, type GeneratedInput, type PackInput, type PackOutput } from "@mark1russell7/packing";
-import { CHANGE_CORPUS, CHANGE_FILE, CHANGE_STRATEGIES, changeCorpusText, changeMarkdown, changeRecords, changeRows, changeSpecs } from "./change.ts";
+import { CHANGE_WALK_KINDS, CHANGE_WALK_STEPS, allStrategies, changeWalk, corpus, corpusFamilies, generator, measureChange, obstacleWalk, packWith, toPackInput, type GeneratedInput, type PackInput, type PackOutput } from "@mark1russell7/packing";
+import { CHANGE_CORPUS, CHANGE_FILE, CHANGE_STRATEGIES, OBSTACLE_CORPUS, changeCorpusText, changeFile, changeMarkdown, changeRecords, changeRows, changeSpecs, obstacleSpecs } from "./change.ts";
 
 /** The hashes of the chains of seed 1, 20 boxes and step 3, in the order of the kinds. */
 const PINNED: readonly string[] = ["50b49e31cb649661", "9506030a3a2fd2ae", "054a711e868616c4", "186dc10439ff20fe"];
+
+/** The hashes of `obstacle-walk` of seed 1, 20 boxes and step 3, with 1 obstacle and with 3. */
+const PINNED_OBSTACLE: readonly string[] = ["49ebb82a1451d626", "1ed2281667f9d06b"];
 
 type Box = GeneratedInput["boxes"][number];
 
@@ -99,7 +102,62 @@ describe("changeWalk", () => {
   });
 });
 
+describe("the corpus pack-obstacle-v1", () => {
+  const moved = corpus(OBSTACLE_CORPUS, obstacleSpecs()).inputs;
+  const byObstacleId = new Map(moved.map((i) => [i.id, i]));
+  const places = (i: GeneratedInput): string[] => (i.obstacles ?? []).map((o) => JSON.stringify(o.region));
+
+  it("is the output of the builder, and 200 of its 240 inputs have a base", () => {
+    expect(readFileSync(changeFile(OBSTACLE_CORPUS), "utf8")).toBe(changeCorpusText(OBSTACLE_CORPUS));
+    expect([moved.length, moved.filter((i) => i.base !== undefined).length]).toEqual([240, 200]);
+  });
+
+  it("moves one obstacle in each step, and changes no item and no size", () => {
+    for (const input of moved) {
+      if (input.base === undefined) continue;
+      const base = byObstacleId.get(input.base)!;
+      expect(input.boxes, input.id).toEqual(base.boxes);
+      const before = places(base);
+      expect(places(input).filter((p, i) => p !== before[i]), input.id).toHaveLength(1);
+      const sides = (i: GeneratedInput): string => JSON.stringify(i.obstacles!.map((o) => (o.region.kind === "rect" ? [o.id, o.region.w, o.region.h] : [])));
+      expect(sides(input), input.id).toBe(sides(base));
+      // The contract has no name for this kind of change
+      expect(input.change, input.id).toBeUndefined();
+    }
+  });
+
+  it("keeps each obstacle in the container and apart from the other obstacles", () => {
+    for (const input of moved) {
+      const rects = input.obstacles!.flatMap((o) => (o.region.kind === "rect" ? [o.region] : []));
+      for (const [i, a] of rects.entries()) {
+        expect([a.x >= 0, a.x + a.w <= input.container!.w!, a.y >= 0], input.id).toEqual([true, true, true]);
+        for (const b of rects.slice(i + 1)) expect(a.x + a.w <= b.x || b.x + b.w <= a.x, input.id).toBe(true);
+      }
+    }
+  });
+
+  it("is not in the draw of the sampler, and refuses a step or a count of obstacles out of range", () => {
+    expect(generator("obstacle-walk", 1)).toBe(obstacleWalk);
+    expect(corpusFamilies.map((f) => f.name)).not.toContain("obstacle-walk");
+    expect(() => obstacleWalk.generate(1, { step: CHANGE_WALK_STEPS + 1 })).toThrow(RangeError);
+    expect(() => obstacleWalk.generate(1, { obstacles: 0 })).toThrow(RangeError);
+    expect(() => obstacleWalk.generate(1, { obstacles: 5 })).toThrow(RangeError);
+  });
+
+  it("gives the stability measures to each step, and the packer that keeps its layout moves fewer items", () => {
+    const strategies = ["maxrects-bl", "push"];
+    const [fresh, kept] = changeRows(changeRecords(strategies, OBSTACLE_CORPUS), strategies);
+    expect([fresh!.records, kept!.records]).toEqual([200, 200]);
+    expect(Object.keys(fresh!.moved)).toEqual(["obstacle"]);
+    expect(kept!.moved["obstacle"]!).toBeLessThan(fresh!.moved["obstacle"]! / 2);
+  });
+});
+
 describe("the pinned hashes", () => {
+  it("keeps the bytes of one chain of obstacle-walk", () => {
+    expect([1, 3].map((obstacles) => obstacleWalk.generate(1, { obstacles, step: 3, count: 20 }).hash)).toEqual(PINNED_OBSTACLE);
+  });
+
   it("keeps the bytes of one chain", () => {
     expect(CHANGE_WALK_KINDS.map((kind) => changeWalk.generate(1, { kind, step: 3, count: 20 }).hash)).toEqual(PINNED);
   });

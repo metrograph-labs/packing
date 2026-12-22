@@ -1,9 +1,9 @@
-// The builder of the corpus `pack-change-v1` of roadmap item k48: chains of inputs, where each step names the step before
-// it as its base. The file `bench/corpora/pack-change-v1.json` is its output. A test compares the file with the builder.
+// The builder of the corpora `pack-change-v1` and `pack-obstacle-v1` of roadmap item k48: chains of inputs, where each step
+// names the step before it as its base. The files of `bench/corpora` are its output. A test compares each file with the builder.
 //
-//   node bench/change.ts                                 writes the file
-//   node bench/change.ts --check                         exits with the code 1 when the file is not the output of the builder
-//   node bench/change.ts --report [--strategies a,b]     packs the corpus and writes the mean of pack.stability.moved for each kind
+//   node bench/change.ts                                 writes the two files
+//   node bench/change.ts --check                         exits with the code 1 when a file is not the output of the builder
+//   node bench/change.ts --report [--strategies a,b]     packs the two corpora and writes the mean of pack.stability.moved for each kind
 //
 // The report reads no time. Its numbers are the same on each computer.
 
@@ -30,6 +30,12 @@ export const CHANGE_COUNTS: readonly number[] = Object.freeze([20, 60]);
 /** The file of the corpus. */
 export const CHANGE_FILE: string = join(import.meta.dirname, "corpora", `${CHANGE_CORPUS}.json`);
 
+/** The corpus of the chains with a moved obstacle. */
+export const OBSTACLE_CORPUS = "pack-obstacle-v1";
+
+/** The counts of the obstacles of a chain of `pack-obstacle-v1`. */
+export const OBSTACLE_COUNTS: readonly number[] = Object.freeze([1, 3]);
+
 /** The strategies of the report: 4 entries of `bench/entries.ts`. */
 export const CHANGE_STRATEGIES: readonly string[] = Object.freeze(["rows", "shelf", "skyline", "maxrects-bl"]);
 
@@ -44,17 +50,29 @@ export function changeSpecs(): CorpusSpec[] {
   return specs;
 }
 
+/** This function gives the specs of the corpus with a moved obstacle, with the steps of a chain in order. */
+export function obstacleSpecs(): CorpusSpec[] {
+  const steps = Array.from({ length: CHANGE_WALK_STEPS + 1 }, (_, step) => step);
+  return OBSTACLE_COUNTS.flatMap((obstacles) => CHANGE_COUNTS.flatMap((count) => steps.map((step) => ({ generator: "obstacle-walk", version: 1, params: { obstacles, step, count }, seeds: CHANGE_SEEDS }))));
+}
+
+/** The specs of each corpus of the chains. */
+export const CHANGE_CORPORA: Readonly<Record<string, () => CorpusSpec[]>> = Object.freeze({ [CHANGE_CORPUS]: changeSpecs, [OBSTACLE_CORPUS]: obstacleSpecs });
+
+/** This function gives the file of a corpus of the chains. */
+export const changeFile = (name: string): string => join(import.meta.dirname, "corpora", `${name}.json`);
+
 /** This function gives the claim `declared` of the corpus. Each property with fewer inputs than `minCount` is in `thin`. */
-export function changeClaim(specs: readonly CorpusSpec[] = changeSpecs()): DeclaredClaim {
-  const counts = declaredCounts(corpus(CHANGE_CORPUS, specs).inputs.map(toPackInput));
+export function changeClaim(specs: readonly CorpusSpec[] = changeSpecs(), name: string = CHANGE_CORPUS): DeclaredClaim {
+  const counts = declaredCounts(corpus(name, specs).inputs.map(toPackInput));
   const minCount = 10;
   return { minCount, thin: Object.keys(counts).filter((id) => counts[id]! < minCount), counts };
 }
 
 /** This function gives the text of the corpus file, in the form of the other files of `bench/corpora`: one spec on each line. */
-export function changeCorpusText(): string {
-  const specs = changeSpecs();
-  return corpusManifestText({ schema: CORPUS_MANIFEST_SCHEMA, corpus: CHANGE_CORPUS, heldOut: "all", claims: { declared: changeClaim(specs) }, specs });
+export function changeCorpusText(name: string = CHANGE_CORPUS): string {
+  const specs = CHANGE_CORPORA[name]!();
+  return corpusManifestText({ schema: CORPUS_MANIFEST_SCHEMA, corpus: name, heldOut: "all", claims: { declared: changeClaim(specs, name) }, specs });
 }
 
 /** One row of the report: the mean of `pack.stability.moved` of one strategy for each kind of edit. */
@@ -69,8 +87,11 @@ export interface ChangeRow {
   distance: number;
 }
 
+/** The kinds of the edits of the two corpora. The last one is a moved obstacle. */
+export const REPORT_KINDS: readonly string[] = Object.freeze([...CHANGE_WALK_KINDS, "obstacle"]);
+
 /** This function gives the kind of a record from its input id. */
-const kindOf = (input: string): string => /change-walk\.([a-z]+)\./.exec(input)![1]!;
+const kindOf = (input: string): string => /change-walk\.([a-z]+)\./.exec(input)?.[1] ?? "obstacle";
 
 /** This function gives the rows of the report from the records of a run. A record without a base has no stability measure. */
 export function changeRows(records: readonly BenchRecord[], strategies: readonly string[]): ChangeRow[] {
@@ -78,7 +99,10 @@ export function changeRows(records: readonly BenchRecord[], strategies: readonly
     const mine = records.filter((r) => r.strategy === strategy && isMeasured(r) && r.measures["pack.stability.moved"] !== undefined);
     const of = (r: BenchRecord, id: string): number => (r.measures as Record<string, number>)[id]!;
     const value = (r: BenchRecord): number => of(r, "pack.stability.moved");
-    const moved = Object.fromEntries(CHANGE_WALK_KINDS.map((kind) => [kind, mean(mine.filter((r) => kindOf(r.input) === kind).map(value))]));
+    const moved = Object.fromEntries(REPORT_KINDS.flatMap((kind) => {
+      const values = mine.filter((r) => kindOf(r.input) === kind).map(value);
+      return values.length === 0 ? [] : [[kind, mean(values)]];
+    }));
     return { strategy, records: mine.length, moved, all: mean(mine.map(value)), distance: mean(mine.map((r) => of(r, "pack.stability.mean"))) };
   });
 }
@@ -86,10 +110,11 @@ export function changeRows(records: readonly BenchRecord[], strategies: readonly
 /** This function gives the report as a Markdown table. The numbers have at most 3 decimals. */
 export function changeMarkdown(rows: readonly ChangeRow[]): string {
   const n = (x: number): string => String(Math.round(x * 1000) / 1000);
+  const kinds = REPORT_KINDS.filter((k) => rows.some((r) => r.moved[k] !== undefined));
   const lines = [
-    `| Strategy | Records | ${CHANGE_WALK_KINDS.map((k) => `\`${k}\``).join(" | ")} | All | Mean distance |`,
-    `|---|---|${CHANGE_WALK_KINDS.map(() => "---").join("|")}|---|---|`,
-    ...rows.map((r) => `| \`${r.strategy}\` | ${r.records} | ${CHANGE_WALK_KINDS.map((k) => n(r.moved[k]!)).join(" | ")} | ${n(r.all)} | ${n(r.distance)} |`),
+    `| Strategy | Records | ${kinds.map((k) => `\`${k}\``).join(" | ")} | All | Mean distance |`,
+    `|---|---|${kinds.map(() => "---").join("|")}|---|---|`,
+    ...rows.map((r) => `| \`${r.strategy}\` | ${r.records} | ${kinds.map((k) => n(r.moved[k]!)).join(" | ")} | ${n(r.all)} | ${n(r.distance)} |`),
   ];
   return `${lines.join("\n")}\n`;
 }
@@ -155,10 +180,10 @@ export function stepMarkdown(rows: readonly StepRow[]): string {
 const ENV: BenchEnv = { node: process.version, os: "local", arch: "local", runner: "local", cpu: "local", cpus: 1 };
 
 /** This function gives the records of the report of some strategies. */
-export function changeRecords(strategies: readonly string[], text: string = changeCorpusText()): readonly BenchRecord[] {
+export function changeRecords(strategies: readonly string[], name: string = CHANGE_CORPUS): readonly BenchRecord[] {
   let t = 0;
   const { records } = runBench({
-    corpus: parseCorpus(text, CHANGE_CORPUS),
+    corpus: parseCorpus(changeCorpusText(name), name),
     prediction: "k48-change-report",
     strategies,
     repeats: 1,
@@ -171,24 +196,27 @@ export function changeRecords(strategies: readonly string[], text: string = chan
 
 /** This function starts the builder. */
 function main(): void {
-  const text = changeCorpusText();
+  const names = Object.keys(CHANGE_CORPORA);
   if (process.argv.includes("--check")) {
-    if (readFileSync(CHANGE_FILE, "utf8") !== text) {
-      console.error(`${CHANGE_FILE} is not the output of the builder. Start node bench/change.ts.`);
+    for (const name of names) {
+      if (readFileSync(changeFile(name), "utf8") === changeCorpusText(name)) continue;
+      console.error(`${changeFile(name)} is not the output of the builder. Start node bench/change.ts.`);
       process.exitCode = 1;
     }
   } else if (process.argv.includes("--steps")) {
     // The read by step of the folders of a run: node bench/change.ts --steps <run dir>...
     const records = process.argv.slice(process.argv.indexOf("--steps") + 1).flatMap((dir) => parseRecords(readFileSync(join(dir, "records.jsonl"), "utf8")));
-    const roots = new Set(corpus(CHANGE_CORPUS, changeSpecs()).inputs.flatMap((file) => (file.base === undefined ? [file.id] : [])));
+    const roots = new Set(names.flatMap((name) => corpus(name, CHANGE_CORPORA[name]!()).inputs).flatMap((file) => (file.base === undefined ? [file.id] : [])));
     process.stdout.write(stepMarkdown(stepRows(records, [...new Set(records.map((r) => r.strategy))], roots)));
   } else if (process.argv.includes("--report")) {
     const at = process.argv.indexOf("--strategies");
     const strategies = at === -1 ? CHANGE_STRATEGIES : process.argv[at + 1]!.split(",");
-    process.stdout.write(changeMarkdown(changeRows(changeRecords(strategies), strategies)));
+    for (const name of names) process.stdout.write(`${name}\n\n${changeMarkdown(changeRows(changeRecords(strategies, name), strategies))}\n`);
   } else {
-    writeFileSync(CHANGE_FILE, text);
-    console.log(`${CHANGE_FILE}: ${changeSpecs().length} specs`);
+    for (const name of names) {
+      writeFileSync(changeFile(name), changeCorpusText(name));
+      console.log(`${changeFile(name)}: ${CHANGE_CORPORA[name]!().length} specs`);
+    }
   }
 }
 
