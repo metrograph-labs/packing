@@ -3293,6 +3293,54 @@ node bench/global-place.ts --out report.json --sizes 1000,10000 --seeds 5
 
 The heights and the wires do not change with the computer. One local run took 0.7 to 2.0 seconds for 10,000 boxes with `global-place`, and less than 0.1 seconds with `maxrects`. The workflow `global-place.yml` gives the times of a CI runner.
 
+## The graph order
+
+`bench/graph-order.ts` compares the order `graph-bfs` with `area-desc` and `input` on inputs with links (roadmap item k131). The inputs of the corpora have no links. There, `graph-bfs` gives the layout of `area-desc`, so an entry of `ENTRIES` tells nothing.
+
+```
+node bench/graph-order.ts --sizes 100 --seeds 30
+```
+
+- The strips are those of `bench/global-place.ts`. The family `tree` links each box to one box before it, so it has no cycle.
+- Each value is the geometric mean of the ratio of `graph-bfs` to the base order, over 30 pairs. The range is the bootstrap interval of 95 %. A value below 1 is a gain of `graph-bfs`.
+- The order makes the wires 21 % to 40 % shorter than `area-desc`, and the strip 2 % to 10 % higher.
+- Against `input`, the wires are 26 % to 46 % shorter. The height is the same within 2 %, or lower.
+- The largest gain on the wires against `area-desc` comes with the rule `wire` of `maxrects`, which also reads the links.
+- The report has no time, so it is the same on each computer. `bench/graph-order.test.ts` is the gate: it fails when a packer loses the shorter wires.
+
+| Links | Boxes | Packer | Base order | Wire | Height |
+| --- | --- | --- | --- | --- | --- |
+| `grid` | 100 | `rows` | `area-desc` | 0.73 (0.71 to 0.76) | 1.07 (1.05 to 1.10) |
+| `grid` | 100 | `rows` | `input` | 0.56 (0.54 to 0.58) | 0.72 (0.71 to 0.73) |
+| `grid` | 100 | `shelf-first` | `area-desc` | 0.72 (0.70 to 0.74) | 1.08 (1.06 to 1.10) |
+| `grid` | 100 | `shelf-first` | `input` | 0.68 (0.67 to 0.70) | 1.00 (0.98 to 1.01) |
+| `grid` | 100 | `skyline` | `area-desc` | 0.65 (0.63 to 0.67) | 1.03 (1.02 to 1.05) |
+| `grid` | 100 | `skyline` | `input` | 0.60 (0.58 to 0.62) | 0.99 (0.98 to 1.00) |
+| `grid` | 100 | `maxrects-bl` | `area-desc` | 0.73 (0.72 to 0.75) | 1.06 (1.05 to 1.07) |
+| `grid` | 100 | `maxrects-bl` | `input` | 0.69 (0.68 to 0.71) | 1.00 (0.99 to 1.01) |
+| `grid` | 100 | `maxrects-wire` | `area-desc` | 0.60 (0.58 to 0.62) | 1.10 (1.09 to 1.12) |
+| `grid` | 100 | `maxrects-wire` | `input` | 0.54 (0.53 to 0.55) | 1.02 (1.01 to 1.04) |
+| `clusters` | 100 | `rows` | `area-desc` | 0.76 (0.75 to 0.78) | 1.07 (1.05 to 1.09) |
+| `clusters` | 100 | `rows` | `input` | 0.59 (0.58 to 0.62) | 0.71 (0.70 to 0.73) |
+| `clusters` | 100 | `shelf-first` | `area-desc` | 0.76 (0.74 to 0.78) | 1.07 (1.06 to 1.09) |
+| `clusters` | 100 | `shelf-first` | `input` | 0.73 (0.70 to 0.75) | 0.99 (0.98 to 1.01) |
+| `clusters` | 100 | `skyline` | `area-desc` | 0.72 (0.70 to 0.75) | 1.02 (1.01 to 1.04) |
+| `clusters` | 100 | `skyline` | `input` | 0.68 (0.66 to 0.70) | 0.98 (0.97 to 0.99) |
+| `clusters` | 100 | `maxrects-bl` | `area-desc` | 0.78 (0.76 to 0.80) | 1.05 (1.04 to 1.06) |
+| `clusters` | 100 | `maxrects-bl` | `input` | 0.74 (0.72 to 0.76) | 0.99 (0.98 to 1.00) |
+| `clusters` | 100 | `maxrects-wire` | `area-desc` | 0.70 (0.68 to 0.73) | 1.08 (1.07 to 1.09) |
+| `clusters` | 100 | `maxrects-wire` | `input` | 0.63 (0.62 to 0.65) | 1.00 (0.99 to 1.01) |
+| `tree` | 100 | `rows` | `area-desc` | 0.78 (0.75 to 0.81) | 1.08 (1.05 to 1.10) |
+| `tree` | 100 | `rows` | `input` | 0.58 (0.56 to 0.60) | 0.72 (0.71 to 0.74) |
+| `tree` | 100 | `shelf-first` | `area-desc` | 0.78 (0.76 to 0.80) | 1.07 (1.05 to 1.09) |
+| `tree` | 100 | `shelf-first` | `input` | 0.74 (0.72 to 0.76) | 0.99 (0.97 to 1.00) |
+| `tree` | 100 | `skyline` | `area-desc` | 0.75 (0.73 to 0.77) | 1.02 (1.01 to 1.04) |
+| `tree` | 100 | `skyline` | `input` | 0.68 (0.65 to 0.70) | 0.99 (0.97 to 1.00) |
+| `tree` | 100 | `maxrects-bl` | `area-desc` | 0.79 (0.76 to 0.81) | 1.06 (1.05 to 1.07) |
+| `tree` | 100 | `maxrects-bl` | `input` | 0.74 (0.72 to 0.76) | 1.00 (0.99 to 1.01) |
+| `tree` | 100 | `maxrects-wire` | `area-desc` | 0.66 (0.63 to 0.69) | 1.08 (1.07 to 1.09) |
+| `tree` | 100 | `maxrects-wire` | `input` | 0.58 (0.55 to 0.61) | 1.01 (1.00 to 1.02) |
+
 ## The split of the free space
 
 `bench/split-fill.ts` reads the mean fill of 4 placements alone and through the split `obstacle-cuts` of roadmap item k41. It has 120 inputs of `rect-grid`: 6 obstacle layouts, a fixed size and a free height, 10 seeds and 60 items. The prediction is `packing-k41-split-stage`.
