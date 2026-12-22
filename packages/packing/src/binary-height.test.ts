@@ -113,6 +113,21 @@ describe("packBinaryHeight", () => {
     expect(packBinaryHeight(input)).toMatchObject({ height: 10, firstHeight: 10, steps: 0, decoded: 3 });
   });
 
+  it.each([1e-6, 1e-9, 1e-12, Number.MIN_VALUE])("ends for the precision %s, which is not above the tolerance of the decoder", (precision) => {
+    // The two boxes do not fit side by side, so the least height is 2 and each limit under it fails
+    const input: PackInput = { items: [{ id: "a", w: 6, h: 1 }, { id: "b", w: 6, h: 1 }], container: { fixed: "width", w: 10 } };
+    const result = packBinaryHeight(input, { precision, trials: 4 });
+    expect(result.height).toBe(2);
+    // Each step makes the range at most half as long, and a range of floats has at most about 53 halves
+    expect(result.steps).toBeGreaterThan(18);
+    expect(result.steps).toBeLessThan(80);
+    for (let seed = 1; seed <= 5; seed++) {
+      const made = packBinaryHeight(strip(seed, 8, 20, 12), { precision, trials: 8, seed });
+      expect(made.height, `seed ${seed}`).toBeLessThanOrEqual(made.firstHeight);
+      expect(made.steps, `seed ${seed}`).toBeLessThan(120);
+    }
+  });
+
   it("gives an empty layout for no items", () => {
     expect(packBinaryHeight({ items: [], container: { fixed: "width", w: 10 } })).toMatchObject({ height: 0, steps: 0, decoded: 0 });
   });

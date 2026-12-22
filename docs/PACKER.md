@@ -1787,7 +1787,7 @@ The function `packBinaryHeight` (roadmap item k81) gives a low layout of a strip
 - A skyline decoder gives the layout of an order. Each box goes to the lowest place, against the left or the right end of a skyline piece.
 - A layout lowers the top of the range. A failed search raises the bottom of the range, and this gives no proof.
 
-The options are `trials` for each height, `seed` and `precision`. The same input and options give the same bytes. The function reads no shape, obstacle, gap, margin or locked item. The result carries no proof: `exactStrip` gives proved heights for small inputs.
+The options are `trials` for each height, `seed` and `precision`. Each step makes the range of the height at most half as long, so the search ends for each `precision` above 0. The same input and options give the same bytes. The function reads no shape, obstacle, gap, margin or locked item. The result carries no proof: `exactStrip` gives proved heights for small inputs.
 
 This function does not copy the method of Zhang 2013 step by step, and this repository has no comparison with its published values.
 
