@@ -2,7 +2,7 @@
   "schema": "size-gate/1",
   "rule": "budget = ceil(1.05 x measured / 1024) x 1024: the gzip bytes plus 5 %, rounded up to a whole KiB. A bundle is deterministic for one esbuild version, so one measure is the record.",
   "bundler": "esbuild ^0.28.2: bundle, minify, format esm, platform neutral, tree shaking, mainFields module and main; gzip level 9 of node:zlib. The consumer imports one name and keeps it in globalThis.keep.",
-  "commit": "b92e6bc6b924cc064f6775b6a1f88fccc8a9f85b",
+  "commit": "2a74c477018e0c4b94186e4e50aaaea52d52499a",
   "entries": [
     {
       "specifier": "@mark1russell7/packing",
@@ -78,7 +78,7 @@
       "specifier": "@mark1russell7/packing/strategy-catalog",
       "file": "build/entry/strategy-catalog.js",
       "import": "strategyCatalog",
-      "measured": 115145,
+      "measured": 115338,
       "budget": 121856
     }
   ]
