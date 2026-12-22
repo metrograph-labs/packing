@@ -5,7 +5,9 @@ import * as generators from "@mark1russell7/rigor-generators";
 import * as statistics from "@mark1russell7/rigor-statistics";
 import { canonicalJson, mulberry32, quantile, round3 } from "../src/index.ts";
 import { wilson } from "./coverage.ts";
+import { medianOf } from "./median.ts";
 import { bootstrapMedian } from "./promote.ts";
+import { sleatorCase } from "./sleator.ts";
 
 // The functions of this package that look like functions of a shared home. docs/BENCH.md "The home functions" has the list.
 // A test of the first group compares the function with the home, or with the local copy that the home replaced.
@@ -42,6 +44,27 @@ describe("a function with an equal in the home gives the values of the home", ()
     const different = Array.from({ length: 5000 }, () => randomJson(r, 4)).filter((v) => canonicalJson(v) !== oldCanonicalJson(v));
     expect(different).toEqual([]);
     expect(canonicalJson({ b: 1.00049, a: [-0.0001, undefined], c: undefined })).toBe('{"a":[0,null],"b":1}');
+  });
+
+  it("medianOf: 5,000 random lists, with ties and Infinity, and 0 for no value", () => {
+    const old = (values: readonly number[]): number => {
+      const v = [...values].sort((a, b) => a - b);
+      if (v.length === 0) return 0;
+      const mid = v.length >> 1;
+      return v.length % 2 === 1 ? v[mid]! : (v[mid - 1]! + v[mid]!) / 2;
+    };
+    const r = mulberry32(220);
+    const lists = Array.from({ length: 5000 }, () => Array.from({ length: Math.floor(r() * 30) }, () => (r() < 0.05 ? Infinity : r() < 0.3 ? Math.floor(r() * 5) : r() * 100)));
+    expect(lists.filter((values) => !Object.is(medianOf(values), old(values)))).toEqual([]);
+    expect(medianOf([])).toBe(0);
+  });
+
+  it("sleatorCase: the sizes of `int` are the sizes of the formula that it replaced", () => {
+    for (const [name, least, most] of [["narrow", 1, 50], ["mixed", 1, 200], ["wide", 67, 200]] as const) {
+      const r = mulberry32(5);
+      const old = Array.from({ length: 200 }, (_, i) => ({ id: `i${i}`, w: least + Math.floor(r() * (most - least + 1)), h: 1 + Math.floor(r() * 100) }));
+      expect(sleatorCase(name, 200, 5).items).toEqual(old);
+    }
   });
 
   it("quantile stays for the weight of a page, and equals the home on 5,000 random lists with ties and Infinity", () => {

@@ -18,7 +18,9 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { corpus, corpusFamilies, packSpace, toPackInput, type CorpusSpec, type GeneratedInput, type PackInput } from "@mark1russell7/packing";
 import { canonicalConfig, configId, createFamilyRegistry, type StrategyConfig } from "@mark1russell7/layout-contract";
+import { mulberry32 } from "@mark1russell7/rigor-generators";
 import { inputFeatures } from "./input-features.ts";
+import { medianOf } from "./median.ts";
 import { basisLines, BESIDE_PRIOR, corporaPrior, DEFAULT_PRIOR, DEFAULT_TEMPER, familyKey, PRIOR_KINDS, priorBasis, priorWeights, SAMPLER_FAMILIES, type FamilyPrior, type PriorBasis, type PriorKind } from "./prior.ts";
 import { pairedArms, pairedLines, type PairedArms } from "./paired-arms.ts";
 import { determinismOf, gateLines, isClockRecord, type DeterminismCounts } from "./run.ts";
@@ -303,14 +305,6 @@ export interface TreeOptions {
 /** The default limits of the tree. */
 export const TREE_DEFAULTS: Required<TreeOptions> = Object.freeze({ maxDepth: 12, minLeaf: 3 });
 
-/** This function gives the median of some values. No value gives 0. */
-export function medianOf(values: ArrayLike<number>): number {
-  const v = Array.from(values).sort((a, b) => a - b);
-  if (v.length === 0) return 0;
-  const mid = v.length >> 1;
-  return v.length % 2 === 1 ? v[mid]! : (v[mid - 1]! + v[mid]!) / 2;
-}
-
 /** This function tells if a row goes to the side `yes` of a split. */
 const goesYes = (ordinal: boolean, split: number, level: number): boolean => (ordinal ? level <= split : level === split);
 
@@ -437,18 +431,6 @@ export function wilson(k: number, n: number, z = Z95): Interval {
 }
 
 // ---- The folds and the indices ----
-
-/** This function gives a random number generator of 32 bits from a seed, with values from 0 to 1. */
-function mulberry32(seed: number): () => number {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 /** This function gives the fold of each unit: the units, sorted and then shuffled with the seed, go to the folds in turn. */
 export function foldsOf(units: Iterable<string>, folds: number, seed: number): Map<string, number> {

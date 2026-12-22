@@ -54,6 +54,7 @@ import {
 } from "@mark1russell7/layout-contract";
 import { random, stablePick } from "@mark1russell7/rigor-generators";
 import { finite, hasClockLimit, pairValues, timeRuns, type BenchEnv } from "./run.ts";
+import { medianOf } from "./median.ts";
 import { PackGuard } from "./pack-guard.ts";
 import { parseShard, shardInputs, type Shard } from "./shard.ts";
 
@@ -695,10 +696,7 @@ export function knobRatio(u: number): number {
 
 /** This function gives the median of the sides of the items: each width and each height counts one time. */
 export function medianSide(boxes: readonly { readonly w: number; readonly h: number }[]): number {
-  const sides = boxes.flatMap((b) => [b.w, b.h]).sort((a, b) => a - b);
-  if (sides.length === 0) return 0;
-  const mid = sides.length >> 1;
-  return sides.length % 2 === 1 ? sides[mid]! : (sides[mid - 1]! + sides[mid]!) / 2;
+  return medianOf(boxes.flatMap((b) => [b.w, b.h]));
 }
 
 /**
@@ -1311,14 +1309,6 @@ export function mergeSamples(parts: readonly { readonly records: readonly Sample
     ...(f.strata === undefined ? {} : { strata }),
   };
   return { records, summary };
-}
-
-/** This function gives the median of some values. No value gives 0. */
-function medianOf(values: readonly number[]): number {
-  const v = [...values].sort((a, b) => a - b);
-  if (v.length === 0) return 0;
-  const mid = v.length >> 1;
-  return v.length % 2 === 1 ? v[mid]! : (v[mid - 1]! + v[mid]!) / 2;
 }
 
 /** This function rounds a value to 4 decimals. */

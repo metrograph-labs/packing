@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { pack, packShelf, Rect } from "@mark1russell7/packing";
+import { mulberry32 as random } from "@mark1russell7/rigor-generators";
 
 /** This helper makes a Rect with a given size. */
 const rect = (w: number, h: number): Rect => {
@@ -40,14 +41,6 @@ const readsInOrder = (rects: Rect[]): boolean =>
 /** This helper tells if no two rects of the list overlap. */
 const noOverlap = (rects: Rect[]): boolean =>
   rects.every((a, i) => rects.slice(i + 1).every((b) => !overlaps(a, b)));
-
-/** A small seeded random generator (mulberry32), so each case is the same at each run. */
-const random = (seed: number) => () => {
-  seed = (seed + 0x6d2b79f5) | 0;
-  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-};
 
 describe("packShelf", () => {
   it("keeps the input order of ranked rects without obstacles", () => {

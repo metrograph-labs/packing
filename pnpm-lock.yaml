@@ -275,6 +275,9 @@ importers:
       '@mark1russell7/packing':
         specifier: workspace:*
         version: link:../packing
+      '@mark1russell7/rigor-generators':
+        specifier: ^0.2.9
+        version: 0.2.10
       '@mark1russell7/rigor-statistics':
         specifier: ^0.2.8
         version: 0.2.45

@@ -15,6 +15,7 @@ import {
   type PortfolioSets,
 } from "@mark1russell7/packing";
 import { COMPOSITE_IDS, ENTRIES } from "./entries.ts";
+import { medianOf } from "./median.ts";
 import type { ScreenRecord } from "./screen.ts";
 
 /** The default seed of the held-out inputs. The report chooses each set on the other seeds, and it scores each set on this seed. */
@@ -285,14 +286,6 @@ export function prefixWinner(members: readonly (Candidate | undefined)[], budget
     elapsed += c.ms;
   }
   return bestOf(ran);
-}
-
-/** This function gives the median of some numbers. No number gives 0. */
-function medianOf(values: readonly number[]): number {
-  if (values.length === 0) return 0;
-  const s = values.toSorted((a, b) => a - b);
-  const mid = Math.floor(s.length / 2);
-  return s.length % 2 === 1 ? s[mid]! : (s[mid - 1]! + s[mid]!) / 2;
 }
 
 /** This function gives the median over the inputs of the summed member times of each prefix of a set. A missing record counts 0 ms. */

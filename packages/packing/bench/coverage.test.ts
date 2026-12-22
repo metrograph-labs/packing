@@ -5,6 +5,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import { corpus, packSpace, toPackInput } from "@mark1russell7/packing";
 import { inputFeatures } from "./input-features.ts";
 import { unionPrior } from "./prior.ts";
+import { medianOf } from "./median.ts";
 import { sampleSpace, strataOf } from "./sample-space.ts";
 import {
   ACTIVE_SCORE,
@@ -33,7 +34,6 @@ import {
   gridOf,
   inputDims,
   levelPosition,
-  medianOf,
   pairFeatures,
   pairInput,
   pairInputFeatures,
