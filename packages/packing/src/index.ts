@@ -109,6 +109,7 @@ export {
   annealStrategy,
   aspectFitStrategy,
   bboxStrategy,
+  compactStrategy,
   composites,
   forceStrategy,
   geneticStrategy,
@@ -125,6 +126,7 @@ export {
   type StrategyKind,
   type StrategyListing,
   type AspectFitStrategyOptions,
+  type CompactStrategyOptions,
 } from "./registry.ts";
 export {
   EXACT_STRATEGY_NODE_LIMIT,
@@ -168,7 +170,7 @@ export { RESTART_PERTURBS, RESTARTS_STAGE, type RestartPerturb, type RestartsStr
 export { packWork, WORK_BUDGET, WORK_SPENT, WORK_STOPPED } from "./work.ts";
 export { BBOX_SHAPES, type BboxStrategyOptions } from "./bbox.ts";
 export { OVERLAP_MIN_STAGE, type OverlapMinStrategyOptions } from "./overlap-min.ts";
-export { compactLeft, compactUp } from "./compact.ts";
+export { COMPACT_DIRECTIONS, COMPACT_STAGE, compactLeft, compactUp, compactWith, type CompactDirection } from "./compact.ts";
 export { REFINE_OVERLAP_MOVES, REFINERS, refineWith, type Refiner } from "./refine.ts";
 export { matchPlaces } from "./match.ts";
 export { keepOrthogonal } from "./orthogonal.ts";

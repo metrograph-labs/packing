@@ -15,6 +15,7 @@ const test = (name: string): string => `${SRC}/${name}.test.ts`;
 const order = (id: string, fields: Omit<Operator, "id" | "stage">): Operator => ({ id, stage: "order", ...fields });
 const placement = (id: string, fields: Omit<Operator, "id" | "stage">): Operator => ({ id, stage: "placement", ...fields });
 const combine = (id: string, fields: Omit<Operator, "id" | "stage">): Operator => ({ id, stage: "combine", ...fields });
+const compact = (id: string, fields: Omit<Operator, "id" | "stage">): Operator => ({ id, stage: "compact", ...fields });
 
 const refine = (id: string, fields: Omit<Operator, "id" | "stage">): Operator => ({ id, stage: "refine", ...fields });
 
@@ -84,6 +85,9 @@ const OPERATORS: readonly Operator[] = [
   refine("relax-pull", { source: "mutation", parent: "relax", test: test("refine"), summary: "The pull of the composite relax-pull on the output of the other stages, with no spread of the slack." }),
   refine("force", { source: "literature", cite: "Gansner 2010", test: test("refine"), summary: "The pass of the composite force on the output of the other stages." }),
   refine("overlap-min", { source: "literature", cite: "Egeblad 2007, Imamichi 2009, Umetani 2009", test: test("refine"), summary: "The search of the composite overlap-min on the output of the other stages, with fewer moves." }),
+  compact("up", { source: "ours", cite: "near react-grid-layout", test: [test("compact"), test("pack-space-compact")], summary: "Each free box moves up until it touches a box, a wall or the top of the container." }),
+  compact("left", { source: "mutation", parent: "up", test: [test("compact"), test("pack-space-compact")], summary: "Each free box moves left along the constraint graph until it touches a box, a wall or the left side." }),
+  compact("left-up", { source: "mutation", parent: "left", test: test("pack-space-compact"), summary: "Each free box moves left, then each free box moves up." }),
 ];
 
 /**

@@ -134,6 +134,14 @@ export const RESTARTS_ENTRIES: readonly BenchEntry[] = Object.freeze([
 ]);
 
 /**
+ * The composite entry of roadmap item k213. It is not in the pool of the oracle. It packs with its base, then it moves each
+ * free box up until the box touches a box or a wall.
+ */
+export const COMPACT_ENTRIES: readonly BenchEntry[] = Object.freeze([
+  { id: "compact-maxrects-bl", strategy: "compact", options: { strategy: "maxrects", options: { rule: "bl" } }, base: "maxrects-bl" },
+]);
+
+/**
  * The composite entries of roadmap item k91. They are not in the pool of the oracle. Each one packs the bounding box of each shape with its member.
  * On an input with only `rect` items, each one gives the output of its base.
  */
@@ -263,7 +271,7 @@ const STRIP_ONLY: ReadonlySet<string> = new Set([
  * The list is not in `ENTRIES`, because on each other cell the output is the output of the base. The word `free-forms` of `--strategies` names it.
  */
 export const FREE_FORM_ENTRIES: readonly BenchEntry[] = Object.freeze(
-  [...OVERLAP_MIN_ENTRIES, ...RELAX_ENTRIES, ...FORCE_ENTRIES, ...STANDALONE_ENTRIES]
+  [...OVERLAP_MIN_ENTRIES, ...RELAX_ENTRIES, ...FORCE_ENTRIES, ...COMPACT_ENTRIES, ...STANDALONE_ENTRIES]
     .filter((e) => STRIP_ONLY.has(e.id))
     .map((e) => ({ id: `aspect-fit-${e.id}`, strategy: "aspect-fit", options: { strategy: e.strategy, options: e.options }, base: e.id })),
 );
@@ -297,6 +305,7 @@ export const ENTRIES: readonly BenchEntry[] = Object.freeze([
   ...ORDER_SEARCH_ENTRIES,
   ...RELAX_ENTRIES,
   ...FORCE_ENTRIES,
+  ...COMPACT_ENTRIES,
   ...STANDALONE_ENTRIES,
 ]);
 

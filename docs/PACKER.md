@@ -2230,7 +2230,7 @@ The function `compactLeft` is the first slice of roadmap item k213. It is the sa
 - The order is the left edge of each box, then its top, then the order of the input.
 - The sweep is the one-dimensional compaction of a constraint graph. A box stops at the right edge of each box before it that overlaps it across `y`.
 - On made-up packs, `compactLeft` gives the same places as `compactUp` of the transposed layout. A second pass moves no box.
-- The stage `compact` of `packSpace` comes in a later slice of k213. It holds `up`, `left` and both.
+- The optional stage `compact` of `packSpace` has the options `up`, `left` and `left-up`. It comes after the stage `refine`. The strategy `compact` gives the same pass around one strategy of the registry.
 
 ## The stage refine
 
