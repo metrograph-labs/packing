@@ -1080,6 +1080,15 @@ The count bound `pack.overflow.forced` is weak on mixed sizes. Thus judge a stra
 
 The measure `pack.outsideExact` counts the boxes out of the true outline of the container. It is `in-container` of `checkHard` with `exactContainer` set to `true`. For a circle, an ellipse or a polygon, this test uses the shape, not only its bounding box. Lower is better, and the floor is 0. The smoke check fails when it is above 0.
 
+Some code checks its own output with the bounding box only (k163). The test `src/true-outline.test.ts` holds the read of each one:
+
+| Code | Read on shaped containers |
+|---|---|
+| `force`, `relax` | They support a rectangle container only. |
+| `packSideAnchors` | It refuses a shaped container. |
+| `overlap-min` | It supports only a free side and no circle item. The true outline adds no test there. 240 packs gave 0 boxes out of the outline. |
+| The locked items of the generators | No generator locks an item in a shaped container. |
+
 ### Distinct outputs
 
 The runner compares the strategies by `outputHash`. The hash uses the placements rounded to 3 decimals, thus two equal hashes tell the same placements to 3 decimals.
