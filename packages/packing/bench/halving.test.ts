@@ -104,10 +104,13 @@ describe("the configs and the inputs of a screen", () => {
     for (const { family, config } of configs) expect(config.stages[SEARCH_STAGE]!.option).toBe(family.startsWith(`${SEARCH_STAGE}.`) ? family.slice(SEARCH_STAGE.length + 1) : "none");
   });
 
-  it("gives the same draw for a seed and another draw for another seed, and refuses more configs than the draw has", () => {
+  it("gives the same draw for a seed, and refuses more configs than the draw has", () => {
     expect(drawConfigs(packSpace, 100, 1).map((c) => c.id)).toEqual(configs.slice(0, 100).map((c) => c.id));
+    expect(() => drawConfigs(packSpace, 1e6, 1)).toThrow("The draw has at most");
+  });
+
+  it("gives another draw for another seed", () => {
     expect(drawConfigs(packSpace, 100, 2).map((c) => c.id)).not.toEqual(configs.slice(0, 100).map((c) => c.id));
-    expect(() => drawConfigs(packSpace, 1e6, 1)).toThrow(RangeError);
   });
 
   it("deals each config to one group", () => {

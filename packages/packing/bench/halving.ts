@@ -96,9 +96,13 @@ export function drawConfigs(space: StrategySpace, n: number, seed: number): Scre
     const sample = enumerateSpace(space, { mode: "sample", n: FAMILY_CONFIGS, seed, draw: "walk", fixed }).filter((config) => !hasClockLimit(config));
     return { family, configs: random(seed).fork(family).shuffle([...new Map(sample.map((config) => [configId(space, config), config])).values()]) };
   };
+  const placements = idsOf(FAMILY_STAGE);
+  const searches = idsOf(SEARCH_STAGE);
+  const most = (placements.length + searches.length) * FAMILY_CONFIGS;
+  if (most < n) throw new RangeError(`The draw has at most ${most} configs, and the screen needs ${n}.`);
   const queues = [
-    ...idsOf(FAMILY_STAGE).map((id) => familyOf(id, { [FAMILY_STAGE]: id, [SEARCH_STAGE]: "none" })),
-    ...idsOf(SEARCH_STAGE).map((id) => familyOf(`${SEARCH_STAGE}.${id}`, { [SEARCH_STAGE]: id })),
+    ...placements.map((id) => familyOf(id, { [FAMILY_STAGE]: id, [SEARCH_STAGE]: "none" })),
+    ...searches.map((id) => familyOf(`${SEARCH_STAGE}.${id}`, { [SEARCH_STAGE]: id })),
   ];
   const total = queues.reduce((sum, q) => sum + q.configs.length, 0);
   if (total < n) throw new RangeError(`The draw has ${total} configs, and the screen needs ${n}.`);

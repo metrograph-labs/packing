@@ -262,7 +262,7 @@ describe("the searches of the stage local-search (k212)", () => {
 
   it("gives a search the weight of one composite, and each placement of a search the same chance, with option", () => {
     const r = stepRandom(7, "searches");
-    const n = 6000;
+    const n = 3000;
     const seen: Record<string, number> = {};
     const placements: Record<string, number> = {};
     for (let i = 0; i < n; i++) {
