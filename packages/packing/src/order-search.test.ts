@@ -53,7 +53,8 @@ describe("the searches over orders", () => {
   it("are composite strategies of the registry, with their defaults", () => {
     for (const s of [annealStrategy, geneticStrategy, tabuStrategy]) {
       expect(composites).toContain(s);
-      expect(strategy(s.id)).toBe(s);
+      // The function strategy gives the search that also finds the strategies of INPUT_ORDER_STRATEGIES as members.
+      expect({ ...strategy(s.id), pack: undefined }).toEqual({ ...s, pack: undefined });
       expect(s.family).toBe("order-search");
       expect(s.supports.order).toEqual(["free", "soft"]);
     }

@@ -120,6 +120,19 @@ describe("the segments of the trend", () => {
     expect(shown([{ ...point("2026-11-02", 1, ["a"]), method: m }, { ...point("2026-11-09", 2, ["a"]), method: `${m}, budget` }], "2026-11-10")).toBe(0);
   });
 
+  it("starts a new line at a new family set, and counts only the points of one set", () => {
+    const at1 = { ...point("2026-11-02", 1, ["a"]), method: m };
+    const one = { ...point("2026-11-09", 2, ["a"]), method: m, families: "one" };
+    const two = { ...point("2026-11-16", 3, ["a"]), method: m, families: "one" };
+    const other = { ...point("2026-11-23", 4, ["a"]), method: m, families: "two" };
+    expect(trendSegments([at1, one, two, other]).map((line) => line.map((p) => p.run))).toEqual([[1], [2, 3], [4]]);
+    expect(measure([at1, one, two], "2026-11-17")).toMatchObject({ value: 1, unit: "2 points on the same 1" });
+    expect(shown([one, other], "2026-11-24")).toBe(0);
+    // A later point with a new entry continues only the line of its own set
+    const wider = { ...point("2026-11-23", 5, ["a", "b"]), method: m, families: "two", over: [{ strategies: ["a"], shares }] };
+    expect(trendSegments([one, wider]).map((line) => line.map((p) => p.run))).toEqual([[2], [5]]);
+  });
+
   it("starts no line from a later point alone: an earlier list with no point gives nothing", () => {
     expect(trendSegments([{ ...point("2026-11-09", 2, ["a", "b"]), method: m, over: [{ strategies: ["a"], shares }] }])).toHaveLength(1);
   });

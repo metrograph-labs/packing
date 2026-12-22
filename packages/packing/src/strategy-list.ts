@@ -2,6 +2,8 @@
 // The registry stays the list that `pack` and the composites reach, so an import of `pack` does not pay for a standalone strategy.
 
 import { allStrategies as registered, createAspectFit, strategy as registeredStrategy, type StrategyKind, type StrategyListing } from "./registry.ts";
+import { createAnneal, createGenetic, createTabu, createWalk } from "./order-search.ts";
+import type { Registry } from "./registry-access.ts";
 import { sideAnchorsStrategy, standaloneStrategies } from "./standalone-strategies.ts";
 import { createContext, type Strategy } from "./strategy.ts";
 import type { LayoutFrame } from "@mark1russell7/layout-contract";
@@ -31,13 +33,29 @@ export const allStrategies: readonly StrategyListing[] = /* @__PURE__ */ listing
 const wideAspectFit: Strategy = /* @__PURE__ */ createAspectFit((id) => strategy(id)) as Strategy;
 
 /**
+ * The standalone strategies that place the items in the order of the input (roadmap item k212). A search over orders takes them as its member.
+ *
+ * - The other standalone strategies sort the items themselves, so a new order changes only their ties.
+ * - `global-place` is not in the list. It reads `links`, and a link names its items by their indexes in the input.
+ */
+export const INPUT_ORDER_STRATEGIES: readonly string[] = Object.freeze(["shelf-breaks", "shelf-online", "masonry", "treemap"]);
+
+/** The registry of the searches over orders. It also finds the strategies of `INPUT_ORDER_STRATEGIES`. */
+const WIDE: Registry = { strategy, packWith, inputOrder: INPUT_ORDER_STRATEGIES };
+
+/** The searches over orders around a strategy of the registry or a strategy of `INPUT_ORDER_STRATEGIES`. */
+const wideSearches: readonly Strategy[] = /* @__PURE__ */ Object.freeze([/* @__PURE__ */ createAnneal(WIDE), /* @__PURE__ */ createGenetic(WIDE), /* @__PURE__ */ createTabu(WIDE), /* @__PURE__ */ createWalk(WIDE)] as Strategy[]);
+
+/**
  * This function gives the strategy with an id, from the registry or the standalone strategies.
  * It throws a `RangeError` for an id that neither has. A composite finds only a member of the registry, but `aspect-fit` also
  * finds a standalone strategy. Thus `aspect-fit` gives a strategy that packs only a strip each free size.
+ *
+ * The strategies `anneal`, `genetic`, `tabu` and `walk` also find the strategies of `INPUT_ORDER_STRATEGIES` as members.
  */
 export function strategy(id: string): Strategy {
   if (id === "aspect-fit") return wideAspectFit;
-  return STANDALONE_LISTS.flatMap(([, list]) => list).find((s) => s.id === id) ?? registeredStrategy(id);
+  return wideSearches.find((s) => s.id === id) ?? STANDALONE_LISTS.flatMap(([, list]) => list).find((s) => s.id === id) ?? registeredStrategy(id);
 }
 
 /**

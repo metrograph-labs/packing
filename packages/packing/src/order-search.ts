@@ -12,7 +12,7 @@ import type { ItemOrder } from "./order.ts";
 import { measureKey } from "./select-key.ts";
 import { assertSupported, cellOf, type PackContext, type Strategy, type Supports } from "./strategy.ts";
 import { checkBudgetWork, packWork, WORK_BUDGET, WORK_SPENT, WORK_STOPPED } from "./work.ts";
-import { WALK_ACCEPTS, WALK_MOVES, type WalkAccept, type WalkMove } from "./walk-rules.ts";
+import { REACTIVE_SHARES, WALK_ACCEPTS, WALK_MOVES, WALK_RESTARTS, type WalkAccept, type WalkMove, type WalkRestart } from "./walk-rules.ts";
 
 /** The id of the trace stage of `anneal`. */
 export const ANNEAL_STAGE = "anneal";
@@ -121,7 +121,10 @@ interface Verdict {
 /** The checked common options of a search */
 interface Common {
   member: PortfolioEntry;
+  /** The order of the member. It is `input` for a member of `Registry.inputOrder`. */
   sortOrder: ItemOrder;
+  /** The value `true` tells that the member has the option `sortOrder`. */
+  sorts: boolean;
   iterations: number;
   budgetWork: number | undefined;
 }
@@ -131,12 +134,13 @@ function checkedCommon(registry: Registry, owner: string, options: { member?: st
   const given = options.member ?? DEFAULT_MEMBER;
   const member = typeof given === "string" ? { id: given, strategy: given } : given;
   const defaults = registry.strategy(member.strategy).defaults as Record<string, unknown>;
-  if (!("sortOrder" in defaults)) throw new RangeError(`The member of ${owner} is a strategy with the option sortOrder, not "${member.strategy}".`);
+  const sorts = "sortOrder" in defaults;
+  if (!sorts && registry.inputOrder?.includes(member.strategy) !== true) throw new RangeError(`The member of ${owner} is a strategy with the option sortOrder, not "${member.strategy}".`);
   const { iterations } = options;
   if (iterations !== undefined && !(Number.isInteger(iterations) && iterations >= 1)) throw new RangeError(`The option iterations of ${owner} is a whole number of 1 or more, not ${String(iterations)}.`);
   checkBudgetWork(owner, options.budgetWork);
-  const sortOrder = ({ ...defaults, ...(member.options as object | undefined) } as { sortOrder: ItemOrder }).sortOrder;
-  return { member, sortOrder, iterations: iterations ?? DEFAULT_ITERATIONS, budgetWork: options.budgetWork };
+  const sortOrder = sorts ? ({ ...defaults, ...(member.options as object | undefined) } as { sortOrder: ItemOrder }).sortOrder : "input";
+  return { member, sortOrder, sorts, iterations: iterations ?? DEFAULT_ITERATIONS, budgetWork: options.budgetWork };
 }
 
 /** This function throws a `RangeError` when a value is not a number in a range. `low` is not in the range when `open` is true. */
@@ -186,6 +190,8 @@ class OrderSearch {
   spent: number;
   /** The value `true` tells that the work limit stopped the search */
   stopped = false;
+  /** The option `sortOrder` of each decode. A member without the option gets none. */
+  private readonly decodeOrder: { readonly sortOrder?: "input" };
   private readonly items: Map<string, Item>;
   private readonly fixed: readonly Item[];
   private readonly index: ReadonlyMap<string, number>;
@@ -198,6 +204,7 @@ class OrderSearch {
     this.seed = seed;
     this.iterations = common.iterations;
     this.budgetWork = common.budgetWork;
+    this.decodeOrder = common.sorts ? { sortOrder: "input" } : {};
     this.items = new Map(input.items.map((i) => [i.id, i]));
     this.index = new Map(byRank(input.items).map((item, i) => [item.id, i]));
     const order = memberOrder(input, common.sortOrder).map((k) => k.item);
@@ -258,7 +265,7 @@ class OrderSearch {
       return undefined;
     }
     const x = this.decodedInput(genome);
-    const out = this.registry.packWith(this.member.strategy, x, { ...(this.member.options as object | undefined), sortOrder: "input" }, this.seed);
+    const out = this.registry.packWith(this.member.strategy, x, { ...(this.member.options as object | undefined), ...this.decodeOrder }, this.seed);
     this.spent += packWork(x, out);
     const placements = this.turns ? out.placements.map((p) => (genome.turned.has(p.id) ? { ...p, turn: 90 as const } : p)) : out.placements;
     const output = rankSorted({ ...out, placements }, this.index);
@@ -539,7 +546,7 @@ export const createTabu = (registry: Registry): Strategy<TabuStrategyOptions> =>
 /** The id of the trace stage of `walk`. */
 export const WALK_STAGE = "walk";
 
-export { WALK_ACCEPTS, WALK_MOVES, type WalkAccept, type WalkMove } from "./walk-rules.ts";
+export { REACTIVE_SHARES, WALK_ACCEPTS, WALK_MOVES, WALK_RESTARTS, type WalkAccept, type WalkMove, type WalkRestart } from "./walk-rules.ts";
 
 /** The options of the strategy `walk` */
 export interface WalkStrategyOptions {
@@ -557,6 +564,14 @@ export interface WalkStrategyOptions {
   band?: number;
   /** The length of the history of `late`: a whole number from 1 to 1024. The default is 8. */
   history?: number;
+  /** The restart rule: the order that starts the next round. The default is `none`, so the walk has one round. `reactive-grasp` does not read `alpha`. */
+  restart?: WalkRestart;
+  /** The count of the steps with no better order that end a round: a whole number from 1 to 1024. The default is 8. */
+  patience?: number;
+  /** The share of the items that remain from which `grasp` picks the next item: a number above 0 and to 1. The default is 0.3. */
+  alpha?: number;
+  /** The count of the random swaps of `ils`: a whole number from 1 to 1024. The default is 3. */
+  kicks?: number;
 }
 
 /** This function gives a genome with the items from position `i` to position `j` in the reverse order. */
@@ -569,13 +584,95 @@ function reversed(genome: Genome, i: number, j: number): Genome {
 /** This function gives the genome after one move of `walk`: a turn of a turnable item, else a change of the order by the move. */
 function walkStep(search: OrderSearch, genome: Genome, move: WalkMove, r: () => number): Genome {
   const n = genome.order.length;
-  if (search.turns && (n < 2 || r() < TURN_CHANCE)) return search.flipped(genome, search.turnable[pick(r, search.turnable.length)]!);
+  if (move === "turn" || (search.turns && (n < 2 || r() < TURN_CHANCE))) return search.flipped(genome, search.turnable[pick(r, search.turnable.length)]!);
+  return orderStep(search, genome, move, r);
+}
+
+/** This function gives the genome after one change of the order by a move. The genome has two items or more. */
+function orderStep(search: OrderSearch, genome: Genome, move: Exclude<WalkMove, "turn">, r: () => number): Genome {
+  const n = genome.order.length;
   const i = pick(r, n);
   const j = (i + 1 + pick(r, n - 1)) % n;
   if (move === "swap") return search.swapped(genome, i, j);
   if (move === "insert") return search.inserted(genome, i, j);
   if (move === "reverse") return reversed(genome, i, j);
   return r() < 0.5 ? search.swapped(genome, i, j) : search.inserted(genome, i, j);
+}
+
+/** This function gives a random greedy order: each next item comes from the first `alpha` share of the items that remain in the member order. */
+function greedyOrder(start: Genome, alpha: number, r: () => number): Genome {
+  const rest = [...start.order];
+  const order: string[] = [];
+  while (rest.length > 0) order.push(rest.splice(pick(r, Math.max(1, Math.ceil(alpha * rest.length))), 1)[0]!);
+  return { order, turned: start.turned };
+}
+
+/**
+ * The learning of the restart rule `reactive-grasp` (Alvarez-Valdes 2008). It picks the share of each random greedy order.
+ *
+ * - The published rule weighs a share by the mean value of its solutions. The key of a walk has many levels, so it has no mean.
+ * - Thus this class weighs a share by the mean count of the other rounds that its rounds beat. A tie counts as one half.
+ * - A share without a round gets the weight of a round that beats each other round. So the walk tries each share.
+ */
+class ShareLearner {
+  private readonly rounds: { readonly share: number; readonly best: Scored; score: number }[] = [];
+  private readonly search: OrderSearch;
+
+  constructor(search: OrderSearch) {
+    this.search = search;
+  }
+
+  /** This function gives the index of the share for the next round, with a chance in proportion to the weight of the share. */
+  pick(r: () => number): number {
+    const weights = this.weights();
+    let x = r() * weights.reduce((sum, w) => sum + w, 0);
+    for (const [i, w] of weights.entries()) {
+      if (x < w) return i;
+      x -= w;
+    }
+    return weights.length - 1;
+  }
+
+  /** This function records the best genome of a round with its share. */
+  learn(share: number, best: Scored): void {
+    const round = { share, best, score: 0 };
+    for (const other of this.rounds) {
+      const verdict = this.search.compare(best, other.best).verdict;
+      round.score += verdict === "better" ? 1 : verdict === "tie" ? 0.5 : 0;
+      other.score += verdict === "better" ? 0 : verdict === "tie" ? 0.5 : 1;
+    }
+    this.rounds.push(round);
+  }
+
+  /** This function gives the weight of each share. The least weight is 1, so no share goes out. */
+  private weights(): number[] {
+    return REACTIVE_SHARES.map((_, i) => {
+      const own = this.rounds.filter((round) => round.share === i);
+      return 1 + (own.length === 0 ? this.rounds.length : own.reduce((sum, round) => sum + round.score, 0) / own.length);
+    });
+  }
+}
+
+/** The neighborhoods of `vns` in their order. The neighborhood `turn` comes last, and only when the member turns items. */
+const SHAKES: readonly Exclude<WalkMove, "mixed">[] = ["swap", "insert", "reverse", "turn"];
+
+/** This function gives the count of the neighborhoods of `vns` on one input. */
+const shakesOf = (search: OrderSearch): number => (search.turns ? SHAKES.length : SHAKES.length - 1);
+
+/**
+ * This function gives the genome that starts a new round of `walk`. `shake` is the index of the neighborhood of `vns`.
+ * An input with one movable item has no other order, so its round starts with a turn.
+ */
+function restartGenome(search: OrderSearch, best: Genome, rule: { restart: WalkRestart; alpha: number; kicks: number; shake: number }, r: () => number): Genome {
+  if (best.order.length < 2) return search.mutated(best, r);
+  if (rule.restart === "grasp" || rule.restart === "reactive-grasp") return greedyOrder(search.start.genome, rule.alpha, r);
+  if (rule.restart === "vns") {
+    const move = SHAKES[rule.shake]!;
+    return move === "turn" ? walkStep(search, best, move, r) : orderStep(search, best, move, r);
+  }
+  let genome = best;
+  for (let k = 0; k < rule.kicks; k++) genome = orderStep(search, genome, "swap", r);
+  return genome;
 }
 
 /** This function tells if a verdict keeps a candidate within a band. The candidate is not worse, or worse by at most `band` on a level other than `hard`. */
@@ -585,9 +682,9 @@ const within = (v: Verdict, band: number): boolean => v.verdict !== "worse" || (
 export const createWalk = (registry: Registry): Strategy<WalkStrategyOptions> => ({
   id: "walk",
   family: "order-search",
-  catalog: ["search-naive-evolution", "search-threshold-order", "search-record-order", "search-late-order"],
+  catalog: ["search-naive-evolution", "search-threshold-order", "search-record-order", "search-late-order", "search-grasp-order", "search-grasp", "search-ils-order", "search-vns-order"],
   supports: SUPPORTS,
-  defaults: { iterations: DEFAULT_ITERATIONS, accept: "climb", move: "mixed", band: 0.01, history: 8 },
+  defaults: { iterations: DEFAULT_ITERATIONS, accept: "climb", move: "mixed", band: 0.01, history: 8, restart: "none", patience: 8, alpha: 0.3, kicks: 3 },
   deterministic: true,
   pack(input: PackInput, options: WalkStrategyOptions, context: PackContext): PackOutput {
     assertSupported(SUPPORTS, input);
@@ -598,15 +695,55 @@ export const createWalk = (registry: Registry): Strategy<WalkStrategyOptions> =>
     if (!WALK_MOVES.includes(move)) throw new RangeError(`The option move of walk is one of ${WALK_MOVES.join(", ")}, not ${String(move)}.`);
     checkRange("walk", "band", options.band, 0, 1, true);
     checkWhole("walk", "history", options.history, 1, 1024);
+    const restart = options.restart ?? "none";
+    if (!WALK_RESTARTS.includes(restart)) throw new RangeError(`The option restart of walk is one of ${WALK_RESTARTS.join(", ")}, not ${String(restart)}.`);
+    checkWhole("walk", "patience", options.patience, 1, 1024);
+    checkRange("walk", "alpha", options.alpha, 0, 1, true);
+    checkWhole("walk", "kicks", options.kicks, 1, 1024);
     const band = options.band ?? 0.01;
+    const patience = options.patience ?? 8;
     const search = new OrderSearch(registry, input, common, context.seed);
     let current = search.start;
     let best = current;
     const history: Scored[] = Array.from({ length: options.history ?? 8 }, () => current);
     let accepted = 0;
     let uphill = 0;
+    let restarts = 0;
+    let shake = 0;
+    /** The best genome of the round */
+    let roundBest = current;
+    /** The best genome of the walk at the start of the round */
+    let bestBefore = best;
+    /** The count of the steps since the round got better */
+    let stale = 0;
+    /** The shares of `reactive-grasp`, and the share of the round. The first round starts from the member order, so it has no share. */
+    const learner = restart === "reactive-grasp" ? new ShareLearner(search) : undefined;
+    let share: number | undefined;
+    /** The count of the rounds of each share, for the trace */
+    const shareRounds: Record<string, number> = {};
     const span = Math.max(1, search.iterations - 2);
-    for (let t = 1; search.canMove() && search.canTry(); t++) {
+    const canMove = move === "turn" ? search.turns : search.canMove();
+    for (let t = 1; canMove && search.canTry(); t++) {
+      if (restart !== "none" && stale >= patience) {
+        shake = best === bestBefore ? (restarts === 0 ? 0 : (shake + 1) % shakesOf(search)) : 0;
+        restarts++;
+        const r = stepRandom(context.seed, `walk:restart:${restarts}`);
+        if (learner !== undefined) {
+          if (share !== undefined) learner.learn(share, roundBest);
+          share = learner.pick(r);
+          shareRounds[`walk.share.${share}`] = (shareRounds[`walk.share.${share}`] ?? 0) + 1;
+        }
+        const alpha = share === undefined ? (options.alpha ?? 0.3) : REACTIVE_SHARES[share]!;
+        const fresh = search.score(restartGenome(search, best.genome, { restart, alpha, kicks: options.kicks ?? 3, shake }, r));
+        if (fresh === undefined) break;
+        bestBefore = best;
+        current = fresh;
+        roundBest = fresh;
+        stale = 0;
+        history.fill(fresh);
+        if (search.compare(fresh, best).verdict === "better") best = fresh;
+        if (!search.canTry()) break;
+      }
       const r = stepRandom(context.seed, `walk:${t}`);
       const cand = search.score(walkStep(search, current.genome, move, r));
       if (cand === undefined) break;
@@ -622,7 +759,13 @@ export const createWalk = (registry: Registry): Strategy<WalkStrategyOptions> =>
         if (search.compare(current, best).verdict === "better") best = current;
       }
       if (accept === "late") history[t % history.length] = current;
+      stale++;
+      if (restart !== "none" && search.compare(current, roundBest).verdict === "better") {
+        roundBest = current;
+        stale = 0;
+      }
     }
-    return search.finish(WALK_STAGE, "move.walk", best, { "walk.accepted": accepted, "walk.uphill": uphill });
+    // The measure of the restarts is only in the trace of a walk with a restart rule, so each other output stays the same.
+    return search.finish(WALK_STAGE, "move.walk", best, { "walk.accepted": accepted, "walk.uphill": uphill, ...(restart === "none" ? {} : { "walk.restarts": restarts, ...shareRounds }) });
   },
 });

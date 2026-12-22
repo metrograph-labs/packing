@@ -52,13 +52,13 @@ import { PHI_DEFAULT_STARTS, type PhiOptions } from "./phi-nlp.ts";
 import type { RasterNofitOptions } from "./raster-nofit.ts";
 import type { PackInput, PackOutput } from "./contract.ts";
 import { GUILLOTINE_CHOICES, GUILLOTINE_SPLITS } from "./guillotine.ts";
-import { WALK_ACCEPTS, WALK_MOVES, type AnnealStrategyOptions, type GeneticStrategyOptions, type TabuStrategyOptions, type WalkStrategyOptions } from "./order-search.ts";
+import { WALK_ACCEPTS, WALK_MOVES, WALK_RESTARTS, type AnnealStrategyOptions, type GeneticStrategyOptions, type TabuStrategyOptions, type WalkAccept, type WalkRestart, type WalkStrategyOptions } from "./order-search.ts";
 import type { ForceStrategyOptions } from "./force.ts";
 import type { RelaxStrategyOptions } from "./relax.ts";
 import { MAXRECTS_RULES } from "./maxrects.ts";
 import { SKYLINE_RULES } from "./skyline.ts";
 import { MEASURE_SPECS } from "./measures.ts";
-import { BIN_ORDERS, GRAPH_ORDERS, SORT_ORDERS } from "./order.ts";
+import { BIN_ORDERS, GRAPH_ORDERS, isGraphOrder, ORDER_RULES, orderParts, SORT_ORDERS, type ItemOrder } from "./order.ts";
 import type { PackLayoutOptions } from "./pack.ts";
 import type { PortfolioEntry } from "./portfolio.ts";
 import { PORTFOLIO_FRAME_MS } from "./portfolio-cell.ts";
@@ -74,7 +74,7 @@ import type { SelectStrategyOptions } from "./select-core.ts";
 import { PACK_DEFAULT_TABLE, SELECT_TABLE, type SelectNode } from "./select-table.ts";
 import { SHELF_FITS } from "./shelf.ts";
 import { POLYGON_BLF_TRIALS, POLYGON_GLS_PASSES, BINARY_HEIGHT_TRIALS, EXACT_STRATEGY_NODE_LIMIT, GRID_TEMPLATE_PAGE, MASONRY_METHOD_IDS, TREEMAP_METHOD_IDS, TREEMAP_PIVOT_IDS, type FlexGrowStrategyOptions, type GridTemplateStrategyOptions, type JustifiedRowsStrategyOptions, type MasonryStrategyOptions, type SideAnchorStrategyOptions, type TreemapStrategyOptions, type TreemapVoronoiStrategyOptions } from "./standalone-strategies.ts";
-import { packWith } from "./strategy-list.ts";
+import { INPUT_ORDER_STRATEGIES, packWith } from "./strategy-list.ts";
 import { assertSupported, refusal, UnsupportedShape } from "./strategy.ts";
 
 /** The engine name of `packSpace`. Each config of the space has it in `space`. */
@@ -194,16 +194,46 @@ const TABU_PARAMS: readonly SpaceParam[] = [
 /** The param `move` of the walks of roadmap item k212: the change of the order at each step. */
 const WALK_MOVE: SpaceParam = { name: "move", kind: "enum", values: [...WALK_MOVES], default: "mixed" };
 
+/** One walk of the stage `combine`: an acceptance rule with one round, or a restart rule with the acceptance rule `climb`. */
+type WalkOption = WalkAccept | Exclude<WalkRestart, "none">;
+
+/** The restart rules that are options of the stage `combine` */
+const WALK_ROUNDS: readonly Exclude<WalkRestart, "none">[] = WALK_RESTARTS.filter((r) => r !== "none");
+
+/** The walks of the stage `combine` in their order */
+const WALK_OPTIONS: readonly WalkOption[] = [...WALK_ACCEPTS, ...WALK_ROUNDS];
+
 /**
  * This function gives the params of one walk of roadmap item k212. They are the count of the packs, the move, the param of the
  * acceptance rule and the work limit. `threshold` and `record` have the band, and `late` has the length of its history.
+ * A walk with a restart rule has the patience of a round, and `grasp` and `ils` have a param of their own.
  */
-function walkParams(accept: (typeof WALK_ACCEPTS)[number]): readonly SpaceParam[] {
+function walkParams(accept: WalkOption): readonly SpaceParam[] {
   const band: SpaceParam = { name: "band", kind: "real", min: 0.0001, max: 1, scale: "log", default: 0.01 };
   const history: SpaceParam = { name: "history", kind: "int", min: 1, max: 64, scale: "log", default: 8 };
-  const own = accept === "threshold" || accept === "record" ? [band] : accept === "late" ? [history] : [];
+  const patience: SpaceParam = { name: "patience", kind: "int", min: 1, max: 64, scale: "log", default: 8 };
+  const alpha: SpaceParam = { name: "alpha", kind: "real", min: 0.05, max: 1, default: 0.3 };
+  const kicks: SpaceParam = { name: "kicks", kind: "int", min: 1, max: 32, scale: "log", default: 3 };
+  const own = { climb: [], threshold: [band], record: [band], late: [history], grasp: [patience, alpha], "reactive-grasp": [patience], ils: [patience, kicks], vns: [patience] }[accept];
   return [SEARCH_ITERATIONS, WALK_MOVE, ...own, ...WORK_PARAMS];
 }
+
+/** One search over orders, with its id and its params */
+interface SearchOption {
+  readonly id: string;
+  readonly params: readonly SpaceParam[];
+}
+
+/**
+ * The searches over orders of roadmap items k26 and k212. Each one is an option of two stages. In the stage `combine`, it searches the orders
+ * of its member. In the stage `local-search`, it searches the orders of a placement of `INPUT_ORDER_STRATEGIES`, which a composite does not take.
+ */
+const SEARCHES: readonly SearchOption[] = [
+  { id: "anneal", params: ANNEAL_PARAMS },
+  { id: "genetic", params: GENETIC_PARAMS },
+  { id: "tabu", params: TABU_PARAMS },
+  ...WALK_OPTIONS.map((id) => ({ id, params: walkParams(id) })),
+];
 
 /**
  * The placements of the standalone strategies of roadmap item k142. Each one goes with the order `input` and the size search `none`, because it does its own search.
@@ -266,6 +296,16 @@ const PASS_THROUGH: OptionSupports = OUTLINES;
 const choice = (option: string, params: Record<string, string | number | boolean> = {}): StageChoice =>
   Object.keys(params).length === 0 ? { option } : { option, params };
 
+/** The orders that have no rule of the stage `order-rule`. `height-asc` has none, because `height-desc` with `reverse` is that order. */
+const ORDERS_WITH_NO_RULE: readonly string[] = ["input", "height-asc", ...GRAPH_ORDERS, ...BIN_ORDERS];
+
+/** This function gives the stages `order` and `order-rule` of an order. An order without a rule has no stage `order-rule`. */
+function orderStages(order: ItemOrder): Record<string, StageChoice> {
+  if (isGraphOrder(order) || order === "area-bins") return { order: choice(order) };
+  const parts = orderParts(order);
+  return { order: choice(parts.order), ...(parts.rule === undefined ? {} : { "order-rule": choice("keyed", { rule: parts.rule }) }) };
+}
+
 /**
  * This function gives the base config of a single strategy of the registry with some options over its defaults.
  * It throws a `RangeError` for a composite strategy and for an option that the space does not have.
@@ -294,7 +334,7 @@ export function baseConfig(id: string, options: Readonly<Record<string, unknown>
   }
   const known = id === "push" ? ["sortOrder", "maxShovesPerItem"] : ["sortOrder", "samples", "fit", "rule", "rotate", "bandHeight", "wasteMap", "choice", "split", "merge", "side"];
   for (const key of Object.keys(o)) if (!known.includes(key) || (key === "fit" && id !== "shelf")) throw new RangeError(`The space packing has no option ${key} of the strategy ${id}.`);
-  const stages: Record<string, StageChoice | null> = { order: choice(String(o["sortOrder"])), "local-search": choice("none") };
+  const stages: Record<string, StageChoice | null> = { ...orderStages(String(o["sortOrder"]) as ItemOrder), "local-search": choice("none") };
   if (id === "push") {
     stages["size-search"] = choice("none");
     stages["placement"] = choice("push", { maxShovesPerItem: o["maxShovesPerItem"] as number });
@@ -341,6 +381,8 @@ const CIRCLE_ONLY_PLACEMENTS: readonly string[] = ["hole-degree", ...CIRCLE_SEAR
 /** The stages of `packSpace`, in the order of the pipeline. Each option has `supports` with only the shape kind `rect`. */
 const STAGES: readonly SpaceStage[] = [
   { name: "order", options: [...SORT_ORDERS, ...GRAPH_ORDERS, ...BIN_ORDERS].map((id) => (id === "input" ? { id, params: [], supports: PASS_THROUGH, identity: true } : { id, params: [], supports: RECT_ONLY })) },
+  // The stage of the directions and the tie-breaks of roadmap item k210. With `omitUnused`, a config that does not use it keeps its `configId`.
+  { name: "order-rule", optional: true, omitUnused: true, options: [{ id: "keyed", params: [{ name: "rule", kind: "enum", values: [...ORDER_RULES], default: "reverse" }], supports: RECT_ONLY }] },
   {
     name: "size-search",
     options: [
@@ -451,7 +493,8 @@ const STAGES: readonly SpaceStage[] = [
       { id: "legalize", params: [], supports: RECT_ONLY },
     ],
   },
-  { name: "local-search", options: [{ id: "none", params: [], supports: PASS_THROUGH, identity: true }] },
+  // The searches of roadmap item k212. The constraints let them go only with the placements of `INPUT_ORDER_STRATEGIES`, so each layout has one config.
+  { name: "local-search", options: [{ id: "none", params: [], supports: PASS_THROUGH, identity: true }, ...SEARCHES.map(({ id, params }) => ({ id, params, supports: RECT_ONLY }))] },
   {
     name: "combine",
     optional: true,
@@ -469,10 +512,7 @@ const STAGES: readonly SpaceStage[] = [
       { id: "bbox", params: [{ name: "turn", kind: "bool", default: false }], members: { min: 1, max: 1, ordered: true, view: "bounds" }, supports: BBOX_ONLY },
       { id: "ruin-recreate", params: RUIN_RECREATE_PARAMS, members: { min: 1, max: 1, ordered: true }, supports: RECT_ONLY },
       { id: "overlap-min", params: OVERLAP_MIN_PARAMS, members: { min: 1, max: 1, ordered: true }, supports: RECT_ONLY },
-      { id: "anneal", params: ANNEAL_PARAMS, members: { min: 1, max: 1, ordered: true }, supports: RECT_ONLY },
-      { id: "genetic", params: GENETIC_PARAMS, members: { min: 1, max: 1, ordered: true }, supports: RECT_ONLY },
-      { id: "tabu", params: TABU_PARAMS, members: { min: 1, max: 1, ordered: true }, supports: RECT_ONLY },
-      ...WALK_ACCEPTS.map((id) => ({ id, params: walkParams(id), members: { min: 1, max: 1, ordered: true }, supports: RECT_ONLY })),
+      ...SEARCHES.map(({ id, params }) => ({ id, params, members: { min: 1, max: 1, ordered: true }, supports: RECT_ONLY })),
       { id: "relax", params: RELAX_PARAMS, members: { min: 1, max: 1, ordered: true }, supports: RECT_ONLY },
       { id: "relax-pull", params: RELAX_PULL_PARAMS, members: { min: 1, max: 1, ordered: true }, supports: RECT_ONLY },
       { id: "force", params: FORCE_PARAMS, members: { min: 1, max: 1, ordered: true }, supports: RECT_ONLY },
@@ -581,12 +621,13 @@ const SINGLE: Readonly<Record<string, StrategyConfig>> = {
 const single = (id: string): StrategyConfig => SINGLE[id]!;
 
 /**
- * The strategy space of `packing`, schema `strategy-space/1`. It has 6 stages: `order`, `size-search`, `placement`,
- * The strategy space of `packing`, schema `strategy-space/1`. It has 7 stages: `order`, `size-search`, `placement`,
+ * The strategy space of `packing`, schema `strategy-space/1`. It has 8 stages: `order`, `order-rule`, `size-search`, `placement`,
  * `local-search`, `combine`, `refine` and `compact`. Each entry of the benchmark and each id of the registry is a named config.
  *
  * - The order `graph-bfs` reads `input.links`. Without links it gives `area-desc`. The placement `push` does not read links, so it does not go with this order.
  * - The order `area-bins` puts the items into bins by area. The placement `push` takes only a sort order, so it does not go with this order.
+ * - The optional stage `order-rule` of roadmap item k210 changes the direction or the tie-break of a sort order. The orders `input`,
+ *   `height-asc`, `graph-bfs` and `area-bins` do not go with it. A config without it keeps its `configId`.
  * - `size-search` acts only on a container of free size. The option `none` goes with `push`, `hole-degree`, `circle-quasi-physical` and `circle-threshold` only.
  * - `hole-degree` of roadmap item k90 goes with the order `input` and the size search `none`. It does its own height search.
  * - `circle-quasi-physical` of roadmap item k94 goes with the order `input` and the size search `none`. It does its own radius search, in a circle container only.
@@ -597,6 +638,9 @@ const single = (id: string): StrategyConfig => SINGLE[id]!;
  * - `combine` has the meta options `portfolio`, `cell-portfolio`, `select`, `aspect-fit`, `restarts`, `bbox`, `ruin-recreate`, `overlap-min`, `anneal`, `genetic`, `tabu`, the walks, `relax`, `relax-pull`, `force` and `side-anchors`.
  * - `restarts`, `bbox`, `ruin-recreate`, `overlap-min`, `anneal`, `genetic`, `tabu`, the walks, `relax`, `relax-pull`, `force` and `side-anchors` have 1 member.
  * - The walks of roadmap item k212 are `climb`, `threshold`, `record` and `late`: one option for each acceptance rule of the strategy `walk`.
+ * - The walks `grasp`, `reactive-grasp`, `ils` and `vns` are one option for each restart rule of the strategy `walk`, with the acceptance rule `climb`.
+ * - The stage `local-search` of roadmap item k212 has the same searches over orders for the placements of `INPUT_ORDER_STRATEGIES`.
+ *   For each other placement, the composite of the same id does that. The stages `refine` and `compact` move the boxes of its output.
  * - `relax-pull` is the strategy `relax` with the strength 0 and the option `pull`.
  * - The members of `cell-portfolio` are the entries of `PORTFOLIO_SETS`. The table of the input picks the members that run.
  * - The `pool` of `cell-portfolio` has one entry, the configs of `PORTFOLIO_SETS`. Thus `spaceSize` counts one member list for it.
@@ -630,8 +674,11 @@ export const packSpace: StrategySpace = Object.freeze({
     // The placement `push` does not read `input.links`, so a graph order has no effect on it.
     // Its option `sortOrder` takes only a sort order, so a bin order does not go with it.
     ...[...GRAPH_ORDERS, ...BIN_ORDERS].map((option) => ({ if: { stage: "placement", option: "push" }, then: { not: { stage: "order", option } } })),
+    ...ORDERS_WITH_NO_RULE.map((option) => ({ if: { stage: "order-rule", option: "keyed" }, then: { not: { stage: "order", option } } })),
     // The size search `none` goes only with the placements of `NO_SIZE_SEARCH`. Each other placement (rows to guillotine) needs `log-sweep`.
     ...placementIds.filter((option) => !NO_SIZE_SEARCH.includes(option)).map((option) => ({ if: { stage: "size-search", option: "none" }, then: { not: { stage: "placement", option } } })),
+    // The searches of the stage `local-search` go only with the placements that keep the order of the input.
+    ...placementIds.filter((option) => !INPUT_ORDER_STRATEGIES.includes(option)).map((option) => ({ if: { stage: "placement", option }, then: { stage: "local-search", option: "none" } })),
     // A pass of a composite goes with the standalone placements only. A physical pass goes with each placement of rectangles.
     ...COMPOSITE_REFINERS.flatMap((option) => NOT_REFINED.map((placement) => ({ if: { stage: "refine", option }, then: { not: { stage: "placement", option: placement } } }))),
     ...MECHANICS.flatMap((option) => CIRCLE_ONLY_PLACEMENTS.map((placement) => ({ if: { stage: "refine", option }, then: { not: { stage: "placement", option: placement } } }))),
@@ -678,6 +725,7 @@ export const packSpace: StrategySpace = Object.freeze({
     "threshold-maxrects-bl-k16": metaConfig("threshold", [single("maxrects-bl")], { iterations: 16 }),
     "record-maxrects-bl-k16": metaConfig("record", [single("maxrects-bl")], { iterations: 16 }),
     "late-maxrects-bl-k16": metaConfig("late", [single("maxrects-bl")], { iterations: 16 }),
+    ...Object.fromEntries(WALK_ROUNDS.map((rule) => [`${rule}-maxrects-bl-k16`, metaConfig(rule, [single("maxrects-bl")], { iterations: 16, patience: 4 })])),
     genetic: metaConfig("genetic", [single("maxrects-bl")]),
     tabu: metaConfig("tabu", [single("maxrects-bl")]),
     "relax-rows": metaConfig("relax", [single("rows")]),
@@ -697,7 +745,7 @@ export const packSpace: StrategySpace = Object.freeze({
 /**
  * The place of one option of a strategy in `packSpace`. The value `null` tells that the option is in `PACK_SPACE_LEFT_OUT`.
  *
- * - A stage name, for example `order`: the option of the stage is the value.
+ * - A stage name, for example `order`: the option of the stage is the value. The rule of an order goes to the stage `order-rule`.
  * - `<stage>.<option>.<param>`: a param of a stage option.
  * - `<stage>.<option>.members`: the members of a meta option.
  */
@@ -804,7 +852,7 @@ export const PACK_SPACE_OPTIONS: Readonly<Record<string, Readonly<Record<string,
     tenure: "combine.tabu.tenure",
     neighbors: "combine.tabu.neighbors",
   } satisfies Places<TabuStrategyOptions>,
-  // The option accept of walk is the option of the stage combine. Each other option names its place in the option climb, or in the option that reads it.
+  // The options accept and restart of walk are the option of the stage combine. Each other option names its place in the option climb, or in the option that reads it.
   walk: {
     member: "combine.climb.members",
     iterations: "combine.climb.iterations",
@@ -813,6 +861,10 @@ export const PACK_SPACE_OPTIONS: Readonly<Record<string, Readonly<Record<string,
     move: "combine.climb.move",
     band: "combine.threshold.band",
     history: "combine.late.history",
+    restart: "combine",
+    patience: "combine.grasp.patience",
+    alpha: "combine.grasp.alpha",
+    kicks: "combine.ils.kicks",
   } satisfies Places<WalkStrategyOptions>,
   relax: { member: "combine.relax.members", strength: "combine.relax.strength", pull: "combine.relax-pull.pull" } satisfies Places<RelaxStrategyOptions>,
   force: { member: "combine.force.members", iterations: "combine.force.iterations", rounds: "combine.force.rounds" } satisfies Places<ForceStrategyOptions>,
@@ -964,6 +1016,23 @@ function memberOf(value: unknown): { strategy: string; options: Readonly<Record<
   return isRecord(options) ? { strategy: value["strategy"], options } : undefined;
 }
 
+/** The strategies whose options are the searches of `SEARCHES` */
+const SEARCH_STRATEGIES: readonly string[] = ["anneal", "genetic", "tabu", "walk"];
+
+/** This function tells if a strategy takes a member that is not in the registry: a search takes a placement of `INPUT_ORDER_STRATEGIES`. */
+const takesOutside = (id: string, member: string): boolean => SEARCH_STRATEGIES.includes(id) && INPUT_ORDER_STRATEGIES.includes(member);
+
+/**
+ * This function gives the point of a search over orders. A search of a placement of `INPUT_ORDER_STRATEGIES` is an option of the stage `local-search`,
+ * and not a composite. Each other config comes back the same.
+ */
+function searchPoint(config: StrategyConfig): StrategyConfig {
+  const { option, params, members } = config.stages["combine"]!;
+  const member = members?.[0];
+  if (member === undefined || !INPUT_ORDER_STRATEGIES.includes(String(placementOf(member)))) return config;
+  return { ...member, stages: { ...member.stages, "local-search": { option, ...(params === undefined ? {} : { params }) } } };
+}
+
 /** The reason that a standalone strategy is not a member. */
 const notMember = (member: string): string => `The strategy ${member} is not in the registry, and a composite finds only a member of the registry.`;
 
@@ -1004,20 +1073,24 @@ function sideAnchorsPoint(options: Readonly<Record<string, unknown>>): StrategyP
 
 /**
  * This function gives the point of `walk`. The option `accept` gives the option of the stage `combine`, and the other options give its params.
+ * A restart rule takes the place of `accept`. `packSpace` holds a restart rule only with the acceptance rule `climb`.
  * The params that the acceptance rule does not read go out, because they do not change the output.
  */
 function walkPoint(options: Readonly<Record<string, unknown>>): StrategyPoint {
   const accept = options["accept"] ?? "climb";
   if (!(WALK_ACCEPTS as readonly unknown[]).includes(accept)) return { ok: false, reason: `The option walk.accept is one of ${WALK_ACCEPTS.join(", ")}, not ${String(accept)}.` };
-  const option = accept as (typeof WALK_ACCEPTS)[number];
+  const restart = options["restart"] ?? "none";
+  if (!(WALK_RESTARTS as readonly unknown[]).includes(restart)) return { ok: false, reason: `The option walk.restart is one of ${WALK_RESTARTS.join(", ")}, not ${String(restart)}.` };
+  if (restart !== "none" && accept !== "climb") return { ok: false, reason: "packSpace holds the option walk.restart only with the option accept climb." };
+  const option = (restart === "none" ? accept : restart) as WalkOption;
   const given = memberOf(options["member"] ?? { strategy: "maxrects", options: { rule: "bl" } });
   if (given === undefined) return { ok: false, reason: "The option walk.member is not a strategy id or an entry with strategy and options." };
-  if (STANDALONE_PLACEMENTS.includes(given.strategy)) return { ok: false, reason: notMember(given.strategy) };
+  if (STANDALONE_PLACEMENTS.includes(given.strategy) && !takesOutside("walk", given.strategy)) return { ok: false, reason: notMember(given.strategy) };
   const member = rawConfig(given.strategy, given.options);
   if (!member.ok) return { ok: false, reason: `The member ${given.strategy} of the option walk.member has no point. ${member.reason}` };
   const reads = new Set(walkParams(option).map((p) => p.name));
   const params: Record<string, string | number | boolean> = {};
-  for (const name of ["iterations", "move", "band", "history"]) {
+  for (const name of ["iterations", "move", "band", "history", "patience", "alpha", "kicks"]) {
     const value = options[name];
     if (value === undefined || !reads.has(name)) continue;
     const v = paramValue(name, value);
@@ -1030,7 +1103,7 @@ function walkPoint(options: Readonly<Record<string, unknown>>): StrategyPoint {
     params["limitWork"] = true;
     params["budgetWork"] = v;
   }
-  return { ok: true, config: metaConfig(option, [member.config], params) };
+  return { ok: true, config: searchPoint(metaConfig(option, [member.config], params)) };
 }
 
 /** This function gives the config of a strategy with its options before the checks of `checkConfig`. */
@@ -1089,7 +1162,7 @@ function rawConfig(id: string, given: Readonly<Record<string, unknown>>): Strate
       for (const item of Array.isArray(value) ? value : [value]) {
         const member = memberOf(item);
         if (member === undefined) return { ok: false, reason: `The option ${id}.${name} has a member that is not a strategy id or an entry with strategy and options.` };
-        if (STANDALONE_PLACEMENTS.includes(member.strategy)) return { ok: false, reason: notMember(member.strategy) };
+        if (STANDALONE_PLACEMENTS.includes(member.strategy) && !takesOutside(id, member.strategy)) return { ok: false, reason: notMember(member.strategy) };
         const point = rawConfig(member.strategy, member.options);
         if (!point.ok) return { ok: false, reason: `The member ${member.strategy} of the option ${id}.${name} has no point. ${point.reason}` };
         members.push(point.config);
@@ -1110,7 +1183,8 @@ function rawConfig(id: string, given: Readonly<Record<string, unknown>>): Strate
     }
     combine = { ...combine, params: { ...combine.params, ...target } };
   }
-  return { ok: true, config: { space: ENGINE, stages: { ...base.stages, combine } } };
+  const config = { space: ENGINE, stages: { ...base.stages, combine } };
+  return { ok: true, config: SEARCH_STRATEGIES.includes(id) ? searchPoint(config) : config };
 }
 
 /**
@@ -1174,7 +1248,8 @@ interface Run {
 /** This function gives the single strategy and the options of a canonical base config. */
 function runOf(config: StrategyConfig): Run {
   const s = config.stages;
-  const sortOrder = s["order"]!.option;
+  const rule = s["order-rule"]?.params?.["rule"];
+  const sortOrder = rule === undefined ? s["order"]!.option : `${s["order"]!.option}:${rule}`;
   const place = s["placement"]!;
   const p = place.params ?? {};
   if (place.option === "push") return { strategy: "push", options: { sortOrder, maxShovesPerItem: p["maxShovesPerItem"] } };
@@ -1259,8 +1334,11 @@ function placementOf(config: StrategyConfig): string | undefined {
  * - A composite with a member of `STANDALONE_PLACEMENTS` causes `UnsupportedCell`, because a composite finds only a member of the registry.
  * - A meta config packs with `portfolio`, `select`, `aspect-fit`, `restarts`, `bbox`, `ruin-recreate`, `overlap-min`, `anneal`, `genetic` or `tabu`.
  * - A walk (`climb`, `threshold`, `record` or `late`) packs with `walk`, and the option of the stage is its option `accept`.
+ * - A search of the stage `local-search` packs as the composite of the same id does, with the placement as its member.
+ * - A walk with rounds (`grasp`, `reactive-grasp`, `ils` or `vns`) packs with `walk`, and the option of the stage is its option `restart`.
  * - The members of `cell-portfolio` are the entries of `PORTFOLIO_SETS`. Other members break the `pool` and cause a `RangeError`.
  * - The output of each named config is equal to the output of the strategy or the benchmark entry of that name.
+ * - The stage `order-rule` gives the option `sortOrder` a rule, for example `area-desc:reverse`.
  * - The stage `refine` gives the output of the other stages to `refineWith`. An input that the refiner does not take causes `UnsupportedCell`.
  * - The stage `compact` moves the boxes of the output of the other stages and of the refiner, with `compactUp`, `compactLeft` or both.
  * - A config with `compact` and an input with pair gaps or an item with a parent causes `UnsupportedCell`.
@@ -1294,12 +1372,26 @@ function compactOf(config: StrategyConfig): CompactDirection | undefined {
   return compact === null || compact === undefined ? undefined : (compact.option as CompactDirection);
 }
 
+/**
+ * This function gives the run of a search over orders: the strategy and its options. The option of a stage and its params name the search.
+ * The stages `combine` and `local-search` use the same function, so each search is one mechanism with two places.
+ */
+function searchRun(option: string, params: Readonly<Record<string, unknown>>, member: PortfolioEntry): Run {
+  const { limitWork, budgetWork, ...own } = params;
+  const options = { member, ...own, ...(limitWork === true ? { budgetWork } : {}) };
+  if (!(WALK_OPTIONS as readonly string[]).includes(option)) return { strategy: option, options };
+  return { strategy: "walk", options: { ...options, ...((WALK_ROUNDS as readonly string[]).includes(option) ? { restart: option } : { accept: option }) } };
+}
+
 /** This function packs an input with a canonical config of `packSpace`, without the stages `refine` and `compact`. */
 function packStages(input: PackInput, c: StrategyConfig, seed: number): PackOutput {
   const combine = c.stages["combine"];
   if (combine === null || combine === undefined) {
     const run = runOf(c);
-    return packWith(run.strategy, input, run.options, seed);
+    const search = c.stages["local-search"]!;
+    if (search.option === "none") return packWith(run.strategy, input, run.options, seed);
+    const searched = searchRun(search.option, search.params ?? {}, { id: run.strategy, ...run });
+    return packWith(searched.strategy, input, searched.options, seed);
   }
   const params = combine.params ?? {};
   const members = combine.members ?? [];
@@ -1311,6 +1403,10 @@ function packStages(input: PackInput, c: StrategyConfig, seed: number): PackOutp
     ...(params["limitTime"] === true ? { budgetMs: params["budgetMs"] } : {}),
   };
   const work = params["limitWork"] === true ? { budgetWork: params["budgetWork"] } : {};
+  if (SEARCHES.some((search) => search.id === combine.option)) {
+    const run = searchRun(combine.option, params, entryOf(members[0]!));
+    return packWith(run.strategy, input, run.options, seed);
+  }
   switch (combine.option) {
     case "portfolio":
       return wrapped("portfolio", { members: members.map(entryOf), ...key, ...limits, ...work }, params, input, seed);
@@ -1334,19 +1430,6 @@ function packStages(input: PackInput, c: StrategyConfig, seed: number): PackOutp
     }
     case "overlap-min":
       return packWith("overlap-min", input, { member: entryOf(members[0]!), iterations: params["iterations"], step: params["step"] }, seed);
-    case "anneal":
-      return packWith("anneal", input, { member: entryOf(members[0]!), iterations: params["iterations"], temperature: params["temperature"], cooling: params["cooling"], ...work }, seed);
-    case "genetic":
-      return packWith("genetic", input, { member: entryOf(members[0]!), iterations: params["iterations"], population: params["population"], mutation: params["mutation"], ...work }, seed);
-    case "tabu":
-      return packWith("tabu", input, { member: entryOf(members[0]!), iterations: params["iterations"], tenure: params["tenure"], neighbors: params["neighbors"], ...work }, seed);
-    case "climb":
-    case "threshold":
-    case "record":
-    case "late": {
-      const own = { ...(params["band"] === undefined ? {} : { band: params["band"] }), ...(params["history"] === undefined ? {} : { history: params["history"] }) };
-      return packWith("walk", input, { member: entryOf(members[0]!), accept: combine.option, iterations: params["iterations"], move: params["move"], ...own, ...work }, seed);
-    }
     case "relax":
       return packWith("relax", input, { member: entryOf(members[0]!), strength: params["strength"] }, seed);
     case "relax-pull":

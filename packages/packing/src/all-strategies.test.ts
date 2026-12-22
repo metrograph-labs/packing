@@ -89,6 +89,7 @@ const NOT_STRATEGIES: Readonly<Record<string, string>> = {
   compactUp: "It moves the boxes of an output, and it packs no input alone.",
   cssGridDense: "It differs from cssGridSparse only with a width of the columns below the widest box. That width is a choice of the caller.",
   dynamicPack: "It needs the layout before the change, and an input alone does not have it.",
+  exactNest: "It is an exact search for few polygons on a grid of dots. It is the baseline of the shape packs in the bench.",
   exactStripTwoStep: "It is the second exact search. It checks the proofs of exactStrip in the bench.",
   nofitOutput: "It is the last step of packPolygonBlf and packPolygonGls, and the package does not export it.",
   forceOutput: "It is the inner pass of the strategy force, and the package does not export it.",

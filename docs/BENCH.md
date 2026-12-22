@@ -134,6 +134,33 @@ This table names each refusal before the first run. The counts come from one pac
 - Each of these outputs has 0 hard breaks and no overflow.
 - The inputs with 100 items have the same cells. `aspect-fit-beam` and `aspect-fit-raster-nofit` are slow there, so use a run with a budget.
 
+## The ranks by composition
+
+The 3 entries of `best-fit` refuse each input with a rank on an item. The wrapper `drop-rank` packs such an input without its ranks.
+
+- `bench/drop-rank.ts` holds the wrapper and its entries `DROP_RANK_ENTRIES`. The id `drop-rank-<entry>` shows the wrapper. Its figures do not merge with the figures of the base.
+- The items go to the base in the order of their ranks. Thus a rank only breaks a tie between two boxes that the base sees as equal.
+- The record reads the ranks of the input, so `pack.order.inversions` shows the cost. The trace measure `move.dropRank` counts the items that lost a rank.
+- The word `rank-forms` names each entry, and the value `all` does not include them. The command is `--corpus pack-free-v1 --strategies rows,rank-forms`.
+- The wrapper is only in the bench. It is not in the registry, the picker or the sites.
+- The prediction `p-2026-12-22-rank-forms` is for that run. No run has measured them yet.
+
+This table is a local read of the 600 inputs of `pack-order-v1` with a free height. It is not a record of a run.
+
+| Packer | Mean `pack.fill` | Mean `pack.order.inversions` |
+| --- | --- | --- |
+| `drop-rank-best-fit` | 0.719 | 0.498 |
+| `best-fit` on 2 bands of the ranks, one above the other | 0.603 | 0.231 |
+| `best-fit` on 4 bands | 0.510 | 0.101 |
+| `rows` | 0.729 | 0.507 |
+| `skyline` | 0.749 | 0.507 |
+| `maxrects-bl` | 0.761 | 0.505 |
+| `maxrects-bl` in the input order | 0.666 | 0.168 |
+| `skyline` in the input order | 0.651 | 0.142 |
+
+- The entries that take ranks and sort by a size have the same inversions as `drop-rank-best-fit`. Thus the wrapper makes a fair row.
+- A wrapper with bands keeps more of the order. But `maxrects-bl` in the input order has more fill and fewer inversions than 2 bands. So the bands are not an entry.
+
 ## The controls of a measure
 
 A control is a packer made to win one measure with a trick. It tests that measure, and no user gets its output.
@@ -257,6 +284,7 @@ The job of `site-check.yml` weighs each page of the built site with `bench/page-
 - Each page has two targets and two limits in `bench/gates/page-weight.json`. The gate fails when a load is above its limit, or when a page has no entry.
 - The first load of the home page has a target of 10,369 bytes: its HTML, its styles and its page script on 2026-11-05. Its full load has a target of 128,935 bytes.
 - The targets of the explorer and the results page are their weights on the same day: 34,062 and 85,756 bytes.
+- The full load of the explorer has a target of 40,960 bytes. On 2026-12-22 the page got each view of the record, in a part that loads later.
 - A limit is the measured bytes plus 5 %, rounded up to a whole KiB. The target is the largest limit.
 - A page more than 5 % under its record also fails. Then the same change lowers the limit with `--derive <commit>`.
 - The report names each data file that a page fetches. Those files are not in the two loads. The fonts of another host are also not in them.
@@ -315,14 +343,62 @@ An operator of `packSpace` is one mechanism at one stage. A value of a param is 
 - The verdict comes from `distinctness` of `@mark1russell7/strategy-space`, and the count comes from `distinctCount`. This package adds no verdict.
 - The gate gets only the operators that pack at least one probe that the variant packs too. For example, `hole-degree` packs only circles, so it has no output to compare with a shelf. Without this rule, the count is 65, because most placement variants read `no-read`.
 
-On 2026-12-22, 166 of 261 variants are distinct. 44 variants are the same as an operator, 49 have no read, and 2 repeat another variant. A variant that reads `same` does nothing on small probes. For example, `tabu.tenure` of 32 or 64 has no effect there.
+On 2026-12-22, 279 of 468 variants are distinct. 107 variants are the same as an operator, 61 have no read, and 21 repeat another variant. A variant that reads `same` does nothing on small probes. For example, `tabu.tenure` of 32 or 64 has no effect there.
 
-The script writes `packages/site/data/distinct-variants.json`, with the verdict of each variant. The job `rows` of `output-rows.yml` compares the file with a new read. A read takes approximately 2 minutes.
+The script writes `packages/site/data/distinct-variants.json`, with the verdict of each variant. The job `rows` of `output-rows.yml` compares the file with a new read. A read takes approximately 3 minutes.
+
+The base config of an operator is the first named config with its option. With no such config, it is the first named config that takes the option. Thus the stages `order-rule` and `local-search` have variants too.
 
 ```sh
 node --no-warnings bench/variants.ts            # Writes the file
 node --no-warnings bench/variants.ts --check    # The check of the job
 ```
+
+## The measured response of each strategy
+
+The strategy cards of the site show how each strategy responds to its input and to its params. The section "Measured response" of a card has two parts.
+
+**The dimensions of the input.** The build derives this part from the record of the explorer, so it has no file of its own.
+
+- The exponent is the slope of log time over log box count, with the 95 % interval of `bench/scaling.ts`. The record has 5 counts, from 20 to 100 boxes, so the exponent holds only there.
+- The share of a dimension is its first-order Sobol index. It is the share of the variance of a measure that the dimension alone explains.
+- The bars give the mean at each level. A time uses its logarithm, so its bars give the geometric mean.
+
+**The params.** The script `bench/param-response.ts` writes `packages/site/data/param-response.json`.
+
+- The design of an operator is the full grid of its levels: the default, the two ends and the middle. A grid with more than 48 configs gives a seeded sample of 48.
+- Each config packs the same 8 inputs of `pack-select-v2`, with 40 items or fewer. An operator that packs none of them gets up to 8 probes of the output fingerprints.
+- The value is the loss of `bench/halving.ts`, from 0 (the bound) to 1. No time is in the file, so each start gives the same bytes.
+- A share below 1 for the sum of all params tells that the params act together. The first-order index does not show that part. The pairs show it.
+- A config with no output on one input is not in the means. The row counts it in `leftOut`.
+
+**The pairs of params.** The field `pairs` of an operator has the second-order Sobol index of each pair.
+
+- The design of a pair is the full grid of its two params. Each other param has its default. Thus the three shares of a pair have the sum 1.
+- The index is the share of the variance that no param of the pair explains alone. The card shows the 5 largest ones.
+- The field `range` is the largest loss of the grid less the smallest loss. A large index on a small range is not important.
+- A level that switches the other param off counts as an interaction, because the other param has no effect there.
+- A level that refuses each input leaves the grid. For example, 4 methods of `masonry` take only a rectangle container.
+- A pair gets no index when a config of the levels that stay has no output. The field `leftOut` counts it.
+- The first-order share of a param on the card comes from the design of all params. Do not add it to the share of a pair.
+
+The largest share with a range above 0.03 is `perturb` with `strength` of `restarts`: 0.68 of a range of 0.036. For `guillotine`, `choice` with `merge` has 0.39 of a range of 0.068.
+
+**The strategies with a choice.** The strategies `walk` and `compact` have no operator with their own id. An option of each one names an operator.
+
+- `CHOICE_STRATEGIES` gives each one a row with one param: `rule` for `walk`, and `direction` for `compact`. The levels are the operators with their defaults.
+- The directions `linked` and `exact` take only a rectangle container, so the row of `compact` counts them in `leftOut`.
+- On these inputs, `ils` has the smallest loss of the 8 rules of `walk`: 0.292, against 0.305 for the default `climb`.
+- A strategy with no param and with no entry in the record of the explorer has no response. The card tells it.
+
+A param with a share of 0 has no effect on these inputs. It can have an effect on larger inputs. For example, `log-sweep.samples` changes nothing here.
+
+```sh
+node --no-warnings bench/param-response.ts            # Writes the file
+node --no-warnings bench/param-response.ts --check    # Compares the file with a new read
+```
+
+A read takes approximately 3 minutes. The step for the job `rows` of `output-rows.yml` is in `notes/workflows.patch`.
 
 ## The measures of the space
 
@@ -537,7 +613,7 @@ A strategy that refuses a cell leaves a skip record. A reader of the results nee
 
 The table holds each skip of `pack-free-v1` in run 41975155011: 99 pairs, with 38 `not done`, 34 `composition`, 25 `other algorithm` and 2 `no meaning`. The same refusal has the same word on another corpus. A new pair on another corpus reads `not read` until a person reads it.
 
-Roadmap item k169 lifts 8 entries to each shape: the 2 of `bottom-left`, the 3 of `best-fit` and the 3 of `masonry`. Thus 40 pairs leave the table. Of the 38 pairs with the word `not done`, 3 stay: the rank of `best-fit`.
+Roadmap item k169 lifts 8 entries to each shape: the 2 of `bottom-left`, the 3 of `best-fit` and the 3 of `masonry`. Thus 40 pairs leave the table. Of the 38 pairs with the word `not done`, 3 stay: the rank of `best-fit`. They have the word `composition` since the wrapper `drop-rank`.
 
 ## The budget of a pair
 
@@ -607,6 +683,32 @@ The first estimate of the job minutes for `all` came from a power law, before th
 | `pack-known-v1` | 15696 | 56 |
 
 The first estimate had fewer entries than the count of the pairs. Thus do not divide one column by the other. Before the next run of `all`, get a new cost with the command from the records of the last run.
+
+### The screen by halving
+
+`bench/halving.ts` screens 1,008 configs of `packSpace` with 1 of 5 of the packs of a full screen. Successive halving gives few inputs to each config first, and more inputs only to the better configs.
+
+```
+node bench/halving.ts plan --out <dir> [--corpus pack-classes-free-v1] [--configs 1008] [--seed 1] [--max-shards 24] [--target-minutes 20]
+node bench/halving.ts run --plan <plan.json> --shard 0/24 --out <dir>
+node bench/halving.ts join --plan <plan.json> --out <dir> <shard dir>...
+```
+
+- Each placement option and each search of the stage `local-search` is a family. The families take turns, so each option is in the screen.
+- A family has a seeded sample of 64 configs. The grid of the grammar is too large, because the order rules, the passes and the compactions multiply.
+- In a sample, the options of each stage have equal shares. No config has a `combine` option or a clock limit.
+- The screen has 24 groups of 42 configs. Each group halves alone on 4, 8, 16, 32 and 64 inputs, and it keeps 21, 11, 6 and 3 configs.
+- One matrix thus holds the whole screen, because no group waits for another group. The plan sets the groups, so the count of the jobs does not change the result.
+- The cost of this rule is one error: a group with many good configs can drop a config that another group keeps.
+- The loss of a pair is `pack.gapToBound` plus `pack.overflow.excessArea`, at most 1. A refusal, a pack of more than 5 seconds, an error and a broken hard rule have the loss 1.
+- Thus the screen finds general configs. An option that takes only a few inputs, for example `exact-strip`, drops at the first rung.
+- A config with the same outputs as a better config goes after the configs with their own outputs. The field `sameAs` names the better config.
+- The specs of the corpus take turns in a seeded order, so the first inputs come from different specs.
+- `plan` packs a pilot of 5 configs of each placement option. `runCost` of `@mark1russell7/rigor-bench` gives the minutes of each group from it, and the minutes give the count of the jobs.
+- `run` writes `cells.jsonl` and `shard.json`. `join` writes `screen.json` and `screen.md`. It stops on a missing group, and its exit code is 1 when a config has an error or breaks a hard rule.
+- The mean loss of a finalist is too low, because the same inputs selected the finalist. Measure the finalists with `bench.yml` on another corpus before a claim.
+
+The workflow `halving.yml` has the jobs `plan`, `screen` and `join`. A person starts it. `notes/workflows.patch` holds the file until it is on `main`.
 
 ## The baseline arm
 
@@ -1203,6 +1305,18 @@ The file keeps each point, each model and the error of each fold. It leaves out 
 - A measure has the range of `MEASURE_SPECS` only when each value is in it. A record from before k118 can have a `pack.gap` above 1.
 - A corpus with fewer than 3 specs gives no file.
 
+### Each view of the record
+
+The page `explorer/` draws each measure against each dimension for all strategies, with no choice. The code is in `packages/site/src/views-model.ts`. The lists come from the record, so a new measure or dimension gets its views with no change of the page.
+
+- A dimension with an order gives one line for each strategy. A dimension with no order gives one mark for each strategy at each level.
+- A measure with a log scale in its model gets the geometric mean.
+- A win map names the strategy with the best mean at each pair of levels. A strategy without a value on each spec of the cell cannot win it.
+- A win is clear when no other strategy beats the winner on a spec of the cell. The winner also beats each other strategy on one spec or more.
+- The record has 2 specs for each pair of a class and a count. Thus a win there is a description of the record, not a test.
+- A front shows each pair of measures over the means of the strategies.
+- The rank uses tiers: the excess area, then the fill, then the time. The compare page ranks with the same function, `rankTiers` in `src/tier-rank.ts`.
+
 The regression tree of `bench/coverage.ts` stays the coverage model. The surface of this record is for a view, and the coverage share does not read it.
 
 ## The screen guards
@@ -1583,6 +1697,41 @@ The family gives these densities with 30 seeds, 30 items and 64 trials. No row h
 - A coarse cell costs density, because each shape blocks each cell that it touches.
 - The rows of the 12 instances come only from the workflow, because it fetches the files.
 
+## The gap to an exact nest
+
+`bench/exact-nest.ts` compares the shape packs with the proved optimum of `exactNest` (roadmap item k104, `docs/PACKER.md`, "The exact nest").
+
+```sh
+node bench/exact-nest.ts --sizes 4,6,8 --seeds 20 --columns 16
+```
+
+- Each input is a made-up strip of triangles, trapezoids, L shapes and darts. Each item is turnable with a chance of one half.
+- The gap is `height / optimum - 1`, as the mean over the inputs with a proved optimum. The range is the bootstrap interval of 95 %.
+- `raster-nofit` uses the same dots as the exact search, so its gap is the cost of its cells and of its order search.
+- The other packs can use places between the dots. Thus `phi-nlp` goes under the optimum on the dots for 13 of 20 inputs.
+- The report has no time, so it is the same on each computer. `bench/exact-nest.test.ts` fails when `raster-nofit` goes under the optimum on its dots.
+
+| Polygons | Pack | Mean gap to the optimum on the dots | At or under the optimum |
+| --- | --- | --- | --- |
+| 4 | `bbox` | 38.4 % (28.0 % to 49.8 %) | 1 of 20 |
+| 4 | `near-rects` | 27.6 % (20.9 % to 34.6 %) | 1 of 20 |
+| 4 | `raster-nofit` | 14.6 % (9.9 % to 20.4 %) | 1 of 20 |
+| 4 | `phi-nlp` | -2.9 % (-5.8 % to 0.2 %) | 13 of 20 |
+| 6 | `bbox` | 45.7 % (38.0 % to 54.1 %) | 0 of 20 |
+| 6 | `near-rects` | 31.3 % (25.5 % to 37.0 %) | 0 of 20 |
+| 6 | `raster-nofit` | 18.7 % (16.6 % to 21.2 %) | 0 of 20 |
+| 6 | `phi-nlp` | -2.8 % (-6.4 % to 0.7 %) | 13 of 20 |
+| 8 | `bbox` | 45.5 % (40.4 % to 51.3 %) | 0 of 19 |
+| 8 | `near-rects` | 36.1 % (30.2 % to 41.4 %) | 0 of 19 |
+| 8 | `raster-nofit` | 25.9 % (23.3 % to 28.4 %) | 0 of 19 |
+| 8 | `phi-nlp` | 3.3 % (0.2 % to 6.4 %) | 7 of 19 |
+
+| Polygons | Proved inputs | Median nodes | Most nodes |
+| --- | --- | --- | --- |
+| 4 | 20 of 20 | 328 | 2494 |
+| 6 | 20 of 20 | 5922 | 18187 |
+| 8 | 19 of 20 | 25436 | 200000 |
+
 ## The nesting sets
 
 `bench/nesting-sets.ts` imports the published nesting sets of ESICUP (CC0): polygon pieces in a strip of a fixed width. The reference is the table of Sparrow in `docs/research/SURVEY.md`.
@@ -1643,7 +1792,8 @@ gh workflow run paired-time.yml -f arms=select-rows-bl,portfolio-fill-rows-bl -f
 | `only` | empty | The test uses only the inputs with this text in their id, for example `.fixed.`. |
 | `gate` | empty | The name of a time gate in `bench/gates/`, for example `k66-time`. The job fails when the gate fails. |
 | `budget` | empty | The id of a candidate arm for the time budget of a promotion (k128). It needs `runs` 5 and mode `fresh`. |
-| `runs` | `1` | The count of the same test, from 1 to 9. Each run is a job, at most 3 at one time. |
+| `runs` | `1` | The count of the same test, from 1 to 9. |
+| `shards` | empty | The jobs of each run, from 1 to 32. At most 3 jobs work at one time. An empty value gives each job at most 8,000 children. |
 
 The job starts `node bench/main.ts paired`. The helper `bench/paired-time.ts` writes the report of the shared interface `paired-time/4`. The harness is `@mark1russell7/rigor-bench` (R13). The two modes are:
 
@@ -1658,6 +1808,18 @@ The test uses only the inputs that each arm supports. The ratio of an input is t
 The artifact `paired-time-<corpus>-<mode>-run<n>` of each run has `run.json`, `paired-time.json` and `paired-time.md`. For each arm, the report gives the median, p10 and p90 of the ratios. It also gives the median of each group, and the mean and SD of the groups. The noise floor is the median, p10 and p90 of the A/A ratios. The value `moved` of an arm is the share of its inputs with a ratio outside [p10, p90] of the A/A arm.
 
 A claim gives the median, p10, p90 and `moved` of each arm, and the noise floor. A difference inside the noise floor is not a result.
+
+### The shards of a paired time test
+
+A job that stops at its time limit gives no report. The run 41547217059 has 30,375 children, and 2 of its 5 jobs stopped at 120 minutes. So a large test has shards (`bench/paired-shards.ts`).
+
+- `paired-cells` gives the jobs. A run gets the smallest count of shards with at most 8,000 children in a job. A child is one arm on one input in one round.
+- `paired --shard <index>/<count>` packs each `count`-th input. All arms and all rounds of an input run in one job, so each ratio has one computer.
+- `paired-join` puts the inputs back in their order, and calculates the ratios, the noise floor and the warm check again from all the inputs.
+- The report names each CPU model in `env.cpu`. The field `shards` has the computer, the count of inputs and the time of each shard.
+- When a shard gives no report, the job `join` fails. The field `missing` of `run.json` names each input with no result, and `paired-time.partial.json` has the results of the other shards.
+
+The time gates of `time-gate.yml` run in one job, as their limits do. No shard changes them.
 
 Schema `paired-time/4` is `paired-time/3` with the turn by the input (R13). Each input keeps the order of the arms of each round in `orders`. A pair reader reads the first arm of a pair from `orders`. A stored report of schema 3 has no turn, so a reader uses `armOrder` of its arms for it.
 
@@ -2377,6 +2539,7 @@ A stratum is a strategy family with one size. `strataOf` and `stratumOf` of `ben
 - Each one is one stratum. The family of their member does not count.
 - Thus `packSpace` has 29 strata. The id of a stratum is `<family>:<size>`, for example `portfolio:3`.
 - A new option of `placement` or `combine` gives new strata.
+- A search of the stage `local-search` is a family of its own, for example `local-search.anneal:1`. Its draw gives each placement the same chance.
 
 ```sh
 node bench/sample-space.ts --out <folder>/sample --n 400 --seed 1 --stratify
@@ -2758,6 +2921,25 @@ The hypothesis: with `draw` `active`, the share of the sample after the last rou
 - Each week adds the measured active pairs of the region where the model fails. The grid of the corpus does not change.
 - The test: the share "sample after" of the last round is above the share of the grid only, and the gap does not shrink over 4 weeks.
 - A share after the rounds that stays at the start tells that the model features do not separate the region. Then the features change, not the draw.
+
+#### The points of one line
+
+A line of the trend joins only points with one corpus, one method and one family set. `familySet` of `bench/prior.ts` gives the hash of the set.
+
+- The set is the families of the sampler with their versions, and the ids of the committed corpora.
+- A new family or a new corpus changes the prior and the draws of a point. Thus it changes the hash, and the next point starts a new line.
+- The counts and the weights are not in the hash. The ids of the corpora have a version, so new inputs mean a new id.
+- A point from before the field `families` has no hash. It joins only the other points without a hash.
+- The first point of a new line has no earlier point. Thus `coverage-shown` is 0 until the second weekly run with the same set.
+- The page shows the hash of each line under the chart.
+
+The headline of `coverage.json` is the corpus `pack-classes-v1`. The command `snapshot.ts coverage-line` adds a point of a second corpus to the trend.
+
+- The corpus `pack-classes-free-v1` has its own line, for the entries of masonry, treemap, columns and `exact-strip`.
+- The command does not change the tiles, the sample or the origin of the headline.
+- The chart shows the line of a second corpus with dashes, and the note under the chart names its corpus.
+- The measure `coverage-shown` reads only the lines of the headline corpus.
+- The step in `site-data.yml` that starts the command is in `notes/workflows.patch`.
 
 #### The first CI run
 
@@ -3396,6 +3578,54 @@ node bench/global-place.ts --out report.json --sizes 1000,10000 --seeds 5
 | `none` | 10,000 | `maxrects`, rule `bl` | 1.002 | - |
 
 The heights and the wires do not change with the computer. One local run took 0.7 to 2.0 seconds for 10,000 boxes with `global-place`, and less than 0.1 seconds with `maxrects`. The workflow `global-place.yml` gives the times of a CI runner.
+
+## The graph order
+
+`bench/graph-order.ts` compares the order `graph-bfs` with `area-desc` and `input` on inputs with links (roadmap item k131). The inputs of the corpora have no links. There, `graph-bfs` gives the layout of `area-desc`, so an entry of `ENTRIES` tells nothing.
+
+```
+node bench/graph-order.ts --sizes 100 --seeds 30
+```
+
+- The strips are those of `bench/global-place.ts`. The family `tree` links each box to one box before it, so it has no cycle.
+- Each value is the geometric mean of the ratio of `graph-bfs` to the base order, over 30 pairs. The range is the bootstrap interval of 95 %. A value below 1 is a gain of `graph-bfs`.
+- The order makes the wires 21 % to 40 % shorter than `area-desc`, and the strip 2 % to 10 % higher.
+- Against `input`, the wires are 26 % to 46 % shorter. The height is the same within 2 %, or lower.
+- The largest gain on the wires against `area-desc` comes with the rule `wire` of `maxrects`, which also reads the links.
+- The report has no time, so it is the same on each computer. `bench/graph-order.test.ts` is the gate: it fails when a packer loses the shorter wires.
+
+| Links | Boxes | Packer | Base order | Wire | Height |
+| --- | --- | --- | --- | --- | --- |
+| `grid` | 100 | `rows` | `area-desc` | 0.73 (0.71 to 0.76) | 1.07 (1.05 to 1.10) |
+| `grid` | 100 | `rows` | `input` | 0.56 (0.54 to 0.58) | 0.72 (0.71 to 0.73) |
+| `grid` | 100 | `shelf-first` | `area-desc` | 0.72 (0.70 to 0.74) | 1.08 (1.06 to 1.10) |
+| `grid` | 100 | `shelf-first` | `input` | 0.68 (0.67 to 0.70) | 1.00 (0.98 to 1.01) |
+| `grid` | 100 | `skyline` | `area-desc` | 0.65 (0.63 to 0.67) | 1.03 (1.02 to 1.05) |
+| `grid` | 100 | `skyline` | `input` | 0.60 (0.58 to 0.62) | 0.99 (0.98 to 1.00) |
+| `grid` | 100 | `maxrects-bl` | `area-desc` | 0.73 (0.72 to 0.75) | 1.06 (1.05 to 1.07) |
+| `grid` | 100 | `maxrects-bl` | `input` | 0.69 (0.68 to 0.71) | 1.00 (0.99 to 1.01) |
+| `grid` | 100 | `maxrects-wire` | `area-desc` | 0.60 (0.58 to 0.62) | 1.10 (1.09 to 1.12) |
+| `grid` | 100 | `maxrects-wire` | `input` | 0.54 (0.53 to 0.55) | 1.02 (1.01 to 1.04) |
+| `clusters` | 100 | `rows` | `area-desc` | 0.76 (0.75 to 0.78) | 1.07 (1.05 to 1.09) |
+| `clusters` | 100 | `rows` | `input` | 0.59 (0.58 to 0.62) | 0.71 (0.70 to 0.73) |
+| `clusters` | 100 | `shelf-first` | `area-desc` | 0.76 (0.74 to 0.78) | 1.07 (1.06 to 1.09) |
+| `clusters` | 100 | `shelf-first` | `input` | 0.73 (0.70 to 0.75) | 0.99 (0.98 to 1.01) |
+| `clusters` | 100 | `skyline` | `area-desc` | 0.72 (0.70 to 0.75) | 1.02 (1.01 to 1.04) |
+| `clusters` | 100 | `skyline` | `input` | 0.68 (0.66 to 0.70) | 0.98 (0.97 to 0.99) |
+| `clusters` | 100 | `maxrects-bl` | `area-desc` | 0.78 (0.76 to 0.80) | 1.05 (1.04 to 1.06) |
+| `clusters` | 100 | `maxrects-bl` | `input` | 0.74 (0.72 to 0.76) | 0.99 (0.98 to 1.00) |
+| `clusters` | 100 | `maxrects-wire` | `area-desc` | 0.70 (0.68 to 0.73) | 1.08 (1.07 to 1.09) |
+| `clusters` | 100 | `maxrects-wire` | `input` | 0.63 (0.62 to 0.65) | 1.00 (0.99 to 1.01) |
+| `tree` | 100 | `rows` | `area-desc` | 0.78 (0.75 to 0.81) | 1.08 (1.05 to 1.10) |
+| `tree` | 100 | `rows` | `input` | 0.58 (0.56 to 0.60) | 0.72 (0.71 to 0.74) |
+| `tree` | 100 | `shelf-first` | `area-desc` | 0.78 (0.76 to 0.80) | 1.07 (1.05 to 1.09) |
+| `tree` | 100 | `shelf-first` | `input` | 0.74 (0.72 to 0.76) | 0.99 (0.97 to 1.00) |
+| `tree` | 100 | `skyline` | `area-desc` | 0.75 (0.73 to 0.77) | 1.02 (1.01 to 1.04) |
+| `tree` | 100 | `skyline` | `input` | 0.68 (0.65 to 0.70) | 0.99 (0.97 to 1.00) |
+| `tree` | 100 | `maxrects-bl` | `area-desc` | 0.79 (0.76 to 0.81) | 1.06 (1.05 to 1.07) |
+| `tree` | 100 | `maxrects-bl` | `input` | 0.74 (0.72 to 0.76) | 1.00 (0.99 to 1.01) |
+| `tree` | 100 | `maxrects-wire` | `area-desc` | 0.66 (0.63 to 0.69) | 1.08 (1.07 to 1.09) |
+| `tree` | 100 | `maxrects-wire` | `input` | 0.58 (0.55 to 0.61) | 1.01 (1.00 to 1.02) |
 
 ## The split of the free space
 

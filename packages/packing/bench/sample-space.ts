@@ -203,12 +203,29 @@ export interface MetaChoice {
   readonly weight: bigint;
 }
 
-/** The counts of the configs of a space. Each count is exact. */
+/** The stage of the searches over a placement (roadmap item k212). Its options but the identity are families of their own, as the meta options are. */
+export const SEARCH_STAGE = "local-search";
+
+/** One search of the stage `SEARCH_STAGE`, with the base combinations that have it and its count of configs. */
+export interface SearchChoice {
+  readonly option: StageOption;
+  readonly combos: readonly BaseCombo[];
+  readonly weight: bigint;
+}
+
+/**
+ * The counts of the configs of a space. Each count is exact.
+ *
+ * A search has many params: the searches of `packSpace` have approximately 2200 times the configs without a search. In one list with
+ * them, nearly each draw gives a search. Thus `combos` and `base` hold the configs without a search, and each search is one entry of `searches`.
+ * The members of a meta option come from `combos` only, because a composite takes no member with a search.
+ */
 export interface SpaceCounts {
   readonly combos: readonly BaseCombo[];
-  /** The count of the base configs: the sum of the weights of the combinations. */
+  /** The count of the base configs without a search: the sum of the weights of the combinations. */
   readonly base: bigint;
   readonly meta: readonly MetaChoice[];
+  readonly searches: readonly SearchChoice[];
 }
 
 /** This function gives the count of the falling product `n (n - 1) ... (n - m + 1)`, divided by `m!` when the list is not ordered. */
@@ -236,10 +253,12 @@ export function memberListCount(base: bigint, rule: MemberRule): bigint {
 export function spaceCounts(space: StrategySpace): SpaceCounts {
   if (space.parts !== undefined && space.parts.length > 0) throw new Error("The sampler supports only a space without parts.");
   const combos: BaseCombo[] = [];
+  // Each constraint goes to the later of its two stages. Thus the walk drops a combination at the first stage that breaks one.
+  const place = new Map(space.stages.map((s, i) => [s.name, i]));
+  const ready = space.stages.map((_, i) => (space.constraints ?? []).filter((c) => Math.max(place.get(c.if.stage)!, place.get("not" in c.then ? c.then.not.stage : c.then.stage)!) === i));
   const walk = (i: number, options: Map<string, StageOption | null>, weight: bigint): void => {
     if (i === space.stages.length) {
-      const chosen = new Map([...options].map(([k, o]) => [k, o?.id ?? null]));
-      if ((space.constraints ?? []).every((c) => holds(c, chosen))) combos.push({ options: new Map(options), weight });
+      combos.push({ options: new Map(options), weight });
       return;
     }
     const s = space.stages[i]!;
@@ -247,12 +266,22 @@ export function spaceCounts(space: StrategySpace): SpaceCounts {
     if (s.optional === true) list.push(null);
     for (const o of list) {
       options.set(s.name, o);
-      walk(i + 1, options, o === null ? weight : weight * paramCount(o.params));
+      const chosen = new Map([...options].map(([k, x]) => [k, x?.id ?? null]));
+      if (ready[i]!.every((c) => holds(c, chosen))) walk(i + 1, options, o === null ? weight : weight * paramCount(o.params));
     }
     options.delete(s.name);
   };
   walk(0, new Map(), 1n);
-  const base = combos.reduce((s, c) => s + c.weight, 0n);
+  const searchOf = (c: BaseCombo): StageOption | undefined => {
+    const o = c.options.get(SEARCH_STAGE);
+    return o === null || o === undefined || o.identity === true ? undefined : o;
+  };
+  const plain = combos.filter((c) => searchOf(c) === undefined);
+  const searches = (space.stages.find((s) => s.name === SEARCH_STAGE)?.options ?? []).flatMap((option): SearchChoice[] => {
+    const own = combos.filter((c) => searchOf(c) === option);
+    return own.length === 0 ? [] : [{ option, combos: own, weight: own.reduce((s, c) => s + c.weight, 0n) }];
+  });
+  const base = plain.reduce((s, c) => s + c.weight, 0n);
   const meta: MetaChoice[] = [];
   for (const s of space.stages)
     for (const o of s.options) {
@@ -263,12 +292,12 @@ export function spaceCounts(space: StrategySpace): SpaceCounts {
       const count = memberListCount(base, o.members);
       meta.push({ stage: s.name, option: o, params, lists: count, weight: params * count });
     }
-  return { combos, base, meta };
+  return { combos: plain, base, meta, searches };
 }
 
 // ---- The draw of a config ----
 
-/** The ways to draw a config: `uniform` gives each config the same chance, `option` first picks the base or one meta option. */
+/** The ways to draw a config: `uniform` gives each config the same chance, `option` first picks the base, one meta option or one search. */
 export type DrawMode = "uniform" | "option";
 
 /** The ways to draw the configs of a sample: a `DrawMode`, or `stratified` with the same count of pairs for each stratum (k115). */
@@ -288,6 +317,17 @@ function drawCombo(r: Random, space: StrategySpace, combos: readonly BaseCombo[]
 /** This function draws a base config. Each base config has the same chance. */
 export function drawBase(r: Random, space: StrategySpace, counts: SpaceCounts): StrategyConfig {
   return drawCombo(r, space, counts.combos);
+}
+
+/**
+ * This function draws a config of a search. Each placement that the search takes has the same chance, whatever the count of its params.
+ * Then each config of that placement has the same chance.
+ */
+function drawSearch(r: Random, space: StrategySpace, combos: readonly BaseCombo[]): StrategyConfig {
+  const idOf = (c: BaseCombo): string => c.options.get(FAMILY_STAGE)?.id ?? "";
+  const families = [...new Set(combos.map(idOf))];
+  const family = families[Number(uniformBig(r, BigInt(families.length)))]!;
+  return drawCombo(r, space, combos.filter((c) => idOf(c) === family));
 }
 
 /** This function draws the members of a meta option: a pool entry, or a list of distinct base configs. Each list has the same chance. */
@@ -316,13 +356,19 @@ function drawDistinct(r: Random, space: StrategySpace, counts: SpaceCounts, m: n
 /**
  * This function draws one config of a space.
  *
- * - With `uniform`, the base configs and each meta option get a chance in proportion to their counts. Thus each config has the same chance.
- * - With `option`, the base configs and each meta option get the same chance. Inside each one, each config has the same chance.
+ * - With `uniform`, the base configs, each meta option and each search get a chance in proportion to their counts. Thus each config has the same chance.
+ * - With `option`, the base configs, each meta option and each search get the same chance. Inside the base and a meta option, each config has the same chance.
+ * - Inside a search, `option` gives each placement the same chance. So a search weighs as one composite does, and not as the count of its params.
  */
 export function drawConfig(r: Random, space: StrategySpace, counts: SpaceCounts, mode: DrawMode = "uniform"): StrategyConfig {
-  const weights = mode === "uniform" ? [counts.base, ...counts.meta.map((m) => m.weight)] : [1n, ...counts.meta.map(() => 1n)];
+  const others = [...counts.meta, ...counts.searches];
+  const weights = mode === "uniform" ? [counts.base, ...others.map((m) => m.weight)] : [1n, ...others.map(() => 1n)];
   const top = pickWeighted(r, weights);
   if (top === 0) return drawBase(r, space, counts);
+  if (top > counts.meta.length) {
+    const { combos } = counts.searches[top - 1 - counts.meta.length]!;
+    return mode === "uniform" ? drawCombo(r, space, combos) : drawSearch(r, space, combos);
+  }
   return metaConfig(r, space, counts, counts.meta[top - 1]!);
 }
 
@@ -353,6 +399,7 @@ export const POOL_SIZE_PARAM = "k";
  * - A base config has the family of its option of the stage `placement`, and the size 1.
  * - A meta option is its own family. Its size is its count of members, for example 2 to 5 for `portfolio`.
  * - A meta option with a `pool` gets one stratum for each value of its param `k`, for example `cell-portfolio:cell`.
+ * - A search of the stage `local-search` is its own family, for example `local-search.anneal`, with the size 1.
  */
 export interface Stratum {
   readonly id: string;
@@ -362,6 +409,8 @@ export interface Stratum {
   readonly configs: bigint;
   /** The base combinations of a base stratum, or the meta option of a meta stratum. */
   readonly combos?: readonly BaseCombo[];
+  /** The value `true` for the stratum of a search: its draw gives each placement the same chance. */
+  readonly search?: true;
   readonly meta?: MetaChoice;
   /** The params of the meta option, with the param `k` at one value for a `pool`. */
   readonly params?: readonly SpaceParam[];
@@ -373,6 +422,9 @@ export interface Stratum {
 
 /** This function gives the name of the stage that gives the family of a base config. */
 const familyStageOf = (space: StrategySpace): string => (space.stages.some((s) => s.name === FAMILY_STAGE) ? FAMILY_STAGE : space.stages[0]!.name);
+
+/** This function gives the family of a search. The composite of the same id has the id as its family. */
+const searchFamily = (option: string): string => `${SEARCH_STAGE}.${option}`;
 
 /** This function gives a param value as text. */
 const valueText = (v: ParamValue | undefined): string => String(v);
@@ -416,6 +468,7 @@ export function strataOf(space: StrategySpace, counts: SpaceCounts = spaceCounts
       if (configs > 0n) out.push({ id: `${family}:${m}`, family, size: String(m), configs, meta, params: meta.option.params, members: m });
     }
   }
+  for (const { option, combos, weight } of counts.searches) out.push({ id: `${searchFamily(option.id)}:1`, family: searchFamily(option.id), size: "1", configs: weight, combos, search: true });
   return out;
 }
 
@@ -434,13 +487,15 @@ export function stratumOf(space: StrategySpace, config: StrategyConfig): string 
     const k = option.params.find((p) => p.name === POOL_SIZE_PARAM);
     return `${option.id}:${k === undefined ? members : valueText(choice.params?.[POOL_SIZE_PARAM] ?? k.default)}`;
   }
+  const search = config.stages[SEARCH_STAGE]?.option;
+  if (search !== undefined && space.stages.find((s) => s.name === SEARCH_STAGE)?.options.find((o) => o.id === search)?.identity !== true) return `${searchFamily(search)}:1`;
   return `${config.stages[familyStageOf(space)]?.option ?? "none"}:1`;
 }
 
 /** This function draws one config of a stratum. Each config of the stratum has the same chance. */
 export function drawStratum(r: Random, space: StrategySpace, counts: SpaceCounts, stratum: Stratum): StrategyConfig {
   if (stratum.timing !== undefined) return drawMeta(r, stratum.timing.space, stratum.timing.counts);
-  if (stratum.meta === undefined) return drawCombo(r, space, stratum.combos!);
+  if (stratum.meta === undefined) return stratum.search === true ? drawSearch(r, space, stratum.combos!) : drawCombo(r, space, stratum.combos!);
   const meta = stratum.meta;
   const params = drawParams(r, stratum.params ?? meta.option.params);
   const rule = meta.option.members!;

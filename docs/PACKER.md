@@ -1344,7 +1344,7 @@ The counts of `packSpace`:
 
 ### The walks over orders
 
-Roadmap item k212 adds the composite strategy `walk`. It is one walk over the orders of the items, with a move and an acceptance rule. It is opt-in. No default uses it.
+Roadmap item k212 adds the composite strategy `walk`. It is one walk over the orders of the items, with a move, an acceptance rule and a restart rule. It is opt-in. No default uses it.
 
 ```ts
 const out = packWith("walk", input, { member: "maxrects", accept: "late", move: "insert", history: 8, iterations: 64 }, 1);
@@ -1354,9 +1354,13 @@ const out = packWith("walk", input, { member: "maxrects", accept: "late", move: 
 |---|---|---|
 | `member`, `iterations`, `budgetWork` | `maxrects-bl`, 64, none | The same as the options of `anneal`, `genetic` and `tabu`. |
 | `accept` | `climb` | The acceptance rule: `climb`, `threshold`, `record` or `late`. |
-| `move` | `mixed` | The change of the order at each step: `swap`, `insert`, `reverse` or `mixed`. `mixed` is a swap or an insert, each with the chance one half. |
+| `move` | `mixed` | The change at each step: `swap`, `insert`, `reverse`, `mixed` or `turn`. `mixed` is a swap or an insert, each with the chance one half. `turn` changes the turn of one item and keeps the order. |
 | `band` | 0.01 | `threshold` and `record` only. The largest loss that the rule takes, in the units of the key levels. A number above 0 and to 1. |
 | `history` | 8 | `late` only. The count of the steps back that the rule compares with. A whole number from 1 to 1024. |
+| `restart` | `none` | The restart rule: `none`, `grasp`, `reactive-grasp`, `ils` or `vns`. |
+| `patience` | 8 | The count of the steps with no better order that end a round. A whole number from 1 to 1024. |
+| `alpha` | 0.3 | `grasp` only. The share of the items that remain from which the rule picks the next item. A number above 0 and to 1. |
+| `kicks` | 3 | `ils` only. The count of the random swaps. A whole number from 1 to 1024. |
 
 The acceptance rules (the catalog rows are in `docs/research/CATALOG.md`):
 
@@ -1366,6 +1370,42 @@ The acceptance rules (the catalog rows are in `docs/research/CATALOG.md`):
 | `threshold` | `search-threshold-order` | Dueck 1990 | Each order with a loss of at most the band. The band falls linearly from `band` to 0 over the packs. |
 | `record` | `search-record-order` | Dueck 1993 | Each order with a loss to the best order of at most `band`. |
 | `late` | `search-late-order` | Burke 2017 | Each order that is not worse than the current order of `history` steps before. |
+
+The restart rules. A round ends after `patience` steps with no better order. Then the rule gives the order that starts the next round:
+
+| Rule | Catalog row | Source | The start of the next round |
+|---|---|---|---|
+| `none` | — | — | The walk has one round. |
+| `grasp` | `search-grasp-order` | Feo 1995 | A random greedy order. Each next item comes at random from the first `alpha` share of the items that remain in the member order. |
+| `reactive-grasp` | `search-grasp` | Alvarez-Valdes 2008 | A random greedy order, as with `grasp`. The walk learns the share from its rounds. |
+| `ils` | `search-ils-order` | Lourenço 2003 | The best order after `kicks` random swaps. |
+| `vns` | `search-vns-order` | Mladenović 1997 | The best order after one move of the next neighborhood: `swap`, `insert`, `reverse`, then `turn` when the member turns items. A round with a better best order goes back to `swap`. |
+
+- Round `k` starts with the random numbers `stepRandom(seed, "walk:restart:<k>")`. The pack of the new start counts in `iterations`.
+- The first round starts from the member output, also with `grasp`. Thus each rule is not worse than the member by the key.
+- With a restart rule, the trace also has `walk.restarts`. Without one, the output and the trace are the same as before the restart rules.
+- With a `patience` that no round reaches, each rule gives the walk with one round. A test holds this identity.
+
+How `reactive-grasp` learns its share:
+
+- The shares are `REACTIVE_SHARES`: 0.1, 0.2, 0.3, 0.5 and 1. The rule does not read `alpha`.
+- The published rule weighs a share by the mean value of its solutions. The key of a walk has some levels, so it has no mean value.
+- Thus the walk compares the best order of each round with the best order of each other round. A better round gets 1, and a tie gets one half.
+- The weight of a share is 1 plus the mean of these counts over its rounds. No share gets the weight 0.
+- A share with no round gets the weight of a round that beats each other round. Thus the walk tries each share.
+- The trace has `walk.share.<i>`: the count of the rounds from the share `REACTIVE_SHARES[i]`.
+
+This table compares the output of each rule with the output of `grasp`. It has 30 made-up inputs: the seeds 1 to 10 of `rect-grid` with 20 boxes and 3 kinds of container. The member is `maxrects-bl`.
+
+| `iterations` | `patience` | Better than `grasp` | Worse than `grasp` | Rounds of the 5 shares |
+|---|---|---|---|---|
+| 48 | 4 | 9 | 9 | 42, 42, 44, 32, 43 |
+| 48 | 8 | 6 | 6 | 21, 20, 24, 18, 12 |
+| 192 | 4 | 9 | 7 | 255, 168, 197, 128, 107 |
+| 192 | 8 | 11 | 5 | 100, 98, 97, 61, 61 |
+
+- With few rounds, the two rules are equal. With more rounds, the walk moves to the small shares.
+- The sample is small, so the table is no proof that `reactive-grasp` is better.
 
 - The start is the member output. Each step changes the current order with the move, or turns an item when the member turns items.
 - The compare is the key of `restarts`, with `selectBest`. The loss is the difference on the first level that is worse.
@@ -1378,8 +1418,8 @@ The acceptance rules (the catalog rows are in `docs/research/CATALOG.md`):
 The choices of this project:
 
 - Each rule is its own option of the stage `combine`, with 1 member, as `anneal`, `genetic` and `tabu`. Thus each rule is one operator of `packOperators`.
-- A stage `local-search` with each rule and each move as options multiplies the base configs by approximately 600. Then the sampler draws mostly walks. Thus the walks go in `combine`, and the stage `local-search` keeps the option `none` only.
-- The move of `anneal`, `genetic` and `tabu` into the same stage waits for a weight design of the sampler (roadmap item k214).
+- Each restart rule is an option of `combine` too, with the acceptance rule `climb`. `packSpace` holds no restart rule with another acceptance rule. The strategy takes each pair.
+- `grasp` does not learn `alpha` from the results. `reactive-grasp` learns it.
 - The space has a smaller range than the engine for `history`: 1 to 64.
 
 The counts of `packSpace`:
@@ -1397,6 +1437,63 @@ The counts of `packSpace`:
 
 - The base configs stay 3838 and 3832 for `rect`.
 - The strata of `strataOf`: 40 before, 44 after.
+
+The counts of the move `turn` and of the options `grasp`, `ils` and `vns`:
+
+- With 3 levels, each base config gives 1725 more meta configs: 675 for `grasp`, 675 for `ils`, 225 for `vns` and 150 for the move `turn` of the 4 other walks. With 1 level, each base config gives 95 more.
+- The named configs are `grasp-maxrects-bl-k16`, `ils-maxrects-bl-k16` and `vns-maxrects-bl-k16`, with `iterations` 16 and `patience` 4. They are entries of `ORDER_SEARCH_ENTRIES` too.
+
+| `spaceSize` | Before the restart rules | Since the restart rules |
+|---|---|---|
+| 3 levels, `maxMeta: 10n ** 27n` | 173217095349315825028579680 | 173217095349315825102487305 |
+| 1 level, `maxMeta: 10n ** 23n` | 73156539219843741434982 | 73156539219843742692687 |
+| 3 levels, `shapes: ["rect"]` | 173035234631298948927468456 | 173035234631298949001360556 |
+| 1 level, `shapes: ["rect"]` | 73073677979235836761932 | 73073677979235838019352 |
+
+- The base configs stay 42845 and 42836 for `rect`.
+- The strata of `strataOf`: 57 before, 60 after.
+
+### The stage local-search
+
+The stage `local-search` of `packSpace` has the option `none` and the 11 searches over orders:
+
+`anneal`, `genetic`, `tabu`, `climb`, `threshold`, `record`, `late`, `grasp`, `reactive-grasp`, `ils` and `vns`.
+
+- Each search has the params of the option of `combine` with the same id. One function of the engine runs both.
+- A search goes with a placement of `INPUT_ORDER_STRATEGIES`: `shelf-breaks`, `shelf-online`, `masonry` and `treemap`. These 4 placements keep the order of the input.
+- A constraint holds each other placement at `none`. A placement of the registry has its search in `combine`, so each layout has one config.
+- The other standalone placements sort the boxes, so a new order changes only their ties. `global-place` reads `links`, which name the boxes by their index.
+- The strategies `anneal`, `genetic`, `tabu` and `walk` take these 4 strategies as their `member` too. `configOfStrategy` gives the config with the stage.
+- The stages `refine` and `compact` get the output of the search.
+- `none` is the default of the stage, so each earlier config keeps its `configId`.
+- The default method `squarified` of `treemap` sorts the boxes by area. A search changes only its ties. Each other method reads the order.
+
+Ruin and recreate stays an option of `combine` only. It needs fixed boxes, and these 4 placements refuse them. `beam` is a placement, because it makes the layout itself.
+
+```ts
+const point = configOfStrategy("tabu", { member: "shelf-online", iterations: 64 });
+if (point.ok) packConfig(input, point.config, 1);
+```
+
+The weights of the sampler:
+
+- The searches of the stage have approximately 2200 times the configs of the base. In one list, nearly each base draw is a search.
+- Thus `spaceCounts` holds the searches apart from the base, in `searches`. The base and the member lists have no config with a search.
+- The draw `option` gives each search the weight of one composite. In a search, each of the 4 placements has the same chance.
+- The draw `uniform` keeps its rule: each config has the same chance.
+- `strataOf` gives one stratum for each search, for example `local-search.tabu:1`. They are the last strata.
+
+| `spaceSize` | Before the stage | Since the stage |
+|---|---|---|
+| 3 levels, base | 135725 | 1613225 |
+| 1 level, base | 40743 | 105243 |
+| 3 levels, `maxMeta: 10n ** 36n` | 55265194031211176011974461625 | 13111535078868680343506482843959750 |
+| 1 level, `maxMeta: 10n ** 30n` | 20204196689351861915361183 | 2323814526250566236772373758 |
+
+- The table has the counts before the zoo and the physical passes. With them, the base count is 8634713 with 3 levels and 693143 with 1 level.
+- The stage adds 11 strata to `strataOf`, and `reactive-grasp` of `combine` adds 1. All stages together have 91 strata.
+- The stage adds 11 operators to `packOperators`, and `reactive-grasp` adds 1. All stages together have 115 operators.
+- A physical pass of the stage `refine` takes the layout of a search as it takes the layout of a placement.
 
 ## The registry
 
@@ -2183,7 +2280,39 @@ insideNoFit(nofit, 3, 4);
 - A circle and an ellipse are polygons with 32 sides around the curve. Thus a place outside the no-fit polygon is free for the true curve too.
 - `noFitDepth` gives the depth of a place in the sums. With one sum it is the penetration depth.
 - The cost is about the square of the count of the sums. Make the result one time for each pair of outlines.
-- `packPolygonBlf` and `packPolygonGls` use it.
+- `packPolygonBlf`, `packPolygonGls` and the exact search of the next section use it.
+
+## The exact nest
+
+The function `exactNest` gives the least height of a strip for few polygons, on a grid of dots (roadmap item k104, idea S15 of the survey). The bench uses this height as a baseline for the shape packs. The function is not a strategy, and no default uses it.
+
+```ts
+const result = exactNest({ container: { fixed: "width", w: 10 }, items }, { dot: 0.5 });
+if (result.status === "optimal") result.height; // no layout of these items on the dots is lower
+```
+
+The model is the dotted-board model of Toledo 2013. The origin of each item goes to a dot, a whole multiple of `dot` on each axis. There is one binary for each kind of item, turn and dot. Two dots conflict when the second one is inside the no-fit polygon of the two shapes.
+
+1. The first layout comes from `packRasterNofit` on the same dots. The first bound is the larger of two values: the area over the width, and the tallest item.
+2. A height of a layout is the bottom of an item on a row of dots. Thus the search has a finite list of heights. Each pass looks for a layout up to a target of the list, and the targets halve the range.
+3. A node takes the kind with the fewest free dots, and it tries each of these dots. It then closes the dots of the other kinds that conflict.
+4. A kind with fewer free dots than items ends the branch. Equal items are one kind, and a dot that failed stays closed for them.
+
+| `status` | `proof` | The claim |
+|---|---|---|
+| `optimal` | `bound` | The height meets the first bound. |
+| `optimal` | `exhausted` | The search looked at each lower height on the dots and found no layout. |
+| `limit` | `null` | The node limit stopped the search. The optimum on the dots is in the range from `lowerBound` to `height`. |
+
+- **The claim is for the dots only.** A layout off the dots can be lower. Half the distance keeps each dot, so its optimum is not higher.
+- The default `dot` is the width of the strip over 16. A strip has at most `EXACT_NEST_MAX_COLUMNS` columns of dots.
+- The default node limit is `EXACT_NEST_NODE_LIMIT`. The search has no clock, so `nodes` is the same on each machine.
+- A turnable item also turns by 90 degrees. Other angles are not in the model.
+- `exactNestRefusal` gives the reason for each input that the function refuses: a curve, an inset, an obstacle, a gap, a margin, a lock or more than `EXACT_NEST_MAX_ITEMS` items.
+- The trace stage `exact-nest` has the measures `nest.dot`, `nest.nodes`, `nest.optimal` and `nest.lowerBound`.
+- A test compares 60 made-up inputs with a search that tries each dot, with the overlap test of the collision engine and no bound.
+
+Rodrigues 2017 makes the integer model tighter with cliques for a general solver. This search has no solver, and it uses no cliques.
 
 ## Groups as near rectangles
 

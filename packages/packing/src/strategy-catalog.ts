@@ -63,7 +63,7 @@ import { RUIN_KINDS, type RuinRecreateStrategyOptions } from "./ruin-recreate.ts
 import { SELECT_MEMBERS, type SelectStrategyOptions } from "./select-core.ts";
 import { SHELF_FITS } from "./shelf.ts";
 import { SKYLINE_RULES } from "./skyline.ts";
-import { WALK_ACCEPTS, WALK_MOVES } from "./walk-rules.ts";
+import { WALK_ACCEPTS, WALK_MOVES, WALK_RESTARTS } from "./walk-rules.ts";
 import {
   GRID_TEMPLATE_PAGE, MASONRY_METHOD_IDS,
   STANDALONE_MAX_ITEMS,
@@ -338,6 +338,10 @@ const SCHEMAS: Readonly<Record<string, Readonly<Record<string, AnyOption>>>> = {
     move: { type: "enum", describe: "The change of the order at each step.", values: WALK_MOVES },
     band: { type: "number", describe: "The largest loss that the rules threshold and record take, in the units of the key levels.", min: 0.0001, max: 1, scale: "log" },
     history: { type: "integer", describe: "The count of the steps back that the rule late compares with.", min: 1, max: 64, scale: "log" },
+    restart: { type: "enum", describe: "The rule that gives the order that starts the next round. With none, the walk has one round.", values: WALK_RESTARTS },
+    patience: { type: "integer", describe: "The count of the steps with no better order that end a round.", min: 1, max: 64, scale: "log" },
+    alpha: { type: "number", describe: "The share of the items that remain from which the rule grasp picks the next item. The rule reactive-grasp does not read it.", min: 0.05, max: 1 },
+    kicks: { type: "integer", describe: "The count of the random swaps of the rule ils.", min: 1, max: 32, scale: "log" },
   } satisfies OptionSchema<WalkStrategyOptions>,
   relax: {
     member: MEMBER,
@@ -510,7 +514,7 @@ const DESCRIBES: Readonly<Record<string, string>> = {
   anneal: "This strategy searches the orders of the items with simulated annealing.",
   genetic: "This strategy searches the orders of the items with a genetic algorithm.",
   tabu: "This strategy searches the orders of the items with a tabu list.",
-  walk: "This strategy walks over the orders of the items with one move and one acceptance rule.",
+  walk: "This strategy walks over the orders of the items with one move, one acceptance rule and one restart rule.",
   relax: "This strategy moves the boxes of the member layout to equal gaps and to their linked boxes.",
   force: "This strategy moves the boxes of the member layout with forces, then it removes the overlaps.",
   "shelf-breaks": "This strategy packs a strip into rows in the reading order, with the breaks of the least height.",

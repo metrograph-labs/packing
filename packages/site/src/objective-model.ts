@@ -2,6 +2,7 @@
 // priority. This model is a local adapter of the objective spec of layout-contract. It goes when that spec releases.
 import { MEASURE_SPECS, type MeasureId } from "@mark1russell7/packing";
 import { keepsPartner, type EntryResult } from "./compare-model.ts";
+import { badnessOf, rankTiers } from "./tier-rank.ts";
 
 /** The key of a term: a measure, the spacing of `spacingOf`, or the partner of the fill (0 keeps the right strip, 1 gives it up). */
 export type ObjectiveKey = MeasureId | "spacing" | "partner";
@@ -90,23 +91,11 @@ function valueOf(r: EntryResult, key: ObjectiveKey, reference: number | undefine
   return v !== undefined && Number.isFinite(v) ? v : undefined;
 }
 
-/**
- * This function gives the badness of a term at each result, from 0 (best) to 1 (worst). With a target, the badness is the
- * distance to the target over the largest distance. Without a target, it is the distance to the best value over the
- * range of the values. A result without the value has the badness 1.
- */
+/** This function gives the badness of a term at each result, as `badnessOf` does. A term without a target has the direction of its key. */
 function badness(results: readonly EntryResult[], term: ObjectiveTerm, reference: number | undefined): number[] {
   const values = results.map((r) => valueOf(r, term.key, reference));
-  const known = values.filter((v): v is number => v !== undefined);
-  if (term.target !== undefined) {
-    const t = term.target;
-    const far = Math.max(0, ...known.map((v) => Math.abs(v - t)));
-    return values.map((v) => (v === undefined ? 1 : far > 0 ? Math.abs(v - t) / far : 0));
-  }
   const higher = term.key !== "partner" && term.key !== "spacing" ? MEASURE_SPECS[term.key].direction === "higher" : term.key === "spacing";
-  const lo = Math.min(...known);
-  const hi = Math.max(...known);
-  return values.map((v) => (v === undefined ? 1 : hi > lo ? (higher ? hi - v : v - lo) / (hi - lo) : 0));
+  return badnessOf(values, term.target === undefined ? { higher } : { target: term.target });
 }
 
 /**
@@ -117,25 +106,8 @@ function badness(results: readonly EntryResult[], term: ObjectiveTerm, reference
  */
 export function rankByObjective(results: readonly EntryResult[], objective: Objective, reference?: number): RankedResult[] {
   const packed = results.filter((r) => r.output !== undefined);
-  const tierScores = objective.tiers.map((tier) => {
-    const total = tier.terms.reduce((a, t) => a + (t.weight ?? 1), 0);
-    const parts = tier.terms.map((t) => badness(packed, t, reference).map((b) => (b * (t.weight ?? 1)) / (total > 0 ? total : 1)));
-    return packed.map((_, i) => parts.reduce((a, p) => a + p[i]!, 0));
-  });
-  const bands = objective.tiers.map((tier, k) => {
-    const best = Math.min(...tierScores[k]!);
-    return tierScores[k]!.map((s) => (tier.tolerance > 0 ? Math.floor((s - best) / tier.tolerance + 1e-9) : s));
-  });
-  const order = packed
-    .map((result, i) => ({ result, i }))
-    .toSorted((a, b) => {
-      for (const band of bands) {
-        const d = band[a.i]! - band[b.i]!;
-        if (d !== 0) return d;
-      }
-      return a.result.index - b.result.index;
-    });
-  const ranked = order.map(({ result, i }, n) => ({ result, rank: n + 1, scores: tierScores.map((s) => s[i]!) }));
+  const tiers = objective.tiers.map((tier) => ({ tolerance: tier.tolerance, parts: tier.terms.map((t) => ({ badness: badness(packed, t, reference), weight: t.weight ?? 1 })) }));
+  const ranked = rankTiers(packed.length, tiers, (a, b) => packed[a]!.index - packed[b]!.index).map(({ i, scores }, n) => ({ result: packed[i]!, rank: n + 1, scores }));
   const failed = results.filter((r) => r.output === undefined).toSorted((a, b) => a.index - b.index);
   return [...ranked, ...failed.map((result) => ({ result, scores: [] }))];
 }

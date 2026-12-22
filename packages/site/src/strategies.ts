@@ -1,5 +1,6 @@
-// The page of the strategy cards (roadmap item k74, part 1): one card for each strategy of the registry. The page builds
-// each card at build time from the registry, the entries of the benchmark, the catalog and the committed snapshots.
+// The page of the strategy cards (roadmap item k74): one card for each strategy of the registry. The page builds
+// each card from the registry, the entries of the benchmark, the catalog and the committed snapshots. The measured response
+// of each card loads after the cards.
 
 import { composites, shapeStrategies, sideAnchorsStrategy, standaloneStrategies, strategies } from "@mark1russell7/packing";
 import { ENTRIES } from "@mark1russell7/packing/bench/entries";
@@ -180,6 +181,7 @@ function cardHtml(c: StrategyCard, taken: ReadonlySet<string>): string {
     </header>
     <section class="sc-part"><h4>In the literature</h4>${methodsHtml(c)}</section>
     <section class="sc-part"><h4>Options</h4>${optionsHtml(c)}</section>
+    <section class="sc-part"><h4>Measured response</h4><div class="sc-response" data-response="${esc(c.id)}"><p class="hint">The response loads after the cards.</p></div></section>
     <section class="sc-part"><h4>Supported cells</h4>${cellsHtml(c)}</section>
     <section class="sc-part"><h4>Named entries and verdicts against <code>rows</code></h4>${entriesHtml(c, taken)}</section>
   </article>`;
@@ -201,6 +203,7 @@ $("legend").innerHTML = [
     return `<li><span class="sc-v ${look.cls} sc-key" aria-hidden="true">${look.mark}</span> <b>${esc(look.word)}</b>: ${esc(note)}</li>`;
   }),
   `<li>A guarantee is a bound of a source against the best result <code>OPT</code>. A bound in the color of a warning is unverified.</li>`,
+  `<li>A measured response has the growth of the time, and the share of the variance that each dimension or param explains alone. The bars and the losses are means at each level.</li>`,
   `<li>The <a href="../results/">results</a> page gives the numbers of each verdict.</li>`,
 ].join("");
 
@@ -260,6 +263,8 @@ function follow(): void {
 }
 
 apply();
+// The measured response is data of each card, so it loads after the first paint of the cards
+whenNear($("cards"), () => import("./response-section.ts"));
 // The survey is below the cards, so its code and its data load when it comes near the view
 whenNear($("survey"), () => import("./survey-page.ts"));
 window.addEventListener("hashchange", follow);

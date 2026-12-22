@@ -15,6 +15,7 @@ import {
   RUIN_KINDS,
   WALK_ACCEPTS,
   WALK_MOVES,
+  WALK_RESTARTS,
   SHELF_FITS,
   SKYLINE_RULES,
   SORT_ORDERS,
@@ -322,7 +323,7 @@ export const STRATEGY_STAGES: Readonly<Record<string, StageInfo>> = {
   },
   walk: {
     stage: "local-search",
-    rule: "Change the order with one move at each step. An acceptance rule tells when a worse order replaces the current order.",
+    rule: "Change the order with one move at each step. An acceptance rule tells when a worse order replaces the current order. A restart rule can start a new round.",
     cost: "one pack of the member for each new order: 64 packs by default",
   },
 };
@@ -536,10 +537,14 @@ export const OPTION_INFO: Readonly<Record<keyof AnyOptions, OptionInfo>> = {
   tenure: { type: "number", note: "The count of the steps of `tabu` in which a swapped pair stays tabu." },
   neighbors: { type: "number", note: "The count of the random swaps that one step of `tabu` tries." },
   accept: { type: oneOf(WALK_ACCEPTS), note: "The acceptance rule of `walk`: no worse order, a falling band, a band from the best order, or a history." },
-  move: { type: oneOf(WALK_MOVES), note: "The change of the order at each step of `walk`: a swap, an insert, a reversed block, or a swap or an insert." },
+  move: { type: oneOf(WALK_MOVES), note: "The change of the order at each step of `walk`: a swap, an insert, a reversed block, a swap or an insert, or a turn." },
   band: { type: "number", note: "The largest loss that the rules `threshold` and `record` of `walk` take, from 0.0001 to 1." },
   direction: { type: oneOf(COMPACT_DIRECTIONS), note: "The direction of the compaction of `compact`: up, left, or left and then up. `linked` also holds the linked pairs together, and `exact` compacts the two axes at once." },
   history: { type: "number", note: "The count of the steps back that the rule `late` of `walk` compares with, from 1 to 1024." },
+  restart: { type: oneOf(WALK_RESTARTS), note: "The restart rule of `walk`: one round, a random greedy order, the same with a learned share, the best order after some swaps, or the best order after one move." },
+  patience: { type: "number", note: "The count of the steps of `walk` with no better order that end a round, from 1 to 1024." },
+  alpha: { type: "number", note: "The share of the items that remain from which `grasp` picks the next item, above 0 and to 1." },
+  kicks: { type: "number", note: "The count of the random swaps of `ils`, from 1 to 1024." },
 };
 
 /** The type and the note of an option of one strategy, when they are not the values of `OPTION_INFO`, by strategy id. */
@@ -747,8 +752,6 @@ export interface StrategyCard {
   options: CardOption[];
   cells: CardCells[];
   entries: CardEntry[];
-  // Part 2 of roadmap item k74 adds the response curve and the Sobol indices of each option here. They need `packSpace`
-  // of roadmap item k68.
 }
 
 /** The inputs of `buildCards` */

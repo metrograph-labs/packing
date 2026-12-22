@@ -8,7 +8,7 @@ export { packShelf, SHELF_FITS, type ShelfFit, type ShelfOptions } from "./shelf
 export { packMaxRects, MAXRECTS_BANDS, MAXRECTS_RULES, type MaxRectsOptions, type MaxRectsRule, type MaxRectsScore } from "./maxrects.ts";
 export { packGuillotine, GUILLOTINE_CHOICES, GUILLOTINE_SPLITS, type GuillotineChoice, type GuillotineOptions, type GuillotineSplit } from "./guillotine.ts";
 export { packFree, aspectError, type FreeWidthOptions, type FreeWidthResult, type FreeWidthTry } from "./free.ts";
-export { areaBins, BIN_ORDERS, compareRects, GRAPH_ORDERS, graphOrder, isGraphOrder, orderIndexes, orderRects, SORT_ORDERS, sortKey, windowOrder, type BinOrder, type BoxSize, type GraphOrder, type ItemLink, type ItemOrder, type SortOrder } from "./order.ts";
+export { areaBins, BIN_ORDERS, compareRects, GRAPH_ORDERS, graphOrder, isGraphOrder, ORDER_RULES, orderIndexes, orderParts, orderRects, SORT_ORDERS, sortKey, windowOrder, type BinOrder, type BoxSize, type GraphOrder, type ItemLink, type ItemOrder, type KeyedOrder, type OrderParts, type OrderRule, type RuledOrder, type SortOrder } from "./order.ts";
 export { pushCascade, pushCascadeReport, type PushOptions, type PushReport } from "./push.ts";
 export { packingMetrics, type MetricsOptions, type PackingMetrics } from "./metrics.ts";
 export {
@@ -150,7 +150,7 @@ export {
   type TreemapStrategyOptions,
   type TreemapVoronoiStrategyOptions,
 } from "./standalone-strategies.ts";
-export { allStrategies, packFrames, packWith, strategy } from "./strategy-list.ts";
+export { allStrategies, INPUT_ORDER_STRATEGIES, packFrames, packWith, strategy } from "./strategy-list.ts";
 export { overflowReasons } from "./overflow-reasons.ts";
 export { frameOfOutput, startOutputOf, type FrameCallback, type PackRun } from "./pack-run.ts";
 export { DEFAULT_STRATEGY, packDefault } from "./default.ts";
@@ -216,15 +216,18 @@ export { packRasterNofit, RASTER_NOFIT_MAX_CELLS, RASTER_NOFIT_STAGE, rasterCell
 export {
   ANNEAL_STAGE,
   GENETIC_STAGE,
+  REACTIVE_SHARES,
   TABU_STAGE,
   WALK_ACCEPTS,
   WALK_MOVES,
+  WALK_RESTARTS,
   WALK_STAGE,
   type AnnealStrategyOptions,
   type GeneticStrategyOptions,
   type TabuStrategyOptions,
   type WalkAccept,
   type WalkMove,
+  type WalkRestart,
   type WalkStrategyOptions,
 } from "./order-search.ts";
 export { RELAX_MAX_CONSTRAINTS, RELAX_PULL_MAX_BOXES, RELAX_STAGE, type RelaxStrategyOptions } from "./relax.ts";
@@ -300,6 +303,7 @@ export { GLOBAL_PLACE_DEPTH, GLOBAL_PLACE_ROUNDS, GLOBAL_PLACE_STAGE, GLOBAL_PLA
 export { BEAM_WIDTH, beamStrip, type BeamOptions, type BeamResult } from "./beam.ts";
 export { EXACT_STRIP_MAX_ITEMS, EXACT_STRIP_MAX_SIDE, EXACT_STRIP_NODE_LIMIT, exactStrip, exactStripRefusal, type ExactStripOptions, type ExactStripResult } from "./exact-strip.ts";
 export { exactStripTwoStep } from "./exact-two-step.ts";
+export { EXACT_NEST_MAX_COLUMNS, EXACT_NEST_MAX_ITEMS, EXACT_NEST_NODE_LIMIT, EXACT_NEST_STAGE, exactNest, exactNestRefusal, type ExactNestOptions, type ExactNestResult } from "./exact-nest.ts";
 export { FLEX_GROW_STAGE, flexWrapGrow, flexWrapGrowRefusal, type FlexGrowShare, type FlexWrapGrowOptions, type FlexWrapGrowResult } from "./flex-grow.ts";
 export { RAGGED_BREAKS_STAGE, raggedBreaks, raggedBreaksRefusal, type RaggedBreaksResult } from "./ragged-breaks.ts";
 export { SPATIAL_SHELF_STAGE, spatialShelf, spatialShelfRefusal, type WantedPlace } from "./spatial-shelf.ts";

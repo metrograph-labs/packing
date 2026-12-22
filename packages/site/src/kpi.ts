@@ -233,23 +233,25 @@ export interface SegmentedPoint {
   readonly corpus: string;
   readonly strategies?: readonly string[];
   readonly method?: string;
+  /** The hash of the family set of the run: the families of the sampler and the corpora of the prior. */
+  readonly families?: string;
   /** The shares of this point over each earlier list that it contains, with one method. */
   readonly over?: readonly { readonly strategies: readonly string[]; readonly shares: Readonly<Record<string, number>>; readonly records?: number }[];
 }
 
 /**
- * This function gives the segment of a point: one corpus, one method and one list of strategies.
+ * This function gives the segment of a point: one corpus, one method, one family set and one list of strategies.
  * A point with no list is a segment alone, because its list is not known.
  */
 export const segmentOf = (p: SegmentedPoint): string =>
-  p.strategies === undefined ? `${p.corpus}|${p.date}|${String(p.run)}` : `${p.corpus}|${p.method ?? ""}|${[...p.strategies].sort().join(",")}`;
+  p.strategies === undefined ? `${p.corpus}|${p.date}|${String(p.run)}` : `${p.corpus}|${p.method ?? ""}|${p.families ?? ""}|${[...p.strategies].sort().join(",")}`;
 
 /**
  * This function gives the points of each segment of a trend, in the order of the trend.
  * A newly measured entry does not restart a line. The later point has its shares over the earlier list.
  * A copy of the point with these shares continues the line of that list, with `commonOf` as the count of the strategies of the point.
  * The new entry starts its own line.
- * A change of the method breaks a line.
+ * A change of the method breaks a line. A new family set breaks it too, because a new family or corpus changes the prior and the draws of a point.
  */
 export function trendSegments<P extends SegmentedPoint>(trend: readonly P[]): P[][] {
   const out = new Map<string, P[]>();

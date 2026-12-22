@@ -29,7 +29,7 @@ export const VARIANT_MAX_ITEMS = 20;
 const VARIANT_SEED = 1;
 
 /** The params that read a clock, so their outputs can differ between two runs. */
-const CLOCK_PARAMS: ReadonlySet<string> = new Set(["limitTime", "budgetMs"]);
+export const CLOCK_PARAMS: ReadonlySet<string> = new Set(["limitTime", "budgetMs"]);
 
 /** A config to pack, with its id and its stage. */
 export interface VariantConfig {
@@ -60,19 +60,24 @@ export interface VariantsFile {
 export const variantProbes = (): Probe[] => probes().filter((p) => p.input.items.length <= VARIANT_MAX_ITEMS);
 
 /** This function gives a config with other params at one stage. */
-function withParams(config: StrategyConfig, stage: string, params: Readonly<Record<string, ParamValue>>): StrategyConfig {
+export function withParams(config: StrategyConfig, stage: string, params: Readonly<Record<string, ParamValue>>): StrategyConfig {
   return { ...config, stages: { ...config.stages, [stage]: { ...config.stages[stage]!, params } } };
 }
 
 /**
  * This function gives the base config of an operator, or `undefined` with none. It is the first named config of `packSpace`
- * with the option, with the default of each param of the option.
+ * with the option, with the default of each param of the option. When no named config has the option, it is the first
+ * named config that takes the option. The stages `order-rule` and `local-search` have such options.
  */
 export function baseConfig(stage: string, option: string): StrategyConfig | undefined {
   const named = Object.values(packSpace.named ?? {}).map((config) => canonicalConfig(packSpace, config));
   for (const config of named) {
     if (config.stages[stage]?.option !== option) continue;
     const base = withParams(config, stage, {});
+    if (checkConfig(packSpace, base).length === 0) return canonicalConfig(packSpace, base);
+  }
+  for (const config of named) {
+    const base = { ...config, stages: { ...config.stages, [stage]: { option } } };
     if (checkConfig(packSpace, base).length === 0) return canonicalConfig(packSpace, base);
   }
   return undefined;

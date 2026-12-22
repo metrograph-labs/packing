@@ -57,7 +57,7 @@ import { LAST_RUN_OLD_GAP, oldGapNote } from "./gap-definition.ts";
 const DATA = new URL("../data/", import.meta.url);
 const read = (name: string): string => readFileSync(new URL(name, DATA), "utf8");
 /** These files have their own schema and parser, and a test of their package compares them with their script. */
-const OWN_SCHEMA = ["corpus-cover.json", "distinct-variants.json", "law-cover.json", "response-coverage.json", "solved-rule.json"];
+const OWN_SCHEMA = ["corpus-cover.json", "distinct-variants.json", "law-cover.json", "param-response.json", "response-coverage.json", "solved-rule.json"];
 const KINDS: Record<string, Snapshot["kind"]> = {
   "coverage.json": "coverage",
   "gaps-pack-known-v1.json": "gaps",
@@ -691,6 +691,15 @@ describe("the space coverage of k105", () => {
       expect(series.points.map((p) => p.current)).toEqual([false, false, false, true]);
     });
 
+    it("marks the line of a second corpus, and keeps the last line of each corpus current", () => {
+      const free = { ...point("2026-11-12", later + 4, ["a"], 0.7), corpus: "free" };
+      const series = trendChart([...trend, free], ["f"], 100, 50, 10, "c").series[0]!;
+      expect(series.lines.map((l) => [l.current, l.other])).toEqual([[false, false], [false, false], [true, false], [true, true]]);
+      expect(series.points.at(-1)).toMatchObject({ share: 0.7, current: true, other: true, corpus: "free" });
+      // With no headline, the last point gives it
+      expect(trendChart(trend, ["f"], 100, 50, 10).series[0]!.lines.some((l) => l.other)).toBe(false);
+    });
+
     it("continues a line over the common strategies, and states the count", () => {
       const m = "repeats 5, warmup 2";
       const first = { ...point("2026-11-02", later, ["a"], 0.5), method: m };
@@ -707,6 +716,7 @@ describe("the space coverage of k105", () => {
       ]);
       expect(series.points[2]!.date).toBe("2026-11-09 (1 common of 2)");
       expect(trendNote([first, second])).toContain(`<code>c</code> on 1 strategies (${m}): 2026-11-02, 2026-11-09 (1 common of 2)`);
+      expect(trendNote([{ ...first, families: "0a1b" }])).toContain(`<code>c</code> on 1 strategies (${m}), family set <code>0a1b</code>: 2026-11-02`);
     });
 
     it("names a lost entry with its reason and its lower bound, and ends the line of its list", () => {

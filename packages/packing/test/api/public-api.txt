@@ -121,6 +121,10 @@ EPS: @mark1russell7/layout-contract#EPS (external)
 EVOLVED_SCORE_IDS: build/index.d.ts#EVOLVED_SCORE_IDS
 EXACT_COMPACT_MAX_BOXES: build/index.d.ts#EXACT_COMPACT_MAX_BOXES
 EXACT_COMPACT_NODES: build/index.d.ts#EXACT_COMPACT_NODES
+EXACT_NEST_MAX_COLUMNS: build/index.d.ts#EXACT_NEST_MAX_COLUMNS
+EXACT_NEST_MAX_ITEMS: build/index.d.ts#EXACT_NEST_MAX_ITEMS
+EXACT_NEST_NODE_LIMIT: build/index.d.ts#EXACT_NEST_NODE_LIMIT
+EXACT_NEST_STAGE: build/index.d.ts#EXACT_NEST_STAGE
 EXACT_STRATEGY_NODE_LIMIT: build/index.d.ts#EXACT_STRATEGY_NODE_LIMIT
 EXACT_STRIP_MAX_ITEMS: build/index.d.ts#EXACT_STRIP_MAX_ITEMS
 EXACT_STRIP_MAX_SIDE: build/index.d.ts#EXACT_STRIP_MAX_SIDE
@@ -128,6 +132,8 @@ EXACT_STRIP_NODE_LIMIT: build/index.d.ts#EXACT_STRIP_NODE_LIMIT
 type EdgeCase: build/index.d.ts#EdgeCase
 type EdgeCaseParams: build/index.d.ts#EdgeCaseParams
 type EvolvedScoreId: build/index.d.ts#EvolvedScoreId
+type ExactNestOptions: build/index.d.ts#ExactNestOptions
+type ExactNestResult: build/index.d.ts#ExactNestResult
 type ExactStripOptions: build/index.d.ts#ExactStripOptions
 type ExactStripResult: build/index.d.ts#ExactStripResult
 FIVE_BLOCK_NODE_LIMIT: build/index.d.ts#FIVE_BLOCK_NODE_LIMIT
@@ -204,6 +210,7 @@ type HoleDegreeStrategyOptions: build/hole-degree.d.ts#HoleDegreeStrategyOptions
 type HopperTurtonCategory: build/index.d.ts#HopperTurtonCategory
 type HopperTurtonParams: build/index.d.ts#HopperTurtonParams
 type HopperTurtonRule: build/index.d.ts#HopperTurtonRule
+INPUT_ORDER_STRATEGIES: build/index.d.ts#INPUT_ORDER_STRATEGIES
 INSERTION_STAGE: build/index.d.ts#INSERTION_STAGE
 ITEM_AREA_LAWS: build/index.d.ts#ITEM_AREA_LAWS
 ITEM_ASPECT_LAWS: build/index.d.ts#ITEM_ASPECT_LAWS
@@ -225,6 +232,7 @@ type JustifiedMethod: build/index.d.ts#JustifiedMethod
 type JustifiedRowsOptions: build/index.d.ts#JustifiedRowsOptions
 type JustifiedRowsResult: build/index.d.ts#JustifiedRowsResult
 type JustifiedRowsStrategyOptions: build/index.d.ts#JustifiedRowsStrategyOptions
+type KeyedOrder: build/order.d.ts#KeyedOrder
 type KnownBest: build/index.d.ts#KnownBest
 LABELS_STAGE: build/index.d.ts#LABELS_STAGE
 LABEL_PLACES: build/index.d.ts#LABEL_PLACES
@@ -291,11 +299,14 @@ type NmapMethod: build/index.d.ts#NmapMethod
 type NmapOptions: build/index.d.ts#NmapOptions
 type NoFit: build/index.d.ts#NoFit
 OBSTACLE_MOVES_STAGE: build/index.d.ts#OBSTACLE_MOVES_STAGE
+ORDER_RULES: build/order.d.ts#ORDER_RULES
 OVERLAP_MIN_STAGE: build/index.d.ts#OVERLAP_MIN_STAGE
 type ObjectiveBound: build/index.d.ts#ObjectiveBound
 type Obstacle: @mark1russell7/layout-contract#Obstacle (external)
 type ObstacleLayout: build/index.d.ts#ObstacleLayout
 type OptionPlace: build/index.d.ts#OptionPlace
+type OrderParts: build/order.d.ts#OrderParts
+type OrderRule: build/order.d.ts#OrderRule
 type OverflowItem: build/strategy.d.ts#OverflowItem
 type OverflowReason: build/strategy.d.ts#OverflowReason
 type OverlapMinStrategyOptions: build/index.d.ts#OverlapMinStrategyOptions
@@ -366,6 +377,7 @@ RAGGED_BREAKS_STAGE: build/index.d.ts#RAGGED_BREAKS_STAGE
 RANK_MAXRECTS_STAGE: build/index.d.ts#RANK_MAXRECTS_STAGE
 RASTER_NOFIT_MAX_CELLS: build/index.d.ts#RASTER_NOFIT_MAX_CELLS
 RASTER_NOFIT_STAGE: build/index.d.ts#RASTER_NOFIT_STAGE
+REACTIVE_SHARES: build/index.d.ts#REACTIVE_SHARES
 RECORD_EPS: @mark1russell7/layout-contract#RECORD_EPS (external)
 REFINERS: build/index.d.ts#REFINERS
 REFINE_OVERLAP_MOVES: build/index.d.ts#REFINE_OVERLAP_MOVES
@@ -397,6 +409,7 @@ type RestartsStrategyOptions: build/index.d.ts#RestartsStrategyOptions
 type RowsStackResult: build/index.d.ts#RowsStackResult
 type RuinKind: build/index.d.ts#RuinKind
 type RuinRecreateStrategyOptions: build/index.d.ts#RuinRecreateStrategyOptions
+type RuledOrder: build/order.d.ts#RuledOrder
 SELECT_MAX_DEPTH: build/index.d.ts#SELECT_MAX_DEPTH
 SELECT_MEMBERS: build/index.d.ts#SELECT_MEMBERS
 SELECT_STAGE: build/index.d.ts#SELECT_STAGE
@@ -501,6 +514,7 @@ Vector: build/order.d.ts#Vector
 type VoronoiCell: build/index.d.ts#VoronoiCell
 WALK_ACCEPTS: build/index.d.ts#WALK_ACCEPTS
 WALK_MOVES: build/index.d.ts#WALK_MOVES
+WALK_RESTARTS: build/index.d.ts#WALK_RESTARTS
 WALK_STAGE: build/index.d.ts#WALK_STAGE
 WALL_LOCKS_MAX: build/index.d.ts#WALL_LOCKS_MAX
 WALL_LOCK_WALLS: build/index.d.ts#WALL_LOCK_WALLS
@@ -515,6 +529,7 @@ WORST_COUNTS: build/index.d.ts#WORST_COUNTS
 WORST_WIDTH: build/index.d.ts#WORST_WIDTH
 type WalkAccept: build/index.d.ts#WalkAccept
 type WalkMove: build/index.d.ts#WalkMove
+type WalkRestart: build/index.d.ts#WalkRestart
 type WalkStrategyOptions: build/index.d.ts#WalkStrategyOptions
 type WallLocksParams: build/index.d.ts#WallLocksParams
 type WantedPlace: build/index.d.ts#WantedPlace
@@ -608,6 +623,8 @@ edgeCasesFamily: build/index.d.ts#edgeCasesFamily
 enclosingCircle: build/index.d.ts#enclosingCircle
 evolvedProgramScore: build/index.d.ts#evolvedProgramScore
 evolvedTreeScore: build/index.d.ts#evolvedTreeScore
+exactNest: build/index.d.ts#exactNest
+exactNestRefusal: build/index.d.ts#exactNestRefusal
 exactStrip: build/index.d.ts#exactStrip
 exactStripRefusal: build/index.d.ts#exactStripRefusal
 exactStripTwoStep: build/index.d.ts#exactStripTwoStep
@@ -694,6 +711,7 @@ obstacleWalk: build/index.d.ts#obstacleWalk
 oneRegion: build/index.d.ts#oneRegion
 orderFlow: build/index.d.ts#orderFlow
 orderIndexes: build/order.d.ts#orderIndexes
+orderParts: build/order.d.ts#orderParts
 orderRects: build/order.d.ts#orderRects
 outputHash: build/index.d.ts#outputHash
 overflowReasons: build/index.d.ts#overflowReasons
@@ -1583,6 +1601,18 @@ export declare const EXACT_COMPACT_MAX_BOXES = 14;
 ### build/index.d.ts#EXACT_COMPACT_NODES
 export declare const EXACT_COMPACT_NODES = 2e4;
 
+### build/index.d.ts#EXACT_NEST_MAX_COLUMNS
+export declare const EXACT_NEST_MAX_COLUMNS = 128;
+
+### build/index.d.ts#EXACT_NEST_MAX_ITEMS
+export declare const EXACT_NEST_MAX_ITEMS = 12;
+
+### build/index.d.ts#EXACT_NEST_NODE_LIMIT
+export declare const EXACT_NEST_NODE_LIMIT = 2e5;
+
+### build/index.d.ts#EXACT_NEST_STAGE
+export declare const EXACT_NEST_STAGE = "exact-nest";
+
 ### build/index.d.ts#EXACT_STRATEGY_NODE_LIMIT
 export declare const EXACT_STRATEGY_NODE_LIMIT = 1e5;
 
@@ -1606,6 +1636,23 @@ type EdgeCaseParams = {
 
 ### build/index.d.ts#EvolvedScoreId
 type EvolvedScoreId = (typeof EVOLVED_SCORE_IDS)[number];
+
+### build/index.d.ts#ExactNestOptions
+interface ExactNestOptions {
+  readonly dot?: number;
+  readonly nodeLimit?: number;
+}
+
+### build/index.d.ts#ExactNestResult
+interface ExactNestResult {
+  readonly status: "optimal" | "limit";
+  readonly proof: "bound" | "exhausted" | null;
+  readonly height: number;
+  readonly lowerBound: number;
+  readonly output: PackOutput;
+  readonly dot: number;
+  readonly nodes: number;
+}
 
 ### build/index.d.ts#ExactStripOptions
 interface ExactStripOptions {
@@ -1940,6 +1987,9 @@ interface HopperTurtonRule {
   readonly h: number;
   readonly counts: readonly [number, number, number];
 }
+
+### build/index.d.ts#INPUT_ORDER_STRATEGIES
+export declare const INPUT_ORDER_STRATEGIES: readonly string[];
 
 ### build/index.d.ts#INSERTION_STAGE
 export declare const INSERTION_STAGE = "insertion";
@@ -2637,6 +2687,9 @@ export declare const RASTER_NOFIT_MAX_CELLS: number;
 ### build/index.d.ts#RASTER_NOFIT_STAGE
 export declare const RASTER_NOFIT_STAGE = "raster-nofit";
 
+### build/index.d.ts#REACTIVE_SHARES
+export declare const REACTIVE_SHARES: readonly number[];
+
 ### build/index.d.ts#REFINERS
 export declare const REFINERS: readonly [...typeof COMPOSITE_REFINERS, ...typeof MECHANICS];
 
@@ -3234,6 +3287,9 @@ export declare const WALK_ACCEPTS: readonly WalkAccept[];
 ### build/index.d.ts#WALK_MOVES
 export declare const WALK_MOVES: readonly WalkMove[];
 
+### build/index.d.ts#WALK_RESTARTS
+export declare const WALK_RESTARTS: readonly WalkRestart[];
+
 ### build/index.d.ts#WALK_STAGE
 export declare const WALK_STAGE = "walk";
 
@@ -3274,7 +3330,10 @@ export declare const WORST_WIDTH = 100;
 type WalkAccept = "climb" | "threshold" | "record" | "late";
 
 ### build/index.d.ts#WalkMove
-type WalkMove = "swap" | "insert" | "reverse" | "mixed";
+type WalkMove = "swap" | "insert" | "reverse" | "mixed" | "turn";
+
+### build/index.d.ts#WalkRestart
+type WalkRestart = "none" | "grasp" | "reactive-grasp" | "ils" | "vns";
 
 ### build/index.d.ts#WalkStrategyOptions
 interface WalkStrategyOptions {
@@ -3285,6 +3344,10 @@ interface WalkStrategyOptions {
   move?: WalkMove;
   band?: number;
   history?: number;
+  restart?: WalkRestart;
+  patience?: number;
+  alpha?: number;
+  kicks?: number;
 }
 
 ### build/index.d.ts#WallLocksParams
@@ -3564,6 +3627,12 @@ export declare const evolvedProgramScore: MaxRectsScore;
 
 ### build/index.d.ts#evolvedTreeScore
 export declare const evolvedTreeScore: MaxRectsScore;
+
+### build/index.d.ts#exactNest
+export declare function exactNest(input: PackInput, options?: ExactNestOptions): ExactNestResult;
+
+### build/index.d.ts#exactNestRefusal
+export declare function exactNestRefusal(input: PackInput): string | null;
 
 ### build/index.d.ts#exactStrip
 export declare function exactStrip(input: PackInput, options?: ExactStripOptions): ExactStripResult;
@@ -4483,7 +4552,22 @@ type GraphOrder = "graph-bfs";
 type ItemLink = PackLink;
 
 ### build/order.d.ts#ItemOrder
-type ItemOrder = SortOrder | GraphOrder | BinOrder;
+type ItemOrder = SortOrder | RuledOrder | GraphOrder | BinOrder;
+
+### build/order.d.ts#KeyedOrder
+type KeyedOrder = Exclude<SortOrder, "input">;
+
+### build/order.d.ts#ORDER_RULES
+declare const ORDER_RULES: readonly OrderRule[];
+
+### build/order.d.ts#OrderParts
+interface OrderParts {
+  readonly order: SortOrder;
+  readonly rule: OrderRule | undefined;
+}
+
+### build/order.d.ts#OrderRule
+type OrderRule = "reverse" | "tie-area" | "reverse-tie-area";
 
 ### build/order.d.ts#Rect$1
 declare class Rect$1<T = unknown> {
@@ -4505,6 +4589,9 @@ declare class Rect$1<T = unknown> {
   static maxRight<U>(rects: Rect$1<U>[]): number;
   static maxBottom<U>(rects: Rect$1<U>[]): number;
 }
+
+### build/order.d.ts#RuledOrder
+type RuledOrder = `${KeyedOrder}:${OrderRule}`;
 
 ### build/order.d.ts#SORT_ORDERS
 declare const SORT_ORDERS: readonly SortOrder[];
@@ -4535,7 +4622,7 @@ declare class Vector {
 declare function areaBins(sizes: readonly BoxSize[]): number[];
 
 ### build/order.d.ts#compareRects
-declare function compareRects(order: SortOrder): <T>(a: Rect$1<T>, b: Rect$1<T>) => number;
+declare function compareRects(order: SortOrder | RuledOrder): <T>(a: Rect$1<T>, b: Rect$1<T>) => number;
 
 ### build/order.d.ts#graphOrder
 declare function graphOrder<T>(rects: readonly Rect$1<T>[], links?: readonly ItemLink[]): number[];
@@ -4546,11 +4633,14 @@ declare function isGraphOrder(order: ItemOrder): order is GraphOrder;
 ### build/order.d.ts#orderIndexes
 declare function orderIndexes(sizes: readonly BoxSize[], order: ItemOrder, links?: readonly ItemLink[]): number[];
 
+### build/order.d.ts#orderParts
+declare function orderParts(order: SortOrder | RuledOrder): OrderParts;
+
 ### build/order.d.ts#orderRects
 declare function orderRects<T>(rects: readonly Rect$1<T>[], order: ItemOrder, links?: readonly ItemLink[]): Rect$1<T>[];
 
 ### build/order.d.ts#sortKey
-declare function sortKey(order: SortOrder, w: number, h: number): number;
+declare function sortKey(order: SortOrder | RuledOrder, w: number, h: number): number;
 
 ### build/order.d.ts#windowOrder
 declare function windowOrder<T extends {
@@ -4572,7 +4662,7 @@ interface PushReport<T = unknown> {
 
 ### build/push-strategy.d.ts#PushStrategyOptions
 interface PushStrategyOptions {
-  sortOrder: SortOrder;
+  sortOrder: SortOrder | RuledOrder;
   maxShovesPerItem: number;
 }
 

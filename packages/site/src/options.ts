@@ -1,7 +1,7 @@
 // The strategies of the demo and the controls of their options. The lists come from the registry and from the entries of
 // the benchmark. The sync test `sync.test.ts` fails when a list on a page differs from them.
 
-import { BEST_FIT_SIDES, BOTTOM_LEFT_RULES, COMPACT_DIRECTIONS, composites, EVOLVED_SCORE_IDS, FLEX_ALIGN, FLEX_JUSTIFY, FRONT_CHAIN_ORDERS, GUILLOTINE_CHOICES, GUILLOTINE_SPLITS, JUSTIFIED_METHODS, LEGALIZE_ORDERS, MASONRY_METHOD_IDS, MAXRECTS_RULES, RESTART_PERTURBS, RUIN_KINDS, shapeStrategies, SHELF_FITS, sideAnchorsStrategy, SKYLINE_RULES, SORT_ORDERS, standaloneStrategies, strategies, strategy, TREEMAP_METHOD_IDS, WALK_ACCEPTS, WALK_MOVES, type AnchorSide, type Strategy } from "@mark1russell7/packing";
+import { BEST_FIT_SIDES, BOTTOM_LEFT_RULES, COMPACT_DIRECTIONS, composites, EVOLVED_SCORE_IDS, FLEX_ALIGN, FLEX_JUSTIFY, FRONT_CHAIN_ORDERS, GUILLOTINE_CHOICES, GUILLOTINE_SPLITS, JUSTIFIED_METHODS, LEGALIZE_ORDERS, MASONRY_METHOD_IDS, MAXRECTS_RULES, RESTART_PERTURBS, RUIN_KINDS, shapeStrategies, SHELF_FITS, sideAnchorsStrategy, SKYLINE_RULES, SORT_ORDERS, standaloneStrategies, strategies, strategy, TREEMAP_METHOD_IDS, WALK_ACCEPTS, WALK_MOVES, WALK_RESTARTS, type AnchorSide, type Strategy } from "@mark1russell7/packing";
 import { ENTRIES, isComposite, STANDALONE_IDS, type BenchEntry } from "@mark1russell7/packing/bench/entries";
 
 /** This constant lists each strategy of `allStrategies`: the single strategies, the strategies of one shape kind, the standalone strategies, then the composite strategies. */
@@ -29,6 +29,7 @@ export const KNOWN_SETS: Readonly<Record<string, readonly string[]>> = {
   side: BEST_FIT_SIDES,
   accept: WALK_ACCEPTS,
   move: WALK_MOVES,
+  restart: WALK_RESTARTS,
   direction: COMPACT_DIRECTIONS,
 };
 
@@ -63,6 +64,9 @@ export const NUMBER_LIMITS: Readonly<Record<string, { min: number; max: number; 
   tenure: { min: 0, max: 1024, step: 1 },
   neighbors: { min: 1, max: 1024, step: 1 },
   band: { min: 0.0001, max: 1, step: 0.0001 },
+  patience: { min: 1, max: 1024, step: 1 },
+  alpha: { min: 0.01, max: 1, step: 0.01 },
+  kicks: { min: 1, max: 1024, step: 1 },
   history: { min: 1, max: 1024, step: 1 },
   columns: { min: 1, max: 16, step: 1 },
   nodeLimit: { min: 1000, max: 1_000_000, step: 1000 },

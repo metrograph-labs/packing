@@ -231,7 +231,7 @@ diff --git a/.github/workflows/output-rows.yml b/.github/workflows/output-rows.y
 index 658b7f4..e6d6947 100644
 --- a/.github/workflows/output-rows.yml
 +++ b/.github/workflows/output-rows.yml
-@@ -40,6 +40,13 @@ jobs:
+@@ -40,6 +40,19 @@ jobs:
          env:
            OUT: ${{ runner.temp }}/output-rows/fingerprints
          run: node --no-warnings bench/fingerprints.ts --check --out "$OUT"
@@ -242,6 +242,12 @@ index 658b7f4..e6d6947 100644
 +        # This shell has pipefail, so a red check fails the step
 +        shell: bash
 +        run: node --no-warnings bench/variants.ts --check | tee -a "$GITHUB_STEP_SUMMARY"
++      # The response of each operator to its params (docs/BENCH.md "The measured response of each strategy"). The strategy cards show this file.
++      - name: Compare the responses to the params with the file
++        if: ${{ !cancelled() }}
++        working-directory: packages/packing
++        shell: bash
++        run: node --no-warnings bench/param-response.ts --check | tee -a "$GITHUB_STEP_SUMMARY"
        # A clean read of a strategy with whole rows, then the same read with half a position and with half a size. Each fault fails the check.
        - name: Flip test of the check
          working-directory: packages/packing
@@ -583,7 +589,7 @@ index 6a2d2da..2d6c605 100644
          run: pnpm --filter @packing/site run render-check
        - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
 diff --git a/.github/workflows/site-data.yml b/.github/workflows/site-data.yml
-index ecabe76..de3f431 100644
+index ecabe76..80b592c 100644
 --- a/.github/workflows/site-data.yml
 +++ b/.github/workflows/site-data.yml
 @@ -37,11 +37,13 @@ defaults:
@@ -649,16 +655,54 @@ index ecabe76..de3f431 100644
            for pair in $RUNS; do
              [[ "$pair" =~ ^[a-z0-9][a-z0-9.-]*=[0-9]+$ ]] || { echo "each run must be <corpus>=<run id>, not '$pair'"; exit 1; }
              corpus="${pair%%=*}"
-@@ -110,6 +118,8 @@ jobs:
+@@ -110,6 +118,21 @@ jobs:
              commit="$(node -p "JSON.parse(require('node:fs').readFileSync(process.argv[1], 'utf8')).commit" "$folder/run.json")"
              release="$(git show "$commit:packages/packing/package.json" | node -p "JSON.parse(require('node:fs').readFileSync(0, 'utf8')).version")"
              origin=(--run "$run" --release "$release" --date "${created%%T*}")
 +            # The table of select has one date: the day of its oldest run.
 +            if [ -z "$select_date" ] || [[ "${created%%T*}" < "$select_date" ]]; then select_date="${created%%T*}"; fi
++            earlier_args=()
++            if [ "$corpus" = pack-classes-v1 ] || [ "$corpus" = pack-classes-free-v1 ]; then
++              # A step between two points reads the pairs measured in both, so it needs the records of the earlier point.
++              # With no records of that run, the step has no figure. Its artifact expires after 90 days.
++              earlier_run="$(node bench/snapshot.ts coverage-earlier "$folder" --run "$run")"
++              if [ -n "$earlier_run" ]; then
++                if gh run download "$earlier_run" -R "$GITHUB_REPOSITORY" -n "bench-$corpus" -D "$RUNNER_TEMP/earlier/$corpus"; then
++                  earlier_args=(--earlier "$RUNNER_TEMP/earlier/$corpus")
++                else
++                  echo "::warning::The records of the run $earlier_run are gone, so the step of $corpus has no figure."
++                fi
++              fi
++            fi
              case "$corpus" in
                pack-screen-v1 | pack-free-v1)
                  node bench/snapshot.ts strategies "$folder" "${origin[@]}"
-@@ -167,9 +177,9 @@ jobs:
+@@ -127,22 +150,13 @@ jobs:
+               pack-classes-free-v1)
+                 # The free class corpus gives the verdicts of the entries that take only free sizes (k158). It is not a corpus of the selection table.
+                 node bench/snapshot.ts strategies "$folder" "${origin[@]}"
++                # Its own line of the coverage trend. The headline stays on pack-classes-v1.
++                node bench/snapshot.ts coverage-line "$folder" "${origin[@]}" --event "$event" "${earlier_args[@]}"
+                 ;;
+               pack-known-v1)
+                 node bench/snapshot.ts gaps "$folder" "${origin[@]}" --measure pack.gapToOpt --strategies "$GAP_STRATEGIES"
+                 ;;
+               pack-classes-v1)
+-                # A step between two points reads the pairs measured in both, so it needs the records of the earlier point.
+-                # With no records of that run, the step has no figure. Its artifact expires after 90 days.
+-                earlier_args=()
+-                earlier_run="$(node bench/snapshot.ts coverage-earlier "$folder" --run "$run")"
+-                if [ -n "$earlier_run" ]; then
+-                  if gh run download "$earlier_run" -R "$GITHUB_REPOSITORY" -n "bench-$corpus" -D "$RUNNER_TEMP/earlier/$corpus"; then
+-                    earlier_args=(--earlier "$RUNNER_TEMP/earlier/$corpus")
+-                  else
+-                    echo "::warning::The records of the run $earlier_run are gone, so the step of $corpus has no figure."
+-                  fi
+-                fi
+                 # A Bench run keeps its sample in the folder sample of its records. A coverage run keeps it in the artifact
+                 # nightly-held-out (k188). Without that sample, the point has no read of the whole space by the prior.
+                 sample_args=()
+@@ -167,9 +181,9 @@ jobs:
            done
            echo "runs=$RUNS" >> "$GITHUB_OUTPUT"
            # The table needs both training runs and both test runs. A change of the wins stops the command, and the file of the table stays.
@@ -670,7 +714,7 @@ index ecabe76..de3f431 100644
                {
                  echo "### The file select-table.json did not change"
                  echo '```'
-@@ -203,7 +213,9 @@ jobs:
+@@ -203,7 +217,9 @@ jobs:
  
    publish:
      needs: snapshot
@@ -681,7 +725,7 @@ index ecabe76..de3f431 100644
      runs-on: ubuntu-latest
      timeout-minutes: 10
      # Only this job writes, and it starts no code of the repository.
-@@ -224,7 +236,14 @@ jobs:
+@@ -224,7 +240,14 @@ jobs:
          run: |
            git config user.name "github-actions[bot]"
            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -847,3 +891,142 @@ index f12d570..fd572a9 100644
 +    expect(workflow(name)).not.toMatch(/if git fetch/);
 +  });
  });
+diff --git a/.github/workflows/halving.yml b/.github/workflows/halving.yml
+new file mode 100644
+--- /dev/null
++++ b/.github/workflows/halving.yml
+@@ -0,0 +1,134 @@
++# The screen of 1,000 configs by successive halving (docs/BENCH.md, "The screen by halving").
++# The job plan packs a pilot and gives the count of the jobs, at most 24. Each job of the matrix halves its groups alone,
++# and the job join ranks the finalists. A group is a part of the plan, so the count of the jobs does not change the result.
++# A person starts it. The screen has no gate, so no push and no pull request starts it.
++name: Halving screen
++
++on:
++  workflow_dispatch:
++    inputs:
++      corpus:
++        description: "The corpus of the screen: a file of packages/packing/bench/corpora, without .json."
++        type: string
++        default: pack-classes-free-v1
++      configs:
++        description: "The count of the configs. The grid of the grammar has 27,000."
++        type: string
++        default: "1008"
++      seed:
++        description: "The seed of the draw of the configs and of the order of the inputs."
++        type: string
++        default: "1"
++      shards:
++        description: "The largest count of the jobs, 1 to 24."
++        type: string
++        default: "24"
++
++permissions:
++  contents: read
++
++concurrency:
++  group: ${{ github.workflow }}-${{ github.ref }}
++  cancel-in-progress: false
++
++# The shell bash has pipefail, so a failure before a tee fails the step.
++defaults:
++  run:
++    shell: bash
++
++jobs:
++  plan:
++    runs-on: ubuntu-latest
++    timeout-minutes: 15
++    outputs:
++      shards: ${{ steps.plan.outputs.shards }}
++    steps:
++      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
++        with:
++          persist-credentials: false
++      - uses: mark1russell7/template/.github/actions/setup-pnpm@07b6c23e2b9df1b144b41e230bf37f70a1f86c2c # main
++      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
++        with:
++          node-version: 26
++          cache: pnpm
++      - uses: mark1russell7/template/.github/actions/pnpm-install@e925b4eafad204447aa33c6073a737e81e16be57 # main
++      - id: plan
++        working-directory: packages/packing
++        env:
++          CORPUS: ${{ inputs.corpus }}
++          CONFIGS: ${{ inputs.configs }}
++          SEED: ${{ inputs.seed }}
++          SHARDS: ${{ inputs.shards }}
++        run: |
++          shards="$(node bench/halving.ts plan --corpus "$CORPUS" --configs "$CONFIGS" --seed "$SEED" --max-shards "$SHARDS" --out "$RUNNER_TEMP/plan")"
++          echo "shards=$shards" >>"$GITHUB_OUTPUT"
++      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
++        with:
++          name: halving-plan
++          path: ${{ runner.temp }}/plan
++
++  screen:
++    needs: plan
++    runs-on: ubuntu-latest
++    timeout-minutes: 90
++    strategy:
++      fail-fast: false
++      matrix:
++        shard: ${{ fromJSON(needs.plan.outputs.shards) }}
++    steps:
++      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
++        with:
++          persist-credentials: false
++      - uses: mark1russell7/template/.github/actions/setup-pnpm@07b6c23e2b9df1b144b41e230bf37f70a1f86c2c # main
++      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
++        with:
++          node-version: 26
++          cache: pnpm
++      - uses: mark1russell7/template/.github/actions/pnpm-install@e925b4eafad204447aa33c6073a737e81e16be57 # main
++      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
++        with:
++          name: halving-plan
++          path: ${{ runner.temp }}/plan
++      - name: Halve the groups of this job
++        working-directory: packages/packing
++        env:
++          SHARD: ${{ matrix.shard }}
++        run: node bench/halving.ts run --plan "$RUNNER_TEMP/plan/plan.json" --shard "$SHARD" --out "$RUNNER_TEMP/out/$GITHUB_JOB-${{ strategy.job-index }}"
++      # A job that its limit stops keeps the cells that it finished
++      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
++        if: ${{ !cancelled() }}
++        with:
++          name: halving-shard-${{ strategy.job-index }}
++          path: ${{ runner.temp }}/out
++
++  join:
++    needs: screen
++    runs-on: ubuntu-latest
++    timeout-minutes: 15
++    steps:
++      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
++        with:
++          persist-credentials: false
++      - uses: mark1russell7/template/.github/actions/setup-pnpm@07b6c23e2b9df1b144b41e230bf37f70a1f86c2c # main
++      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
++        with:
++          node-version: 26
++          cache: pnpm
++      - uses: mark1russell7/template/.github/actions/pnpm-install@e925b4eafad204447aa33c6073a737e81e16be57 # main
++      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
++        with:
++          name: halving-plan
++          path: ${{ runner.temp }}/plan
++      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
++        with:
++          pattern: halving-shard-*
++          path: ${{ runner.temp }}/shards
++          merge-multiple: true
++      - name: Join the shards and rank the finalists
++        working-directory: packages/packing
++        run: node bench/halving.ts join --plan "$RUNNER_TEMP/plan/plan.json" --out "$RUNNER_TEMP/screen" "$RUNNER_TEMP"/shards/* | tee -a "$GITHUB_STEP_SUMMARY"
++      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
++        if: ${{ !cancelled() }}
++        with:
++          name: halving-screen
++          path: ${{ runner.temp }}/screen

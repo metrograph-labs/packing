@@ -39,6 +39,7 @@ import { refusalRecord } from "../src/strategy.ts";
 import { abbaOrder, type BaselineArm, type BaselineTimes } from "./baseline.ts";
 import { assertClaim, declaredCounts, DECLARED_IDS } from "./claims.ts";
 import { benchEntry, benchPack, benchStrategy, choiceOf, isControl, type ControlChoice } from "./controls.ts";
+import { DROP_RANK_ENTRIES } from "./drop-rank.ts";
 import { COMPOSITE_IDS, ENTRIES, FREE_FORM_ENTRIES, type BenchEntry } from "./entries.ts";
 import { gapToBound, GAP_TO_BOUND } from "./gap-to-bound.ts";
 import { allocatedBytes, allocOfPass } from "./heap.ts";
@@ -422,9 +423,13 @@ export function parsePredictions(text: string): BenchPrediction[] {
 /** The word of a list that names each entry of `FREE_FORM_ENTRIES`. */
 export const FREE_FORMS_WORD = "free-forms";
 
+/** The word of a list that names each entry of `DROP_RANK_ENTRIES`. */
+export const RANK_FORMS_WORD = "rank-forms";
+
 /**
  * This function gives the ids of the entries of a list with commas. The value `all` or an empty list gives each entry of `ENTRIES`.
- * The word `free-forms` gives each free form by composition. A list can hold a word and ids: `rows,free-forms`.
+ * The word `free-forms` gives each free form by composition, and the word `rank-forms` gives each entry `drop-rank-<entry>`.
+ * A list can hold words and ids: `rows,free-forms`.
  */
 export function strategyIds(list: string | undefined): string[] {
   const ids = (list ?? "")
@@ -435,6 +440,7 @@ export function strategyIds(list: string | undefined): string[] {
   const out = ids.flatMap((id) => {
     if (id === "all") return ENTRIES.map((e) => e.id);
     if (id === FREE_FORMS_WORD) return FREE_FORM_ENTRIES.map((e) => e.id);
+    if (id === RANK_FORMS_WORD) return DROP_RANK_ENTRIES.map((e) => e.id);
     return [benchEntry(id).id];
   });
   return [...new Set(out)];
