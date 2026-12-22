@@ -1709,6 +1709,30 @@ Two shelves of one class that follow each other hold items of more than the widt
 
 The defaults are `r: 0.5` and `fit: "first"`. The read `bench/online.ts` compares the height with the bound and with the greedy shelf. Refer to "The online shelf" in `docs/BENCH.md`.
 
+## The harmonic shelf
+
+The function `shelfHarmonic` is the online shelf with classes of width too (roadmap item k30), after Csirik 1997. No default uses it.
+
+1. The height of an item gives its height class, as in `shelfOnline`.
+2. The width gives its width class. The class `j` has the widths of more than `W / (j + 1)` and not more than `W / j`. Each narrower item has the last class.
+3. Each pair of classes has one open shelf. An item that does not fit opens a new shelf on top.
+
+A closed shelf is always more than half full. Thus the height is less than `2 / r` times the area over the width, plus `classes * hmax / (r (1 - r))`. The memory does not grow with the count of items, because the function reads only the open shelves.
+
+## Boxes that come and go
+
+The function `dynamicStep(state, event)` adds one box or takes one box out (roadmap item k30). The model is the dynamic bin packing of Coffman 1983. A new box takes the lowest free place, and then the leftmost one. No box that is there moves, so the layout can keep holes. The function `dynamicPack(input, events)` applies a list of events. It gives the largest height, and a lower bound of that height for each packer.
+
+## The greedy insertion
+
+The function `insertionPack(input, previous)` keeps a layout tree from one change to the next (roadmap item k30). The idea is the greedy insertion treemap of Vernier 2018. Here, the boxes keep their sizes. No default uses it.
+
+1. When a box goes, its neighbor in the tree takes the place of the two.
+2. A box with a new size keeps its position in the tree. If the tree is then wider than the strip, the boxes with a new size come in again.
+3. A new box goes next to the node that gives the least gain of height, and then the most free area.
+
+The tree is plain data, so it can go into JSON. In 150 changes of made-up inputs, the boxes move less than half as far as in a fresh pack. The cost is the density: the height is about 1.42 times the area over the width, and the skyline has about 1.24 on the same inputs.
+
 ## The level packers
 
 The functions `shelfSplitFit`, `shelfFloorCeiling` and `shelfKnapsack` pack a strip on levels (roadmap item k211). The strategies `shelf-split-fit`, `shelf-floor-ceiling` and `shelf-knapsack` wrap them. No default uses them. Each function accepts the same inputs as `sleatorStrip`. The items come in the order of decreasing height, and a tie keeps the order of `byRank`.

@@ -39,7 +39,7 @@ interface Shelf {
  * This function gives the class `k` of a height `h`, with `r^(k+1) < h <= r^k`. The power `r^k` is the height of a shelf of the class.
  * The logarithm gives a first value, and the two loops correct a float error at a power of `r`.
  */
-function classOf(h: number, r: number): number {
+export function classOf(h: number, r: number): number {
   let k = Math.floor(Math.log(h) / Math.log(r));
   while (r ** k < h) k -= 1;
   while (r ** (k + 1) >= h) k += 1;

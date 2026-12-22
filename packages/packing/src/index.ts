@@ -228,6 +228,9 @@ export { SPATIAL_SHELF_STAGE, spatialShelf, spatialShelfRefusal, type WantedPlac
 export { STABLE_MOVES_STAGE, stableMoves, type StableMovesOptions, type StableMovesResult } from "./stable-moves.ts";
 export { changeFrames, type ChangeFramesOptions } from "./change-frames.ts";
 export { mentalMap, type MentalMap, type MentalMapOptions } from "./mental-map.ts";
+export { shelfHarmonic, shelfHarmonicRefusal, SHELF_HARMONIC_STAGE, type ShelfHarmonicOptions, type ShelfHarmonicResult } from "./shelf-harmonic.ts";
+export { dynamicPack, dynamicRefusal, dynamicStep, DYNAMIC_STAGE, type DynamicEvent, type DynamicResult, type DynamicState } from "./dynamic.ts";
+export { insertionPack, insertionRefusal, INSERTION_STAGE, type InsertionResult, type LayoutTree } from "./insertion.ts";
 export {
   columnBalance,
   columnReading,
