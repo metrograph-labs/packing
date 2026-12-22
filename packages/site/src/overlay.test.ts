@@ -235,9 +235,15 @@ describe("each build that reads the branch", () => {
     return `${text}\n${build ?? ""}`;
   };
 
-  it.each(["pages.yml", "site-data.yml"])("uses the overlay in %s, and no direct copy over the data", (name) => {
+  it.each(["pages.yml", "site-data.yml", "site-check.yml"])("uses the overlay in %s, and no direct copy over the data", (name) => {
     const text = workflow(name);
     expect(text).toContain("packages/site/scripts/overlay.ts");
     expect(text).not.toMatch(/tar -x -C (?:packages\/site\/data|"\$data")/);
+  });
+
+  // GitHub refused one fetch with a 403. The line `if git fetch` read it as a remote with no branch, so the earlier points were lost.
+  it.each(["pages.yml", "site-data.yml", "site-check.yml"])("reads the branch in %s with the script, so a refused fetch is a failure", (name) => {
+    expect(workflow(name)).toContain("overlay.ts --fetch");
+    expect(workflow(name)).not.toMatch(/if git fetch/);
   });
 });

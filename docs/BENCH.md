@@ -278,7 +278,7 @@ The budgets are a committed record. Thus the size goes only down by default:
 
 ## The page weight gate
 
-The job of `site-check.yml` weighs each page of the built site with `bench/page-weight.ts`. The measure is the gzip bytes at level 9, from the Vite manifest of the build.
+`bench/page-weight.ts` weighs each page of the built site. The step for `site-check.yml` is in `notes/page-weight-gate.patch`, because the load of some pages is above the limit. The measure is the gzip bytes at level 9, from the Vite manifest of the build.
 
 - The first load is the HTML of the page, and each script and style that it imports at once. The full load adds the parts that the page imports later.
 - Each page has two targets and two limits in `bench/gates/page-weight.json`. The gate fails when a load is above its limit, or when a page has no entry.
@@ -398,7 +398,7 @@ node --no-warnings bench/param-response.ts            # Writes the file
 node --no-warnings bench/param-response.ts --check    # Compares the file with a new read
 ```
 
-A read takes approximately 3 minutes. The step for the job `rows` of `output-rows.yml` is in `notes/workflows.patch`.
+A read takes approximately 3 minutes. The job `rows` of `output-rows.yml` starts the check.
 
 ## The measures of the space
 
@@ -708,7 +708,7 @@ node bench/halving.ts join --plan <plan.json> --out <dir> <shard dir>...
 - `run` writes `cells.jsonl` and `shard.json`. `join` writes `screen.json` and `screen.md`. It stops on a missing group, and its exit code is 1 when a config has an error or breaks a hard rule.
 - The mean loss of a finalist is too low, because the same inputs selected the finalist. Measure the finalists with `bench.yml` on another corpus before a claim.
 
-The workflow `halving.yml` has the jobs `plan`, `screen` and `join`. A person starts it. `notes/workflows.patch` holds the file until it is on `main`.
+The workflow `halving.yml` has the jobs `plan`, `screen` and `join`. A person starts it.
 
 ## The baseline arm
 
@@ -2941,7 +2941,7 @@ The headline of `coverage.json` is the corpus `pack-classes-v1`. The command `sn
 - The command does not change the tiles, the sample or the origin of the headline.
 - The chart shows the line of a second corpus with dashes, and the note under the chart names its corpus.
 - The measure `coverage-shown` reads only the lines of the headline corpus.
-- The step in `site-data.yml` that starts the command is in `notes/workflows.patch`.
+- A step in `site-data.yml` starts the command.
 
 #### The first CI run
 

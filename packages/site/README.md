@@ -25,6 +25,11 @@ The first load of a page has only the parts that the first view shows. The funct
 - The results page loads the corpus coverage with its data files near its section.
 - The strategy page loads the survey near its section.
 
+The build also writes parts, so a page does not load the code and the data that make them (`scripts/strategy-cards.ts`):
+
+- The strategy page gets its cards, its legend and its filter buttons as HTML. It loads no packer, no catalog and no snapshot.
+- The compare page gets only the baseline and the entries of each snapshot, for its links to the verdicts.
+
 An import of `<file>.md?html` gives the HTML of a text at the build (`scripts/markdown-html.ts`). So no page loads a Markdown parser.
 
 The attribute `data-deferred` of a part tells its state: `waiting`, `ready` or `failed`. The performance timeline has the time of each load, with the name `deferred:<id>`.
