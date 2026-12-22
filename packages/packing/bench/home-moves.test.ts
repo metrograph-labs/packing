@@ -4,11 +4,11 @@ import * as collections from "@mark1russell7/collections";
 import * as generators from "@mark1russell7/rigor-generators";
 import * as statistics from "@mark1russell7/rigor-statistics";
 import { canonicalJson, mulberry32, quantile, round3 } from "../src/index.ts";
-import { wilson, wilsonOfShare } from "./coverage.ts";
+import { wilson } from "./coverage.ts";
 import { bootstrapMedian } from "./promote.ts";
 
 // The functions of this package that look like functions of a shared home. docs/BENCH.md "The home functions" has the list.
-// A test of the first group compares the function with the local copy that it replaced. The local copies are below.
+// A test of the first group compares the function with the home, or with the local copy that the home replaced.
 
 const r4 = (x: number): number => Math.round(x * 1e4) / 1e4;
 
@@ -21,16 +21,6 @@ function oldCanonicalJson(value: unknown): string {
     return `{${entries.map(([k, v]) => `${JSON.stringify(k)}:${oldCanonicalJson(v)}`).join(",")}}`;
   }
   return JSON.stringify(typeof value === "number" ? round3(value) : value);
-}
-
-function oldWilson(k: number, n: number, z = 1.959964): { low: number; high: number } {
-  if (n === 0) return { low: 0, high: 1 };
-  const p = k / n;
-  const z2 = z * z;
-  const denominator = 1 + z2 / n;
-  const center = (p + z2 / (2 * n)) / denominator;
-  const half = (z / denominator) * Math.sqrt((p * (1 - p)) / n + z2 / (4 * n * n));
-  return { low: r4(Math.max(0, center - half)), high: r4(Math.min(1, center + half)) };
 }
 
 /** This function gives a value of JSON from a random source, with keys that need a sort and numbers that need a round. */
@@ -46,7 +36,7 @@ function randomJson(r: () => number, depth: number): unknown {
   return Object.fromEntries(Array.from({ length: Math.floor(r() * 5) }, () => [key(), r() < 0.1 ? undefined : randomJson(r, depth - 1)]));
 }
 
-describe("the functions that call the home give the values of the old copy", () => {
+describe("a function with an equal in the home gives the values of the home", () => {
   it("canonicalJson: 5,000 random values, with the sort of the keys, the rounding and the numbers that are not finite", () => {
     const r = mulberry32(218);
     const different = Array.from({ length: 5000 }, () => randomJson(r, 4)).filter((v) => canonicalJson(v) !== oldCanonicalJson(v));
@@ -64,19 +54,17 @@ describe("the functions that call the home give the values of the old copy", () 
     expect(different).toEqual([]);
   });
 
-  it("wilson: each count of 0 to 120 trials, and the weighted share also with a count that is not whole", () => {
+  it("wilson stays for the effective count of a weighted share, and equals the home on each count of 0 to 120 trials", () => {
     const different: string[] = [];
     for (let n = 0; n <= 120; n++) {
       for (let k = 0; k <= n; k++) {
-        const old = oldWilson(k, n);
-        const now = wilson(k, n);
-        const share = n === 0 ? old : wilsonOfShare(k / n, n);
-        if (now.low !== old.low || now.high !== old.high || share.low !== old.low || share.high !== old.high) different.push(`${k} of ${n}`);
+        const home = statistics.wilson(k, n, 1.959964);
+        const own = wilson(k, n);
+        if (own.low !== r4(home.low) || own.high !== r4(home.high)) different.push(`${k} of ${n}`);
       }
     }
     expect(different).toEqual([]);
-    expect(wilsonOfShare(0.08, 41.5)).toEqual(oldWilson(0.08 * 41.5, 41.5));
-    // The home reads whole counts, so the weighted share cannot use it
+    expect(wilson(3.32, 41.5)).toEqual({ low: 0.029, high: 0.2022 });
     expect(() => statistics.wilson(3.32, 41.5)).toThrow(RangeError);
   });
 });

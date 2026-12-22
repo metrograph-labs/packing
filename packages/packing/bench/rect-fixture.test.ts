@@ -7,12 +7,19 @@ import { outputHash } from "./run.ts";
 // The rect fixture of roadmap item k37. It holds the `outputHash` of `rows`, `shelf` and `skyline` on each input with a
 // rectangle container, from the code before the container layer. Do not write this file again: a change of a hash is a
 // change of the rectangle results.
+// The file rect-hashes-open-row.json has the outputs of `shelf` that a later change of the open row moved, with the reason. Each
+// one places the same area as before or more.
 
 interface RectFixture {
   sets: { corpus: string; specs: CorpusSpec[] }[];
   hashes: Record<string, Record<string, string>>;
 }
 
+interface MovedOutputs {
+  shelf: Record<string, { hash: string; areaBefore: number }>;
+}
+
+const moved = JSON.parse(readFileSync(join(import.meta.dirname, "fixtures", "rect-hashes-open-row.json"), "utf8")) as MovedOutputs;
 const fixture = JSON.parse(readFileSync(join(import.meta.dirname, "fixtures", "rect-hashes.json"), "utf8")) as RectFixture;
 const files = new Map(fixture.sets.flatMap((set) => corpus(set.corpus, set.specs).inputs.map((file) => [file.id, file] as const)));
 
@@ -26,10 +33,26 @@ describe("the rect fixture", () => {
     it(`keeps each output of ${strategy} (${Object.keys(own).length} inputs)`, () => {
       const changed: string[] = [];
       for (const [id, hash] of Object.entries(own)) {
+        if (strategy === "shelf" && moved.shelf[id] !== undefined) continue;
         const file = files.get(id)!;
         if (outputHash(packWith(strategy, toPackInput(file), undefined, file.seed)) !== hash) changed.push(id);
       }
       expect(changed).toEqual([]);
     });
   }
+
+  it("gives the 25 moved outputs of shelf, and each one places the area of before or more", () => {
+    const ids = Object.keys(moved.shelf);
+    expect(ids).toHaveLength(25);
+    for (const id of ids) {
+      const { hash, areaBefore } = moved.shelf[id]!;
+      const file = files.get(id)!;
+      const input = toPackInput(file);
+      const output = packWith("shelf", input, undefined, file.seed);
+      const area = new Map(input.items.map((item) => [item.id, item.w * item.h]));
+      expect(hash, id).not.toBe(fixture.hashes["shelf"]![id]);
+      expect(outputHash(output), id).toBe(hash);
+      expect(output.placements.reduce((sum, p) => sum + area.get(p.id)!, 0), id).toBeGreaterThanOrEqual(areaBefore);
+    }
+  });
 });

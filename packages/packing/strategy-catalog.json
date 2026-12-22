@@ -2543,7 +2543,7 @@
           }
         }
       ],
-      "fingerprint": "4f06b981ddc2ea2b",
+      "fingerprint": "35fc990f359064bd",
       "options": {
         "k": {
           "type": "integer",
@@ -3307,7 +3307,7 @@
           }
         }
       ],
-      "fingerprint": "f02a62581099daa1",
+      "fingerprint": "9abf01914d59f966",
       "options": {
         "sortOrder": {
           "type": "enum",
@@ -3588,7 +3588,7 @@
           }
         }
       ],
-      "fingerprint": "e7a8751c3a9a3ff8",
+      "fingerprint": "1b1681f6fcfa68fb",
       "options": {
         "members": {
           "type": "list",
@@ -3794,7 +3794,7 @@
           }
         }
       ],
-      "fingerprint": "1585143ff6af5586",
+      "fingerprint": "0db588e789ca4225",
       "options": {
         "sortOrder": {
           "type": "enum",

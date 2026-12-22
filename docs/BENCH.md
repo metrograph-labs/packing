@@ -304,7 +304,7 @@ A scan of the code gave 18 functions that look like functions of a shared packag
 |---|---|
 | `canonicalJson` | Moved: it rounds each number, then it calls `canonicalJson` of `@mark1russell7/rigor-generators` |
 | `quantile` | Stays: the home gives the same values, but its one entry adds 7 KB (gzip) to the home page. It can move when the home has a small entry |
-| `wilson` | Moved to `wilson` of `@mark1russell7/rigor-statistics`, with 4 decimals. `wilsonOfShare` stays, because the home reads only whole counts |
+| `wilson` | Stays: the home gives the same values for whole counts, but it refuses the effective count of a weighted share |
 | `regionBounds` of the site | Moved to `boundsOf` of `@mark1russell7/layout-contract` |
 | `bootstrapMedian` | Stays: a run with the median `Infinity` counts here, and the home leaves it out |
 | `corpus`, `anchorCorpusText`, `generateInput` of `bench/sample-space.ts` and of the site | Stay: the home `rigor-generators` has no corpus. They use the manifest and the family registry of `@mark1russell7/layout-contract` |
