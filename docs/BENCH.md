@@ -1490,6 +1490,10 @@ The gate `k130-time` is the cost of the portfolio `portfolio-fill-rows-bl` again
 - The portfolio arm fails the warm rule at 5000 untimed passes (`outside` 0.30 to 0.46). The steady inputs (101 to 151 of 250 per job) give a second number, a report.
 - On the steady inputs, the 5 jobs give 1.2914 to 1.3777. The band that picks these inputs comes from the data of each run, so this number does not gate.
 - On all the inputs, the portfolio costs 1.35 times the sum of its members (the mean of the 5 jobs).
+- The 5 jobs of the limit used the old order of the arms. Ten later runs (50290275764 to 50806516991) used the mirrored order of `armOrder` with the turn by the input.
+- Those 10 runs give 1.3227 to 1.3904, and each one passes the limit 1.4546. Their A/A noise is 0.017 to 0.041.
+- Their order effect is -0.0184 to 0.0077: 4 values above 0 and 6 below. Thus the order of the arms gives no lean, and the limit holds.
+- The 5 newest runs give a worst value of 1.3846 and a spread of 0.0478. A limit from them is approximately 1.4324. A new limit needs the exact values of the reports.
 
 ### The time budget of a promotion
 
@@ -1499,7 +1503,7 @@ The time budget (`bench/time-budget.ts`, schema `packing-time-budget/3`, roadmap
 - The settings are in `BUDGET_POLICY`, and the settings table of `docs/PROMOTION.md` gives them.
 - Each CI job of mode `fresh` with the A/A arm gives one job of the pooled verdict. The candidate pair is (default, candidate), and the A/A pair is (default, `<default>~aa`).
 - Each input and each round of a report give one record of each pair. The two pairs share the time of the default of the round.
-- The first arm of a record comes from the order of `armOrder`. That order rotates the arms of the report by the round.
+- The first arm of a record comes from the order of `armOrder`. Each odd round of that order is the reverse of the round before it, and each even round turns the arms by one more place.
 - Each time gate prints the counts per order of its pair, and the order size from `orderSize` of `@mark1russell7/rigor-bench`. The size is a guide: it holds for a mean, and the verdict reads a median. If a future margin of a limit falls under approximately 3 times the size, even counts come back.
 - The job `j` uses the rounds from `j` times the rounds of a job. Thus the merged records have one record of each case and round.
 - With 3 arms, the rotation does not turn each pair in each round. In 5 rounds, the candidate pair starts with the default 3 times, and the A/A pair 2 times.
