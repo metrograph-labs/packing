@@ -2723,6 +2723,69 @@ Roadmap item k141 adds 14 entries to `ENTRIES`: `STANDALONE_ENTRIES` of `bench/e
 - Through the split, `rows` and `shelf` have a lower fill and fewer overflow items. The fill reads only the placed items, so a placement with more items in the overflow can have a higher fill.
 - `maxrects` packs around the obstacles by itself, and has more overflow items through the split. Thus a split helps a placement that packs one rectangle, and not a placement that packs around obstacles.
 
+## The new ideas
+
+`bench/ideas.ts` compares six ideas of roadmap item k31 with the method that each prediction names. It measures layouts and no time, so any computer can start it.
+
+```bash
+node --no-warnings bench/ideas.ts [seeds]
+```
+
+The inputs are 40 made-up inputs of 60 items for each family. The width is 800, or free for `new-treemap-shelf`. The family `mixed` has many sizes, `cards` has 12 sizes, and `wide` has some boxes of a width up to 400. A lower value is better in each row.
+
+| Idea | Against | Family | Measure | Idea | Other |
+| --- | --- | --- | --- | --- | --- |
+| `new-rank-maxrects` | `maxrects-bl` | mixed | `pack.whitespace` | 0.125 | 0.091 |
+| `new-rank-maxrects` | `maxrects-bl` | mixed | `pack.order.inversions` | 0.424 | 0.504 |
+| `new-rank-maxrects` | `maxrects-bl` | cards | `pack.whitespace` | 0.047 | 0.041 |
+| `new-rank-maxrects` | `maxrects-bl` | cards | `pack.order.inversions` | 0.305 | 0.344 |
+| `new-rank-maxrects` | `maxrects-bl` | wide | `pack.whitespace` | 0.115 | 0.096 |
+| `new-rank-maxrects` | `maxrects-bl` | wide | `pack.order.inversions` | 0.446 | 0.498 |
+| `new-shelf-lookahead` | `shelf-nf` | mixed | `pack.whitespace` | 0.375 | 0.337 |
+| `new-shelf-lookahead` | `shelf-nf` | mixed | `pack.order.inversions` | 0.037 | 0.016 |
+| `new-shelf-lookahead` | `shelf-nf` | cards | `pack.whitespace` | 0.261 | 0.211 |
+| `new-shelf-lookahead` | `shelf-nf` | cards | `pack.order.inversions` | 0.034 | 0.016 |
+| `new-shelf-lookahead` | `shelf-nf` | wide | `pack.whitespace` | 0.308 | 0.388 |
+| `new-shelf-lookahead` | `shelf-nf` | wide | `pack.order.inversions` | 0.037 | 0.007 |
+| `new-shelf-lookahead` | the same with `k = 1` | mixed | `pack.whitespace` | 0.375 | 0.442 |
+| `new-shelf-lookahead` | the same with `k = 1` | mixed | `pack.order.inversions` | 0.037 | 0.000 |
+| `new-shelf-lookahead` | the same with `k = 1` | cards | `pack.whitespace` | 0.261 | 0.382 |
+| `new-shelf-lookahead` | the same with `k = 1` | cards | `pack.order.inversions` | 0.034 | 0.000 |
+| `new-shelf-lookahead` | the same with `k = 1` | wide | `pack.whitespace` | 0.308 | 0.424 |
+| `new-shelf-lookahead` | the same with `k = 1` | wide | `pack.order.inversions` | 0.037 | 0.000 |
+| `new-treemap-shelf` | `shelf-nfdh` | mixed | `pack.whitespace` | 0.513 | 0.137 |
+| `new-treemap-shelf` | `shelf-nfdh` | mixed | `pack.aspect` | 1.107 | 1.017 |
+| `new-treemap-shelf` | `shelf-nfdh` | cards | `pack.whitespace` | 0.372 | 0.095 |
+| `new-treemap-shelf` | `shelf-nfdh` | cards | `pack.aspect` | 1.087 | 1.035 |
+| `new-treemap-shelf` | `shelf-nfdh` | wide | `pack.whitespace` | 0.563 | 0.159 |
+| `new-treemap-shelf` | `shelf-nfdh` | wide | `pack.aspect` | 1.099 | 1.020 |
+| `new-kp-rows-fill` | `rows-gap-fill` | mixed | `pack.whitespace` | 0.397 | 0.120 |
+| `new-kp-rows-fill` | `rows-gap-fill` | mixed | `pack.raggedness` | 0.766 | 0.433 |
+| `new-kp-rows-fill` | `rows-gap-fill` | mixed | `pack.order.breaks` | 0.000 | 29.450 |
+| `new-kp-rows-fill` | `rows-gap-fill` | cards | `pack.whitespace` | 0.322 | 0.048 |
+| `new-kp-rows-fill` | `rows-gap-fill` | cards | `pack.raggedness` | 0.500 | 0.317 |
+| `new-kp-rows-fill` | `rows-gap-fill` | cards | `pack.order.breaks` | 0.000 | 22.150 |
+| `new-kp-rows-fill` | `rows-gap-fill` | wide | `pack.whitespace` | 0.397 | 0.094 |
+| `new-kp-rows-fill` | `rows-gap-fill` | wide | `pack.raggedness` | 0.726 | 0.361 |
+| `new-kp-rows-fill` | `rows-gap-fill` | wide | `pack.order.breaks` | 0.000 | 29.700 |
+| `new-group-recursive` | `maxrects-bl` | mixed | `pack.area` | 793707 | 527467 |
+| `new-group-recursive` | `maxrects-bl` | mixed | `pack.groups.area` | 609649 | 3226017 |
+| `new-group-recursive` | `maxrects-bl` | cards | `pack.area` | 754410 | 525720 |
+| `new-group-recursive` | `maxrects-bl` | cards | `pack.groups.area` | 585150 | 2774370 |
+| `new-group-recursive` | `maxrects-bl` | wide | `pack.area` | 1069148 | 803845 |
+| `new-group-recursive` | `maxrects-bl` | wide | `pack.groups.area` | 918645 | 5099231 |
+| `new-port-aware` | `maxrects-bl` | mixed | `pack.whitespace` | 0.117 | 0.091 |
+| `new-port-aware` | `maxrects-bl` | mixed | `pack.links.length` | 21616 | 29164 |
+| `new-port-aware` | `maxrects-bl` | cards | `pack.whitespace` | 0.072 | 0.041 |
+| `new-port-aware` | `maxrects-bl` | cards | `pack.links.length` | 22197 | 27976 |
+| `new-port-aware` | `maxrects-bl` | wide | `pack.whitespace` | 0.111 | 0.096 |
+| `new-port-aware` | `maxrects-bl` | wide | `pack.links.length` | 29433 | 37284 |
+
+- `pack.groups.area` is the sum of the areas of the group hulls. `pack.links.length` is the distance between the centers of the linked boxes, on the two axes. The bench calculates the two.
+- The rule `wire` holds its prediction on each family. The look-ahead shelf holds its prediction on the family `wide` only.
+- `rowsStack` has no order break, but its last row is short, and `pack.raggedness` counts that row.
+- The other three predictions failed. The catalog of the methods gives the result of each one.
+
 ## The rank window
 
 `bench/window.ts` measures the curve of the idea `new-rank-window` of roadmap item k31. A height and an order are not a time, so any computer can start it. The prediction is `packing-k31-rank-window`.

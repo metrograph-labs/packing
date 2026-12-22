@@ -671,6 +671,12 @@ These ideas are new for this project. Some of them join two published methods. E
 Results:
 
 - `new-pin-repack` (k31): `repackPinned`. In a container of slack 1.1, it moves 0.47 and 0.50 of the boxes that a fresh pack moves, on `maxrects-bl` and `skyline`. It places each item when a fresh pack does. On a strip, the pin always fits: it moves 0.010 of the boxes, and costs 21 to 32 % of height at step 10 (`bench/pin.ts`). Thus the row claim of a small cost fails on strips. `docs/BENCH.md`, "The pin and repack", has the table.
+- `new-shelf-lookahead` (k31): `shelfLookahead`. The prediction holds for one family of three. With `k = 4`, the whitespace is 21 % less than `shelf-nf` on inputs with wide boxes, but 11 % and 24 % more on the other two. Against the same function with `k = 1`, it is 15 to 32 % less on each family. The inversions stay under 0.04.
+- `new-rank-maxrects` (k31): `rankMaxRects`. The prediction failed. The weight removes 10 to 16 % of the inversions, not half, and costs 0.6 to 3.4 points of whitespace. The turns from the tallest box set the order more than the score does.
+- `new-kp-rows-fill` (k31): `rowsStack`. One half of the prediction holds: it has 0 order breaks, and `rows` has 22 to 30. The raggedness is higher than the one of `rows`, not lower, because the measure counts the short last row.
+- `new-treemap-shelf` (k31): `treemapShelf`. The prediction failed. The whitespace is 0.37 to 0.56, and `aspect-fit` with the shelf has 0.10 to 0.16. A squarified row mixes boxes of one area and of many shapes.
+- `new-group-recursive` (k31): `packGroups`. The prediction failed for the area: it is 33 to 50 % more than the one of a flat pack. The frames of the groups hold no other box, and their area is 4.7 to 5.6 times less than the hulls of the groups in a flat pack.
+- `new-port-aware` (k31): the rule `wire` of `maxrects` (k136) is this idea. The prediction holds. The length of the links is 21 to 26 % less than with `bl`, for 1.5 to 3.1 points of whitespace. `docs/BENCH.md`, "The new ideas", has the table of these six ideas.
 - `new-rank-window` (k31): the prediction of its row failed. On made-up strips of 100 items, window 6 gives 9 % of the height gain, and half of the gain needs window 32. `docs/BENCH.md`, "The rank window", has the curve.
 
 ## Measures to add

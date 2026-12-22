@@ -1987,6 +1987,26 @@ const { output, input, method, pinned } = repackPinned(baseInput, baseOutput, ch
 
 The function keeps the first pack with no overflow, and `method` names it. Thus it places each item when a fresh pack places each item. A strip has no overflow, so step 1 is the result there. Check the hard rules of `output` against the `input` of the result, because it has the locks. `docs/BENCH.md`, "The pin and repack", has the numbers.
 
+## The shelf with a look-ahead
+
+The function `shelfLookahead` packs rows near the reading order (roadmap item k31). A row starts with the first box that has no place. It can leave at most `k - 1` boxes for a later row, when that gives a fuller row. The score of a row is its used share of the width plus its fill, less `cost` for each box that it leaves. With `k = 1`, the order stays. No default uses it.
+
+## The breaks with a fill in the row
+
+The function `rowsStack` gives the breaks of `raggedBreaks` to rows with columns (roadmap item k31). A box goes under the box before it when the two fit the height of the row. A box that then reads before the box on its left takes that box out of its column. Thus each box reads before the next box of the order, and `pack.order.breaks` is 0. No default uses it.
+
+## The rows of a treemap
+
+The function `treemapShelf` takes the groups of a squarified treemap, and packs the boxes of each group into shelves (roadmap item k31). The groups go together from the last one to the first one. Each group goes above the block or at its left side, so the aspect stays near the target. No default uses it.
+
+## The max-rects with a cost of the order
+
+The function `rankMaxRects` adds the share of the wrong pairs to the score of a place in max-rects (roadmap item k31). The weight 0 gives the same places as `maxrects` with the rule `bl`. No default uses it.
+
+## Groups in groups
+
+The function `packGroups` packs the boxes of each group first, and then each group as one box of its parent (roadmap item k31). The field `group` of an item names its group, and the option `groups` gives the parents. The result has the frame of each group, and a frame holds only its own boxes. The option `pack` gives the packer of each level. No default uses it.
+
 ## The kept prefix
 
 The function `keepPrefix` locks each box before the first change of the item list (roadmap item k30). It changes an input and does not pack, as `pinUnchanged` does. No default uses it.

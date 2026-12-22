@@ -231,6 +231,11 @@ export { mentalMap, type MentalMap, type MentalMapOptions } from "./mental-map.t
 export { shelfHarmonic, shelfHarmonicRefusal, SHELF_HARMONIC_STAGE, type ShelfHarmonicOptions, type ShelfHarmonicResult } from "./shelf-harmonic.ts";
 export { dynamicPack, dynamicRefusal, dynamicStep, DYNAMIC_STAGE, type DynamicEvent, type DynamicResult, type DynamicState } from "./dynamic.ts";
 export { insertionPack, insertionRefusal, INSERTION_STAGE, type InsertionResult, type LayoutTree } from "./insertion.ts";
+export { shelfLookahead, shelfLookaheadRefusal, SHELF_LOOKAHEAD_STAGE, type ShelfLookaheadOptions, type ShelfLookaheadResult } from "./shelf-lookahead.ts";
+export { rowsStack, rowsStackRefusal, ROWS_STACK_STAGE, type RowsStackResult } from "./rows-stack.ts";
+export { treemapShelf, treemapShelfRefusal, TREEMAP_SHELF_STAGE } from "./treemap-shelf.ts";
+export { rankMaxRects, rankMaxRectsRefusal, RANK_MAXRECTS_STAGE, type RankMaxRectsOptions, type RankMaxRectsResult } from "./rank-maxrects.ts";
+export { GROUPS_STAGE, packGroups, packGroupsRefusal, type GroupFrame, type PackGroup, type PackGroupsOptions, type PackGroupsResult } from "./group-pack.ts";
 export {
   columnBalance,
   columnReading,
