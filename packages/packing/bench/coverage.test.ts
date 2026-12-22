@@ -5,7 +5,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import { corpus, packSpace, toPackInput } from "@mark1russell7/packing";
 import { inputFeatures } from "./input-features.ts";
 import { unionPrior } from "./prior.ts";
-import { medianOf } from "./median.ts";
+import { medianOrZero } from "./median.ts";
 import { sampleSpace, strataOf } from "./sample-space.ts";
 import {
   ACTIVE_SCORE,
@@ -159,7 +159,7 @@ describe("the table, the tree and the indices", () => {
     expect(firstOrderIndex(y, (i) => (i < 2 ? "a" : "b"))).toBe(1);
     expect(firstOrderIndex(y, (i) => i % 2)).toBe(0);
     expect(firstOrderIndex([2, 2], () => 0)).toBe(0);
-    expect(medianOf([3, 1, 2, 10])).toBe(2.5);
+    expect(medianOrZero([3, 1, 2, 10])).toBe(2.5);
   });
 
   it("gives the same folds for the same seed, and each unit one fold", () => {

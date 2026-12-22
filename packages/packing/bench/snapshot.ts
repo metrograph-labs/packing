@@ -53,7 +53,7 @@ import {
   type SampledMeasure,
   type StrataMeasure,
 } from "./coverage.ts";
-import { medianOf } from "./median.ts";
+import { medianOrZero } from "./median.ts";
 import { leftOutWord, skipRead, type LeftOutWord, type SkipRead } from "./skip-words.ts";
 import { NOT_RUN_JOB, NOT_RUN_SIZE, OVER_BUDGET } from "./budget.ts";
 import { NOT_RUN_BASE } from "./run.ts";
@@ -382,7 +382,7 @@ export function strategySnapshot(records: readonly SnapshotRecord[], options: St
       strategy: id,
       records: own.length,
       skipped: own.length - live.length,
-      msMedian: times.length === 0 ? null : sig(medianOf(times)),
+      msMedian: times.length === 0 ? null : sig(medianOrZero(times)),
       hardBreaks: live.reduce((s, r) => s + breaksOf(r), 0),
       verdicts,
       groups,

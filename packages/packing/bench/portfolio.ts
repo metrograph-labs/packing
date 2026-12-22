@@ -15,7 +15,7 @@ import {
   type PortfolioSets,
 } from "@mark1russell7/packing";
 import { COMPOSITE_IDS, ENTRIES } from "./entries.ts";
-import { medianOf } from "./median.ts";
+import { medianOrZero } from "./median.ts";
 import type { ScreenRecord } from "./screen.ts";
 
 /** The default seed of the held-out inputs. The report chooses each set on the other seeds, and it scores each set on this seed. */
@@ -290,7 +290,7 @@ export function prefixWinner(members: readonly (Candidate | undefined)[], budget
 
 /** This function gives the median over the inputs of the summed member times of each prefix of a set. A missing record counts 0 ms. */
 export function prefixMedianMs(members: readonly string[], inputs: readonly InputFacts[]): number[] {
-  return members.map((_, p) => medianOf(inputs.map((f) => members.slice(0, p + 1).reduce((sum, m) => sum + (f.candidates.get(m)?.ms ?? 0), 0))));
+  return members.map((_, p) => medianOrZero(inputs.map((f) => members.slice(0, p + 1).reduce((sum, m) => sum + (f.candidates.get(m)?.ms ?? 0), 0))));
 }
 
 /** This function gives the default member count of a set: the largest prefix with a median of `frameMs` or less, and 1 at least. */

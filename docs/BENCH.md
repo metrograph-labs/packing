@@ -428,7 +428,7 @@ A scan of the code gave 18 functions that look like functions of a shared packag
 | `canonicalJson` | Moved: it rounds each number, then it calls `canonicalJson` of `@mark1russell7/rigor-generators` |
 | `quantile` | Stays: the home gives the same values, but its one entry adds 7 KB (gzip) to the home page. It can move when the home has a small entry |
 | `wilson` | Stays: the home gives the same values for whole counts, but it refuses the effective count of a weighted share |
-| `medianOf` of `bench/median.ts` | Moved: four copies are one function that calls `median` of `@mark1russell7/rigor-statistics`. No value gives 0 |
+| `medianOrZero` of `bench/median.ts` | Moved: four copies are one function that calls `median` of `@mark1russell7/rigor-statistics`. No value gives 0 |
 | `mulberry32` of `bench/coverage.ts`, of the site and of three tests | Moved to `@mark1russell7/rigor-generators` |
 | `sleatorCase` of `bench/sleator.ts` | Moved: it takes its sizes from `int` of `@mark1russell7/rigor-generators` |
 | `shuffleRange`, `shuffle` of `src` and `int` of `bench/adversary.ts` | Stay: they read one source of numbers in a hot loop, and `int` of the home needs its own object |

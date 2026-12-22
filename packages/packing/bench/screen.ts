@@ -306,7 +306,7 @@ function valuesOf(records: readonly ScreenRecord[], id: string): number[] {
 }
 
 /** This function gives the median of a list, rounded to 3 decimals. An empty list gives `undefined`. */
-const medianOf = (values: readonly number[]): number | undefined => (values.length === 0 ? undefined : round3(quantile(values, 0.5)));
+const medianOrZero = (values: readonly number[]): number | undefined => (values.length === 0 ? undefined : round3(quantile(values, 0.5)));
 
 /**
  * This function gives the ranking of one container shape. `records` holds each record of the shape, also the skipped
@@ -346,9 +346,9 @@ export function rankingOf(strategies: readonly string[], records: readonly Scree
   const entries = members.map((list): RankEntry => {
     const own = [...byStrategy.get(list[0]!)!.values()];
     const entry: RankEntry = { name: list.join(" = "), strategies: list, rank: 0, records: own.length };
-    const excessArea = medianOf(valuesOf(own, RANK_MEASURE));
-    const fill = medianOf(clean.map((input) => byStrategy.get(list[0]!)!.get(input)!.measures["pack.fill"]).filter((v): v is number => v !== undefined));
-    const diagnostic = medianOf(valuesOf(own.filter((r) => r.measures["pack.overflow"] === 0), "pack.fill"));
+    const excessArea = medianOrZero(valuesOf(own, RANK_MEASURE));
+    const fill = medianOrZero(clean.map((input) => byStrategy.get(list[0]!)!.get(input)!.measures["pack.fill"]).filter((v): v is number => v !== undefined));
+    const diagnostic = medianOrZero(valuesOf(own.filter((r) => r.measures["pack.overflow"] === 0), "pack.fill"));
     if (excessArea !== undefined) entry.excessArea = excessArea;
     if (fill !== undefined) entry.fill = fill;
     if (diagnostic !== undefined) entry.diagnosticCleanFill = diagnostic;

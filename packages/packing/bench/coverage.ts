@@ -20,7 +20,7 @@ import { corpus, corpusFamilies, packSpace, toPackInput, type CorpusSpec, type G
 import { canonicalConfig, configId, createFamilyRegistry, type StrategyConfig } from "@mark1russell7/layout-contract";
 import { mulberry32 } from "@mark1russell7/rigor-generators";
 import { inputFeatures } from "./input-features.ts";
-import { medianOf } from "./median.ts";
+import { medianOrZero } from "./median.ts";
 import { basisLines, BESIDE_PRIOR, corporaPrior, DEFAULT_PRIOR, DEFAULT_TEMPER, familyKey, PRIOR_KINDS, priorBasis, priorWeights, SAMPLER_FAMILIES, type FamilyPrior, type PriorBasis, type PriorKind } from "./prior.ts";
 import { pairedArms, pairedLines, type PairedArms } from "./paired-arms.ts";
 import { determinismOf, gateLines, isClockRecord, type DeterminismCounts } from "./run.ts";
@@ -317,7 +317,7 @@ export function fitTree(table: FeatureTable, rows: readonly number[], options: T
   const { maxDepth, minLeaf } = { ...TREE_DEFAULTS, ...options };
   const { y, columns, features } = table;
   const grow = (idx: readonly number[], depth: number): TreeNode => {
-    const leaf = { value: medianOf(idx.map((i) => y[i]!)) };
+    const leaf = { value: medianOrZero(idx.map((i) => y[i]!)) };
     if (depth >= maxDepth || idx.length < 2 * minLeaf) return leaf;
     let sum = 0;
     let sq = 0;
@@ -593,7 +593,7 @@ function errorStats(errors: readonly number[], tolerance: number): ErrorStats {
   const n = errors.length;
   if (n === 0) return { mae: 0, medianAe: 0, withinTolerance: 0 };
   const within = errors.filter((e) => e <= tolerance + 1e-12).length;
-  return { mae: r4(errors.reduce((s, e) => s + e, 0) / n), medianAe: r4(medianOf(errors)), withinTolerance: r4(within / n) };
+  return { mae: r4(errors.reduce((s, e) => s + e, 0) / n), medianAe: r4(medianOrZero(errors)), withinTolerance: r4(within / n) };
 }
 
 /** This function gives the finite value of a measure in a record, on its own scale, or `undefined`. */
@@ -704,7 +704,7 @@ export function coverage(records: readonly CoverageRecord[], manifest: CoverageM
       for (let i = 0; i < rows.length; i++) (unit[i] === k ? test : train).push(i);
       if (test.length === 0) continue;
       const fitted = fitTree(table, train, tree);
-      const median = medianOf(train.map((i) => table.y[i]!));
+      const median = medianOrZero(train.map((i) => table.y[i]!));
       for (const i of test) {
         pred[i] = train.length === 0 ? 0 : predictTree(fitted, table, i);
         base[i] = median;
@@ -959,7 +959,7 @@ function heldOut(grid: Grid, sampled: readonly SampledRecord[], options: Coverag
     const table = featureTable(rows.features, rows.y);
     const all = Array.from(table.y.keys());
     const fitted = fitTree(table, all, tree);
-    const median = medianOf(rows.gridY);
+    const median = medianOrZero(rows.gridY);
     const errors: number[] = [];
     const baseErrors: number[] = [];
     const at: number[] = [];

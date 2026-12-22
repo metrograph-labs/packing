@@ -5,7 +5,7 @@ import * as generators from "@mark1russell7/rigor-generators";
 import * as statistics from "@mark1russell7/rigor-statistics";
 import { canonicalJson, mulberry32, quantile, round3 } from "../src/index.ts";
 import { wilson } from "./coverage.ts";
-import { medianOf } from "./median.ts";
+import { medianOrZero } from "./median.ts";
 import { bootstrapMedian } from "./promote.ts";
 import { sleatorCase } from "./sleator.ts";
 
@@ -46,7 +46,7 @@ describe("a function with an equal in the home gives the values of the home", ()
     expect(canonicalJson({ b: 1.00049, a: [-0.0001, undefined], c: undefined })).toBe('{"a":[0,null],"b":1}');
   });
 
-  it("medianOf: 5,000 random lists, with ties and Infinity, and 0 for no value", () => {
+  it("medianOrZero: 5,000 random lists, with ties and Infinity, and 0 for no value", () => {
     const old = (values: readonly number[]): number => {
       const v = [...values].sort((a, b) => a - b);
       if (v.length === 0) return 0;
@@ -55,8 +55,8 @@ describe("a function with an equal in the home gives the values of the home", ()
     };
     const r = mulberry32(220);
     const lists = Array.from({ length: 5000 }, () => Array.from({ length: Math.floor(r() * 30) }, () => (r() < 0.05 ? Infinity : r() < 0.3 ? Math.floor(r() * 5) : r() * 100)));
-    expect(lists.filter((values) => !Object.is(medianOf(values), old(values)))).toEqual([]);
-    expect(medianOf([])).toBe(0);
+    expect(lists.filter((values) => !Object.is(medianOrZero(values), old(values)))).toEqual([]);
+    expect(medianOrZero([])).toBe(0);
   });
 
   it("sleatorCase: the sizes of `int` are the sizes of the formula that it replaced", () => {
