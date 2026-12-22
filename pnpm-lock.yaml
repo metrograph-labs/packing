@@ -223,6 +223,9 @@ importers:
       '@mark1russell7/layout-contract':
         specifier: ^0.12.0
         version: 0.12.1
+      '@mark1russell7/predicates':
+        specifier: ^0.1.2
+        version: 0.1.2
       '@mark1russell7/rigor-generators':
         specifier: ^0.2.9
         version: 0.2.10

@@ -49,7 +49,7 @@ import { strategy, type AspectFitStrategyOptions } from "./registry.ts";
 import { RESTART_PERTURBS, type RestartsStrategyOptions } from "./restarts.ts";
 import type { OverlapMinStrategyOptions } from "./overlap-min.ts";
 import { RUIN_KINDS, type RuinRecreateStrategyOptions } from "./ruin-recreate.ts";
-import type { SelectStrategyOptions } from "./select.ts";
+import type { SelectStrategyOptions } from "./select-core.ts";
 import { PACK_DEFAULT_TABLE, SELECT_TABLE, type SelectNode } from "./select-table.ts";
 import { SHELF_FITS } from "./shelf.ts";
 import { BINARY_HEIGHT_TRIALS, EXACT_STRATEGY_NODE_LIMIT, MASONRY_METHOD_IDS, TREEMAP_METHOD_IDS, TREEMAP_PIVOT_IDS, type MasonryStrategyOptions, type SideAnchorStrategyOptions, type TreemapStrategyOptions } from "./standalone-strategies.ts";
@@ -666,6 +666,7 @@ export const PACK_SPACE_OPTIONS: Readonly<Record<string, Readonly<Record<string,
     merge: "placement.guillotine.merge",
     turnable: null,
     turned: null,
+    tooLarge: null,
   } satisfies Places<PackLayoutOptions>,
   sleator: {},
   "shelf-breaks": {},
@@ -676,8 +677,8 @@ export const PACK_SPACE_OPTIONS: Readonly<Record<string, Readonly<Record<string,
   beam: { width: "placement.beam.width" } satisfies Places<BeamOptions>,
   "exact-strip": { nodeLimit: "placement.exact-strip.nodeLimit" } satisfies Places<ExactStripOptions>,
   "binary-height": { trials: "placement.binary-height.trials", seed: null, precision: null } satisfies Places<BinaryHeightOptions>,
-  "near-rects": { rounds: "placement.near-rects.rounds", cell: null, seed: null } satisfies Places<NearRectsOptions>,
-  "raster-nofit": { trials: "placement.raster-nofit.trials", cell: null, seed: null } satisfies Places<RasterNofitOptions>,
+  "near-rects": { rounds: "placement.near-rects.rounds", cell: null, seed: null, settle: null } satisfies Places<NearRectsOptions>,
+  "raster-nofit": { trials: "placement.raster-nofit.trials", cell: null, seed: null, settle: null } satisfies Places<RasterNofitOptions>,
   masonry: { method: "placement.masonry.method", columns: "placement.masonry.columns", columnWidth: null } satisfies Places<MasonryStrategyOptions>,
   treemap: { method: "placement.treemap.method", pivot: "placement.treemap.pivot" } satisfies Places<TreemapStrategyOptions>,
   "side-anchors": {
@@ -695,6 +696,9 @@ const SEED_ARGUMENT = "The seed is an argument of `packConfig`, not a point of t
 /** The reason of `cell` of a strategy with a grid. */
 const CELL_OF_INPUT = "The default comes from the sizes of the input. One fixed value does not fit each input.";
 
+/** The reason of `settle` of a strategy that places shapes. */
+const SETTLE_LATER = "It is a step after the placement, not a choice of the placement. The space gets it when a speed gate holds its cost.";
+
 /** The reason of `fit` of a strategy that does not read it. */
 const ONLY_SHELF = "Only the strategy `shelf` reads it. The param `placement.shelf.fit` sets it.";
 
@@ -711,12 +715,15 @@ export const PACK_SPACE_LEFT_OUT: Readonly<Record<string, string>> = Object.free
   "pack.links": "It is a list of the links between the rectangles of the input. Only a graph order reads it. It is data, not a choice.",
   "pack.turnable": "It is a set of rectangles of the input. The `rotate` params of `maxrects`, `skyline` and `guillotine` make it.",
   "pack.turned": "It is a set that `pack` fills with the turned rectangles. It holds a result, not a choice.",
+  "pack.tooLarge": "It is a set that `pack` fills with the rectangles that are too large. It holds a result, not a choice.",
   "binary-height.seed": SEED_ARGUMENT,
   "binary-height.precision": "It is a length, so one range does not fit each input. The default stops the search.",
   "near-rects.seed": SEED_ARGUMENT,
   "near-rects.cell": CELL_OF_INPUT,
+  "near-rects.settle": SETTLE_LATER,
   "raster-nofit.seed": SEED_ARGUMENT,
   "raster-nofit.cell": CELL_OF_INPUT,
+  "raster-nofit.settle": SETTLE_LATER,
   "masonry.columnWidth": "The default is the widest box of the input. One fixed value does not fit each input.",
   "side-anchors.anchors": "It names items of one input. The option `first` gives the anchor that each input has.",
   "side-anchors.precision": "It stops the search of the length. A param adds configs with the same kind of layout.",

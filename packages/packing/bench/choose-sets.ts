@@ -126,7 +126,7 @@ export function tableSource(table: PortfolioSets): string {
     `// The sets of each cell come from all the ${table.source.inputs} inputs. A cell with fewer than ${THIN_INPUTS} inputs is thin.`,
     `// The default member count of a cell is the largest prefix with a median summed time of ${table.source.frameMs} ms or less on these CI records.`,
     "",
-    'import type { PortfolioSets } from "./portfolio-cell.ts";',
+    'import type { PortfolioSets } from "./portfolio-table.ts";',
     "",
     `/** The table of the per-cell portfolio: the sets of 1, 2 and 3 members of each cell, with their training scores. The run ${table.source.run} gives it. */`,
     `export const PORTFOLIO_SETS: PortfolioSets = ${JSON.stringify(table, null, 2)};`,

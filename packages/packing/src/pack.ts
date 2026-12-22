@@ -59,7 +59,7 @@ export function placeLayout<T>(rects: Rect<T>[], outer: Rect<T>, options: PackLa
  *
  * - Without fixed sizes, the outer rectangle starts with a width of 1.5 times the square root of the total area.
  *   This width is not less than the width of the widest rectangle. The height grows until all rectangles fit.
- * - With `fixedWidth`, the width stays. A rectangle wider than that width goes on its own row and overflows.
+ * - With `fixedWidth`, the width stays. A rectangle wider than that width goes on its own row and overflows. The set `options.tooLarge` tells it.
  * - With `fixedSize`, a rectangle that does not fit is not packed: its `wasPacked` stays `false`.
  * - `options.strategy` selects `packRows`, `packSkyline`, `packShelf`, `packMaxRects` or `packGuillotine` after the width is set.
  * - Without `options.strategy`, a fixed size uses the table `SELECT_TABLE`: `packRows`, or `packMaxRects` with the rule `bl`.

@@ -29,15 +29,30 @@ describe("the types of packing and of the contract", () => {
     expectTypeOf<P.Item>().toEqualTypeOf<C.LayoutBox>();
     expectTypeOf<P.PackInput>().toEqualTypeOf<C.PackInput>();
     expectTypeOf<P.StageTrace>().toEqualTypeOf<C.StageTrace>();
-    expectTypeOf<P.PackOutput>().toEqualTypeOf<C.PackOutput>();
     expectTypeOf<P.LayoutEdge>().toEqualTypeOf<C.LayoutEdge>();
     expectTypeOf<P.LayoutInput>().toEqualTypeOf<C.LayoutInput>();
-    expectTypeOf<P.PackHard>().toEqualTypeOf<C.PackHard>();
     expectTypeOf<P.Direction>().toEqualTypeOf<C.Direction>();
   });
 
+  it("fits an output in both directions, and packing adds only the fields that tell a reason", () => {
+    // The contract has these fields on a branch. The check stays true after its release.
+    expectTypeOf<P.PackOutput>().toExtend<C.PackOutput>();
+    expectTypeOf<C.PackOutput>().toExtend<P.PackOutput>();
+    expectTypeOf<Exclude<keyof P.PackOutput, keyof C.PackOutput | "fallback" | "overflowReasons">>().toEqualTypeOf<never>();
+  });
+
+  it("fits the hard counts and the items in both directions, and packing adds only the rule and the field of the anchors", () => {
+    // The contract has these fields on a branch. The check stays true after its release.
+    expectTypeOf<P.PackHard>().toExtend<C.PackHard>();
+    expectTypeOf<C.PackHard>().toExtend<P.PackHard>();
+    expectTypeOf<Exclude<keyof P.PackHard, keyof C.PackHard | "anchor-kept">>().toEqualTypeOf<never>();
+    expectTypeOf<P.AnchoredItem>().toExtend<C.Item>();
+    expectTypeOf<C.Item>().toExtend<P.AnchoredItem>();
+    expectTypeOf<Exclude<keyof P.AnchoredItem, keyof C.Item | "anchor">>().toEqualTypeOf<never>();
+  });
+
   it("fit in both directions for the arguments and the results of the shared functions", () => {
-    expectTypeOf<ReturnType<typeof P.checkHard>>().toEqualTypeOf<C.PackHard>();
+    expectTypeOf<ReturnType<typeof P.checkHard>>().toEqualTypeOf<P.PackHard>();
     expectTypeOf<ReturnType<typeof P.toPackInput>>().toEqualTypeOf<C.PackInput>();
     expectTypeOf<C.LayoutInput>().toExtend<Parameters<typeof P.toPackInput>[0]>();
     expectTypeOf<ReturnType<typeof P.turnItem>>().toEqualTypeOf<ReturnType<typeof C.turnBox>>();
@@ -93,13 +108,12 @@ describe("the types of packing and of the contract", () => {
     }
   });
 
-  it("gap 3 is closed for the names: Sides, Margin, LayoutContainer, LayoutEdge and PackHard are those of the contract", () => {
+  it("gap 3 is closed for the names: Sides, Margin, LayoutContainer and LayoutEdge are those of the contract", () => {
     expectTypeOf<P.Sides>().toEqualTypeOf<C.Sides>();
     expectTypeOf<P.Margin>().toEqualTypeOf<number | C.Sides>();
     expectTypeOf<NonNullable<P.Item["margin"]>>().toEqualTypeOf<P.Margin>();
     expectTypeOf<P.LayoutContainer>().toEqualTypeOf<C.LayoutContainer>();
     expectTypeOf<P.LayoutEdge>().toEqualTypeOf<C.LayoutEdge>();
-    expectTypeOf<P.PackHard>().toEqualTypeOf<C.PackHard>();
     // Pinned: the class Rect of 0.1 stays for the adapters of 0.1. A rename of it needs a decision of the owner.
     expectTypeOf<P.Rect<unknown>>().not.toExtend<C.Rect>();
   });
@@ -166,7 +180,7 @@ describe("the types of packing and of the contract", () => {
   it("gap 12 is closed: checkHard and packHard both read the input, the output, an optional tolerance and the container test", () => {
     expectTypeOf(P.checkHard).parameters.toHaveProperty("length").toEqualTypeOf<2 | 3 | 4>();
     expectTypeOf(P.checkHard).parameter(0).toEqualTypeOf<C.PackInput>();
-    expectTypeOf(P.checkHard).parameter(1).toEqualTypeOf<C.PackOutput>();
+    expectTypeOf(P.checkHard).parameter(1).toEqualTypeOf<P.PackOutput>();
     expectTypeOf(P.checkHard).parameter(2).toEqualTypeOf<Pick<C.Tolerance, "overlap"> | undefined>();
     expectTypeOf(P.checkHard).parameter(3).toEqualTypeOf<C.ContainerTest | undefined>();
     expectTypeOf(C.packHard).parameters.toHaveProperty("length").toEqualTypeOf<2 | 3 | 4>();

@@ -8,7 +8,7 @@ import { checkHard } from "./check.ts";
 import { EPS, marginOf, turnItem, type Item, type PackInput, type PackOutput, type Placement } from "./contract.ts";
 import { boundsOf, containerBounds, extentOf, pairPads } from "./frame.ts";
 import type { PortfolioEntry } from "./portfolio.ts";
-import { packWith, strategy } from "./registry.ts";
+import type { Registry } from "./registry-access.ts";
 import { assertSupported, type PackContext, type Strategy, type Supports } from "./strategy.ts";
 
 /** The id of the trace stage of `overlap-min`. */
@@ -49,10 +49,10 @@ function overlapSupports(): Supports {
 }
 
 /** This function checks the options of `overlap-min`, and gives the member with its options. It throws a `RangeError` for a bad option. */
-function checked(options: OverlapMinStrategyOptions): PortfolioEntry {
+function checked(registry: Registry, options: OverlapMinStrategyOptions): PortfolioEntry {
   const given = options.member ?? DEFAULT_MEMBER;
   const member = typeof given === "string" ? { id: given, strategy: given } : given;
-  strategy(member.strategy);
+  registry.strategy(member.strategy);
   const { iterations, step } = options;
   if (iterations !== undefined && !(Number.isInteger(iterations) && iterations >= 0)) throw new RangeError(`The option iterations of overlap-min is a whole number of 0 or more, not ${String(iterations)}.`);
   if (step !== undefined && !(step >= 0.001 && step <= 0.5)) throw new RangeError(`The option step of overlap-min is a number from 0.001 to 0.5, not ${String(step)}.`);
@@ -76,33 +76,23 @@ interface Counts {
   raises: number;
 }
 
-/**
- * The strategy `overlap-min`: the strip packing by overlap minimization (catalog row `nest-gls-overlap`, Egeblad 2007,
- * Umetani 2009 and Imamichi 2009). `docs/PACKER.md` tells the method and the choices of this project.
- *
- * - The start is the layout of the member. The length of the strip is the far edge of the items on the free side.
- * - A cut makes the strip shorter by `step`. Each item out of the strip moves back in. Then the items can overlap.
- * - A move puts one overlapped item at its place of least weighted overlap along the fixed axis, then along the free axis.
- * - The overlap is linear in parts along one axis. The move reads its value at each break point of the parts.
- * - At a local minimum, the pair with the largest overlap divided by 1 plus its penalty gets 1 more penalty.
- * - With no overlap, the search keeps the strip and cuts again. After `iterations` moves, the output is the last strip with no overlap.
- * - The container has a free height or a free width. Another container size gives `UnsupportedCell`.
- * - The cut `k` gets the random numbers `stepRandom(seed, "overlap-min:<k>")` of the contract. The strategy reads no clock.
- * - The output gets the trace stage `overlap-min` with `move.overlapMin` and the counts of the search.
- */
-export const overlapMinStrategy: Strategy<OverlapMinStrategyOptions> = {
+/** The supports of the strategy of this module */
+const SUPPORTS: Supports = /* @__PURE__ */ overlapSupports();
+
+/** This function makes the strategy `overlap-min` for the members of a registry. `overlapMinStrategy` of the registry tells the strategy. */
+export const createOverlapMin = (registry: Registry): Strategy<OverlapMinStrategyOptions> => ({
   id: "overlap-min",
   family: "overlap-min",
   catalog: ["nest-gls-overlap"],
-  supports: overlapSupports(),
+  supports: SUPPORTS,
   defaults: { iterations: 8192, step: 0.01 },
   deterministic: true,
   pack(input: PackInput, options: OverlapMinStrategyOptions, context: PackContext): PackOutput {
-    assertSupported(overlapMinStrategy.supports, input);
-    const member = checked(options);
+    assertSupported(SUPPORTS, input);
+    const member = checked(registry, options);
     const iterations = options.iterations ?? 8192;
     const step = options.step ?? 0.01;
-    const base = packWith(member.strategy, input, member.options, context.seed);
+    const base = registry.packWith(member.strategy, input, member.options, context.seed);
     const strip = new Strip(input, base);
     const counts: Counts = { moves: 0, tries: 0, cuts: 0, raises: 0 };
     const output = strip.search(iterations, step, context.seed, counts);
@@ -118,7 +108,7 @@ export const overlapMinStrategy: Strategy<OverlapMinStrategyOptions> = {
     if (output === undefined) return { ...base, trace: [...(base.trace ?? []), stage] };
     return { ...output, trace: [stage] };
   },
-};
+});
 
 /**
  * The state of one search of `overlap-min` on one input. The boxes are the rectangles of the frame: each item grows by its

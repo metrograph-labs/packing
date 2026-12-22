@@ -1922,7 +1922,7 @@ export function snapshotMain(argv: readonly string[]): void {
       const at = spec.lastIndexOf("=");
       return { folder: spec.slice(0, at), run: Number(spec.slice(at + 1)) };
     };
-    const origin: SnapshotOrigin[] = [releaseOrigin("packages/packing/src/select.ts, SELECT_TABLE")];
+    const origin: SnapshotOrigin[] = [releaseOrigin("packages/packing/src/select-table.ts, SELECT_TABLE")];
     const train: LeafWins = new Map();
     for (const spec of optionsOf(argv, "--train").map(parse)) {
       const data = readRun(spec.folder);

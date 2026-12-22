@@ -21,7 +21,7 @@ outer.size; // the size of the layout
 rects[0].position; // the place of the first rectangle
 ```
 
-Without fixed sizes, the outer rectangle grows until all rectangles fit. With `fixedWidth`, the width stays. With `fixedSize`, a rectangle that does not fit stays unpacked.
+Without fixed sizes, the outer rectangle grows until all rectangles fit. With `fixedWidth`, the width stays, and the set `tooLarge` of the options gets each rectangle that is wider. With `fixedSize`, a rectangle that does not fit stays unpacked.
 
 ## Strategies
 
@@ -222,7 +222,7 @@ const output = maxrects.pack(input, { ...maxrects.defaults, rule: "bl" }, create
 - The subpaths are `rows`, `skyline`, `shelf`, `push`, `maxrects`, `guillotine`, `hole-degree` and `circle-quasi-physical`.
 - Each subpath exports the strategy, its options type, its packer function, `Rect` and `createContext`.
 - The subpath `default` exports `packDefault` and `DEFAULT_STRATEGY`. It gets only `select`, `rows` and `maxrects`.
-- The root import has the same names as before. Its npm build keeps all strategies in one bundle.
+- The root import has the same names as before. Its npm build has one file for each module. Thus a bundler drops each strategy that you do not import.
 - The composite strategies and `packWith` find their members by id. Thus they get all strategies of the registry.
 
 ## The strategy space

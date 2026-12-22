@@ -1,4 +1,5 @@
 import type { Item, PackInput, PackOutput } from "./contract.ts";
+import { outputIds } from "./output-ids.ts";
 import type { Rect } from "./rect.ts";
 
 /**
@@ -26,10 +27,11 @@ export function fromRects<T>(rects: readonly Rect<T>[], outer: Rect<T>): PackInp
 
 /**
  * This function writes an output back into the `Rect` objects of `fromRects`. It sets the position and `wasPacked` of
- * each rectangle, and the free sides of the outer rectangle. It gives the outer rectangle.
+ * each rectangle, and the free sides of the outer rectangle. It gives the outer rectangle. An id with two placements
+ * uses the first one, as `checkHard` does.
  */
 export function toRects<T>(output: PackOutput, rects: Rect<T>[], outer: Rect<T>): Rect<T> {
-  const placements = new Map(output.placements.map((p) => [p.id, p]));
+  const { placements } = outputIds(rects.map((_, i) => String(i)), output);
   for (const [i, r] of rects.entries()) {
     const p = placements.get(String(i));
     if (p === undefined) {

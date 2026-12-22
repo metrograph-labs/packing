@@ -32,14 +32,49 @@ Since 0.2.0, `packing` imports the data types from `@mark1russell7/layout-contra
 | `PackInput` | `PackInput` | A `container`, the `items`, and the optional `obstacles`, `gap` and `pairGaps`. |
 | `PairGap` | `PairGap` | The ids `a` and `b` of two items, their `gap`, and an optional `lanes`. Decision 3 gives the rule. |
 | `Placement` | `Placement` | An `id`, `x`, `y` and an optional `turn` of 0 or 90. |
-| `PackOutput` | `PackOutput` | The `placements`, the `overflow`, the `size`, the `moved` obstacles and an optional `trace`. |
+| `PackOutput` | `PackOutput` | The `placements`, the `overflow`, the `size`, the `moved` obstacles, and the optional `trace`, `fallback` and `overflowReasons`. |
 | `StageTrace` | `StageTrace` | An `id`, and an optional `ms` and `measures`. Each strategy of `packing` writes both. |
-| `PackHard` | `PackHard` | The count of each hard rule: `no-overlap`, `in-container`, `locked-kept` and `complete`. |
+| `PackHard` | `PackHard` | The count of each hard rule: `no-overlap`, `in-container`, `locked-kept` and `complete`. An input with an anchor also has `anchor-kept`. |
 | `LayoutInput`, `LayoutEdge` | `LayoutInput`, `LayoutEdge` | The file `layout-input/1` and its edges. |
 
 `GeneratedInput` is a `LayoutInput` with each field that a generator of `packing` writes. The generators and `corpus` give it.
 
 The output does not change the input. The functions of 0.1 change the `Rect` objects that they get. The adapter of the 0.1 API copies the output into those objects.
+
+### The fallback
+
+`force` and `relax` start from the layout of a member. When they have no good layout of their own, they give the layout of the member. The field `fallback` tells it to the host:
+
+```ts
+packWith("force", input).fallback; // { from: "force", to: "maxrects", reason: "cap" }
+```
+
+- `from` is the strategy that the host chose. `to` is the strategy that gave the layout. An output without `fallback` is the layout of the chosen strategy.
+- The reason `cap` tells that the input is above a limit of the strategy. `start` tells that no box can move, or that the layout of the member has an overlap.
+- The reason `no-layout` tells that no try removed each overlap. `hard-breaks` tells that the new layout has more hard breaks than the layout of the member.
+- The trace measures `force.fallback`, `force.capped` and `relax.fallback` stay.
+- `packOutputForm` does not read `fallback`, so no fingerprint changes.
+
+### The reasons of the overflow
+
+`packWith`, `packFrames` and `packDefault` give the reason of each item of the overflow in `overflowReasons`, in the order of `overflow`. `overflowReasons(input, output)` gives the same list for another output.
+
+- `too-large`: the item with its margin does not fit in the empty container, in each turn that it can have. No packer can place it.
+- `no-place`: the item fits in the empty container, but the packer found no free place. Another strategy can perhaps place it.
+- The test uses the bounding box of the container. For a rectangle item in a circle or an ellipse, it uses the exact outline.
+- An item that is too large only for the outline of a polygon gets `no-place`.
+- The measure `pack.overflow.forced` uses the same fit test, with the slack of the hard rules.
+- An output with no overflow has no `overflowReasons`. `packOutputForm` does not read the field.
+
+The function `pack` of the 0.1 API reads rectangles, and its set `options.tooLarge` tells the same fact:
+
+```ts
+const tooLarge = new Set();
+pack(rects, outer, { tooLarge }); // with outer.fixedWidth: each rectangle that is wider than that width
+```
+
+- With `fixedWidth`, a rectangle that is wider than the width still gets its own row and goes out of the outer rectangle.
+- With `fixedSize`, a rectangle that is not packed and not in the set found no free place.
 
 ## The strategy
 
@@ -463,7 +498,7 @@ The rounding rule keeps each answer conservative. A placement that is valid on t
 - A sloped edge or a curve fills each cell that it enters, after the cell grows by a pad of `2**-20` cells.
 - A cell with no border in it takes the state of its center, by `regionHitsRect` of the contract.
 - The test `src/raster-nofit.test.ts` proves the claim on made-up shapes. It splits them into convex parts, and it compares the placed parts in exact `BigInt` arithmetic.
-- That test does not use the exact predicates of their home, because `@mark1russell7/predicates` is not on npm.
+- That test does not use the exact predicates of `@mark1russell7/predicates`: its own integers prove the result apart from the code of the package.
 - The walls use the real extent of the shape and an exact sum. Thus a partial cell of a shape can pass the wall of a rectangle container.
 - A container with a shape keeps only the cells that are fully in it.
 
@@ -1717,7 +1752,14 @@ The test `src/shelf-levels.test.ts` has hand cases for each function and three o
 
 ## Side anchors
 
-`packSideAnchors` is the first slice of roadmap item `k110`. An anchor fixes an item to one side of the container, at a fraction of the side or at an offset from its start.
+An anchor fixes an item to one side of the container, at a fraction of the side or at an offset from its start. It is the field `anchor` of an item:
+
+```ts
+const items: AnchoredItem[] = [{ id: "legend", w: 20, h: 10, anchor: { side: "bottom", at: 1 } }];
+const { output, good } = packSideAnchors({ container: { w: 100, fixed: "width" }, items });
+```
+
+A list of anchors in the second argument takes the place of the fields. The strategy `side-anchors` reads the fields too.
 
 On a free height, the place of a bottom anchor needs the final height, and the final height needs the place of the anchor. Thus the function searches on the free length:
 
@@ -1727,11 +1769,75 @@ On a free height, the place of a bottom anchor needs the final height, and the f
 
 A pack is not monotone in the length. Thus the result is a good layout, not a proved least length.
 
-`checkSideAnchors` is the rule `anchor-kept`. It reads the final size of the output, so a larger layout has the same rule. The rule is not in `PACK_HARD_RULES`, and the anchor is not a field of an item. Both belong to `@mark1russell7/layout-contract`, so a later slice moves them there.
+The hard rule is `anchor-kept`. `checkHard` gives its count for an input with an anchor, and `checkSideAnchors` gives it for a list of anchors. The rule reads the final size of the output, so a larger layout has the same rule. An item with no placement breaks it.
+
+No other strategy reads the anchors. For such a strategy, `anchor-kept` counts each anchored item that is not at its place. `packing` has the field and the rule until its next range of `@mark1russell7/layout-contract` has them.
 
 The function has no use in a default. It refuses a shaped container, a container with no fixed side, and an anchor on a locked item, a shaped item or an item with a margin.
 
 Two anchors can have one place at each length. Then no length is good, and the result has `good: false`. Two anchors on one side can also force a tall layout. The input sets that height, not the search.
+
+## A collision engine
+
+`CollisionEngine` holds placed shapes. It tells which of them a shape overlaps at a place, and how far a shape can move before it touches one. The source of the idea is Gardeyn 2026.
+
+```ts
+const engine = new CollisionEngine();
+const shape = collisionShape({ kind: "polygon", points });
+engine.add("a", shape, 0, 0);
+engine.collides(shape, 3, 4);
+engine.slide(shape, 20, 4, -1, 0, 20);
+```
+
+| Layer | Rule | Decides |
+|---|---|---|
+| Tree of cells | The side of a cell doubles from level to level. A shape is in one cell of the level of its size. | the shapes that are near |
+| Polygon with 8 sides at most | It is around the shape. Two shapes with separate polygons do not overlap. | most of the near pairs that are apart |
+| Circles inside the shape | A shape has 4 circles at most. Two shapes with crossing circles overlap. | the pairs that are deep in each other |
+| Convex parts | `convexParts` cuts a shape at its corner lines and joins the trapezoids. A side of one of two parts separates them, or they overlap. | each other pair |
+
+- Two shapes overlap when they are deeper in each other than the tolerance, `1e-6` by default. Shapes that touch do not overlap.
+- The two simple layers do not change an answer. The test `src/collision.test.ts` compares the engine with an audit that uses no convex part.
+- A circle is exact. An ellipse is a polygon with 32 sides around it, so other shapes stay 0.5 % farther away at most.
+- `slide` calculates the length from the outlines. It does no search and has no step size.
+- `counts` holds the work: the questions, the near pairs, and the pairs that each layer decided. `collisionMeasures` gives them as trace measures.
+
+The option `settle` of `packRasterNofit` and `packNearRects` uses the engine. A pack on a grid leaves up to one cell between two shapes. With `settle: true`, each shape moves up and left to the real touch after the search. A free height does not grow.
+
+| Pack | Shapes | Density | Density with `settle` |
+|---|---|---|---|
+| `raster-nofit` | 24 | 71.5 % | 72.7 % |
+| `raster-nofit` | 60 | 73.1 % | 74.4 % |
+| `near-rects` | 24 | 66.2 % | 66.9 % |
+| `near-rects` | 60 | 70.2 % | 71.7 % |
+
+Each row is the mean of the seeds 0 to 5 of `rasterFamily` in `bench/raster-nofit.ts`, with the default options. The default of `settle` is `false`, so no other output changes.
+
+## No-fit polygons
+
+`noFit(fixed, moving)` gives the places where a moving shape overlaps a fixed shape. A place is the place of the moving shape less the place of the fixed shape. The rule comes from Agarwal 2002.
+
+```ts
+const nofit = noFit(fixed, moving);
+insideNoFit(nofit, 3, 4);
+```
+
+1. `convexParts` cuts each shape into convex parts.
+2. Each part of the fixed shape and each part of the moving shape, turned by 180 degrees, give one convex sum. The merge of the sides by direction makes the sum.
+3. The union of the sums is the no-fit polygon. Each side keeps the pieces that are outside all other sums, and the pieces join into rings.
+
+| Field | Value |
+|---|---|
+| `parts` | The convex sums. `insideNoFit` reads them, so its answer does not depend on the union. |
+| `outlines` | The union as polygons with holes. The moving shape is free at each place in a hole. |
+| `slits` | The segments of an exact fit, for example a box in a slot of its own width. |
+| `points` | The single places of an exact fit, for example a box that fills a hole. |
+
+- An exact fit has no area, so a union alone loses it. The fields `slits` and `points` keep it.
+- The tests compare the outlines and `insideNoFit` with the overlap test of the collision engine. They read 90000 places on stars, on stars with whole corners and on blocks.
+- A circle and an ellipse are polygons with 32 sides around the curve. Thus a place outside the no-fit polygon is free for the true curve too.
+- The cost is about the square of the count of the sums. Make the result one time for each pair of outlines.
+- No strategy uses it yet.
 
 ## Groups as near rectangles
 
@@ -2223,6 +2329,8 @@ The test pins each difference that stays, with its reason:
 - `GeneratedInput`, `GeneratorStamp` and `CorpusCell` are narrower than `LayoutInput`, `LayoutGenerator` and `LayoutCell`. A generator writes each of these fields. Each one fits the contract type.
 - `MeasureSpec` of `packing` has a necessary `family`. Each measure of the packer has a family of `docs/MEASURES.md`.
 - `checkHard` reads a packer input, and `packHard` reads a file (gap 12).
+- `PackOutput` of `packing` adds the optional `fallback` and `overflowReasons`. An output fits in both directions. The fields move to the contract with its next release.
+- `AnchoredItem` adds the optional `anchor` to `Item`, and `PackHard` of `packing` adds the optional `anchor-kept`. Each fits in both directions. They move to the contract with the same release.
 
 0. The install. `packing`: the specifier `github:metrograph-labs/layout-contract#d15b240` installs the root of the repository. The contract: the package is in `packages/layout-contract`. Thus `packing` adds `&path:packages/layout-contract`. No decision applies. The npm release closes this gap.
    - **Closed in `packing` 0.2.0:** the dependency is `^0.2.1` from npm, at run time.
@@ -2261,6 +2369,7 @@ The test pins each difference that stays, with its reason:
     - **Closed in `layout-contract` 0.2.0:** `packHard` does not count a locked box with no position. `checkInput` gives the problem "a locked box has no position".
     - Open, on a bad input only: a locked item with no position and no placement. `checkHard` reads it as not locked and counts it in `complete`. `packHard` skips it.
     - **Closed in `packing` 0.2.0:** `checkHard` skips a locked item with no position, as `packHard` does. `checkInput` of the contract finds it, and `packing` exports `checkInput`.
+    - **Closed after `packing` 0.20.0:** `checkHard` counts in `complete` each id with two placements, each unknown id and each id in the two lists. Each reader uses the first placement of an id. `packHard` gets the same rule in the contract.
 12. The arguments of the hard rules. `packing`: `checkHard(input, output, { overlap })` reads the packer input and the output. The contract: `packHard(before, after, overflow, overlap)` reads two files, with `after` from `applyPack`. No decision applies.
     - **Closed in `layout-contract` 0.2.0:** `packHard(input, output, tolerance)` applies the output itself. The contract removed the old form. The input of `packHard` is a file, and its tolerance is a number.
 13. The parts that are not in the contract. The table above puts these parts in the contract: the converters `toPackInput` and `toLayoutRecord`, the common fields of a strategy and the measure names. The contract 0.1.0 has `toPackInput` and `applyPack`, but not the other parts. Decision 5 and the table favor the plan.

@@ -2217,6 +2217,11 @@
             "reason": "derived",
             "describe": "Without a seed, the strategy uses the seed of the call."
           }
+        },
+        "settle": {
+          "type": "boolean",
+          "describe": "This option moves each placed shape up and left to the real touch after the search.",
+          "default": false
         }
       }
     },
@@ -2821,6 +2826,11 @@
             "reason": "derived",
             "describe": "Without a seed, the strategy uses the seed of the call."
           }
+        },
+        "settle": {
+          "type": "boolean",
+          "describe": "This option moves each placed shape up and left to the real touch after the search.",
+          "default": false
         }
       }
     },

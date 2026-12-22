@@ -3,6 +3,7 @@
 
 import type { PackInput, PackOutput } from "./contract.ts";
 import { maxrects } from "./maxrects-strategy.ts";
+import { withOverflowReasons } from "./overflow-reasons.ts";
 import { rows } from "./rows-strategy.ts";
 import { createSelect } from "./select-core.ts";
 import { createContext, type Strategy } from "./strategy.ts";
@@ -23,7 +24,7 @@ const defaultSelect = /* @__PURE__ */ createSelect(defaultMember);
  */
 export const DEFAULT_STRATEGY = "select";
 
-/** This function packs an input with `DEFAULT_STRATEGY` and its defaults. The default seed is 0. */
+/** This function packs an input with `DEFAULT_STRATEGY` and its defaults. The default seed is 0. An output with an overflow has `overflowReasons`. */
 export function packDefault(input: PackInput, seed = 0): PackOutput {
-  return defaultSelect.pack(input, { ...defaultSelect.defaults }, createContext(seed));
+  return withOverflowReasons(input, defaultSelect.pack(input, { ...defaultSelect.defaults }, createContext(seed)));
 }
