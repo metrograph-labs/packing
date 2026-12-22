@@ -89,9 +89,17 @@ const OPERATORS: readonly Operator[] = [
   refine("relax-pull", { source: "mutation", parent: "relax", test: test("refine"), summary: "The pull of the composite relax-pull on the output of the other stages, with no spread of the slack." }),
   refine("force", { source: "literature", cite: "Gansner 2010", test: test("refine"), summary: "The pass of the composite force on the output of the other stages." }),
   refine("overlap-min", { source: "literature", cite: "Egeblad 2007, Imamichi 2009, Umetani 2009", test: test("refine"), summary: "The search of the composite overlap-min on the output of the other stages, with fewer moves." }),
+  refine("spring", { source: "literature", cite: "Eades 1984, Li 2005", test: test("mechanics"), summary: "A spring joins each two near boxes and each two linked boxes, with the target gap as its rest length." }),
+  refine("repulsion", { source: "literature", cite: "Fruchterman 1991", test: test("mechanics"), summary: "Each box pushes each other box, and each wall pushes each box, with a push that gets less with the distance." }),
+  refine("stress", { source: "literature", cite: "Gansner 2004", test: test("mechanics"), summary: "Stress majorization keeps the distances of the start, but a near pair wants the target gap and a linked pair wants to be near." }),
+  refine("prism", { source: "literature", cite: "Gansner 2010", test: test("mechanics"), summary: "The boxes grow by the target gap, then rounds of PRISM remove the overlaps on the proximity graph." }),
+  refine("vpsc", { source: "literature", cite: "Dwyer 2006", test: [test("mechanics"), test("vpsc")], summary: "Each box moves the least squared distance that gives the pairs the target gap, by the full solver of VPSC." }),
+  refine("force-scan", { source: "literature", cite: "Misue 1995", test: test("mechanics"), summary: "The boxes grow by the target gap, then a scan along each axis moves the boxes behind each overlap." }),
   compact("up", { source: "ours", cite: "near react-grid-layout", test: [test("compact"), test("pack-space-compact")], summary: "Each free box moves up until it touches a box, a wall or the top of the container." }),
   compact("left", { source: "mutation", parent: "up", test: [test("compact"), test("pack-space-compact")], summary: "Each free box moves left along the constraint graph until it touches a box, a wall or the left side." }),
   compact("left-up", { source: "mutation", parent: "left", test: test("pack-space-compact"), summary: "Each free box moves left, then each free box moves up." }),
+  compact("linked", { source: "literature", cite: "Liao 1983", parent: "left-up", test: test("compact-graph"), summary: "Each free box moves left, then up, and a linked pair does not get farther apart on an axis." }),
+  compact("exact", { source: "literature", cite: "Klau 1999", test: test("compact-graph"), summary: "A branch and bound chooses the axis that keeps each pair apart, for the shortest free side." }),
 ];
 
 /**

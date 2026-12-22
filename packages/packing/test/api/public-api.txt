@@ -71,6 +71,7 @@ CLASS_COUNTS: build/index.d.ts#CLASS_COUNTS
 COMPACT_DIRECTIONS: build/index.d.ts#COMPACT_DIRECTIONS
 COMPACT_STAGE: build/index.d.ts#COMPACT_STAGE
 COMPONENTS_STAGE: build/index.d.ts#COMPONENTS_STAGE
+COMPOSITE_REFINERS: build/index.d.ts#COMPOSITE_REFINERS
 type Cell: build/strategy.d.ts#Cell
 type ChangeFramesOptions: build/index.d.ts#ChangeFramesOptions
 type ChangeMeasures: build/index.d.ts#ChangeMeasures
@@ -115,6 +116,8 @@ type DynamicResult: build/index.d.ts#DynamicResult
 type DynamicState: build/index.d.ts#DynamicState
 EPS: @mark1russell7/layout-contract#EPS (external)
 EVOLVED_SCORE_IDS: build/index.d.ts#EVOLVED_SCORE_IDS
+EXACT_COMPACT_MAX_BOXES: build/index.d.ts#EXACT_COMPACT_MAX_BOXES
+EXACT_COMPACT_NODES: build/index.d.ts#EXACT_COMPACT_NODES
 EXACT_STRATEGY_NODE_LIMIT: build/index.d.ts#EXACT_STRATEGY_NODE_LIMIT
 EXACT_STRIP_MAX_ITEMS: build/index.d.ts#EXACT_STRIP_MAX_ITEMS
 EXACT_STRIP_MAX_SIDE: build/index.d.ts#EXACT_STRIP_MAX_SIDE
@@ -237,6 +240,7 @@ MASONRY_METHOD_IDS: build/index.d.ts#MASONRY_METHOD_IDS
 MAXRECTS_BANDS: build/layout-strategy.d.ts#MAXRECTS_BANDS
 MAXRECTS_RULES: build/layout-strategy.d.ts#MAXRECTS_RULES
 MEASURE_SPECS: build/index.d.ts#MEASURE_SPECS
+MECHANICS: build/index.d.ts#MECHANICS
 type Margin: @mark1russell7/layout-contract#Margin (external)
 type MartelloVigoClass: build/index.d.ts#MartelloVigoClass
 type MartelloVigoParams: build/index.d.ts#MartelloVigoParams
@@ -253,6 +257,7 @@ type MeasureFamily: build/index.d.ts#MeasureFamily
 type MeasureId: build/index.d.ts#MeasureId
 type MeasureOptions: build/index.d.ts#MeasureOptions
 type MeasureSpec: build/index.d.ts#MeasureSpec
+type Mechanic: build/index.d.ts#Mechanic
 type MemberTrace: @mark1russell7/layout-contract#MemberTrace (external)
 type MentalMap: build/index.d.ts#MentalMap
 type MentalMapOptions: build/index.d.ts#MentalMapOptions
@@ -1259,13 +1264,16 @@ export declare const CIRCLE_THRESHOLD_STAGE = "circle-threshold";
 export declare const CLASS_COUNTS: readonly number[];
 
 ### build/index.d.ts#COMPACT_DIRECTIONS
-export declare const COMPACT_DIRECTIONS: readonly ["up", "left", "left-up"];
+export declare const COMPACT_DIRECTIONS: readonly ["up", "left", "left-up", "linked", "exact"];
 
 ### build/index.d.ts#COMPACT_STAGE
 export declare const COMPACT_STAGE = "compact";
 
 ### build/index.d.ts#COMPONENTS_STAGE
 export declare const COMPONENTS_STAGE = "components";
+
+### build/index.d.ts#COMPOSITE_REFINERS
+export declare const COMPOSITE_REFINERS: readonly ["relax", "relax-pull", "force", "overlap-min"];
 
 ### build/index.d.ts#ChangeFramesOptions
 interface ChangeFramesOptions {
@@ -1506,6 +1514,12 @@ interface DynamicState {
 
 ### build/index.d.ts#EVOLVED_SCORE_IDS
 export declare const EVOLVED_SCORE_IDS: readonly ["program", "tree"];
+
+### build/index.d.ts#EXACT_COMPACT_MAX_BOXES
+export declare const EXACT_COMPACT_MAX_BOXES = 14;
+
+### build/index.d.ts#EXACT_COMPACT_NODES
+export declare const EXACT_COMPACT_NODES = 2e4;
 
 ### build/index.d.ts#EXACT_STRATEGY_NODE_LIMIT
 export declare const EXACT_STRATEGY_NODE_LIMIT = 1e5;
@@ -2026,6 +2040,9 @@ export declare const MASONRY_METHOD_IDS: readonly MasonryMethod[];
 ### build/index.d.ts#MEASURE_SPECS
 export declare const MEASURE_SPECS: Readonly<Record<MeasureId, MeasureSpec>>;
 
+### build/index.d.ts#MECHANICS
+export declare const MECHANICS: readonly ["spring", "repulsion", "stress", "prism", "vpsc", "force-scan"];
+
 ### build/index.d.ts#MartelloVigoClass
 type MartelloVigoClass = "VII" | "VIII" | "IX" | "X";
 
@@ -2075,6 +2092,9 @@ interface MeasureSpec extends MeasureSpec$1<MeasureId> {
   readonly floor?: number;
   readonly tol?: number;
 }
+
+### build/index.d.ts#Mechanic
+type Mechanic = (typeof MECHANICS)[number];
 
 ### build/index.d.ts#MentalMap
 interface MentalMap {
@@ -2450,7 +2470,7 @@ export declare const RASTER_NOFIT_MAX_CELLS: number;
 export declare const RASTER_NOFIT_STAGE = "raster-nofit";
 
 ### build/index.d.ts#REFINERS
-export declare const REFINERS: readonly ["relax", "relax-pull", "force", "overlap-min"];
+export declare const REFINERS: readonly [...typeof COMPOSITE_REFINERS, ...typeof MECHANICS];
 
 ### build/index.d.ts#REFINE_OVERLAP_MOVES
 export declare const REFINE_OVERLAP_MOVES = 1024;

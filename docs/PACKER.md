@@ -2440,7 +2440,17 @@ The function `compactLeft` is the first slice of roadmap item k213. It is the sa
 - The order is the left edge of each box, then its top, then the order of the input.
 - The sweep is the one-dimensional compaction of a constraint graph. A box stops at the right edge of each box before it that overlaps it across `y`.
 - On made-up packs, `compactLeft` gives the same places as `compactUp` of the transposed layout. A second pass moves no box.
-- The optional stage `compact` of `packSpace` has the options `up`, `left` and `left-up`. It comes after the stage `refine`. The strategy `compact` gives the same pass around one strategy of the registry.
+- The optional stage `compact` of `packSpace` has the options `up`, `left`, `left-up`, `linked` and `exact`. It comes after the stage `refine`. The strategy `compact` gives the same pass around one strategy of the registry.
+
+## The compaction by a constraint graph
+
+The options `linked` and `exact` of the stage `compact` come from roadmap item k217. The code is `src/compact-graph.ts`. No default uses them.
+
+- `linked` (`compactLinked`) moves the boxes left, then up. Each linked pair has a largest distance on each axis: its distance before the pass (Liao 1983). Thus a box stays near to a partner that cannot move. Without links, the places are those of `left-up`.
+- `exact` (`compactExact`) compacts the two axes at once (Klau 1999). Each pair keeps its order on an axis. A branch and bound chooses the axis that keeps the pair apart, for the shortest free side.
+- `exact` takes at most `EXACT_COMPACT_MAX_BOXES` (14) boxes and `EXACT_COMPACT_NODES` (20,000) nodes. On a larger layout, it gives the places of `left-up`.
+- The trace stage `compact` has the measures `compact.links` and `compact.passes`, or `compact.nodes` and `compact.optimal`. The value 1 of `compact.optimal` tells that the search came to its end.
+- The two options take only a container that is a rectangle. They refuse pair gaps and an item with a parent. The other options take each container shape.
 
 ## The stage refine
 
@@ -2452,12 +2462,38 @@ The function `refineWith` is a slice of roadmap item k213. It takes a finished l
 | `relax-pull` | Each box moves toward the balance point of its links. | `relax` with `strength` 0 and `pull` 1 |
 | `force` | Forces move the boxes to a target gap. | `force` |
 | `overlap-min` | The strip gets shorter, with at most 1024 moves. | `overlap-min` |
+| `spring`, `repulsion`, `stress`, `prism`, `vpsc`, `force-scan` | One physical mechanism, see the next section. | none |
 
 - A composite takes only a member of the registry. The optional stage `refine` of `packSpace` gives the same passes to the standalone placements, for example `corner-points` and `beam`.
-- For each other placement, use the composite. Thus one layout has one config, and the space does not count it two times.
+- For each other placement, use the composite. Thus one layout has one config, and the space does not count it two times. This rule does not apply to the physical passes, because no composite has them.
 - A meta option replaces the other stages of its config. To refine the output of a composite, call `refineWith` on it.
 - A pass takes the inputs of its composite: a rectangle container, and a free side for `overlap-min`. Each other input gives `UnsupportedCell` before the placement packs.
 - A config without the stage keeps its `configId`.
+
+## The physical passes
+
+Roadmap item k217 adds one pass for each physical mechanism to `REFINERS`. The code is `src/mechanics.ts`, and the list is `MECHANICS`. No default uses them.
+
+A hybrid of a packer and a physical pass has no name of its own. The stage `refine` of `packSpace` makes it from a placement and a pass, for each placement of rectangles.
+
+| Pass | The mechanism | Source |
+| --- | --- | --- |
+| `spring` | A spring joins each two near boxes and each linked pair. Its rest length is the target gap. | Eades 1984, Li 2005 |
+| `repulsion` | Each box pushes each other box, and each wall pushes each box. The push gets less with the distance. | Fruchterman 1991 |
+| `stress` | The boxes keep their distances. A near pair wants the target gap, and a linked pair wants to be near. | Gansner 2004 |
+| `prism` | The boxes grow by the target gap. Then rounds of PRISM remove the overlaps on the proximity graph. | Gansner 2010 |
+| `vpsc` | Each box moves the least squared distance that gives each pair its gap. | Dwyer 2006 |
+| `force-scan` | The boxes grow by the target gap. Then a scan along each axis moves the boxes behind each overlap. | Misue 1995 |
+
+- The first step gives a target for each box. The targets can overlap.
+- The second step is the full solver of VPSC (`src/vpsc.ts`). It moves the boxes to the places nearest to their targets, and it keeps the order of each pair. Thus each result has no overlap.
+- `satisfy` of `relax` joins blocks and never splits them. The full solver also splits a block, so its places have the least sum of the squared movement.
+- In a full row, `vpsc` divides the slack of the row between its gaps. Thus one full row does not take the gap from the other rows.
+- The size of the layout does not change, and a locked item keeps its place.
+- The trace stage has the id of the pass. Its measures are `move.mechanic`, `mechanic.gap`, `mechanic.overlaps`, `mechanic.steps`, `mechanic.shift`, `mechanic.fallback` and `mechanic.capped`.
+- The limits are those of `force`. Above them, and for a start with an overlap, the pass gives the start back with `mechanic.fallback` 1.
+
+The values of each pass are in `docs/BENCH.md`, "The physical passes".
 
 ## Repack and match
 

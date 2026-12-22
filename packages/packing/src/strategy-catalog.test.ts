@@ -16,6 +16,7 @@ import { describe, expect, it } from "vitest";
 import pkg from "../package.json" with { type: "json" };
 import { strategyCatalog } from "./strategy-catalog.ts";
 import { COMPACT_DIRECTIONS } from "./compact.ts";
+import { MECHANICS } from "./mechanics.ts";
 import { NAMED_VALUES, packSpace } from "./pack-space.ts";
 import type { Item, PackInput, PackOutput } from "./contract.ts";
 import { outputHash } from "./layout-input.ts";
@@ -259,6 +260,7 @@ const SPACE_ONLY_REASONS: Readonly<Record<string, string>> = {
   "combine/restarts.limitWork": WORK_FLAG,
   "combine/tabu.limitWork": WORK_FLAG,
   "combine/threshold.limitWork": WORK_FLAG,
+  ...Object.fromEntries(MECHANICS.map((mechanic) => [`refine/${mechanic}`, "No strategy has this pass: the stage `refine` makes the hybrid from a placement and the pass."])),
   "local-search/none": STAGE_OFF,
   "order/area-desc": ORDER_VALUE,
   "order/area-bins": ORDER_VALUE,

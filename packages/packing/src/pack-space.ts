@@ -54,7 +54,8 @@ import { PORTFOLIO_FRAME_MS } from "./portfolio-cell.ts";
 import { PORTFOLIO_SETS } from "./portfolio-sets.ts";
 import type { PortfolioStrategyOptions } from "./portfolio-strategy.ts";
 import { strategy, type AspectFitStrategyOptions, type CompactStrategyOptions } from "./registry.ts";
-import { assertRefinable, REFINERS, refineWith, type Refiner } from "./refine.ts";
+import { MECHANICS } from "./mechanics.ts";
+import { assertRefinable, COMPOSITE_REFINERS, REFINERS, refineWith, type Refiner } from "./refine.ts";
 import { RESTART_PERTURBS, type RestartsStrategyOptions } from "./restarts.ts";
 import type { OverlapMinStrategyOptions } from "./overlap-min.ts";
 import { RUIN_KINDS, type RuinRecreateStrategyOptions } from "./ruin-recreate.ts";
@@ -312,7 +313,7 @@ const POOL: Readonly<Record<string, StrategyConfig>> = Object.fromEntries(
 const pool: readonly StrategyConfig[] = Object.values(POOL);
 
 /**
- * The placements that do not go with the stage `refine` (roadmap item k213). The composites `relax`, `relax-pull`,
+ * The placements that do not go with the passes of the composites in the stage `refine` (roadmap item k213). The composites `relax`, `relax-pull`,
  * `force` and `overlap-min` take a member with one of these placements, so the stage gives no new layout there. The last three placements support only circles.
  */
 const NOT_REFINED: readonly string[] = ["rows", "skyline", "shelf", "maxrects", "guillotine", "push", "bottom-left", "best-fit", "hole-degree", ...CIRCLE_SEARCHES];
@@ -543,7 +544,8 @@ const single = (id: string): StrategyConfig => SINGLE[id]!;
  * - The members of `bbox` have `view: "bounds"`, so the checks give them the kind `rect`.
  * - Thus `spaceSize` with `polygon` or `free` counts only the configs with `bbox`. With `circle` it also counts the base configs of these three placements.
  * - Each option of each strategy is a param, a stage or the members of a meta option. `PACK_SPACE_OPTIONS` tells the place.
- * - The optional stage `refine` of roadmap item k213 moves the boxes of the output of a standalone placement. For each other placement, the composite of the same id does that.
+ * - The optional stage `refine` of roadmap item k213 moves the boxes of the output of a placement. The passes `relax`, `relax-pull`, `force` and `overlap-min` go with the standalone placements. For each other placement, the composite of the same id does that.
+ * - The physical passes of roadmap item k217 (`MECHANICS`) go with each placement of rectangles. No composite has them, so a pack with such a pass is always a config with the stage.
  * - A config with a composite has no stage `refine`: a meta option replaces the other stages. The function `refineWith` refines its output.
  * - The optional stage `compact` of roadmap item k213 moves the boxes of the output of the other stages. It does not go with
  *   `hole-degree`, `circle-quasi-physical` and `circle-threshold`. A config without it keeps its `configId`.
@@ -567,8 +569,9 @@ export const packSpace: StrategySpace = Object.freeze({
     ...[...GRAPH_ORDERS, ...BIN_ORDERS].map((option) => ({ if: { stage: "placement", option: "push" }, then: { not: { stage: "order", option } } })),
     // The size search `none` goes only with the placements of `NO_SIZE_SEARCH`. Each other placement (rows to guillotine) needs `log-sweep`.
     ...placementIds.filter((option) => !NO_SIZE_SEARCH.includes(option)).map((option) => ({ if: { stage: "size-search", option: "none" }, then: { not: { stage: "placement", option } } })),
-    // The stage `refine` goes with the standalone placements only.
-    ...REFINERS.flatMap((option) => NOT_REFINED.map((placement) => ({ if: { stage: "refine", option }, then: { not: { stage: "placement", option: placement } } }))),
+    // A pass of a composite goes with the standalone placements only. A physical pass goes with each placement of rectangles.
+    ...COMPOSITE_REFINERS.flatMap((option) => NOT_REFINED.map((placement) => ({ if: { stage: "refine", option }, then: { not: { stage: "placement", option: placement } } }))),
+    ...MECHANICS.flatMap((option) => CIRCLE_ONLY_PLACEMENTS.map((placement) => ({ if: { stage: "refine", option }, then: { not: { stage: "placement", option: placement } } }))),
     // The circles of these placements can touch, so their boxes overlap, and a compaction of the boxes can make the circles overlap.
     ...COMPACT_DIRECTIONS.flatMap((option) => CIRCLE_ONLY_PLACEMENTS.map((placement) => ({ if: { stage: "compact", option }, then: { not: { stage: "placement", option: placement } } }))),
   ],

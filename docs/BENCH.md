@@ -2831,6 +2831,48 @@ A value of this table is the mean of the 100 chains of a kind. `moved` and `dist
 
 These values are from one bench on made-up chains, and they have no interval. `pack.time.ms` is not a part of this bench.
 
+## The physical passes
+
+`bench/physical.ts` measures the passes of the stages `refine` and `compact` on made-up inputs (roadmap item k217). A geometry is not a time, so any computer can start it.
+
+```bash
+node bench/physical.ts --out <file.json> [--seeds 30]
+```
+
+The first table has 30 rooms of 200 by 200. Each room has 14 boxes with sides from 10 to 49, and 6 links. The start is `maxrects` with the rule `bl`. Each value is a mean over the rooms.
+
+| Pass | Clearance to the nearest box | Distance of a linked pair | Movement of a box |
+| --- | --- | --- | --- |
+| `start` | 0.0 | 82.0 | 0.0 |
+| `relax` | 4.1 | 126.6 | 51.1 |
+| `relax-pull` | 0.0 | 69.8 | 13.1 |
+| `force` | 17.3 | 109.0 | 61.6 |
+| `spring` | 0.7 | 85.6 | 30.3 |
+| `repulsion` | 11.1 | 124.2 | 68.2 |
+| `stress` | 0.8 | 85.5 | 19.4 |
+| `prism` | 8.5 | 110.1 | 56.6 |
+| `vpsc` | 3.4 | 93.6 | 28.2 |
+| `force-scan` | 1.1 | 107.2 | 77.5 |
+
+- `force` gives the largest clearance, then `repulsion`, then `prism`.
+- `relax-pull` gives the shortest links. `stress` and `spring` keep the links near to the start with some clearance.
+- `stress` moves a box the least of the six physical passes. `force-scan` moves a box the most, and it gives little clearance. Its result stays in the table.
+
+The second table has 30 strips with the width 100 and 12 boxes. The start is a shelf pack with free space between its rows. The height is a share of the height of the start.
+
+| Direction | Height | Distance of a linked pair | Shorter than `left-up` |
+| --- | --- | --- | --- |
+| `up` | 0.667 | 58.2 | 0 of 30 |
+| `left` | 1.000 | 81.6 | 0 of 30 |
+| `left-up` | 0.667 | 58.2 | 0 of 30 |
+| `linked` | 0.667 | 57.8 | 0 of 30 |
+| `exact` | 0.598 | 57.3 | 27 of 30 |
+
+- `exact` is shorter than `left-up` on 27 of the 30 strips. Its mean height is 0.897 times the mean height of `left-up`.
+- Each layout of the two tables has 0 breaks of a hard rule, and no pass gave its start back.
+
+These values are from made-up inputs, and they have no interval.
+
 ## The Sleator strip
 
 `bench/sleator.ts` measures `sleatorStrip` of roadmap item k52. A height is not a time, so any computer can start it. The prediction is `packing-k52-sleator`.

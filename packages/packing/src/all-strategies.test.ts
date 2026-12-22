@@ -98,6 +98,7 @@ const NOT_STRATEGIES: Readonly<Record<string, string>> = {
   raggedBreaks: "It is a standalone function, and no strategy of the registry uses it.",
   rankMaxRects: "It is a standalone function, and no strategy of the registry uses it.",
   readFrame: "It reads the output from the rectangles of a frame, and it packs nothing.",
+  mechanicOutput: "It is one pass of the stage refine. It changes an output, and the package does not export it.",
   refineWith: "It is the stage refine of packSpace. It changes an output, and it packs no input alone.",
   relaxOutput: "It is the inner pass of the strategy relax, and the package does not export it.",
   reverseFit: "It is a standalone function, and no strategy of the registry uses it.",

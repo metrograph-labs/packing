@@ -65,7 +65,8 @@ const ENV = { node: "v0", os: "test", arch: "x64", runner: "test", cpu: "test", 
 // The stage compact of k213 changed the draws. Before k213 the pins were 43a83b0a6231aa99, d3f7ab76483b81d6, 864f0e079017563a and 7c8b020a5b34166f.
 // The placement phi-nlp of k99 changed one draw. Before k99 the last pin was 7c8b020a5b34166f.
 // The placement learned-order of k89 changed the draws. Before k89 the pins were 8bbc1b0b34a1573f, 3b3c29eb6f287b93, efe8030a0219c307 and 2bba4e8ce4781dce.
-const DEFAULT_UNIFORM_IDS = ["8bbc1b0b34a1573f", "fa43cee61b70b3ff", "efe8030a0219c307", "2bba4e8ce4781dce"];
+// The physical passes and the passes of the stage compact of k217 changed the draws. Before it the pins were 8bbc1b0b34a1573f, fa43cee61b70b3ff, efe8030a0219c307, 2bba4e8ce4781dce.
+const DEFAULT_UNIFORM_IDS = ["e04de84ae1e6af67", "cf9e1bea0e8f9ccd", "41df7e80214fca83", "4044d3a0c1ab33b2"];
 // The table pack of select (k135) gives 2 values of the param table, not 1. Before k135 the count was 28789137749597439775634398876.
 // The option relax-pull of k137 has no clock limit. Before k137 the count was 79943291102292057106200315504.
 // Roadmap item k94 adds the base configs of circle-quasi-physical to the members of the meta configs. Before k94 the counts were 91590358728953040752342089373 and 91590358728953039561241613290.
@@ -83,7 +84,8 @@ const DEFAULT_UNIFORM_IDS = ["8bbc1b0b34a1573f", "fa43cee61b70b3ff", "efe8030a02
 // Roadmap item k99 adds the base configs of phi-nlp to the members. Before k99 the counts were 3021498328324932091789369582890 and 3021498328324932089225835783210.
 // The methods hilbert and moore of treemap (k27) add base configs to the members. Before them the counts were 13431069307810380210216202534890 and 13431069307810380206606111100810.
 // Roadmap item k89 adds the base configs of learned-order. Before k89 the counts were 15772153080973770242218540409960226 and 15772153080973770242195223351943890.
-const CLOCK_FREE_META = 15951956076078620827574058185944866n;
+// The physical passes and the passes of the stage compact of k217 changed the draws. Before it the count was 15951956076078620827574058185944866.
+const CLOCK_FREE_META = 1865730706508590726157037519074774756946n;
 // Roadmap item k29 adds the base config of shelf-breaks to the members. Before k29 the counts were 97223615252208789169500820039 and 97223615252208787963100427090.
 // Roadmap item k30 adds the base configs of shelf-online to the members. Before k30 the counts were 97225989163093744903710893550 and 97225989163093743697304199810.
 // The base config of treemap-spiral (k29) adds to the members. Before treemap-spiral the counts were 97230737123976843015729743524 and 97230737123976841809310448190.
@@ -91,7 +93,8 @@ const CLOCK_FREE_META = 15951956076078620827574058185944866n;
 // The base configs of the pivots middle and size (k27) add to the members. Before them the count was 3021312812918614678544161949010.
 // Roadmap item k211 adds 4 shelf fits to the members. Before k211 the count was 97233111173976342865585317810.
 // The members of k213 get the 4 forms of the stage compact. Before k213 the count was 3021312812918614678544161949010.
-const CLOCK_CONFIGS = 15951956076078620827550665053627090n;
+// The physical passes and the passes of the stage compact of k217 changed the draws. Before it the count was 15951956076078620827550665053627090.
+const CLOCK_CONFIGS = 1865730706508590726157036294700483669330n;
 
 /** A small space: the stage `a` with `x` (a param `b`) or `y`, and an optional meta option `m` with 1 or 2 ordered members. It has 3 base configs and 9 meta configs. */
 const SMALL: StrategySpace = {
@@ -191,7 +194,8 @@ describe("the counts of the configs", () => {
     const placements = 1 + SKYLINE_RULES.length * 4 + (1 + SHELF_FITS.length) + MAXRECTS_RULES.length * 4 + GUILLOTINE_CHOICES.length * GUILLOTINE_SPLITS.length * 4 + BOTTOM_LEFT_RULES.length + BEST_FIT_SIDES.length;
     // Roadmap item k213 adds the optional stage compact with 3 options. Each config but those of hole-degree and circle-quasi-physical has 4 forms. Before k213 the base count was that of one form.
     const circleOnly = BigInt(HOLE_DEGREE_MAX_STEPS + 1 + 2 * 1025);
-    expect(counts.base).toBe(4n * BigInt((SORT_ORDERS.length + GRAPH_ORDERS.length + BIN_ORDERS.length) * 181 * placements + SORT_ORDERS.length * 64 + 5 * 2716) + circleOnly);
+    // Roadmap item k217 adds 6 physical passes to the stage refine for each placement of rectangles, and 2 passes to the stage compact. Before k217 the base count was 2260947.
+    expect(counts.base).toBe(6n * BigInt(7 * ((SORT_ORDERS.length + GRAPH_ORDERS.length + BIN_ORDERS.length) * 181 * placements + SORT_ORDERS.length * 64) + 11 * 2716) + circleOnly);
     expect(counts.meta.map((m) => m.option.id)).toEqual(["portfolio", "cell-portfolio", "select", "aspect-fit", "restarts", "bbox", "ruin-recreate", "overlap-min", "anneal", "genetic", "tabu", "climb", "threshold", "record", "late", "relax", "relax-pull", "force", "side-anchors"]);
     expect(counts.meta.find((m) => m.option.id === "cell-portfolio")!.lists).toBe(1n);
   });
@@ -419,7 +423,8 @@ describe("the sample of pairs", () => {
     // The 4 shelf fits of k211 changed the pins. Before k211 they were eee8418b2d64c90d, 2ac8900a2f37bcb8, 835bcfc36a31e5f3 and d991ad41c88721cf.
     // The stage compact of k213 changed the pins. Before k213 they were 43a83b0a6231aa99, fb76b0734608e7f3, b9e84572ea5f358b and 25c954ee1b419628.
     // The placement learned-order of k89 changed the pins. Before k89 they were 63828770ae7c5284, 3b3c29eb6f287b93, 3e56414bb0650e43 and 1d70b88709a66f5b.
-    expect(a.records.map((r) => configId(packSpace, r.config))).toEqual(["8bbc1b0b34a1573f", "fa43cee61b70b3ff", "3e56414bb0650e43", "1d70b88709a66f5b"]);
+    // The physical passes and the passes of the stage compact of k217 changed the draws. Before it the pins were 8bbc1b0b34a1573f, fa43cee61b70b3ff, 3e56414bb0650e43, 1d70b88709a66f5b.
+    expect(a.records.map((r) => configId(packSpace, r.config))).toEqual(["0ba759016249bc45", "cf9e1bea0e8f9ccd", "ffc5f00acec43ef4", "4044d3a0c1ab33b2"]);
     expect(a.summary.draw).toBe("uniform");
     expect(a.summary.timing).toBe("mixed");
     expect("strata" in a.summary).toBe(false);
@@ -631,11 +636,13 @@ describe("the strata of k115", () => {
     // The stratum learned-order:1 of k89 gets a pair, and the list of the strata with no pair stays the same.
     // With all these strata, the seed 2 leaves 13 strata with no pair, and the seed 4 leaves 8. With 100 tries, only the 3 strata of circles get no pair.
     const without = Object.entries(a.summary.strata!).filter(([, s]) => s.pairs === 0).map(([id]) => id);
-    expect(without).toEqual(["hole-degree:1", "circle-quasi-physical:1", "circle-threshold:1", "corner-points:1", "extreme-points:1", "width-reduction:1", "beam:1", "binary-height:1"]);
+    // The physical passes and the passes of the stage compact of k217 changed the draws. Before it the strata with no pair were hole-degree:1, circle-quasi-physical:1, circle-threshold:1, corner-points:1, extreme-points:1, width-reduction:1, beam:1, binary-height:1.
+    expect(without).toEqual(["hole-degree:1", "circle-quasi-physical:1", "circle-threshold:1", "skyline-score:1", "width-reduction:1", "beam:1", "masonry:1", "treemap:1"]);
     for (const [id, s] of Object.entries(a.summary.strata!)) expect([id, s.pairs, s.missed]).toEqual(without.includes(id) ? [id, 0, 1] : [id, 1, 0]);
     // Before L34 the count of rows:1 was 905. The 6 sort orders of k210 double it. Before k210 the count was 1086.
     // The 4 forms of the stage compact of k213 multiply it by 4. Before k213 the count was 2172.
-    expect(a.summary.strata!["rows:1"]!.configs).toBe("11584");
+    // The 7 forms of the stage refine and the 6 forms of the stage compact of k217 multiply it. Before k217 the count was 11584.
+    expect(a.summary.strata!["rows:1"]!.configs).toBe("121632");
     expect(a.records).toHaveLength(strata.length - without.length);
     // The sampler drew more than 256 moves for overlap-min:1, and the record has the config with 256 moves that it packed.
     const moves = a.records.filter((rec) => stratumOf(packSpace, rec.config) === "overlap-min:1").map((rec) => rec.config.stages["combine"]?.params?.["iterations"]);

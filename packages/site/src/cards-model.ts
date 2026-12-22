@@ -443,7 +443,7 @@ export const OPTION_INFO: Readonly<Record<keyof AnyOptions, OptionInfo>> = {
   accept: { type: oneOf(WALK_ACCEPTS), note: "The acceptance rule of `walk`: no worse order, a falling band, a band from the best order, or a history." },
   move: { type: oneOf(WALK_MOVES), note: "The change of the order at each step of `walk`: a swap, an insert, a reversed block, or a swap or an insert." },
   band: { type: "number", note: "The largest loss that the rules `threshold` and `record` of `walk` take, from 0.0001 to 1." },
-  direction: { type: oneOf(COMPACT_DIRECTIONS), note: "The direction of the compaction of `compact`: up, left, or left and then up." },
+  direction: { type: oneOf(COMPACT_DIRECTIONS), note: "The direction of the compaction of `compact`: up, left, or left and then up. `linked` also holds the linked pairs together, and `exact` compacts the two axes at once." },
   history: { type: "number", note: "The count of the steps back that the rule `late` of `walk` compares with, from 1 to 1024." },
 };
 
