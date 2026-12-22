@@ -447,7 +447,10 @@ describe("the space coverage of k105", () => {
 
   it("has the k22 run, the first CI coverage run, the k112 run and the stratified run of k115 as points, and a share from 0 to 1 for each measure", () => {
     // The trend has one point for each run. Thus the k112 run and the stratified run of the same date both stay.
-    expect(snap.trend.map((p) => p.run).sort()).toEqual([40783923164, 40789799391, 40795429100, 40805165103]);
+    expect(snap.trend.slice(0, 4).map((p) => p.run).sort()).toEqual([40783923164, 40789799391, 40795429100, 40805165103]);
+    // The 9 points that the branch lost on 2026-12-14. The overlay adds them to each later file of the branch.
+    expect(snap.trend.slice(4).map((p) => p.run)).toEqual([41949891960, 41993720877, 42553495678, 43795039930, 45102865389, 46418742172, 47747480183, 47817843229, 49348317926]);
+    expect(snap.trend.find((p) => p.run === 41993720877)?.trigger).toBe("dispatch");
     expect(snap.latest.measures.map((m) => m.id)).toEqual(["pack.fill", "pack.gap", "pack.overflow.excessArea", "ms"]);
     for (const m of snap.latest.measures) {
       expect(m.share).toBeGreaterThanOrEqual(0);

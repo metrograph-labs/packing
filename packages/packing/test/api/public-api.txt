@@ -83,6 +83,7 @@ type Corpus: build/index.d.ts#Corpus
 type CorpusCell: build/index.d.ts#CorpusCell
 type CorpusEntry: build/index.d.ts#CorpusEntry
 type CorpusGenerator: build/index.d.ts#CorpusGenerator
+type CorpusKnobs: build/index.d.ts#CorpusKnobs
 type CorpusManifest: build/index.d.ts#CorpusManifest
 type CorpusSpec: build/index.d.ts#CorpusSpec
 type CountScale: build/index.d.ts#CountScale
@@ -207,6 +208,9 @@ type PackPortfolioOptions: build/index.d.ts#PackPortfolioOptions
 type PackRun: build/index.d.ts#PackRun
 type PackingMetrics: build/index.d.ts#PackingMetrics
 type Part: build/index.d.ts#Part
+type PartFill: build/index.d.ts#PartFill
+type PartMeasureId: build/index.d.ts#PartMeasureId
+type PartMeasures: build/index.d.ts#PartMeasures
 type PerfectCutParams: build/index.d.ts#PerfectCutParams
 type PerfectStripRule: build/index.d.ts#PerfectStripRule
 type PinnedInput: build/index.d.ts#PinnedInput
@@ -462,6 +466,7 @@ noFit: build/index.d.ts#noFit
 objectiveBound: build/index.d.ts#objectiveBound
 objectiveResult: build/index.d.ts#objectiveResult
 obstacleCuts: build/index.d.ts#obstacleCuts
+obstacleWalk: build/index.d.ts#obstacleWalk
 oneRegion: build/index.d.ts#oneRegion
 orderIndexes: build/order.d.ts#orderIndexes
 orderRects: build/order.d.ts#orderRects
@@ -490,6 +495,7 @@ packWith: build/index.d.ts#packWith
 packWork: build/index.d.ts#packWork
 packingMetrics: build/index.d.ts#packingMetrics
 pairedRatio: build/index.d.ts#pairedRatio
+partMeasures: build/index.d.ts#partMeasures
 perfectCut: build/index.d.ts#perfectCut
 perfectCutFamily: build/index.d.ts#perfectCutFamily
 perfectCutOf: build/index.d.ts#perfectCutOf
@@ -1128,6 +1134,12 @@ interface CorpusGenerator<P extends GeneratorParams = GeneratorParams> {
   generate(seed: number, params?: Partial<P>, set?: string): GeneratedInput;
 }
 
+### build/index.d.ts#CorpusKnobs
+interface CorpusKnobs {
+  margin?: number;
+  gap?: number;
+}
+
 ### build/index.d.ts#CorpusManifest
 interface CorpusManifest {
   schema: "layout-corpus/1";
@@ -1136,6 +1148,7 @@ interface CorpusManifest {
     generator: string;
     version: number;
     params: GeneratorParams;
+    knobs?: CorpusKnobs;
     seeds: number[];
   }[];
   inputs: CorpusEntry[];
@@ -1146,6 +1159,7 @@ interface CorpusSpec {
   generator: string;
   version?: number;
   params?: GeneratorParams;
+  knobs?: CorpusKnobs;
   seeds: readonly number[];
 }
 
@@ -1431,7 +1445,7 @@ interface MasonryStrategyOptions extends MasonryOptions {
 type MeasureFamily = "density" | "aspect" | "order" | "raggedness" | "overflow" | "stability" | "determinism" | "speed" | "bound" | "balance";
 
 ### build/index.d.ts#MeasureId
-type MeasureId = "pack.area" | "pack.fill" | "pack.shapeFill" | "pack.whitespace" | "pack.aspect" | "pack.aspectError" | "pack.order.inversions" | "pack.order.breaks" | "pack.raggedness" | "pack.overflow" | "pack.overflow.rate" | "pack.overflow.area" | "pack.overflow.forced" | "pack.overflow.forcedArea" | "pack.overflow.excess" | "pack.overflow.forcedAreaMin" | "pack.overflow.excessArea" | "pack.stability.moved" | "pack.stability.mean" | "pack.stability.q95" | "pack.deterministic" | "pack.search.widths" | "pack.search.ms" | "pack.gap" | "pack.gapToOpt" | PackBalanceId;
+type MeasureId = "pack.area" | "pack.fill" | "pack.shapeFill" | "pack.whitespace" | "pack.aspect" | "pack.aspectError" | "pack.order.inversions" | "pack.order.breaks" | "pack.raggedness" | "pack.overflow" | "pack.overflow.rate" | "pack.overflow.area" | "pack.overflow.forced" | "pack.overflow.forcedArea" | "pack.overflow.excess" | "pack.overflow.forcedAreaMin" | "pack.overflow.excessArea" | "pack.stability.moved" | "pack.stability.mean" | "pack.stability.q95" | "pack.deterministic" | "pack.search.widths" | "pack.search.ms" | "pack.gap" | "pack.gapToOpt" | PartMeasureId | PackBalanceId;
 
 ### build/index.d.ts#MeasureOptions
 interface MeasureOptions {
@@ -1566,6 +1580,23 @@ interface Part {
   readonly w: number;
   readonly h: number;
   readonly whole?: boolean;
+}
+
+### build/index.d.ts#PartFill
+interface PartFill {
+  readonly id: string;
+  readonly area: number;
+  readonly fill: number;
+  readonly boxes: number;
+}
+
+### build/index.d.ts#PartMeasureId
+type PartMeasureId = "pack.part.fill" | "pack.slivers" | "pack.order.partBreaks";
+
+### build/index.d.ts#PartMeasures
+interface PartMeasures {
+  readonly measures: Readonly<Record<PartMeasureId, number>>;
+  readonly parts: readonly PartFill[];
 }
 
 ### build/index.d.ts#PerfectCutParams
@@ -2424,6 +2455,9 @@ export declare function objectiveResult(input: PackInput, output: PackOutput, bo
 ### build/index.d.ts#obstacleCuts
 export declare const obstacleCuts: Split;
 
+### build/index.d.ts#obstacleWalk
+export declare const obstacleWalk: CorpusGenerator<ObstacleWalkParams>;
+
 ### build/index.d.ts#oneRegion
 export declare const oneRegion: Split;
 
@@ -2486,6 +2520,9 @@ export declare function packingMetrics(rects: readonly Rect[], options?: Metrics
 
 ### build/index.d.ts#pairedRatio
 export declare function pairedRatio(candidate: number, current: number, direction: Direction$1): number;
+
+### build/index.d.ts#partMeasures
+export declare function partMeasures(input: PackInput, output: PackOutput): PartMeasures | undefined;
 
 ### build/index.d.ts#perfectCut
 export declare const perfectCut: CorpusGenerator<PerfectCutParams>;

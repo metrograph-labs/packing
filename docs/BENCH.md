@@ -157,11 +157,11 @@ The tricks obey the hard rules, and `fill-trick` drops no more items than its be
 - A pair that a budget stopped gives a censored row. A refused pair gives no row.
 - The read only reports. No gate reads its result at this time.
 
-`main.ts fill-widths --out <file> [--runs <corpus>=<run id>,...] <run dir>...` replays the width that `fill-trick` chose on each input. A record does not hold this width.
+`main.ts fill-widths --out <file> [--runs <corpus>=<run id>,...] <run dir>...` replays the width that `fill-trick` chose on each input. A measured record of `fill-trick` holds the same choice in the field `choice`: the member, and the tried width or `null`. A record of a run before 2026-12-22 does not have the field.
 
-- The command packs the control again on each input of each run. It stops when `pack.area` or `outputHash` differs from the record.
+- The command packs the control again on each input of each run. It stops when `pack.area`, `outputHash` or `choice` differs from the record.
 - `bench/fixtures/fill-trick-widths.json` holds the replay of the runs 42074008497 (`pack-free-v1`) and 42074060697 (`pack-classes-v1`), at commit `aed4626`. All 1220 inputs agree with their records.
-- On a fixed width, the output keeps the width of the container. Thus `pack.area` does not show the tried width, and only the file shows it.
+- On a fixed width, the output keeps the width of the container. Thus `pack.area` does not show the tried width, and only `choice` and the file show it.
 - The test of the file packs each input again in CI. A different member, width or output fails it, so each change of the control shows.
 - On `pack-free-v1`, the control kept a tried width on 56 of 720 inputs. On `pack-classes-v1`, it kept one on 155 of 500.
 
@@ -203,6 +203,32 @@ The check reads `run.json` and `records.jsonl` of the folder. The code is in `pa
 The strategy `push` has only the mode `incremental`, and each input of `smoke-v1` is offline. Thus its coverage is 0. The table shows it, and the check does not fail on it.
 
 The check reads no time. The times of this job are not a gate. Only the runs of `Bench` give times that compare.
+
+## The fuzzer
+
+The fuzzer (`packages/packing/bench/fuzz.ts`, roadmap item k49) packs random inputs with each entry and tests the output. A failure shrinks to a small input.
+
+```sh
+node bench/fuzz.ts --strategies all --runs 600 --seed 77
+node bench/fuzz.ts --strategies side-anchors-first-left --seed 1 --path 3:0:0:0
+```
+
+| Property | It breaks when |
+| --- | --- |
+| `no-overlap`, `in-container`, `locked-kept`, `complete` | `checkHard` counts a break of the hard rule of `docs/FORMAT.md` |
+| `one-place` | An item has 2 places, or a place and an overflow entry, or the output names an unknown item |
+| `obstacles-kept` | The output moves an obstacle that has no `move` |
+| `deterministic` | A second pack with the same seed gives other placements, another overflow or another size |
+| `input-kept` | The pack changes its input |
+| `no-error` | The pack throws an error that is not `UnsupportedCell` |
+
+- The inputs come from `fast-check`. They have from 0 to 12 items, with sizes in whole numbers or in tenths.
+- An entry gets only the cells of its `supports`. An input can have a gap, an inset, margins, ranks, obstacles, locked items or a shape.
+- An entry can refuse an input. A refusal is not a failure, and it does not count as one of the `--runs` inputs.
+- The test `bench/fuzz.test.ts` runs 40 inputs for each entry. It also gives the fuzzer 8 faulty packs, one for each property that a small change can break.
+- A failure prints the smallest input, its seed and its path. With `--seed` and `--path`, the run starts at that input.
+
+The first run found one fault. `side-anchors` locked an item that was taller than the container, so a part of the item was out of it. Such an item goes to the overflow. A run of 600 inputs for each entry with the seed 77 found no other fault.
 
 ## The size gate
 
@@ -501,6 +527,7 @@ For each strategy and each input of the corpus, the runner does these steps:
 4. It examines the output of the first packing with `checkHard`, and it gets the measures with `measure`.
 5. It adds the count of the move of the strategy from the trace, and `pack.outsideExact`. The section "The screen guards" tells these measures.
    It also adds `pack.bound`, `pack.bound.kind` and `pack.gap` of `boundMeasures`. `docs/MEASURES.md` tells them in the section "Bounds".
+   An input with an obstacle or a locked item also gets `pack.part.fill`, `pack.slivers` and `pack.order.partBreaks` of `partMeasures`.
    The measures of `measure` include `pack.shapeFill`, the shape area over the hull. Each corpus has only `rect` items, so it is equal to `pack.fill` there.
 6. It writes one `layout-record/1` line with the measures rounded by `roundMeasures`.
 
@@ -568,18 +595,55 @@ A chain corpus goes with `--budget`. The rules for an input with a `base` are th
 - A strategy that does not read `previous` keeps its pack at such a step, and it has no stability value at that step.
 - The job deadline ends a chain run as it ends each other run: the finished records stay, and each other pair has the reason `not run: job budget`.
 
-`--interleave` and `--anchor` do not go with `--budget`.
+`--interleave` and `--anchor` do not go with `--budget`. The passes of `--heap` count in the budget of the pair.
 
-The estimate of the first run comes from a power law over the times of workflows `41897623562` and `41942254149`. Each has at most 100 items, so the estimate is not a measurement:
+With `--baseline`, each pair has 2 arms, so each wall budget is 2 times the value of the table. `run.json` states the values that the run used.
 
-| Corpus | Estimate of the job minutes |
-|---|---:|
-| `pack-classes-v1` | 125 |
-| `pack-free-v1` | 160 |
-| `pack-screen-v1` | 672 |
-| `pack-select-v1` | 832 |
-| `pack-select-v2` | 832 |
-| `pack-known-v1` | 56 |
+### The cost of a run
+
+`main.ts cost` gives the job minutes of a run before it starts (roadmap item k207). It uses `runCost` of `@mark1russell7/rigor-bench`. A document, a prediction or a pull request that states the cost of a run takes the number from this command.
+
+```
+node bench/main.ts cost --corpus pack-screen-v1 --strategies all --budget --overhead 1.4 <run dir>...
+```
+
+- A folder holds the `records.jsonl` of an earlier run. Each measured record is a probe: the time of one pack at the size of its input, on the CPU model of its runner.
+- The command counts only the pairs that the run measures. It takes out each cell that an entry does not support, and each pair that an entry refused in the records.
+- A pair has 3 packs, the warm-up passes and the timed passes. With `--budget`, a slow pair has 4 packs, a pair costs at most its wall budget, and 2 overruns stop an entry.
+- `--baseline-arm` adds the packs of the arm of `--baseline`.
+- `--overhead` is the minutes of the bench step for each minute of packs, from an earlier run. `--job-minutes` is the fixed time of each job, for example the installation.
+- The result has one row for each CPU model, because the time of one pack changes with the model. The range over the models is the cost.
+- Use the records of the same corpus when they exist. The command names each entry whose time comes from outside the sizes of its probes.
+
+The first estimate of the job minutes for `all` came from a power law, before this command. It used the times of workflows `41897623562` and `41942254149`, with at most 100 items in each input. The pairs are a count of the 72 entries on 2026-12-22.
+
+| Corpus | Pairs that a run of `all` measures | First estimate of the job minutes |
+|---|---:|---:|
+| `pack-classes-v1` | 27750 | 125 |
+| `pack-free-v1` | 27540 | 160 |
+| `pack-screen-v1` | 49845 | 672 |
+| `pack-select-v1` | 77385 | 832 |
+| `pack-select-v2` | 77385 | 832 |
+| `pack-known-v1` | 15696 | 56 |
+
+The first estimate had fewer entries than the count of the pairs. Thus do not divide one column by the other. Before the next run of `all`, get a new cost with the command from the records of the last run.
+
+## The baseline arm
+
+The times of two runs compare only on the same kind of computer, and a shared runner drifts in one job too. The flag `--baseline <dir>` of `run` names a checkout of another commit, with its dependencies. The runner loads the packer of that folder in the same process.
+
+```
+node bench/main.ts run --corpus pack-screen-v1 --prediction <id> --strategies skyline --baseline ../base
+```
+
+- For each pair, the runner does the warm-up passes of the two arms. Then the timed passes alternate in ABBA order, so a drift of the computer cancels in the ratio.
+- The record gets `baseline`: `commit`, `ms`, `msRuns`, `ratio` and `sameOutput`. The ratio is the median over the repeats of the time of this commit over the time of the baseline.
+- `sameOutput` tells if the two arms give the same placements. Read the ratio of the pairs with the same output, because another output is other work.
+- The other fields of the record do not change. The section `Baseline` of the summary gives the median ratio of each strategy.
+- A pair has no `baseline` when the baseline refuses the input, and when the entry is a control. A step of a chain that reads the output of its base has none too.
+- `--baseline` goes with `--budget` and with `--heap`. It does not go with `--interleave`.
+
+The flag needs no change of the promotion rules. The workflow `paired.yml` stays the test for one strategy on two refs, and it has the classes of the inputs.
 
 ## The corpora
 
@@ -603,6 +667,9 @@ Each corpus is a `layout-corpus/1` manifest with its `specs` and no `inputs`. Th
 | `pack-strip-v1` | 528 | The published sets of strip packing of roadmap item k46, by their rules. Write its prediction first. |
 | `pack-anchor-v1` | 51 | The inputs with locked items on the walls of roadmap item k111. Use it with the option `--anchor`. |
 | `pack-change-v1` | 480 | The chains of one edit of roadmap item k48. They give the stability measures. |
+| `pack-obstacle-v1` | 240 | The chains of a moved obstacle of roadmap item k48. [The moved obstacle](#the-moved-obstacle) tells the rules. Write its prediction first. |
+| `pack-order-v1` | 1200 | The inputs with a rank on each item of roadmap item k181. [The power of the order read](#the-power-of-the-order-read) tells the count. Write its prediction first. |
+| `pack-knobs-v1` | 396 | The margins 0, 8 and 24 with the gaps 0, 8 and 24 on 11 kinds of inputs, of roadmap item k65. The points of the two axes have the same boxes, so they are pairs. Write its prediction first. |
 
 A corpus file can have the field `heldOut`: a seed, or `all`. It sets the held-out split of the portfolio report. The default is the seed 3.
 
@@ -914,9 +981,9 @@ The generator `change-walk` makes inputs with a `base` and a `change`. The runne
 The corpus `pack-change-v1` of roadmap item k48 gives the stability measures to a run for the first time. The prediction is `packing-k48-change-walk`.
 
 ```bash
-node bench/change.ts                                 # writes the corpus file
-node bench/change.ts --check                         # compares the file with the builder
-node bench/change.ts --report [--strategies a,b]     # writes the table below
+node bench/change.ts                                 # writes the two corpus files
+node bench/change.ts --check                         # compares the files with the builder
+node bench/change.ts --report [--strategies a,b]     # writes the tables below
 ```
 
 - The corpus has the 4 kinds `add`, `remove`, `resize` and `reorder`. It has the counts 20 and 60, the steps 0 to 5 and the seeds 1 to 10.
@@ -925,7 +992,7 @@ node bench/change.ts --report [--strategies a,b]     # writes the table below
 - The container is a strip with a free height. The width is 300 to 600. The items are 20 to 60 wide and 15 to 50 high.
 - A `reorder` swaps two boxes of the input order. A `resize` keeps the id, so the box stays in the measure.
 - The generator has no corpus family, so the sampler does not draw it. The prior gives it no weight, and the other weights do not change.
-- The contract has no kind of change for a moved obstacle. Thus this corpus has 4 of the 5 kinds of the roadmap row.
+- The fifth kind of the roadmap row is a moved obstacle. It has its own corpus, [`pack-obstacle-v1`](#the-moved-obstacle).
 
 The report reads no time, so any computer can start it. The columns of the kinds are the mean of `pack.stability.moved` over the 100 records of the kind. The last column is the mean of `pack.stability.mean` in widths of the container.
 
@@ -941,6 +1008,28 @@ The report reads no time, so any computer can start it. The columns of the kinds
 - The share `moved` does not separate these 4 strategies: their means have a spread of 0.025. The prediction asked for 0.10. The mean distance has a larger spread, from 0.049 to 0.074.
 
 The script `bench/pin.ts` makes its own pairs, so its values are not in these records.
+
+### The moved obstacle
+
+The corpus `pack-obstacle-v1` has 240 inputs, and 200 of them have a base. Each step moves one obstacle, and the items do not change.
+
+- The generator is `obstacle-walk`, version 1. It has 1 or 3 obstacles, the counts 20 and 60, the steps 0 to 5 and the seeds 1 to 10.
+- An obstacle is a rectangle of 30 to 70 by 20 to 50. Each obstacle has its own band of the width, so two obstacles do not overlap.
+- A step file has a `base` and no `change`, because the contract has no name for this kind. The name of the generator tells the kind.
+
+| Strategy | Records | Moved | Mean distance | Mean fill |
+|---|---|---|---|---|
+| `rows` | 200 | 0.398 | 0.101 | 0.722 |
+| `shelf` | 200 | 0.398 | 0.101 | |
+| `skyline` | 200 | 0.799 | 0.181 | |
+| `maxrects-bl` | 200 | 0.384 | 0.098 | 0.826 |
+| `push` | 200 | 0.042 | 0.014 | 0.626 |
+| `keep-shelf` | 200 | 0 | 0 | 0.578 |
+
+- `push` gets its output at the base, and it moves 0.11 of the share of `maxrects-bl`. It pays 0.200 of fill.
+- `skyline` moves 0.799 of the items. It starts at the bottom edge of an obstacle, so an obstacle moves each item below it.
+- `keep-shelf` is the control. It moves no item and has the smallest fill.
+- These values are from a local run and have no interval.
 
 ### The read by step
 
@@ -1087,6 +1176,8 @@ A corpus file can have the claim `claims.declared`: the count of its inputs for 
 | `aspect` | the container has `aspect` |
 | `free-size` | the cell `containerSize` is not `fixed` |
 | `shaped` | the container has a shape that is not a rectangle |
+| `margin` | an item has a margin above 0. Only a claim of a corpus with margins has this id. |
+| `gap` | the input has a gap above 0. Only a claim of a corpus with gaps has this id. |
 
 - The claim has `minCount`, the list `thin` and `counts`. Each id is in `counts`, with the count of the generated inputs.
 - An id with a count below `minCount` is in `thin`. Thus a thin property is a known fact of the corpus, not a surprise.
@@ -1200,6 +1291,15 @@ The table `Overflow` gives the mean of `pack.overflow`, `pack.overflow.rate`, `p
 The count bound `pack.overflow.forced` is weak on mixed sizes. Thus judge a strategy by `pack.overflow.excessArea`, the overflow area above its bound.
 
 The measure `pack.outsideExact` counts the boxes out of the true outline of the container. It is `in-container` of `checkHard` with `exactContainer` set to `true`. For a circle, an ellipse or a polygon, this test uses the shape, not only its bounding box. Lower is better, and the floor is 0. The smoke check fails when it is above 0.
+
+Some code checks its own output with the bounding box only (k163). The test `src/true-outline.test.ts` holds the read of each one:
+
+| Code | Read on shaped containers |
+|---|---|
+| `force`, `relax` | They support a rectangle container only. |
+| `packSideAnchors` | It refuses a shaped container. |
+| `overlap-min` | It supports only a free side and no circle item. The true outline adds no test there. 240 packs gave 0 boxes out of the outline. |
+| The locked items of the generators | No generator locks an item in a shaped container. |
 
 ### Distinct outputs
 
@@ -1783,13 +1883,20 @@ The main results:
 
 ### The memory
 
-The records of `bench.yml` have no memory field. A report of mode `fresh` has `peakRss`, the highest memory peak of a child.
+The flag `--heap` of `run` gives `allocBytes` to each measured record: the bytes that one pass allocates on the heap. It goes with `--budget`. Without the flag, the records do not change.
+
+- `bench/heap.ts` reads the counter `total_allocated_bytes` of `node:v8` around a window of passes, after the timed passes. So a time does not change.
+- A window starts with 1 pass. The count doubles until the window has 8 MiB, 64 passes or 500 ms of passes. A pass over 500 ms gets 1 pass.
+- The value counts each allocated byte, also a byte that the garbage collector takes back. It is not the peak of the live heap.
+- `bench/scaling.ts --records` fits the growth of `allocBytes` with the count of the items when the records have it. No CI run has the flag yet, so this document has no table of it.
+
+A report of mode `fresh` has `peakRss`, the highest memory peak of a child.
 
 - A peak holds the memory of Node.js. In run 41716853739 (`pack-select-v2`, arm `rows`), the median peak is 110.4 MB at n = 10 and 118.5 MB at n = 1000.
 - Thus the fit takes the excess over the median peak of the smallest rung. A rung stays only when its median excess is above the spread of the smallest rung.
 - No paired run has the ladder yet, so this document has no memory table. Give `paired-time.yml` the inputs `corpus=pack-worst-v1` and `only=ladder.count.` to make one.
 
-A peak of a process is a coarse measure of a small heap. A better measure is the heap of one pass in each record. That needs a change to `bench/run.ts`, which is the next part of k13.
+A peak of a process is a coarse measure of a small heap. So read `allocBytes` for a small input.
 
 ## The gap to a proved optimum
 
@@ -2011,7 +2118,9 @@ The workflow `site-rerun.yml` reruns the other six corpora of the site each Wedn
 - The build in `pages.yml` compares the time in the `origin` of each file. It takes a file of the branch only if that time is later than on `main`. The time is the date of the latest run, then the run id for two runs of one day. A tie goes to `main`.
 - A file with no readable time stops the build with the file name, on either side. Each build prints the source of each file of the branch. A build without the branch uses the files of `main`.
 - A later file of the branch can still lack a new field, so this rule does not replace a read of each file.
-- A file on `main` that is later than `coverage.json` of the branch hides the points of the trend that are only on the branch.
+- The overlay joins the trend of both sides. The later file gives each other field, and it gets the points that only the other side has. So a file that lost points gets them back.
+- `overlay.ts --fetch <data folder>` reads the branch itself, in up to 4 tries. Only an answer of the remote gives "no branch". A refused fetch stops the job, and no build then starts from the older files of `main`.
+- On 2026-12-14, run 49379131855 got the HTTP code 403 from one fetch. The job read that as "no branch", and the trend went from 13 points to 5. The 9 lost points are in the file of `main` again.
 - The table of the gaps has one column for each strategy, so the job keeps 6 strategies with `--strategies`.
 - `--date` gives the start date of the run. The age of the data counts from that date, and not from the date of the commit.
 
@@ -2526,6 +2635,7 @@ Run [41769257557](https://github.com/metrograph-labs/packing/actions/runs/417692
 - All 5 seeds of `pack.gap` are positive, but only 1 seed has a Holm change.
 - Do not read this as a general gain of the active draw. The 4 other measures show no gain.
 - The Monday run repeats the test with the same seeds and new code.
+- The gain did not repeat. The runs 47817843229, 49355146542 and 50773584591 of December each have 5 of 5 valid cells and read `noise` on all 5 measures. Their mean(d) of `pack.gap` is from -0.0138 to -0.0077.
 
 - A push does not start the workflow. The grid takes approximately 3 hours, and a start from a merge does not pass the check of the free CI slots.
 - Thus a change of `src`, or of a file of the draw or the verdict, shows in the next Monday run, not at once. To read it earlier, start the workflow by hand.
@@ -2940,6 +3050,28 @@ The inputs are made-up strips of width 200 with 100 items and 30 seeds. The rank
 - Window 1 has inversions of 0.177, because `maxrects` can put a box above an earlier box.
 - The count of 100 items sets the scale of the windows. This run does not measure a window as a share of the count.
 
+## The power of the order read
+
+`bench/order-power.ts` reads the count of inputs at which a paired test finds a rise of 0.01 of `pack.order.inversions` (k181). It packs each input with `maxrects-bl` and with the shuffle control `restarts-maxrects-bl-shuffle-k16`. The measure is not a time, so any computer can start it.
+
+```bash
+node bench/order-power.ts [--corpus pack-order-v1] [--base <entry>] [--candidate <entry>] [--delta 0.01] [--tests 1,5]
+```
+
+| Corpus | Inputs with an order | Mean difference | Standard deviation | Rises, falls, ties | Inputs for 1 test | Inputs for 5 tests |
+|---|---|---|---|---|---|---|
+| `pack-free-v1` | 360 | +0.0086 | 0.0742 | 26, 25, 309 | 434 | 645 |
+| `pack-order-v1` | 1200 | -0.0012 | 0.0990 | 224, 219, 757 | 771 | 1147 |
+
+- The counts come from `optionFloor` of `rigor-statistics`, with the power 0.8 and the two-sided level 0.05 of the family.
+- On `pack-order-v1`, the 95% interval of the mean is -0.0068 to +0.0044. Thus the control has no rise of 0.01 on the containers with a fixed width.
+- On `pack-free-v1`, the interval is +0.0010 to +0.0163, which is too wide for a claim on a rise of 0.01. Its containers have no fixed width, so the two reads have different cells.
+- The sign test cannot replace the test of the mean. The rises and the falls have equal counts, so the sign test finds nothing at any count.
+- At 100 items, the 16 tries of the control find no better layout, and each difference is 0. Thus `pack-order-v1` has only 10 and 30 items.
+- The screen corpora and the holdout corpus have no input with an order. More inputs of their cells do not help the order read.
+
+`node bench/order.ts` writes the corpus, and `--check` compares the file with the builder.
+
 ## Repack and match
 
 `bench/match.ts` compares `matchPlaces` of roadmap item k31 with a fresh pack, and with `pinUnchanged` and `compactUp`, on the chains of `bench/pin.ts`. A height and a movement are not a time, so any computer can start it. The prediction is `packing-k31-move-matching`.
@@ -3168,3 +3300,7 @@ A third review found that the count changed under a flip of the axis. So neighbo
 The number stays 31 of 87, and the 56 missing pairs do not change. Of the 544 specs, 4 change their area law. 2 `bl-trap` specs go from bimodal to multimodal, and 2 `burke-kendall-whitwell` specs go from uniform to normal. One cell of 16 goes, and its pairs have other cells.
 
 Each of the 31 pairs has a spec with 300 items or more, or a spec with an area law that is not smooth. Under 300 items the choice of a smooth law is weak. 8 pairs have only one generator. At half and at three times its size, each spec with few distinct areas keeps its class of 1, 2 or more modes. 14 specs with 40 or more distinct areas change that class, because a kernel reads them. No pair of an area law rests only on their generators. The number stays an estimate: at 300 items the read gives the normal law for 85 percent of normal samples, and at 1,000 items for 97 percent.
+
+### The third reading
+
+The corpus covers 35 of the 87 pairs. The read gives laws for 668 specs and refuses 368. The corpora with an order, a margin, a gap and a moved obstacle add 44 of the 668 specs. 8 of the new `rect-grid` specs give the 4 new pairs. They have a narrow or an extreme mixed aspect law, where the second reading had none over the floor with items that all differ.

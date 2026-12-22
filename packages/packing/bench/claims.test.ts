@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { checkDeclared as checkClaim, declaredClaimOf, type DeclaredClaim } from "@mark1russell7/layout-contract";
 import { corpus, rectGrid, rectGridV2, toPackInput } from "@mark1russell7/packing";
-import { assertClaim, declaredCounts, declares, DECLARED_IDS } from "./claims.ts";
+import { assertClaim, declaredCounts, declares, DECLARED_IDS, KNOB_IDS } from "./claims.ts";
 import { checkDeclared, parseCorpus, runBench, summaryMarkdown, type BenchEnv } from "./run.ts";
 
 // The declared properties of roadmap item k62, on made-up inputs and on the corpus files. The test reads no time.
@@ -24,6 +24,23 @@ describe("declares", () => {
     // freeArea gives no aspect, and a free width is a free size
     expect(declares(toPackInput(rectGrid.generate(1, { count: 5, containerSize: "freeArea" })))).toEqual(["free-size"]);
     expect(declares(toPackInput(rectGrid.generate(1, { count: 5, containerSize: "freeWidth" })))).toEqual(["free-size"]);
+  });
+
+  it("gives the margin and the gap only for a distance above 0", () => {
+    const plain = toPackInput(rectGrid.generate(1, { count: 2 }));
+    const withMargin = (margin: number) => ({ ...plain, items: plain.items.map((item) => ({ ...item, margin })) });
+    expect(declares({ ...withMargin(0), gap: 0 })).toEqual([]);
+    expect(declares(withMargin(4))).toEqual(["margin"]);
+    expect(declares({ ...withMargin(4), gap: 2 })).toEqual(KNOB_IDS);
+  });
+
+  it("refuses a claim that does not name the margins of its inputs, and keeps a claim with no distance", () => {
+    const plain = toPackInput(rectGrid.generate(1, { count: 2 }));
+    const zero = { order: 0, aspect: 0, "free-size": 0, shaped: 0 };
+    const claim = { minCount: 0, thin: [], counts: zero };
+    expect(() => assertClaim("t", claim, [plain])).not.toThrow();
+    expect(() => assertClaim("t", claim, [{ ...plain, gap: 2 }])).toThrow('declare "gap"');
+    expect(() => assertClaim("t", { ...claim, counts: { ...zero, gap: 1 } }, [{ ...plain, gap: 2 }])).not.toThrow();
   });
 
   it("counts each id, with 0 for an id with no input", () => {

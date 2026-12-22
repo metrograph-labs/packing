@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { corpus } from "@mark1russell7/packing";
 import { FILL_TRICK, FILL_TRICK_MEMBERS } from "./controls.ts";
 import { driftOf, fillWidthRows, fillWidthsJson, recordDifferences, type FillWidthRow, type FillWidths } from "./fill-widths.ts";
-import type { BenchRecord } from "./run.ts";
+import { isMeasured, runBench, type BenchRecord } from "./run.ts";
 
 // The replay of the widths of the fill trick (k154). The file came from `node bench/main.ts fill-widths` over two runs.
 // It matched `pack.area` and `outputHash` of each record of those runs. Do not write it again for a change of the
@@ -53,6 +53,28 @@ describe("the file of the fill widths", () => {
   });
 });
 
+describe("the choice in a record", () => {
+  // The first spec of the free corpus, and the spec of the first input whose stored width is a tried width
+  const set = fixture.sets[0]!;
+  const env = { node: "v0.0.0", os: "test", arch: "test", runner: "test", cpu: "test", cpus: 1 };
+  const chosen = fixture.inputs.find((r) => r.width !== null && r.id.startsWith(`${set.corpus}/`))!;
+  const specs = [set.specs[0]!, ...set.specs.slice(1).filter((spec) => corpus(set.corpus, [spec]).inputs.some((file) => file.id === chosen.id))];
+  const { records } = runBench({ corpus: { schema: "layout-corpus/1", corpus: set.corpus, specs: specs.map((spec) => ({ ...spec })) }, prediction: "p-test", strategies: [FILL_TRICK, "skyline"], repeats: 1, warmup: 0, env });
+  const measured = records.filter(isMeasured);
+
+  it("is the member and the width of the stored replay", () => {
+    const stored = new Map(fixture.inputs.map((r) => [r.id, { member: r.member, width: r.width }]));
+    const own = measured.filter((r) => r.strategy === FILL_TRICK);
+    expect(own.length).toBeGreaterThan(0);
+    for (const r of own) expect(r.choice, r.input).toEqual(stored.get(r.input));
+    expect(own.some((r) => r.choice!.width !== null)).toBe(true);
+  });
+
+  it("is not in the record of another strategy", () => {
+    expect(measured.filter((r) => r.strategy === "skyline" && "choice" in r)).toEqual([]);
+  });
+});
+
 describe("the drift of the fill widths", () => {
   it("gives nothing for equal rows", () => {
     expect(driftOf([row()], [row()])).toEqual([]);
@@ -76,6 +98,13 @@ describe("the drift of the fill widths", () => {
 describe("the differences from the records", () => {
   it("gives nothing when pack.area and outputHash agree", () => {
     expect(recordDifferences([row()], [record(), record({ strategy: "maxrects-bl", area: 9 })])).toEqual([]);
+  });
+
+  it("names another choice, and ignores a record from before the field", () => {
+    const withChoice = (width: number | null, member = "skyline"): BenchRecord => ({ ...record(), choice: { member, width } }) as BenchRecord;
+    expect(recordDifferences([row()], [withChoice(40)])).toEqual([]);
+    expect(recordDifferences([row()], [withChoice(41)])).toEqual(["c/a/s1: skyline at 40, record skyline at 41"]);
+    expect(recordDifferences([row()], [withChoice(40, "maxrects")])).toEqual(["c/a/s1: skyline at 40, record maxrects at 40"]);
   });
 
   it("names another pack.area, another outputHash and a missing record", () => {

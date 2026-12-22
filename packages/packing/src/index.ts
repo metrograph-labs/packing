@@ -30,6 +30,7 @@ export {
   type LayoutMeasures,
   type MeasureFamily,
   type MeasureId,
+  type PartMeasureId,
   type MeasureOptions,
   type MeasureSpec,
   type PackBalanceId,
@@ -240,6 +241,7 @@ export {
   type BoundOptions,
   type ObjectiveBound,
 } from "./bounds.ts";
+export { partMeasures, type PartFill, type PartMeasures } from "./part-measures.ts";
 export { shelfBreaks, shelfBreaksRefusal, type ShelfBreaksResult } from "./shelf-breaks.ts";
 export { shelfOnline, shelfOnlineRefusal, type ShelfOnlineFit, type ShelfOnlineOptions, type ShelfOnlineResult } from "./shelf-online.ts";
 export { cornerPlacesRefusal, cornerPoints, extremePoints, fitScore, skylineScore, type CornerPlacesResult } from "./corner-places.ts";
@@ -353,6 +355,7 @@ export {
   beasleyGcutFamily,
   stripGenerators,
   changeWalk,
+  obstacleWalk,
   changeGenerators,
   CHANGE_WALK_KINDS,
   CHANGE_WALK_STEPS,
@@ -402,7 +405,7 @@ export {
   type RectScatteredParams,
   type UiParams,
 } from "./generators.ts";
-export { corpus, type Corpus, type CorpusEntry, type CorpusManifest, type CorpusSpec } from "./corpus.ts";
+export { corpus, type Corpus, type CorpusEntry, type CorpusKnobs, type CorpusManifest, type CorpusSpec } from "./corpus.ts";
 export { legalizeRows, placeRow, type LegalizeOptions } from "./legalize.ts";
 export {
   treemapHilbert,

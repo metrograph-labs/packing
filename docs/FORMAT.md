@@ -92,6 +92,12 @@ The manifest of a corpus is `corpus.json`:
 }
 ```
 
+A spec can have `knobs`: a `margin` and a `gap`, each 0 or more. The generator makes the input, and then each item gets the margin and the input gets the gap. The family of the id then ends with `.m<margin>` and `.g<gap>`. A value above 0 removes `known`, because the known best value is for no distance.
+
+```json
+{ "generator": "cards", "version": 1, "params": { "count": 30 }, "knobs": { "margin": 8, "gap": 24 }, "seeds": [1, 2] }
+```
+
 ### The cells
 
 `cell` names the cell of an input in the taxonomy, with one value for each dimension. The coverage of a corpus (the cells and the pairs of values that it covers) comes from these cells.
@@ -273,6 +279,9 @@ A record can also have these optional fields:
 - `msRuns` gives the time of each timed repeat, in milliseconds. `ms` is their median.
 - `outputHash` gives the first 16 hex characters of the SHA-256 of the canonical output of the stage. The packer hashes its placements, sorted by id.
 - `env` gives the computer of the run: `node`, `os`, `arch`, `runner`, `cpu` and `cpus`. The optional `mode` and `context` of the contract can also be in it.
+- `allocBytes` gives the bytes that one pass allocates on the heap. Only a run with the flag `--heap` has it.
+- `baseline` gives the arm of the baseline: `commit`, `ms`, `msRuns`, `ratio` and `sameOutput`. Only a run with the flag `--baseline` has it.
+- `choice` gives the `member` and the `width` that the control `fill-trick` chose. A `width` of `null` is the container of the input. No other strategy has it.
 - `skipped` gives the reason when the strategy did not start, for example a cell that the strategy does not support.
 
 A skipped record has no measures and no hard counts: `measures` and `hard` are empty objects. Its `ms` is 0, its `deterministic` is `null`, and it has no `msRuns` and no `outputHash`. A reader of the measures and the times ignores a skipped record.
@@ -305,6 +314,9 @@ The names are lowercase, with a dot after the stage. This table is the short lis
 | `pack.overflow.excess` | count | lower | The overflow less the forced overflow. |
 | `pack.overflow.forcedAreaMin` | 0 to 1 | lower | A deprecated alias of `pack.overflow.forcedArea`, with the same value. It stays until the next minor version. |
 | `pack.overflow.excessArea` | 0 to 1 | lower | `pack.overflow.area` less `pack.overflow.forcedArea`: the overflow area that a better packer can perhaps place. |
+| `pack.part.fill` | 0 to 1 | higher | The area of the items in the free parts around the obstacles, divided by the area of the parts. |
+| `pack.slivers` | 0 to 1 | lower | The part of the free area that is empty and too narrow for each placed item. |
+| `pack.order.partBreaks` | count | lower | The steps of the rank order that go back to an earlier part. |
 | `pack.gapToOpt` | ratio | lower | The distance from the known best value of the input. Only an input with the field `known` has it. |
 | `pack.stability.moved` | 0 to 1 | lower | The part of the boxes that moved, against the run on the base input. |
 | `pack.stability.mean` | 0 or more | lower | The mean movement of a box against the base run, divided by the width of the container. |

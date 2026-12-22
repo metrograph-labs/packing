@@ -63,6 +63,15 @@ describe("packSideAnchors", () => {
     expect(output.overflow).toEqual(["wide"]);
   });
 
+  it("puts an anchored item that is out of the container into the overflow", () => {
+    const container = { fixed: "size" as const, w: 20, h: 20 };
+    const items = [box("tall", 1, 21), box("ok", 5, 5)];
+    for (const anchor of [{ id: "tall", side: "left" as const, at: 0.5 }, { id: "ok", side: "top" as const, offset: 18 }]) {
+      const { output, good } = packSideAnchors({ container, items }, [anchor]);
+      expect([anchor.id, good, output.overflow.includes(anchor.id), checkHard({ container, items }, output)["in-container"]]).toEqual([anchor.id, false, true, 0]);
+    }
+  });
+
   it("gives equal bytes for one input and one seed", () => {
     const { input, anchors } = anchorCase(3, 24, 4);
     const bytes = (): string => {

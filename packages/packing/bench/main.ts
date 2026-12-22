@@ -1,6 +1,6 @@
 // The command line of the benchmark runner (`docs/BENCH.md`). The workflows `bench.yml` and `bench-smoke.yml` start it in CI.
 //
-//   node bench/main.ts run --corpus <name> --prediction <id> [--strategies a,b|all] [--repeats 5] [--warmup 2] [--interleave] [--anchor] [--out dir] [--commit sha]
+//   node bench/main.ts run --corpus <name> --prediction <id> [--strategies a,b|all] [--repeats 5] [--warmup 2] [--interleave] [--anchor] [--heap] [--baseline <dir>] [--out dir] [--commit sha]
 //   node bench/main.ts list [--strategies a,b|all]
 //   node bench/main.ts paired --corpus <name> --prediction <id> --arms base,a,b [--mode fresh|process] [--repeats 5] [--warmup 1] [--passes 1] [--events] [--no-aa] [--only text] [--out dir]
 //   node bench/main.ts paired-child --corpus <name> --index <file> --arm <id> --input <id> --warmup <n> [--passes <n>] [--events]
@@ -10,6 +10,7 @@
 //   node bench/main.ts merge --out <dir> <job dir>...
 //   node bench/main.ts check <dir>
 //   node bench/main.ts control-read --as-of <YYYY-MM-DD> [--out file] <run dir>...
+//   node bench/main.ts cost --corpus <name> [--strategies a,b|all] [--repeats 5] [--warmup 2] [--budget] [--baseline-arm] [--overhead 1] [--job-minutes 0] <run dir>...
 //   node bench/main.ts fill-widths --out <file> [--runs <corpus>=<run id>,...] <run dir>...
 //
 // The times of a run on a local computer do not count. Only the times of CI compare.
@@ -42,11 +43,13 @@ import {
 } from "./run.ts";
 import { timeArm } from "@mark1russell7/rigor-bench";
 import { eventProbe, peakRss } from "@mark1russell7/rigor-bench/fresh";
-import { runBudgeted, runCases } from "./budget.ts";
+import { loadBaseline, type BaselineArm } from "./baseline.ts";
+import { baselineOfJob, runBudgeted, runCases } from "./budget.ts";
 import { controlRead, controlReadText } from "./control-read.ts";
 import { fillWidthsJson, fillWidthsOfRuns, fillWidthsText } from "./fill-widths.ts";
 import { measureIsolated, pairedMarkdown, type Arm, type PairedReport } from "./paired-time.ts";
 import { dumpCells, dumpPredicates, joinDumps, NEAR, parseShard } from "./predicates.ts";
+import { corpusRunCost, runCostMarkdown } from "./run-cost.ts";
 import { deriveSizeGate, measureSizes, parseSizeGate, publishedExports, sizeCoverage, sizeMarkdown, sizeVerdict, type PublishedPackage, type SizeBundler } from "./size-gate.ts";
 import { parseRecords, smokeCheck, smokeMarkdown } from "./smoke-check.ts";
 import { BUDGET_POLICY, budgetMarkdown, timeBudget, type BudgetInput } from "./time-budget.ts";
@@ -420,22 +423,28 @@ function main(): number | Promise<number> {
         const passed = gate(result.records);
         return result.run.errors.length > 0 || !passed ? 1 : 0;
       };
+      // The flag --baseline names a checkout of another commit, with its dependencies (roadmap item k69)
+      const baseDir = opt("--baseline");
+      if (baseDir !== undefined && rest.includes("--interleave")) throw new Error("A run with --baseline has no --interleave.");
       if (rest.includes("--budget")) {
         if (rest.includes("--interleave") || rest.includes("--anchor")) throw new Error("A run with --budget has no --interleave and no --anchor.");
         const deadline = opt("--deadline-minutes");
-        return runBudgeted({
+        const budgeted = async (): Promise<BenchResult> => runBudgeted({
           corpusFile: file,
           corpusName: name,
           prediction,
           strategies: strategyIds(opt("--strategies")),
           repeats: count("--repeats", DEFAULT_REPEATS),
           warmup: count("--warmup", DEFAULT_WARMUP),
+          ...(rest.includes("--heap") ? { heap: true as const } : {}),
+          ...(baseDir !== undefined ? { baseline: { dir: resolve(baseDir), commit: (await loadBaseline(baseDir)).commit } } : {}),
           env: env(),
           ...(sha !== undefined ? { commit: sha } : {}),
           ...(deadline !== undefined ? { deadlineMinutes: count("--deadline-minutes", 0) } : {}),
-        }).then(report);
+        });
+        return budgeted().then(report);
       }
-      return report(runBench({
+      const run = (baseline?: BaselineArm): number => report(runBench({
         corpus: parseCorpus(readFileSync(file, "utf8"), name),
         prediction,
         strategies: strategyIds(opt("--strategies")),
@@ -445,14 +454,25 @@ function main(): number | Promise<number> {
         interleave: rest.includes("--interleave"),
         // The flag --anchor adds the measures pack.anchor.* of roadmap item k111 to each input with a locked item
         ...(rest.includes("--anchor") ? { anchor: true } : {}),
+        // The flag --heap adds allocBytes, the bytes that one pass allocates (roadmap item k13), to each measured record
+        ...(rest.includes("--heap") ? { heap: true } : {}),
+        ...(baseline !== undefined ? { baseline } : {}),
         env: env(),
         ...(sha !== undefined ? { commit: sha } : {}),
       }));
+      return baseDir === undefined ? run() : loadBaseline(baseDir).then(run);
     }
     case "run-cases": {
       // The child of a run with --budget: the supervisor gives the file of the job and the file of the pairs
       const [jobFile, pairsFile] = rest.filter((arg) => !arg.startsWith("--"));
       if (jobFile === undefined || pairsFile === undefined) throw new Error("A child of a run needs the file of the job and the file of the pairs.");
+      const base = baselineOfJob(jobFile);
+      if (base !== undefined) {
+        return loadBaseline(base.dir).then((baseline) => {
+          runCases(jobFile, pairsFile, baseline);
+          return 0;
+        });
+      }
       runCases(jobFile, pairsFile);
       return 0;
     }
@@ -502,6 +522,34 @@ function main(): number | Promise<number> {
       process.stdout.write(fillWidthsText(file));
       return 0;
     }
+    case "cost": {
+      // The job minutes of a run before it starts, from the records of earlier runs (roadmap item k207)
+      const named = new Set(["--corpus", "--strategies", "--repeats", "--warmup", "--overhead", "--job-minutes"]);
+      const dirs = rest.filter((arg, i) => !arg.startsWith("--") && !named.has(rest[i - 1] ?? ""));
+      if (dirs.length === 0) throw new Error("A cost needs the folder of one earlier run or more.");
+      const factor = (name: string): number | undefined => {
+        const text = opt(name);
+        if (text === undefined) return undefined;
+        if (!/^\d+(\.\d+)?$/.test(text)) throw new Error(`The option ${name} is a number of 0 or more, not "${text}".`);
+        return Number(text);
+      };
+      const overhead = factor("--overhead");
+      const jobMinutes = factor("--job-minutes");
+      const records = dirs.flatMap((dir) => parseRecords(readFileSync(join(dir, "records.jsonl"), "utf8")));
+      process.stdout.write(
+        runCostMarkdown(
+          corpusRunCost(corpusOpt().corpus, strategyIds(opt("--strategies")), records, {
+            repeats: count("--repeats", DEFAULT_REPEATS),
+            warmup: count("--warmup", DEFAULT_WARMUP),
+            budget: rest.includes("--budget"),
+            baseline: rest.includes("--baseline-arm"),
+            ...(overhead === undefined ? {} : { overhead }),
+            ...(jobMinutes === undefined ? {} : { jobMinutes }),
+          }),
+        ),
+      );
+      return 0;
+    }
     case "control-read": {
       // The read of the controls: the pooled result and the result by stratum. It only reports, so its exit code does not read the result.
       const asOf = opt("--as-of");
@@ -517,7 +565,7 @@ function main(): number | Promise<number> {
       return 0;
     }
     default:
-      process.stderr.write("Usage: node bench/main.ts run|list|merge|check|control-read|fill-widths|paired|predicates. docs/BENCH.md gives the options.\n");
+      process.stderr.write("Usage: node bench/main.ts run|list|merge|check|cost|control-read|fill-widths|paired|predicates. docs/BENCH.md gives the options.\n");
       return 2;
   }
 }

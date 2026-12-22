@@ -1029,7 +1029,7 @@ const RIGHT_STRIP: FillClaim = {
   partner: "pack.balance.side.right",
   note:
     "A packer can raise the fill and leave the right strip of the container empty. Thus a fill win counts only when the right strip is not worse. " +
-    "This pair does not guard the order of the input. At this count of inputs, the order measure does not find a small rise of inversions.",
+    "This pair does not guard the order of the input. A paired read needs 771 inputs with an order to find a rise of 0.01, and this corpus has fewer.",
 };
 
 /** The fill claim of each corpus of the strategy snapshots. `fillClaimOf` gives the claim of a corpus that is not in this list. */

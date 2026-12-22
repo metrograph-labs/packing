@@ -1,8 +1,8 @@
-// The replay of the widths that `fill-trick` chose (k154). A record of a run does not hold the chosen width (k178 adds it).
+// The replay of the widths that `fill-trick` chose (k154). A record before k178 does not hold the chosen width. A later record has it in `choice`.
 //
 //   node bench/main.ts fill-widths --out <file> [--runs <corpus>=<run id>,...] <run dir>...
 //
-// The command packs `fill-trick` again on each input of each run, and compares `pack.area` and `outputHash` with the record.
+// The command packs `fill-trick` again on each input of each run, and compares `pack.area`, `outputHash` and `choice` with the record.
 // A difference stops the command. The file holds the member and the width of each input, and its test fails on a drift.
 
 import { readFileSync } from "node:fs";
@@ -51,7 +51,10 @@ export function fillWidthRows(set: FillWidthSet): FillWidthRow[] {
   });
 }
 
-/** This function gives each difference from the records of `fill-trick`: a missing record, another `pack.area` or another `outputHash`. */
+/**
+ * This function gives each difference from the records of `fill-trick`: a missing record, another `pack.area` or another `outputHash`.
+ * A record with `choice` also has the member and the width of the row.
+ */
 export function recordDifferences(rows: readonly FillWidthRow[], records: readonly BenchRecord[]): string[] {
   const own = new Map(records.filter((r) => r.strategy === FILL_TRICK && isMeasured(r)).map((r) => [r.input, r] as const));
   const out: string[] = [];
@@ -64,6 +67,7 @@ export function recordDifferences(rows: readonly FillWidthRow[], records: readon
     const area = (r.measures as Record<string, number | undefined>)["pack.area"];
     if (area !== row.area) out.push(`${row.id}: pack.area ${row.area}, record ${area}`);
     if (r.outputHash !== row.outputHash) out.push(`${row.id}: outputHash ${row.outputHash}, record ${r.outputHash}`);
+    if (r.choice !== undefined && (r.choice.member !== row.member || r.choice.width !== row.width)) out.push(`${row.id}: ${row.member} at ${row.width}, record ${r.choice.member} at ${r.choice.width}`);
   }
   if (own.size !== rows.length) out.push(`${own.size} measured records of ${FILL_TRICK}, ${rows.length} inputs`);
   return out;

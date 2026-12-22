@@ -15,7 +15,16 @@ import { cellOf, type PackInput } from "@mark1russell7/packing";
  */
 export const DECLARED_IDS: readonly string[] = Object.freeze(["order", "aspect", "free-size", "shaped"]);
 
-/** This function gives the ids of the properties that one input declares, in the order of `DECLARED_IDS`. */
+/**
+ * The ids of the 2 distances, in order (roadmap item k65). A claim has them only when its corpus uses them, so the
+ * claim of an older corpus file stays true.
+ *
+ * - `margin`: an item has a margin above 0.
+ * - `gap`: the input has a gap above 0.
+ */
+export const KNOB_IDS: readonly string[] = Object.freeze(["margin", "gap"]);
+
+/** This function gives the ids of the properties that one input declares, in the order of `DECLARED_IDS` and then `KNOB_IDS`. */
 export function declares(input: PackInput): readonly string[] {
   const out: string[] = [];
   const cell = cellOf(input);
@@ -23,16 +32,21 @@ export function declares(input: PackInput): readonly string[] {
   if (input.container.aspect !== undefined) out.push("aspect");
   if (cell.containerSize !== "fixed") out.push("free-size");
   if (input.container.shape !== undefined && input.container.shape.kind !== "rect") out.push("shaped");
+  if (input.items.some((item) => typeof item.margin === "number" ? item.margin > 0 : item.margin !== undefined)) out.push("margin");
+  if ((input.gap ?? 0) > 0) out.push("gap");
   return out;
 }
 
-/** This function gives the count of the inputs for each id of `DECLARED_IDS`. An id with no input has the count 0. */
+/**
+ * This function gives the count of the inputs for each id of `DECLARED_IDS`. An id with no input has the count 0.
+ * An id of `KNOB_IDS` has a count only when an input declares it.
+ */
 export function declaredCounts(inputs: Iterable<PackInput>): Record<string, number> {
   return countsOf(inputs, declares, DECLARED_IDS);
 }
 
 /** This function throws an `Error` with each break of a claim of the corpus `name`. A true claim gives nothing. */
 export function assertClaim(name: string, claim: DeclaredClaim, inputs: Iterable<PackInput>): void {
-  const breaks = checkDeclared(inputs, declares, claim, DECLARED_IDS);
+  const breaks = checkDeclared(inputs, declares, claim, [...DECLARED_IDS, ...KNOB_IDS.filter((id) => id in claim.counts)]);
   if (breaks.length > 0) throw new Error(`The claims.declared of the corpus "${name}" is not true: ${breaks.map((b) => b.detail).join("; ")}.`);
 }
