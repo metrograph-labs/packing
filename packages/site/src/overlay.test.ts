@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
-import { isLater, overlayChoices, timeOfRecord } from "./overlay.ts";
+import { isLater, overlayChoices, readDataBranch, timeOfRecord, withPointsOf, type GitResult } from "./overlay.ts";
 
 const KNOWN = "gaps-pack-known-v1.json";
 const known = readFileSync(new URL(`../data/${KNOWN}`, import.meta.url), "utf8");
@@ -56,41 +56,110 @@ describe("the choice of each file", () => {
     expect(oldKnown()).not.toContain("atMargin");
     expect(timeOfRecord(oldKnown())).toEqual(timeOfRecord(known));
     const choices = overlayChoices(new Map([[KNOWN, oldKnown()]]), new Map([[KNOWN, known]]));
-    expect(choices.take).toEqual([]);
+    expect(choices.take.size).toBe(0);
     expect(choices.faults).toEqual([]);
     expect(choices.lines[0]).toContain(`${KNOWN}: from main`);
   });
 
   it("takes a later file of the branch, by the date and by the run of one day", () => {
-    expect(one(record(at("2026-11-05", 1)), record(at("2026-10-28", 9))).take).toEqual(["a.json"]);
-    expect(one(record(at("2026-10-28", 9)), record(at("2026-10-28", 5))).take).toEqual(["a.json"]);
+    expect(one(record(at("2026-11-05", 1)), record(at("2026-10-28", 9))).take.keys().toArray()).toEqual(["a.json"]);
+    expect(one(record(at("2026-10-28", 9)), record(at("2026-10-28", 5))).take.keys().toArray()).toEqual(["a.json"]);
   });
 
   it("keeps a file of main that is later", () => {
-    expect(one(record(at("2026-10-28", 5)), record(at("2026-11-05", 1))).take).toEqual([]);
+    expect(one(record(at("2026-10-28", 5)), record(at("2026-11-05", 1))).take.size).toBe(0);
   });
 
   it("takes a file of the branch that is not on main", () => {
-    expect(one(record(at("2026-10-28", 5))).take).toEqual(["a.json"]);
+    expect(one(record(at("2026-10-28", 5))).take.keys().toArray()).toEqual(["a.json"]);
   });
 
   it("names the file and its side when a time does not read, and takes nothing of it", () => {
     const good = record(at("2026-10-28", 5));
-    expect(one("{", good)).toMatchObject({ take: [], faults: ["a.json: the file of the branch has no readable time in its origin."] });
-    expect(one(good, "{}")).toMatchObject({ take: [], faults: ["a.json: the file of main has no readable time in its origin."] });
+    expect(one("{", good)).toMatchObject({ take: new Map(), faults: ["a.json: the file of the branch has no readable time in its origin."] });
+    expect(one(good, "{}")).toMatchObject({ take: new Map(), faults: ["a.json: the file of main has no readable time in its origin."] });
   });
 
   it("does not read a later file as a pass of the data gate: a later file can lack a field", () => {
     const later = JSON.parse(oldKnown()) as { origin: { run: number; date: string }[] };
     later.origin[0]!.date = "2027-01-01";
     const choices = overlayChoices(new Map([[KNOWN, JSON.stringify(later)]]), new Map([[KNOWN, known]]));
-    expect(choices.take).toEqual([KNOWN]);
+    expect([...choices.take.keys()]).toEqual([KNOWN]);
   });
 
   it("gives one line for each file of the branch, in name order", () => {
     const good = record(at("2026-10-28", 5));
     const choices = overlayChoices(new Map([["b.json", good], ["a.json", good]]), new Map([["b.json", good]]));
     expect(choices.lines.map((l) => l.split(":")[0])).toEqual(["a.json", "b.json"]);
+  });
+});
+
+describe("the points of a trend", () => {
+  const point = (date: string, run: number | null): { date: string; run: number | null; corpus: string } => ({ date, run, corpus: "c" });
+  const file = (last: ReturnType<typeof at>, ...trend: unknown[]): string => JSON.stringify({ origin: [last], latest: last, trend });
+  const runs = (text: string | undefined): unknown[] => (JSON.parse(text!) as { trend: { run: unknown }[] }).trend.map((p) => p.run);
+  const [a, b, c] = [point("2026-11-05", 1), point("2026-11-09", 2), point("2026-12-21", 3)];
+
+  it("gives a later file of the branch the points that only main has, in the order of the dates", () => {
+    const choices = overlayChoices(new Map([["t.json", file(at("2026-12-21", 3), a, c)]]), new Map([["t.json", file(at("2026-11-09", 2), a, b)]]));
+    expect(runs(choices.take.get("t.json"))).toEqual([1, 2, 3]);
+    expect(JSON.parse(choices.take.get("t.json")!)).toMatchObject({ latest: { run: 3 } });
+    expect(choices.lines[0]).toMatch(/only main has: 1\.$/);
+  });
+
+  it("gives a later file of main the points that only the branch has", () => {
+    const choices = overlayChoices(new Map([["t.json", file(at("2026-11-09", 2), a, b)]]), new Map([["t.json", file(at("2026-12-21", 3), a, c)]]));
+    expect(runs(choices.take.get("t.json"))).toEqual([1, 2, 3]);
+    expect(JSON.parse(choices.take.get("t.json")!)).toMatchObject({ latest: { run: 3 } });
+  });
+
+  it("keeps the point of the chosen file for a run of both, and keeps its text when no point lacks", () => {
+    const text = file(at("2026-12-21", 3), { ...a, mark: "own" }, c);
+    expect(withPointsOf(text, file(at("2026-11-05", 1), { ...a, mark: "other" }))).toEqual({ text, added: 0 });
+  });
+
+  it("counts a point with no run by its date and corpus, and changes no file without a trend", () => {
+    const old = point("2026-10-28", null);
+    expect(withPointsOf(file(at("2026-12-21", 3), old, c), file(at("2026-10-28", null), old)).added).toBe(0);
+    expect(runs(withPointsOf(file(at("2026-12-21", 3), c), file(at("2026-10-28", null), old)).text)).toEqual([null, 3]);
+    expect(withPointsOf("{}", file(at("2026-11-05", 1), a))).toEqual({ text: "{}", added: 0 });
+  });
+});
+
+describe("the read of the branch", () => {
+  const ok = (stdout = ""): GitResult => ({ status: 0, stdout, stderr: "" });
+  const refused: GitResult = { status: 128, stdout: "", stderr: "fatal: unable to access: The requested URL returned error: 403" };
+  /** This function gives a git that answers `fetch` and `ls-remote` from the lists, and the waits of the read. */
+  const remote = (heads: GitResult[], fetches: GitResult[]): { git: (args: readonly string[]) => GitResult; waits: number[]; wait: (ms: number) => Promise<void> } => {
+    const waits: number[] = [];
+    const git = (args: readonly string[]): GitResult => {
+      if (args[0] === "ls-remote") return heads.shift()!;
+      if (args[0] === "fetch") return fetches.shift()!;
+      return args[0] === "ls-tree" ? ok("a.json\0b.json\0") : ok(`text of ${args[1]}`);
+    };
+    return { git, waits, wait: async (ms) => { waits.push(ms); } };
+  };
+
+  it("reads each file after a refused fetch, so one 403 does not hide the branch", async () => {
+    const r = remote([ok("x"), ok("x")], [refused, ok()]);
+    expect(await readDataBranch(r)).toEqual(new Map([["a.json", "text of FETCH_HEAD:a.json"], ["b.json", "text of FETCH_HEAD:b.json"]]));
+    expect(r.waits).toEqual([5000]);
+  });
+
+  it("throws after the last try, and never reads a refusal as no branch", async () => {
+    const r = remote([refused, refused, refused], []);
+    await expect(readDataBranch({ ...r, tries: 3 })).rejects.toThrow(/did not read in 3 tries: fatal: .*403/);
+    expect(r.waits).toEqual([5000, 10000]);
+  });
+
+  it("gives no branch only when the remote answers that it has none", async () => {
+    expect(await readDataBranch(remote([{ status: 2, stdout: "", stderr: "" }], []))).toBeUndefined();
+  });
+
+  it("throws when a file of the fetched branch does not read", async () => {
+    const r = remote([ok("x")], [ok()]);
+    const git = (args: readonly string[]): GitResult => (args[0] === "show" ? refused : r.git(args));
+    await expect(readDataBranch({ ...r, git })).rejects.toThrow(/git show FETCH_HEAD:a\.json failed/);
   });
 });
 
@@ -127,6 +196,32 @@ describe("the command", () => {
     expect(done.stderr).toContain("bad.json");
     expect(readFileSync(join(data, "a.json"), "utf8")).not.toBe(good);
     expect(existsSync(join(data, "bad.json"))).toBe(false);
+  });
+});
+
+describe("the command with --fetch", () => {
+  const script = fileURLToPath(new URL("../scripts/overlay.ts", import.meta.url));
+  const run = (cwd: string, ...args: string[]): string => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.invalid", ...args], { cwd, encoding: "utf8" });
+
+  it("reads the branch of the remote, and a remote with no branch leaves the files of main", () => {
+    const root = mkdtempSync(join(tmpdir(), "overlay-fetch-"));
+    try {
+      const [origin, clone] = [join(root, "origin"), join(root, "clone")];
+      run(root, "init", "-q", "-b", "site-data", origin);
+      const late = record(at("2026-11-05", 7));
+      writeFileSync(join(origin, "a.json"), late);
+      run(origin, "add", "-A");
+      run(origin, "commit", "-q", "-m", "data");
+      run(root, "clone", "-q", origin, clone);
+      const start = (): string => execFileSync(process.execPath, ["--no-warnings", script, "--fetch", clone], { cwd: clone, encoding: "utf8" });
+      writeFileSync(join(clone, "a.json"), record(at("2026-10-28", 5)));
+      expect(start()).toContain("a.json: from the branch, run 7");
+      expect(readFileSync(join(clone, "a.json"), "utf8")).toBe(late);
+      run(origin, "branch", "-m", "other");
+      expect(start()).toContain("has no branch site-data");
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 });
 

@@ -1825,7 +1825,9 @@ The workflow `site-rerun.yml` reruns the other six corpora of the site each Wedn
 - The build in `pages.yml` compares the time in the `origin` of each file. It takes a file of the branch only if that time is later than on `main`. The time is the date of the latest run, then the run id for two runs of one day. A tie goes to `main`.
 - A file with no readable time stops the build with the file name, on either side. Each build prints the source of each file of the branch. A build without the branch uses the files of `main`.
 - A later file of the branch can still lack a new field, so this rule does not replace a read of each file.
-- A file on `main` that is later than `coverage.json` of the branch hides the points of the trend that are only on the branch.
+- The overlay joins the trend of both sides. The later file gives each other field, and it gets the points that only the other side has. So a file that lost points gets them back.
+- `overlay.ts --fetch <data folder>` reads the branch itself, in up to 4 tries. Only an answer of the remote gives "no branch". A refused fetch stops the job, and no build then starts from the older files of `main`.
+- On 2026-12-14, run 49379131855 got the HTTP code 403 from one fetch. The job read that as "no branch", and the trend went from 13 points to 5. The 9 lost points are in the file of `main` again.
 - The table of the gaps has one column for each strategy, so the job keeps 6 strategies with `--strategies`.
 - `--date` gives the start date of the run. The age of the data counts from that date, and not from the date of the commit.
 
@@ -2340,6 +2342,7 @@ Run [41769257557](https://github.com/metrograph-labs/packing/actions/runs/417692
 - All 5 seeds of `pack.gap` are positive, but only 1 seed has a Holm change.
 - Do not read this as a general gain of the active draw. The 4 other measures show no gain.
 - The Monday run repeats the test with the same seeds and new code.
+- The gain did not repeat. The runs 47817843229, 49355146542 and 50773584591 of December each have 5 of 5 valid cells and read `noise` on all 5 measures. Their mean(d) of `pack.gap` is from -0.0138 to -0.0077.
 
 - A push does not start the workflow. The grid takes approximately 3 hours, and a start from a merge does not pass the check of the free CI slots.
 - Thus a change of `src`, or of a file of the draw or the verdict, shows in the next Monday run, not at once. To read it earlier, start the workflow by hand.
