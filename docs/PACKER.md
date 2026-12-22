@@ -1813,6 +1813,31 @@ The function `windowOrder` is the first slice of roadmap item k31, the idea `new
 
 No item comes more than `window - 1` places before its input place. Give the result to a strategy with the option `sortOrder: "input"`. It is a function, so the space of the bench does not change.
 
+## Less movement for some density
+
+A change of one item can move half of the items of a fresh pack. This section gives the price of each method that keeps more items in place (roadmap item k12). The numbers come from the sections of `docs/BENCH.md`, on made-up strips with the member `maxrects-bl`.
+
+| Method | Moved | Price | Use it when |
+| --- | --- | --- | --- |
+| A fresh pack | 0.757 | none | The movement has no value |
+| `matchPlaces` | 0.591 on 12 sizes, 0.756 on free sizes | none | The height cannot rise, and many items have the same size |
+| `keepPrefix` | 0.571 | 4 % of height | The changes are near the end of the list |
+| `repackPinned` | 0.352 | none: the container has a fixed size, with 10 % of free space | The container has a fixed size |
+| `pinUnchanged` and `compactUp` | 0.146 | 19 % of height after 10 changes | Some items can move |
+| `pinUnchanged` | 0.010 | 22 % of height after 10 changes | No unchanged item can move |
+
+The strategy `push` and the function `legalizeRows` were measured on other chains, with one edit for each step.
+
+| Method | Moved | Moved by its fresh pack | Price |
+| --- | --- | --- | --- |
+| `push` with the output of the base | 0.013 | 0.366 (`maxrects-bl`) | 0.089 of fill: 0.765 against 0.854 |
+| `legalizeRows` | 0.095 | 0.362 (`rows`) | 14 % of height |
+
+- The measures are `pack.stability.moved`, `mean`, `q95` and `procrustes` of `measureChange`. The [stability measures](MEASURES.md#stability) give their rules.
+- The price grows with each change, because the pinned items keep old holes. Pack from nothing when the price is too large.
+- `keepOrthogonal` is not in the list. It loses to `pinUnchanged` with `compactUp` on the movement and on the height.
+- No default uses one of these methods. A caller must have the layout of the base to use them.
+
 ## The pin of unchanged boxes
 
 The function `pinUnchanged` is the first slice of roadmap item k29. It changes an input and does not pack. A strategy packs the result and goes around the locked boxes. No default uses it, and the space of the bench does not change.

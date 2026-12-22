@@ -18,7 +18,7 @@ Status: done, done, waiting, next, done.
 | k9 | The strategy zoo: each family of the catalog behind the interface | strategies | active | k21, k22, k23, k24, k25, k26, k27, k28, k29, k30, k31, k10 |
 | k10 | An exact baseline for small inputs: branch and bound, and a constraint solver | strategies | later | k7 |
 | k11 | Benchmarks in CI, with a prediction before each run | measure | done | k8, k9 |
-| k12 | Stability: the movement when one item changes | measure | later | k8 |
+| k12 | Stability: the movement when one item changes. `measureChange` gives the measures `pack.stability.*`, and `pack-change-v1` gives the changes. `push`, `pinUnchanged`, `compactUp`, `keepPrefix`, `repackPinned`, `matchPlaces` and `legalizeRows` move fewer items for some density. `docs/PACKER.md` ("Less movement for some density") has the price of each one | measure | done | k8 |
 | k13 | Speed and its scaling: the time against n for each entry on `ladder.count`, with the fitted exponent and its interval. `bench/scaling.ts` reads the records of a CI run. The flag `--heap` adds the bytes that one pass allocates to each record, and `bench/scaling.ts` fits their growth. The table waits for a run of the ladder with the flag. | measure | active | k11 |
 | k14 | A live site with interactive examples (v1: a demo of the current strategies). The site rebuilds in CI on each merge to `main`, from the source and the committed results. Each page shows the release and the date of its data, and a list of the changes with dates. | site | done | k1 |
 | k15 | The s38 checks: `conventions` and `api-report` in CI | move | done | k0 |
@@ -54,7 +54,7 @@ Status: done, done, waiting, next, done.
 | k45 | Inputs with a known best answer: perfect cuts that are shuffled, and the consecutive squares | measure | done | k19 |
 | k46 | The published benchmark sets for strip packing and nesting | measure | done | k19 |
 | k47 | Hard inputs: the known worst cases of each heuristic, and a search for inputs where one strategy loses most to another | measure | done | k19, k9 |
-| k48 | Change sequences for stability: insert, delete, resize, reorder, move an obstacle | measure | later | k19 |
+| k48 | Change sequences for stability: insert, delete, resize, reorder, move an obstacle. `pack-change-v1` has the first 4 kinds, and `pack-obstacle-v1` has the moved obstacle | measure | done | k19 |
 | k49 | Property fuzzing with shrinking: no overlap, inside the container, obstacles kept, deterministic. `bench/fuzz.ts` packs random inputs with each entry and shrinks a failure to a small input. The first run found that `side-anchors` placed an item out of a container that is too small for it, and this is corrected. `docs/BENCH.md` ("The fuzzer") has the properties | measure | done | k7 |
 | k50 | The coverage of the corpus as a number: cells covered and pairwise coverage of the dimensions, shown on the site | measure | done | k19, k35 |
 | k51 | Lower bounds, so each result shows its distance to the best | measure | done | k6 |
