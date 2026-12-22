@@ -3045,7 +3045,9 @@ import { checkCatalog, writeStrategyCatalog } from "@mark1russell7/layout-contra
 - The range of a number option is the range of a control. A strategy can take a value outside this range.
 - A strategy of `standaloneStrategies` has the flag `optIn`, because the registry of `pack` does not hold it.
 
-A test compares the file with the writer output and with the version of `package.json`. Thus a version pull request starts the script `version` of `packages/packing`:
+A test compares the file with the writer output, for the version that the file holds. The script `prepack` writes the file again before each pack. Thus the file on npm holds the version of its package. The file in git can hold the version before a version pull request.
+
+The script `version` of `packages/packing` writes the output rows, the fingerprints and the catalog:
 
 ```sh
 pnpm run version    # bench/whole-positions.ts --write, bench/fingerprints.ts --write, then bench/write-catalog.ts

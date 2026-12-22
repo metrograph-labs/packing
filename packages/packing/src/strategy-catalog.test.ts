@@ -369,14 +369,21 @@ describe("the strategy catalog (k144)", () => {
 describe("the file strategy-catalog.json (k144)", () => {
   const text = readFileSync(new URL("../strategy-catalog.json", import.meta.url), "utf8");
 
-  it("equals the output of the writer, with the version of the package", () => {
-    expect(text.replace(/\r\n/gu, "\n")).toBe(writeStrategyCatalog(strategyCatalog, pkg.version));
+  // A version pull request changes only package.json and the changelog. Thus the file in git can hold the version before it.
+  it("equals the output of the writer, with the version that the file holds", () => {
+    const { version } = JSON.parse(text) as { version: string };
+    expect(version).toMatch(/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/u);
+    expect(text.replace(/\r\n/gu, "\n")).toBe(writeStrategyCatalog(strategyCatalog, version));
+  });
+
+  it("gets the version of the package at each pack, so the file on npm holds its own version", () => {
+    expect(pkg.scripts.prepack).toBe("tsx bench/write-catalog.ts");
   });
 
   it("parses, so a reader needs no engine code", () => {
     const parsed = parseStrategyCatalog(JSON.parse(text));
     expect(parsed.ok).toBe(true);
-    if (parsed.ok) expect(parsed.catalog.version).toBe(pkg.version);
+    if (parsed.ok) expect(parsed.catalog.engine).toBe("packing");
   });
 
   // The fingerprints come from the generated table of k201. The check of bench/fingerprints.ts keeps that table equal to the outputs.
@@ -387,7 +394,7 @@ describe("the file strategy-catalog.json (k144)", () => {
     for (const entry of file.strategies) expect(entry.fingerprint).toMatch(/^[0-9a-f]{16}$/u);
   });
 
-  // A tool that sets a new version starts the script `version`. Without it, this file keeps the old version, and the test above fails.
+  // A tool that sets a new version starts the script `version`. The script `prepack` writes only the catalog, before each pack.
   it("is written again by the script version of the package, after the output rows and the output fingerprints", () => {
     expect(pkg.scripts.version).toBe("node --no-warnings bench/whole-positions.ts --write && node --no-warnings bench/fingerprints.ts --write && node --no-warnings bench/write-catalog.ts");
   });
