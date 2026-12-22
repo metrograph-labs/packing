@@ -33,7 +33,7 @@ import {
 import { declaredClaimOf, HARD_RULE_VERSION, type Carried, type DeclaredClaim, type PortfolioKey, type ShapeKind } from "@mark1russell7/layout-contract";
 import { controlFactor, type GroupFactor } from "@mark1russell7/rigor-bench";
 import { portfolioWith } from "../src/portfolio.ts";
-import { refusalRecord } from "../src/standalone-strategies.ts";
+import { refusalRecord } from "../src/strategy.ts";
 import { assertClaim, declaredCounts, DECLARED_IDS } from "./claims.ts";
 import { benchEntry, benchPack, benchStrategy } from "./controls.ts";
 import { COMPOSITE_IDS, ENTRIES, type BenchEntry } from "./entries.ts";

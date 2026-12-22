@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { NO_BREAKS, readHard } from "../bench/hard-read.ts";
 import {
+  allStrategies,
   cellOf,
   checkHard,
   createContext,
@@ -13,6 +14,7 @@ import {
   strategy,
   supportsCell,
   toRects,
+  UnsupportedCell,
   type LayoutContainer,
   type Item,
   type Obstacle,
@@ -263,6 +265,27 @@ describe("the adapters", () => {
     };
     const xs = Object.fromEntries(packWith("rows", input, { sortOrder: "input" }).placements.map((p) => [p.id, p.x]));
     expect(xs).toEqual({ b: 0, c: 10, a: 20 });
+  });
+
+  it("refuse an item with no area, with one error for each strategy", () => {
+    const ids = allStrategies.map((s) => s.id);
+    expect(ids.length).toBeGreaterThan(30);
+    for (const id of ids) {
+      for (const size of [{ w: 0, h: 2 }, { w: 2, h: 0 }, { w: 0, h: 0 }, { w: -1, h: 2 }, { w: Number.NaN, h: 2 }]) {
+        for (const gap of [0, 1]) {
+          for (const fixed of ["width", "size", "none"] as const) {
+            const input: PackInput = { container: { fixed, ...(fixed === "none" ? {} : { w: 10 }), ...(fixed === "size" ? { h: 10 } : {}) }, items: [{ id: "a", w: 4, h: 2 }, { id: "z", ...size }], gap };
+            // `aspect-fit` has no default for its member and its target
+            const options = id === "aspect-fit" ? { strategy: "rows", targetAspect: 1 } : {};
+            expect(() => packWith(id, input, options), `${id} ${JSON.stringify(input)}`).toThrow(UnsupportedCell);
+          }
+        }
+      }
+    }
+    const strip: PackInput = { container: { fixed: "width", w: 10 }, items: [{ id: "a", w: 4, h: 2 }, { id: "z", w: 0, h: 2 }] };
+    for (const id of ["rows", "shelf", "skyline", "bottom-left", "best-fit", "sleator"]) {
+      expect(() => packWith(id, strip), id).toThrow("The strategy refuses the input: item z needs positive finite sizes.");
+    }
   });
 
   it("turn the axes for a fixed height", () => {

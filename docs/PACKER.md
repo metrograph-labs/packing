@@ -84,6 +84,7 @@ interface PackContext {
 ```
 
 - A strategy refuses an input outside its cells. It throws `UnsupportedCell`, with the dimension and the value. The benchmark records this result. It is not a failure of the strategy.
+- Each strategy refuses an item whose width or height is not a finite number above 0. `assertSupported` has this rule in one place, and `checkInput` of the contract reports the same item. The functions that take `Rect` objects do not test it: they skip or place such a rectangle.
 - The layout of the obstacles, the sizes and the count are not in `Supports`. Each strategy supports each of their values. The benchmark measures how well.
 - An obstacle that is not a rectangle has no dimension of its own. `cellOf` reports it as the container shape `holes`.
 - The input format has no field for a hard order. Thus `cellOf` gives the order `free` or `soft`, and a caller asks for `hard` through the options of the strategy.

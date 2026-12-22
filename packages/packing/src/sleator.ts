@@ -3,6 +3,7 @@
 
 import { marginOf, type Item, type PackInput, type PackOutput, type Placement } from "./contract.ts";
 import { pairedIds } from "./overflow.ts";
+import { sizeRefusal } from "./strategy.ts";
 
 /** The result of `sleatorStrip`. */
 export interface SleatorResult {
@@ -14,7 +15,8 @@ export interface SleatorResult {
 
 /** This function gives the reason that `sleatorStrip` refuses an item, or `null` when it accepts the item. */
 function itemRefusal(item: Item, width: number): string | null {
-  if (!(item.w > 0) || !(item.h > 0) || !Number.isFinite(item.w) || !Number.isFinite(item.h)) return `item ${item.id} needs positive finite sizes`;
+  const size = sizeRefusal(item);
+  if (size !== null) return size;
   if (item.shape !== undefined) return `item ${item.id} has a shape`;
   if (item.locked === true) return `item ${item.id} is locked`;
   const m = marginOf(item);
