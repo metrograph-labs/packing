@@ -74,30 +74,6 @@ export const SKIP_ROWS: readonly SkipRow[] = [
     why: "A treemap cuts a rectangle into cells. This shape needs another partition, for example a Voronoi treemap or a circle treemap.",
   },
   {
-    entries: ["columns-linear-partition"],
-    reasons: SHAPES,
-    word: "other algorithm",
-    why: "The cut reads the height of a column as a sum of boxes. A column with a gap in the shape has no such sum, so it needs another cut.",
-  },
-  {
-    entries: ["bottom-left", "bottom-left-liu-teng"],
-    reasons: SHAPES,
-    word: "not done",
-    why: "Each box slides through free space, and `FreeSpace` knows each shape. Item k169 lifts it.",
-  },
-  {
-    entries: ["best-fit", "best-fit-short", "best-fit-tall"],
-    reasons: SHAPES,
-    word: "not done",
-    why: "The search for a gap reads one skyline, and the strategy `skyline` reads `FreeSpace` for each shape. Item k169 lifts it.",
-  },
-  {
-    entries: ["masonry-lpt", "masonry-shortest"],
-    reasons: SHAPES,
-    word: "not done",
-    why: "Each box goes to the lowest free place of a column, and `FreeSpace` gives the free spans of a column. The bound of Graham then does not hold. Item k169 lifts it.",
-  },
-  {
     entries: ["best-fit", "best-fit-short", "best-fit-tall"],
     reasons: ["unsupported order: soft"],
     word: "not done",

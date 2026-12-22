@@ -408,6 +408,8 @@ A strategy that refuses a cell leaves a skip record. A reader of the results nee
 
 The table holds each skip of `pack-free-v1` in run 41975155011: 99 pairs, with 38 `not done`, 34 `composition`, 25 `other algorithm` and 2 `no meaning`. The same refusal has the same word on another corpus. A new pair on another corpus reads `not read` until a person reads it.
 
+Roadmap item k169 lifts 8 entries to each shape: the 2 of `bottom-left`, the 3 of `best-fit` and the 3 of `masonry`. Thus 40 pairs leave the table. Of the 38 pairs with the word `not done`, 3 stay: the rank of `best-fit`.
+
 ## The budget of a pair
 
 The flag `--budget` holds each pair of an entry and an input to a wall budget. A run of `all` can then finish on the corpora with 1000 items. The input `budget` of the workflow sets the flag. Each pair runs in a child process of `superviseCases` from `@mark1russell7/rigor-bench/supervise`, so a stop works on code that does not return. Only an overrun costs a new child, so the times of the other pairs do not change.

@@ -3,7 +3,9 @@
 // The strategy `masonry` of `src/standalone-strategies.ts` wraps them. They are not in a default. `columnBalance` and `columnReading` read their outputs.
 
 import { priorityQueue } from "@mark1russell7/collections";
-import { marginOf, type PackInput, type PackOutput, type Placement } from "./contract.ts";
+import { EPS, marginOf, type PackInput, type PackOutput, type Placement } from "./contract.ts";
+import { buildFrame, extentOf } from "./frame.ts";
+import { lowestAt, spaceOf, type FreeSpace } from "./space.ts";
 
 /** The options of a masonry layout. */
 export interface MasonryOptions {
@@ -42,6 +44,8 @@ export interface ColumnReading {
 interface Card {
   readonly id: string;
   readonly height: number;
+  /** The width with the margins and the gap. */
+  readonly width: number;
   readonly left: number;
   readonly top: number;
   /** The count of the columns that the card covers: 1, or more for a wide card of `masonryMultiSpan`. */
@@ -56,7 +60,19 @@ interface Wall {
   readonly columns: number;
   readonly width: number;
   readonly gap: number;
+  /** The free space of a container with holes, with the corner of its frame, or `undefined` for a plain container. */
+  readonly room: Room | undefined;
 }
+
+/** The free space of a container with a shape. The containers of a wall have free sides, so only the holes of the shape count. */
+interface Room {
+  readonly space: FreeSpace;
+  readonly x: number;
+  readonly y: number;
+}
+
+/** A method of a wall in a shape: it gives the indexes of the cards of each column, from the top. */
+type SpaceStacker = (wall: Wall, room: Room) => number[][];
 
 /** A method of one wall: it gives the indexes of the cards of each column, from the top. */
 type Stacker = (heights: readonly number[], order: readonly number[], columns: number) => number[][];
@@ -64,12 +80,14 @@ type Stacker = (heights: readonly number[], order: readonly number[], columns: n
 /**
  * This function gives the cards of an input. It refuses an input that a column layout cannot keep with a `RangeError`.
  * With `wide`, a box can be wider than a column. It covers the least count of columns that holds it, and it must fit in the wall.
+ * Without `shapes`, it also refuses a container with a shape other than a rectangle.
  */
-function wallOf(input: PackInput, options: MasonryOptions, wide = false): Wall {
+function wallOf(input: PackInput, options: MasonryOptions, wide = false, shapes = false): Wall {
   const { columns, columnWidth } = options;
   if (!Number.isInteger(columns) || columns < 1) throw new RangeError("The count of the columns must be a whole number of 1 or more.");
   if (input.container.fixed !== "none") throw new RangeError('A masonry layout needs a container with fixed "none", because the columns set the size.');
   if ((input.obstacles?.length ?? 0) > 0) throw new RangeError("A masonry layout does not take obstacles.");
+  if (!shapes && input.container.shape !== undefined && input.container.shape.kind !== "rect") throw new RangeError("This masonry layout takes only a rectangle container.");
   if ((input.pairGaps?.length ?? 0) > 0) throw new RangeError("A masonry layout does not take pairGaps.");
   const gap = input.gap ?? 0;
   let widest = 0;
@@ -81,7 +99,7 @@ function wallOf(input: PackInput, options: MasonryOptions, wide = false): Wall {
     const outer = item.w + margin.left + margin.right;
     outers.push(outer);
     widest = Math.max(widest, outer);
-    return { id: item.id, height: item.h + margin.top + margin.bottom + gap, left: margin.left, top: margin.top };
+    return { id: item.id, height: item.h + margin.top + margin.bottom + gap, width: outer + gap, left: margin.left, top: margin.top };
   });
   const width = columnWidth ?? widest;
   if (!wide && (!Number.isFinite(width) || !(width >= widest))) throw new RangeError("The column width must be finite, and each box with its margins must fit in it.");
@@ -90,7 +108,19 @@ function wallOf(input: PackInput, options: MasonryOptions, wide = false): Wall {
   }
   const ranks = input.items.map((item, index) => item.rank ?? index);
   const order = cards.map((_, index) => index).sort((a, b) => ranks[a]! - ranks[b]! || a - b);
-  return { cards: cards.map((card, index) => ({ ...card, span: spanOf(outers[index]!, width, gap) })), order, columns, width, gap };
+  return { cards: cards.map((card, index) => ({ ...card, span: spanOf(outers[index]!, width, gap) })), order, columns, width, gap, room: shapes ? roomOf(input) : undefined };
+}
+
+/** This function gives the free space of the container of a wall, or `undefined` when the container is plain. */
+function roomOf(input: PackInput): Room | undefined {
+  const frame = buildFrame({ ...input, items: [] });
+  const space = spaceOf(input, frame);
+  return space.plain ? undefined : { space, x: frame.ox, y: frame.oy };
+}
+
+/** This function gives the first free top of a card in a column of a shape, at `from` or after it. A hole moves the card down, and not to another column. */
+function topIn({ width, gap }: Wall, room: Room, card: Card, column: number, from: number): number {
+  return lowestAt(room.space, column * (width + gap), card.width, card.height, from);
 }
 
 /** This function gives the least count `k` of columns with `k` widths and `k - 1` gaps that hold a box of the width `outer`. */
@@ -100,20 +130,30 @@ function spanOf(outer: number, width: number, gap: number): number {
   return span;
 }
 
-/** This function places the cards of a wall with a stacker. Each card goes under the card before it, at the left of its column. */
-function layWall(input: PackInput, options: MasonryOptions, stacker: Stacker): PackOutput {
-  const { cards, order, columns, width, gap } = wallOf(input, options);
-  const stacks = stacker(cards.map((card) => card.height), order, columns);
+/**
+ * This function places the cards of a wall with a stacker. Each card goes under the card before it, at the left of its column.
+ * With `inSpace`, a container with a shape is legal: `inSpace` gives the stacks, and each card goes to the first free top.
+ */
+function layWall(input: PackInput, options: MasonryOptions, stacker: Stacker, inSpace?: SpaceStacker): PackOutput {
+  const wall = wallOf(input, options, false, inSpace !== undefined);
+  const { cards, order, columns, width, gap, room } = wall;
+  const stacks = room === undefined || inSpace === undefined ? stacker(cards.map((card) => card.height), order, columns) : inSpace(wall, room);
   const placements = new Array<Placement>(cards.length);
   let tallest = 0;
   for (const [column, stack] of stacks.entries()) {
     let top = 0;
     for (const index of stack) {
       const card = cards[index]!;
-      placements[index] = { id: card.id, x: column * (width + gap) + card.left, y: top + card.top };
+      if (room !== undefined) top = topIn(wall, room, card, column, top);
+      const x = column * (width + gap) + card.left;
+      placements[index] = room === undefined ? { id: card.id, x, y: top + card.top } : { id: card.id, x: room.x + gap / 2 + x, y: room.y + gap / 2 + top + card.top };
       top += card.height;
     }
     tallest = Math.max(tallest, top);
+  }
+  if (room !== undefined) {
+    const { right, bottom } = extentOf(input, placements, []);
+    return { placements, overflow: [], size: { w: right, h: bottom }, moved: [] };
   }
   const size = { w: columns * width + (columns - 1) * gap, h: Math.max(0, tallest - gap) };
   return { placements, overflow: [], size, moved: [] };
@@ -133,6 +173,77 @@ function shortestStacks(heights: readonly number[], order: readonly number[], co
     for (let column = 1; column < columns; column++) if (tops[column]! < tops[shortest]!) shortest = column;
     stacks[shortest]!.push(index);
     tops[shortest]! += heights[index]!;
+  }
+  return stacks;
+}
+
+/** This function puts each card of the wall in the column of a shape where its top is the lowest. Of equal tops, the left column wins. */
+function shortestInSpace(wall: Wall, room: Room, order: readonly number[] = wall.order): number[][] {
+  const stacks = emptyStacks(wall.columns);
+  const tops = new Array<number>(wall.columns).fill(0);
+  for (const index of order) {
+    const card = wall.cards[index]!;
+    let best = Infinity;
+    let at = 0;
+    for (let column = 0; column < wall.columns; column++) {
+      // A column that is already at the best top cannot be better, so the space needs no query
+      if (tops[column]! >= best) continue;
+      const top = topIn(wall, room, card, column, tops[column]!);
+      if (top >= best) continue;
+      best = top;
+      at = column;
+    }
+    stacks[at]!.push(index);
+    tops[at] = best + card.height;
+  }
+  return stacks;
+}
+
+/**
+ * This function cuts the input order into columns of a shape. A column with a hole has no sum of heights.
+ * So each step of the dynamic program puts the cards of a column one after the other, and it reads their bottom. The bottom does not decrease with a
+ * longer column, so the least tallest column is exact, as in a rectangle. Of the cuts with that column, the least sum of the
+ * squared bottoms wins. The cost is `O(n^2 c)` queries of the space at most.
+ */
+function orderedInSpace(wall: Wall, room: Room): number[][] {
+  const { cards, order, columns } = wall;
+  const count = order.length;
+  const row = count + 1;
+  const stacks = emptyStacks(columns);
+  if (count === 0) return stacks;
+  /** One pass of the program: `limit` refuses each column with a lower bottom, and `better` folds a column into the value before it. */
+  const pass = (limit: number, value: (before: number, bottom: number) => number): { best: number; cuts: Int32Array } => {
+    const cuts = new Int32Array(columns * row);
+    let cost = new Float64Array(row).fill(Infinity);
+    cost[0] = 0;
+    for (let column = 0; column < columns; column++) {
+      // An empty column keeps the value
+      const next = cost.slice();
+      for (let end = 0; end < row; end++) cuts[column * row + end] = end;
+      for (let cut = 0; cut < count; cut++) {
+        if (!Number.isFinite(cost[cut]!)) continue;
+        let bottom = 0;
+        for (let end = cut + 1; end <= count; end++) {
+          const card = cards[order[end - 1]!]!;
+          bottom = topIn(wall, room, card, column, bottom) + card.height;
+          if (bottom > limit) break;
+          const cost1 = value(cost[cut]!, bottom);
+          if (cost1 >= next[end]!) continue;
+          next[end] = cost1;
+          cuts[column * row + end] = cut;
+        }
+      }
+      cost = next;
+    }
+    return { best: cost[count]!, cuts };
+  };
+  const { best } = pass(Infinity, Math.max);
+  const { cuts } = pass(best + EPS, (before, bottom) => before + bottom * bottom);
+  let end = count;
+  for (let column = columns - 1; column >= 0; column--) {
+    const cut = cuts[column * row + end]!;
+    stacks[column] = order.slice(cut, end);
+    end = cut;
   }
   return stacks;
 }
@@ -281,22 +392,23 @@ function orderedStacks(heights: readonly number[], order: readonly number[], col
  *
  * - The cost is `O(n c)`, because a scan finds the shortest column.
  * - The container must be free. An obstacle, a locked item and `pairGaps` are a `RangeError`.
+ * - In a container with holes, each box goes to the column where its first free top is the lowest. The bound does not hold there.
  * - Each box is at the left of its column. A box does not turn.
  */
 export function masonryShortest(input: PackInput, options: MasonryOptions): PackOutput {
-  return layWall(input, options, shortestStacks);
+  return layWall(input, options, shortestStacks, shortestInSpace);
 }
 
 /**
  * This function gives the longest first layout of the catalog (`masonry-lpt`). It sorts the boxes by height, decreasing,
- * and then does `masonryShortest`. The tallest column is at most `4/3 - 1/(3c)` times the optimum (Graham 1969). Equal
- * heights keep the input order. The cost is `O(n log n + n c)`. The refusals are those of `masonryShortest`.
+ * and then does `masonryShortest`. The tallest column is at most `4/3 - 1/(3c)` times the optimum (Graham 1969). The bound
+ * does not hold in a container with holes. Equal heights keep the input order. The cost is `O(n log n + n c)`. The refusals are those of `masonryShortest`.
  */
 export function masonryLpt(input: PackInput, options: MasonryOptions): PackOutput {
   return layWall(input, options, (heights, order, columns) => {
     const sorted = order.toSorted((a, b) => heights[b]! - heights[a]!);
     return shortestStacks(heights, sorted, columns);
-  });
+  }, (wall, room) => shortestInSpace(wall, room, wall.order.toSorted((a, b) => wall.cards[b]!.height - wall.cards[a]!.height)));
 }
 
 /**
@@ -318,9 +430,10 @@ export function masonryDifferencing(input: PackInput, options: MasonryOptions): 
  * - The cuts with the same tallest column are ranked by the sum of their squared heights.
  * - A column has the next part of the input order, so each column reads from the top in the input order.
  * - The cost is `O(n^2 c)` at most, and the memory is `O(n c)`. The refusals are those of `masonryShortest`.
+ * - In a container with holes, the cut is also the best one for the tallest column. It reads the bottom of each column, not a sum.
  */
 export function columnsLinearPartition(input: PackInput, options: MasonryOptions): PackOutput {
-  return layWall(input, options, orderedStacks);
+  return layWall(input, options, orderedStacks, orderedInSpace);
 }
 
 /**

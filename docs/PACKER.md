@@ -1600,6 +1600,7 @@ Roadmap item k25 adds the strategies `bottom-left` and `best-fit`. They ship off
 - `bottom-left` costs `O(n L)`, with `L` the legs of all slides. The worst case is `O(n^3)`, and a test on a stair of pegs shows growth over `O(n^2)`.
 - `best-fit` costs `O(n^2)`: at most `2n + 1` rounds, and each round examines at most `2n + 1` segments and boxes. A test pins the count.
 - `bottom-left` accepts fixed obstacles and locked items. `best-fit` does not, and it does not accept a rank. Each strategy throws `UnsupportedCell` for such an input.
+- Each strategy takes each container shape. The next section tells the rules.
 - Neither strategy turns a box. `best-fit` has no tower step. The corpora have no turnable items.
 
 `packSpace` gets 2 placement options. The space version stays 1, because each old named config keeps its `configId`.
@@ -1613,6 +1614,37 @@ Roadmap item k25 adds the strategies `bottom-left` and `best-fit`. They ship off
 
 - `ENTRIES` of the benchmark: 45 before, 50 after. The strata of `strataOf`: 26 before, 28 after.
 - The uniform draws of the sampler change, because the space has more configs.
+
+### The slide and the best fit in a shape
+
+Roadmap item k169 lifts the refusal of a container that is not a rectangle. The packers read `FreeSpace` only when it is not plain, so each layout in a rectangle stays the same.
+
+- **The start of a slide.** A shape has no strip above it. A box starts at the highest level that no placed box closes, as far right as the outline permits. A hole with a closed top stays empty.
+- **The stop of a slide.** The outline, a hole and an obstacle stop a slide as a wall does. The rule `liu-teng` moves a box on a slope as `baker` does, because each step on a slope opens a move down.
+- **The gap of `best-fit`.** A box fits when the outline has room for it at the height of the gap. Without such a box, the gap rises to its lower neighbor or to the first height with a place.
+- **The split.** The outline can leave a free part at each side of the box, so a gap can become 3 segments.
+
+The prediction, before the first run:
+
+| Prediction | Result |
+|---|---|
+| No entry refuses a shape in a size that it takes in a rectangle. `best-fit` keeps its refusal of obstacles, locks and ranks. | Correct |
+| The methods of `masonry` keep the refusal of each fixed side, also in a shape. | Correct |
+| No layout breaks a hard rule. | Correct on 6 shapes, 4 sizes and 6 seeds |
+| The slides fill a circle the worst, because a wide first box closes the cap below it. | False: the worst shape is the square with a hole |
+
+The next table gives the mean share of the shape that the boxes fill, for 60 seeded inputs. Each input has 80 boxes with sides of 25 or less, and they have more area than the shape.
+
+| Shape | `maxrects-bl` | `skyline` | `bottom-left` | `liu-teng` | `best-fit` |
+|---|---:|---:|---:|---:|---:|
+| rectangle, 90 by 90 | 0.895 | 0.836 | 0.756 | 0.785 | 0.937 |
+| circle, radius 50 | 0.778 | 0.730 | 0.706 | 0.710 | 0.821 |
+| ellipse, 60 and 40 | 0.781 | 0.746 | 0.711 | 0.715 | 0.803 |
+| triangle, 100 by 100 | 0.748 | 0.716 | 0.736 | 0.736 | 0.820 |
+| a cup with a slot | 0.862 | 0.801 | 0.764 | 0.765 | 0.874 |
+| a square with a hole | 0.839 | 0.745 | 0.568 | 0.568 | 0.895 |
+
+`best-fit` has a free choice of the box, so the count of the packed boxes is not equal between the packers. These are made-up inputs, not a benchmark run.
 
 ## The exact strip
 
@@ -1788,6 +1820,10 @@ Each function takes a `PackInput` and `{ columns, columnWidth? }`, and gives a `
 
 - The default column width is the widest box with its margins. A wider box is a `RangeError`.
 - The container must have `fixed: "none"`, because the columns set the size. An obstacle, a locked item and `pairGaps` are a `RangeError`.
+- The three functions of the table take a container with a shape (roadmap item k169). Its sides are free, so only its holes count. Each other layout of the file refuses it.
+- In a shape, a box goes to the first free top of its column. `masonryShortest` and `masonryLpt` take the column with the lowest such top.
+- **The two bounds of Graham do not hold in a shape.** A hole can close a column at the height of the best layout, so one box more goes under the hole. A test gives 105 for a best layout of 5.
+- `columnsLinearPartition` keeps its rule in a shape: no other cut has a shorter tallest column. It reads the bottom of each column, because a column with a hole has no sum.
 - The input order is the `rank` of an item and then its position in the list. A box does not turn.
 - The heights of a column add the top margin, the bottom margin and the gap of each box.
 - Many cuts can have the same tallest column. `columnsLinearPartition` takes the cut with the least sum of squared heights, so a column does not stay empty next to a tall card.

@@ -11,6 +11,7 @@ import { clearMoves, moveCount, MOVES } from "./moves.ts";
 import type { ItemLink } from "./order.ts";
 import { packSized, type Placer } from "./pack-sized.ts";
 import { Rect } from "./rect.ts";
+import { spaceOf } from "./space.ts";
 import { assertSupported, type PackContext, type Strategy, type Supports } from "./strategy.ts";
 
 /** The options of a strategy of this module. `sortOrder` and `samples` are the options of each layout strategy. */
@@ -46,7 +47,7 @@ function packFixed(own: Own, input: PackInput, options: OwnOptions): PackOutput 
   const start = now();
   const frame = buildFrame(input);
   clearMoves();
-  if (frame.w > 0) packSized(rectsOf(frame), outerOf(frame), { sortOrder: options.sortOrder, ...linksOf(input, frame) }, own.place);
+  if (frame.w > 0) packSized(rectsOf(frame), outerOf(frame), { sortOrder: options.sortOrder, ...linksOf(input, frame), space: spaceOf(input, frame) }, own.place);
   const output = readFrame(input, frame, [], []);
   return { ...output, trace: [{ id: own.id, ms: now() - start, measures: { "pack.overflow": output.overflow.length, ...own.moves() } }] };
 }
@@ -55,7 +56,7 @@ function packFixed(own: Own, input: PackInput, options: OwnOptions): PackOutput 
 function packFree(own: Own, input: PackInput, options: OwnOptions): PackOutput {
   const start = now();
   const frame = buildFrame(input);
-  const search = { sortOrder: options.sortOrder, ...linksOf(input, frame), samples: options.samples, aspect: input.container.aspect ?? 1, aspectWeight: input.container.aspectWeight ?? 1 };
+  const search = { sortOrder: options.sortOrder, ...linksOf(input, frame), space: spaceOf(input, frame), samples: options.samples, aspect: input.container.aspect ?? 1, aspectWeight: input.container.aspectWeight ?? 1 };
   const result = packFreeWith(rectsOf(frame), new Rect<number>(), search, own.place);
   const ms = now() - start;
   const output = readFrame(input, frame, [], []);
@@ -76,7 +77,7 @@ function ownStrategy<O extends OwnOptions>(id: string, catalog: string[], cells:
     catalog,
     supports: supportsOf({
       containerSize: ["fixed", "freeHeight", "freeWidth", "freeAspect", "freeArea"],
-      containerShape: ["rect"],
+      containerShape: ["rect", "convex", "polygon", "circle", "ellipse", "holes"],
       itemShape: ["rect"],
       rotation: ["none"],
       groups: ["none"],
@@ -100,7 +101,7 @@ function ownStrategy<O extends OwnOptions>(id: string, catalog: string[], cells:
  * The strategy `bottom-left` uses `runBottomLeft`: each box slides down and left, so it does not jump into a closed hole.
  *
  * - The rule `baker` is the method of Baker 1980, and the rule `liu-teng` is the method of Liu 1999.
- * - A rectangle container with fixed obstacles and locked items is the only shape. Another shape throws `UnsupportedCell`.
+ * - It takes each container shape through `FreeSpace`, with fixed obstacles and locked items. In a shape, the outline and each hole stop a slide.
  * - A turnable item and groups throw `UnsupportedCell`.
  * - The rule "lowest, then leftmost, holes included" is `maxrects` with the rule `bl`. This strategy does not repeat it.
  */
@@ -119,7 +120,7 @@ export const bottomLeft: Strategy<BottomLeftStrategyOptions> = /* @__PURE__ */ o
  * The strategy `best-fit` uses `runBestFit`: the widest box that fits goes in the lowest gap (Burke 2004).
  *
  * - The option `sortOrder` only breaks a tie between boxes of equal width. Thus a rank has no effect, and the cell `soft` throws `UnsupportedCell`.
- * - A rectangle container with no obstacle and no locked item is the only shape. Another input throws `UnsupportedCell`.
+ * - It takes each container shape through `FreeSpace`. An obstacle and a locked item throw `UnsupportedCell`.
  * - A turnable item and groups throw `UnsupportedCell`. The strategy has no turn and no last step for towers.
  */
 export const bestFit: Strategy<BestFitStrategyOptions> = /* @__PURE__ */ ownStrategy<BestFitStrategyOptions>(

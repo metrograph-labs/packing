@@ -570,8 +570,9 @@ describe("the strata of k115", () => {
     // The sample is small, and a miss tries only 10 inputs: the full test is slow on the CI runner.
     // The 3 strata of the corner places (k211) move the draws again. Before them, only exact-strip:1 of the rectangle strata got no pair.
     // The stage refine of k213 moves the draws again. Before it, corner-points:1, exact-strip:1 and binary-height:1 got no pair.
+    // The shapes of masonry (k169) give masonry:1 a pair. Before them, it got none.
     const without = Object.entries(a.summary.strata!).filter(([, s]) => s.pairs === 0).map(([id]) => id);
-    expect(without).toEqual(["hole-degree:1", "circle-quasi-physical:1", "shelf-breaks:1", "shelf-floor-ceiling:1", "shelf-knapsack:1", "masonry:1"]);
+    expect(without).toEqual(["hole-degree:1", "circle-quasi-physical:1", "shelf-breaks:1", "shelf-floor-ceiling:1", "shelf-knapsack:1"]);
     for (const [id, s] of Object.entries(a.summary.strata!)) expect([id, s.pairs, s.missed]).toEqual(without.includes(id) ? [id, 0, 1] : [id, 1, 0]);
     // Before L34 the count of rows:1 was 905. The 6 sort orders of k210 double it. Before k210 the count was 1086.
     expect(a.summary.strata!["rows:1"]!.configs).toBe("2896");

@@ -275,12 +275,15 @@ const MASONRY_METHODS: Readonly<Record<MasonryMethod, (input: PackInput, options
   "linear-partition": columnsLinearPartition,
 };
 
+/** The cells of the columns: a free container of each shape. A shape with free sides has only its holes. */
+const COLUMN_SUPPORTS: Supports = /* @__PURE__ */ cells({ containerSize: ["freeAspect", "freeArea"], containerShape: ["rect", "convex", "polygon", "circle", "ellipse", "holes"] });
+
 /** The strategy `masonry`: the three column layouts of roadmap item k28, one for each `method`. The default is 4 columns. */
 export const masonryStrategy: Strategy<MasonryStrategyOptions> = {
   id: "masonry",
   family: "masonry",
   catalog: ["masonry-shortest", "masonry-lpt", "columns-linear-partition"],
-  supports: FREE_SUPPORTS,
+  supports: COLUMN_SUPPORTS,
   defaults: { method: "shortest", columns: 4 },
   deterministic: true,
   pack(input: PackInput, options: MasonryStrategyOptions): PackOutput {

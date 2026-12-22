@@ -585,7 +585,12 @@
           "freeArea"
         ],
         "containerShape": [
-          "rect"
+          "rect",
+          "convex",
+          "polygon",
+          "circle",
+          "ellipse",
+          "holes"
         ],
         "obstacleMove": [],
         "itemShape": [
@@ -837,7 +842,12 @@
           "freeArea"
         ],
         "containerShape": [
-          "rect"
+          "rect",
+          "convex",
+          "polygon",
+          "circle",
+          "ellipse",
+          "holes"
         ],
         "obstacleMove": [
           "fixed"
@@ -1852,7 +1862,12 @@
           "freeArea"
         ],
         "containerShape": [
-          "rect"
+          "rect",
+          "convex",
+          "polygon",
+          "circle",
+          "ellipse",
+          "holes"
         ],
         "obstacleMove": [],
         "itemShape": [

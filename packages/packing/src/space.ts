@@ -250,6 +250,64 @@ export function firstFit(spans: readonly FreeSpan[], x: number, w: number): numb
   return Infinity;
 }
 
+/** The float noise between the two axes of a free space. A box that `band` accepts can be this much out of a span of `column`. */
+export const SPAN_NOISE = 1e-6;
+
+/** This function gives the free x-span that holds a box of the frame over its full height, or `undefined`. A move along x in the span meets no outline. */
+export function spanAcross(space: FreeSpace, box: SpaceRect): FreeSpan | undefined {
+  return space.band(box.y, box.y + box.h).find((s) => s.start <= box.x + SPAN_NOISE && box.x + box.w <= s.end + SPAN_NOISE);
+}
+
+/** This function gives the free y-span that holds a box of the frame over its full width, or `undefined`. A move along y in it meets no outline. */
+export function spanAlong(space: FreeSpace, box: SpaceRect): FreeSpan | undefined {
+  const right = box.x + box.w;
+  // A span that ends before the far edge of the box does not hold it, so the walk goes to the next one
+  for (let s = space.column(box.x, right); s !== undefined && s.start <= box.y + SPAN_NOISE; s = space.column(box.x, right, s.end)) {
+    if (box.y + box.h <= s.end + SPAN_NOISE) return s;
+  }
+  return undefined;
+}
+
+/** The lowest place of a box in a range of x: its y, its first x and its last x. */
+export interface GapPlace {
+  readonly y: number;
+  /** The x of the box at the left end of its first free span. */
+  readonly left: number;
+  /** The x of the box at the right end of its last free span. */
+  readonly right: number;
+}
+
+/** This function gives the first y from `from` where a box of the size `w` and `h` is free at `x`, or `Infinity`. */
+export function lowestAt(space: FreeSpace, x: number, w: number, h: number, from: number): number {
+  for (let s = space.column(x, x + w, from); s !== undefined; s = space.column(x, x + w, s.end)) if (s.start + h <= s.end + EPS) return s.start;
+  return Infinity;
+}
+
+/**
+ * This function gives the lowest place of a box in the range of x from `x0` to `x1`, at `from` or after it. It gives `undefined` for no place.
+ *
+ * In a convex outline, the lowest place touches one end of the range, or it is in the middle of the chord. The function examines these three.
+ * In another outline, it also examines each edge that `nextY` gives. Then a lower place between two edges is possible.
+ */
+export function lowestPlace(space: FreeSpace, x0: number, x1: number, w: number, h: number, from: number): GapPlace | undefined {
+  if (w > x1 - x0 + EPS) return undefined;
+  const last = Math.max(x0, x1 - w);
+  for (let y = from; Number.isFinite(y); ) {
+    const spans = space.band(y, y + h).filter((s) => Math.min(s.end, x1) - Math.max(s.start, x0) >= w);
+    if (spans.length > 0) return { y, left: Math.max(spans[0]!.start, x0), right: Math.min(spans.at(-1)!.end, x1) - w };
+    const atLeft = lowestAt(space, x0, w, h, y);
+    const atRight = lowestAt(space, last, w, h, y);
+    const next = space.nextY(y, y + h, w);
+    const end = Math.min(atLeft, atRight);
+    if (end <= next) {
+      if (!Number.isFinite(end)) return undefined;
+      return { y: end, left: atLeft === end ? x0 : last, right: atRight === end ? last : x0 };
+    }
+    y = next;
+  }
+  return undefined;
+}
+
 /** This function gives the next top edge of a layer after `y0` for a strip of the height `y1 - y0`, as `FreeSpace.nextY` tells. */
 function nextOf(layer: Layer, y0: number, y1: number, w: number): number {
   const height = y1 - y0;

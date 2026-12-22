@@ -5,7 +5,7 @@
 import { boundsOf, translate } from "@mark1russell7/layout-contract";
 import { RECORD_EPS, marginOf, turnItem, type Item, type PackInput, type PackOutput, type Placement } from "./contract.ts";
 import { buildFrame, containerBounds, extentOf } from "./frame.ts";
-import { spaceOf, type FreeSpace, type FreeSpan } from "./space.ts";
+import { spaceOf, spanAcross, spanAlong, type FreeSpace } from "./space.ts";
 
 /** A rectangle with the margins and half of the gap. */
 export interface Box {
@@ -82,27 +82,15 @@ function roomOf(input: PackInput, output: PackOutput): Room | undefined {
   return space.plain ? undefined : { space, origin: { x: frame.ox, y: frame.oy } };
 }
 
-/** The largest distance by which a box of a legal layout passes the end of its free span: the float noise of a packer. */
-const SPAN_NOISE = 1e-6;
-
 /**
  * This function gives the near end of the free span that holds a box, along an axis. A box that is in no free span
  * stays at its place. Then the space is narrower than the hard rules by the float noise, or the layout is not legal.
  */
 function spanStart({ space, origin }: Room, box: Box, axis: Axis): number {
-  const [p, s, q, t] = FIELDS[axis];
-  const at = box[p] - origin[p];
-  const across = box[q] - origin[q];
-  const holds = (span: FreeSpan): boolean => span.start <= at + SPAN_NOISE && at + box[s] <= span.end + SPAN_NOISE;
-  if (axis === "x") {
-    const span = space.band(across, across + box[t]).find(holds);
-    return span === undefined ? box[p] : span.start + origin[p];
-  }
-  // A span that ends before the far edge of the box does not hold it, so the walk goes to the next one.
-  for (let span = space.column(across, across + box[t]); span !== undefined && span.start <= at + SPAN_NOISE; span = space.column(across, across + box[t], span.end)) {
-    if (holds(span)) return span.start + origin[p];
-  }
-  return box[p];
+  const [p] = FIELDS[axis];
+  const at = { ...box, x: box.x - origin.x, y: box.y - origin.y };
+  const span = axis === "x" ? spanAcross(space, at) : spanAlong(space, at);
+  return span === undefined ? box[p] : span.start + origin[p];
 }
 
 /** This function moves each free box along an axis, in the order of the near edge, the far edge across and the input. */
