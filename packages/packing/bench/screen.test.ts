@@ -252,9 +252,11 @@ describe("the screen on smoke-v1", () => {
     // The strategy exact-strip packs at most 16 items, each with a whole width and height
     const drawn = toPackInput(rectGrid.generate(2, { count: 8, containerSize: "freeAspect" }));
     const few = { ...drawn, items: drawn.items.map((i) => ({ ...i, w: Math.ceil(i.w), h: Math.ceil(i.h) })) };
+    // The strategy five-block packs only boxes of one size
+    const same = { ...free, items: free.items.map((i) => ({ ...i, w: 30, h: 20 })) };
     for (const [id, move] of Object.entries(MOVE_OF)) {
       const e = entry(id);
-      const on = e.options["strategy"] === "exact-strip" ? few : e.strategy === "aspect-fit" ? free : e.strategy === "overlap-min" ? strip : input;
+      const on = e.options["strategy"] === "exact-strip" ? few : e.options["strategy"] === "five-block" ? same : e.strategy === "aspect-fit" ? free : e.strategy === "overlap-min" ? strip : input;
       const counts = moveCounts(packWith(e.strategy, on, Object.keys(e.options).length === 0 ? undefined : e.options));
       expect(Object.keys(counts), id).toContain(move);
       // A composite entry also gives the moves of the member that wins, so only its own move is fixed.

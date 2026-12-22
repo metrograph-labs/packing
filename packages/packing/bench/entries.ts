@@ -249,13 +249,19 @@ export const STANDALONE_IDS: ReadonlySet<string> = new Set(STANDALONE_ENTRIES.ma
 const STRIP_ONLY: ReadonlySet<string> = new Set([
   "beam",
   "binary-height",
+  "corner-points",
   "exact-strip",
+  "extreme-points",
+  "five-block",
   "force-maxrects-bl",
   "force-rows",
   "force-skyline-bl-waste",
+  "global-place",
+  "maxrects-evolved",
   "near-rects",
   "overlap-min-maxrects-bl-k8192",
   "overlap-min-skyline-k8192",
+  "phi-nlp",
   "raster-nofit",
   "relax-maxrects-bl",
   "relax-rows",
@@ -266,6 +272,7 @@ const STRIP_ONLY: ReadonlySet<string> = new Set([
   "shelf-online",
   "shelf-split-fit",
   "side-anchors-first-left",
+  "skyline-score",
   "sleator",
 ]);
 
@@ -281,7 +288,7 @@ export const FREE_FORM_ENTRIES: readonly BenchEntry[] = Object.freeze(
 );
 
 /** The ids of the composite entries. Each one packs an input with other entries. */
-export const COMPOSITE_IDS: ReadonlySet<string> = new Set([...PORTFOLIO_ENTRIES, ...ASPECT_FIT_ENTRIES, ...SELECT_ENTRIES, ...RESTARTS_ENTRIES, ...BBOX_ENTRIES, ...RUIN_RECREATE_ENTRIES, ...OVERLAP_MIN_ENTRIES, ...ORDER_SEARCH_ENTRIES, ...RELAX_ENTRIES, ...FORCE_ENTRIES, ...FREE_FORM_ENTRIES].map((e) => e.id));
+export const COMPOSITE_IDS: ReadonlySet<string> = new Set([...PORTFOLIO_ENTRIES, ...ASPECT_FIT_ENTRIES, ...SELECT_ENTRIES, ...RESTARTS_ENTRIES, ...BBOX_ENTRIES, ...RUIN_RECREATE_ENTRIES, ...OVERLAP_MIN_ENTRIES, ...ORDER_SEARCH_ENTRIES, ...RELAX_ENTRIES, ...FORCE_ENTRIES, ...COMPACT_ENTRIES, ...FREE_FORM_ENTRIES].map((e) => e.id));
 
 /** This function tells if an entry id is a composite entry. */
 export function isComposite(id: string): boolean {

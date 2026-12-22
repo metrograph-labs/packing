@@ -7,6 +7,7 @@ import {
   ASPECT_FIT_FACTORS,
   BEST_FIT_SIDES,
   BOTTOM_LEFT_RULES,
+  COMPACT_DIRECTIONS,
   GUILLOTINE_CHOICES,
   GUILLOTINE_SPLITS,
   MAXRECTS_RULES,
@@ -20,6 +21,7 @@ import {
   type AnnealStrategyOptions,
   type AspectFitStrategyOptions,
   type BboxStrategyOptions,
+  type CompactStrategyOptions,
   type HoleDegreeStrategyOptions,
   type Dimension,
   type DimensionValue,
@@ -202,6 +204,11 @@ export const STRATEGY_STAGES: Readonly<Record<string, StageInfo>> = {
   "overlap-min": { stage: "local-search" },
   relax: { stage: "local-search" },
   force: { stage: "local-search" },
+  compact: {
+    stage: "local-search",
+    rule: "Pack with the wrapped strategy. Then move each box up, left, or left and then up, until a box or a wall stops it.",
+    cost: "one pack of the wrapped strategy, and one sweep of the boxes for each axis",
+  },
   anneal: {
     stage: "local-search",
     rule: "Change the order with swaps and moves. Keep a worse order with a chance that falls as the temperature falls.",
@@ -371,6 +378,7 @@ type AnyOptions = LayoutStrategyOptions &
   OverlapMinStrategyOptions &
   RelaxStrategyOptions &
   ForceStrategyOptions &
+  CompactStrategyOptions &
   AnnealStrategyOptions &
   GeneticStrategyOptions &
   TabuStrategyOptions &
@@ -434,6 +442,7 @@ export const OPTION_INFO: Readonly<Record<keyof AnyOptions, OptionInfo>> = {
   accept: { type: oneOf(WALK_ACCEPTS), note: "The acceptance rule of `walk`: no worse order, a falling band, a band from the best order, or a history." },
   move: { type: oneOf(WALK_MOVES), note: "The change of the order at each step of `walk`: a swap, an insert, a reversed block, or a swap or an insert." },
   band: { type: "number", note: "The largest loss that the rules `threshold` and `record` of `walk` take, from 0.0001 to 1." },
+  direction: { type: oneOf(COMPACT_DIRECTIONS), note: "The direction of the compaction of `compact`: up, left, or left and then up." },
   history: { type: "number", note: "The count of the steps back that the rule `late` of `walk` compares with, from 1 to 1024." },
 };
 
@@ -474,6 +483,7 @@ export const STRATEGY_OPTION_INFO: Readonly<Record<string, Readonly<Record<strin
     strength: { type: "number", note: "The share of the move to the even spread, from 0 to 1. With 0, the output is the member output." },
     pull: { type: "number", note: "The share of the move of each box to the balance point of its links, from 0 to 1. The default is 0." },
   },
+  compact: { sortOrder: { type: oneOf(SORT_ORDERS), note: "The order of the wrapped strategy, over its options. With no value, the wrapped strategy uses its own order." } },
   force: {
     member: { type: "string | PortfolioEntry", note: "The member that packs the first layout. The default is `maxrects-bl`." },
     iterations: { type: "number", note: "The count of the force steps. With 0, the output is the member output." },
@@ -497,6 +507,7 @@ export const OPTIONAL_OPTIONS: Readonly<Record<string, readonly (keyof AnyOption
   tabu: ["member", "budgetWork"] satisfies (keyof TabuStrategyOptions)[],
   walk: ["member", "budgetWork"] satisfies (keyof WalkStrategyOptions)[],
   relax: ["member", "pull"] satisfies (keyof RelaxStrategyOptions)[],
+  compact: ["strategy", "options"] satisfies (keyof CompactStrategyOptions)[],
   force: ["member"] satisfies (keyof ForceStrategyOptions)[],
 };
 
@@ -516,7 +527,7 @@ export function optionsOf(s: Strategy): CardOption[] {
   const out: CardOption[] = Object.entries(defaults).map(([name, v]) => ({
     name,
     type: info(name)?.type ?? typeof v,
-    value: JSON.stringify(v),
+    value: v === undefined ? null : JSON.stringify(v),
     note: info(name)?.note ?? "",
   }));
   for (const name of OPTIONAL_OPTIONS[s.id] ?? []) {

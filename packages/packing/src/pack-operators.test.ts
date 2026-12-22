@@ -28,12 +28,12 @@ describe("packOperators (k215)", () => {
   // Roadmap item k213 adds the stage compact with 3 operators. Before it the counts were 65, 11 and 9.
   // Roadmap item k100 adds the placement circle-threshold. Before it the counts were 68, 29 and 45.
   // Roadmap item k99 adds the placement phi-nlp from the literature. Before k99 the counts were 69, 30 and 46.
-  // Roadmap item k84 adds the placement maxrects-evolved. Before k84 the counts were 50, 26 and 35.
-  it("counts 70 operators by stage and by source", () => {
+  // Roadmap item k84 adds the placement maxrects-evolved. Before k84 the counts were 70, 31 and 47.
+  it("counts 71 operators by stage and by source", () => {
     expect(countOperators(packOperators)).toEqual({
-      total: 70,
-      byStage: { order: 15, "size-search": 1, placement: 31, combine: 16, refine: 4, compact: 3 },
-      bySource: { literature: 47, ours: 12, mutation: 11 },
+      total: 71,
+      byStage: { order: 15, "size-search": 1, placement: 32, combine: 16, refine: 4, compact: 3 },
+      bySource: { literature: 48, ours: 12, mutation: 11 },
     });
   });
 

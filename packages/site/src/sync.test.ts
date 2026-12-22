@@ -58,7 +58,8 @@ describe("the demo", () => {
         expect(c, `${id}.${key}`).toBeDefined();
         const kind = typeof value === "boolean" ? "flag" : typeof value === "number" ? "number" : "select";
         expect(c!.kind, `${id}.${key}`).toBe(kind);
-        if (c!.kind === "select") expect(c!.values).toContain(value);
+        // A default of undefined, for example the sortOrder of compact, is a list with a first choice that gives no value.
+        if (c!.kind === "select") value === undefined ? expect(c).toMatchObject({ value: "", none: "own" }) : expect(c!.values).toContain(value);
       }
     }
   });
@@ -78,10 +79,10 @@ describe("the demo", () => {
     }
   });
 
-  it("picks the members of portfolio, select, aspect-fit, restarts, bbox, ruin-recreate, overlap-min, anneal, genetic, tabu and walk from the named entries", () => {
+  it("picks the members of portfolio, select, aspect-fit, restarts, bbox, ruin-recreate, overlap-min, anneal, genetic, tabu, walk and compact from the named entries", () => {
     expect(MEMBER_ENTRIES.map((e) => e.id)).toEqual(ENTRIES.filter((e) => !isComposite(e.id) && !STANDALONE_IDS.has(e.id)).map((e) => e.id));
     const ids = ENTRIES.map((e) => e.id);
-    for (const id of ["portfolio", "select", "aspect-fit", "restarts", "bbox", "ruin-recreate", "overlap-min", "anneal", "genetic", "tabu", "walk"]) {
+    for (const id of ["portfolio", "select", "aspect-fit", "restarts", "bbox", "ruin-recreate", "overlap-min", "anneal", "genetic", "tabu", "walk", "compact"]) {
       const pickers = optionControls(id).filter((c) => c.kind === "entry" || c.kind === "members");
       expect(pickers.length, id).toBe(1);
       for (const c of pickers) if (c.kind === "entry" || c.kind === "members") for (const v of c.values) expect(ids).toContain(v);

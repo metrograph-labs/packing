@@ -300,7 +300,8 @@ describe("the strategy catalog (k144)", () => {
     // Roadmap item k213 adds the strategy compact. Before k213 the count was 43.
     // Roadmap item k100 adds the strategy circle-threshold. Before k100 the count was 44.
     // Roadmap item k99 adds the strategy phi-nlp. Before k99 the count was 45.
-    expect(strategyCatalog.strategies).toHaveLength(46);
+    // Roadmap item k84 adds the strategy maxrects-evolved. Before k84 the count was 46.
+    expect(strategyCatalog.strategies).toHaveLength(47);
     for (const s of allStrategies) {
       const entry = entries.get(s.id)!;
       expect({ family: entry.family, kind: entry.kind, supports: entry.supports, deterministic: entry.deterministic }, s.id).toEqual({ family: s.family, kind: s.kind, supports: s.supports, deterministic: s.deterministic });

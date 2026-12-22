@@ -110,12 +110,12 @@ describe("the word of a skip", () => {
     // Roadmap item k211 adds 3 level packers. Each one has 2 skips of the free forms, each with the word "composition", so 114 pairs become 120.
     // The 3 packers of the corner places (k211) have the same 2 skips each, so 120 pairs become 126.
     // Roadmap item k169 lifts the 5 shapes of bottom-left (2 entries), best-fit (3) and masonry (3): 40 pairs go, so 126 pairs become 86.
-    // Roadmap item k88 adds the entry five-block. It has 2 skips of the free forms, each with the word "composition", so 120 pairs become 122.
-    // Roadmap item k87 adds the entry width-reduction. It has 5 skips, each with the word "not done", so 122 pairs become 127.
-    // Roadmap item k86 adds the entry global-place. It has 2 skips, each with the word "composition", so 127 pairs become 129.
-    // Roadmap item k99 adds the entry phi-nlp. It has the same 2 skips, so 120 pairs become 122.
-    // The entries treemap-hilbert and treemap-moore (k27) add 10 skips with the word "other algorithm", so 86 pairs become 96.
-    // Roadmap item k84 adds the entry maxrects-evolved. It has 2 skips, each with the word "composition", so 129 pairs become 131.
-    expect(counts).toEqual({ pairs: 86, done: 3, composition: 46, other: 35, meaning: 2 });
+    // Roadmap item k88 adds the entry five-block. It has 2 skips of the free forms, each with the word "composition", so 86 pairs become 88.
+    // Roadmap item k87 adds the entry width-reduction. It has 5 skips, each with the word "not done", so 88 pairs become 93.
+    // Roadmap item k86 adds the entry global-place. It has 2 skips, each with the word "composition", so 93 pairs become 95.
+    // Roadmap item k99 adds the entry phi-nlp. It has the same 2 skips, so 95 pairs become 97.
+    // The entries treemap-hilbert and treemap-moore (k27) add 10 skips with the word "other algorithm", so 97 pairs become 107.
+    // Roadmap item k84 adds the entry maxrects-evolved. It has 2 skips, each with the word "composition", so 107 pairs become 109.
+    expect(counts).toEqual({ pairs: 109, done: 8, composition: 54, other: 45, meaning: 2 });
   });
 });

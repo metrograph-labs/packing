@@ -101,6 +101,7 @@ const STRATEGY_LABELS: Record<string, string> = {
   walk: "Walk over orders",
   relax: "Relax",
   force: "Force",
+  compact: "Compact",
   sleator: "Sleator",
   "shelf-breaks": "Shelf with the best breaks",
   "shelf-online": "Online shelf",
@@ -164,6 +165,7 @@ const OPTION_LABELS: Record<string, string> = {
   columns: "Columns",
   nodeLimit: "Node limit",
   trials: "Trials",
+  direction: "Direction",
   firstSide: "First box: side",
   firstAt: "First box: place",
 };

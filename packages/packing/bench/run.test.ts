@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { LayoutRecord } from "@mark1russell7/layout-contract";
 import { strategies, strategy } from "@mark1russell7/packing";
-import { ASPECT_FIT_ENTRIES, BOTTOM_LEFT_VARIANTS, ENTRIES, FREE_FORM_ENTRIES, entry, STANDALONE_IDS, GUILLOTINE_VARIANTS, MAXRECTS_VARIANTS, BBOX_ENTRIES, PORTFOLIO_ENTRIES, ORDER_SEARCH_ENTRIES, OVERLAP_MIN_ENTRIES, FORCE_ENTRIES, RELAX_ENTRIES, RESTARTS_ENTRIES, RUIN_RECREATE_ENTRIES, SELECT_ENTRIES, SHELF_VARIANTS, SKYLINE_VARIANTS } from "./entries.ts";
+import { ASPECT_FIT_ENTRIES, BOTTOM_LEFT_VARIANTS, ENTRIES, FREE_FORM_ENTRIES, entry, STANDALONE_IDS, GUILLOTINE_VARIANTS, MAXRECTS_VARIANTS, BBOX_ENTRIES, COMPACT_ENTRIES, PORTFOLIO_ENTRIES, ORDER_SEARCH_ENTRIES, OVERLAP_MIN_ENTRIES, FORCE_ENTRIES, RELAX_ENTRIES, RESTARTS_ENTRIES, RUIN_RECREATE_ENTRIES, SELECT_ENTRIES, SHELF_VARIANTS, SKYLINE_VARIANTS } from "./entries.ts";
 import {
   boundsMarkdown,
   checkPrediction,
@@ -149,7 +149,7 @@ describe("the benchmark runner", () => {
     expect(skips.some((r) => r.strategy === "push" && r.skipped === "unsupported mode: offline")).toBe(true);
     // rows, skyline, shelf, maxrects, bottom-left and best-fit pack a circle container
     const circle = inputs.find((id) => id.includes(".circle."))!;
-    expect(measured.filter((r) => r.input === circle).map((r) => r.strategy)).toEqual(["rows", "skyline", "shelf", "bottom-left", "best-fit", ...SHELF_VARIANTS.map((v) => v.id), ...MAXRECTS_VARIANTS.map((v) => v.id), ...SKYLINE_VARIANTS.map((v) => v.id), ...GUILLOTINE_VARIANTS.map((v) => v.id), ...BOTTOM_LEFT_VARIANTS.map((v) => v.id), ...PORTFOLIO_ENTRIES.map((e) => e.id), ...ASPECT_FIT_ENTRIES.map((e) => e.id), ...SELECT_ENTRIES.map((e) => e.id), ...RESTARTS_ENTRIES.map((e) => e.id), ...BBOX_ENTRIES.map((e) => e.id), ...RUIN_RECREATE_ENTRIES.map((e) => e.id), ...ORDER_SEARCH_ENTRIES.map((e) => e.id)]);
+    expect(measured.filter((r) => r.input === circle).map((r) => r.strategy)).toEqual(["rows", "skyline", "shelf", "bottom-left", "best-fit", ...SHELF_VARIANTS.map((v) => v.id), ...MAXRECTS_VARIANTS.map((v) => v.id), ...SKYLINE_VARIANTS.map((v) => v.id), ...GUILLOTINE_VARIANTS.map((v) => v.id), ...BOTTOM_LEFT_VARIANTS.map((v) => v.id), ...PORTFOLIO_ENTRIES.map((e) => e.id), ...ASPECT_FIT_ENTRIES.map((e) => e.id), ...SELECT_ENTRIES.map((e) => e.id), ...RESTARTS_ENTRIES.map((e) => e.id), ...BBOX_ENTRIES.map((e) => e.id), ...RUIN_RECREATE_ENTRIES.map((e) => e.id), ...ORDER_SEARCH_ENTRIES.map((e) => e.id), ...COMPACT_ENTRIES.map((e) => e.id)]);
     // The overlap minimization of k80 packs only a container with a free height or a free width
     const strips = OVERLAP_MIN_ENTRIES.map((e) => e.id);
     for (const id of strips) {

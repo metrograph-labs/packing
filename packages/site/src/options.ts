@@ -1,7 +1,7 @@
 // The strategies of the demo and the controls of their options. The lists come from the registry and from the entries of
 // the benchmark. The sync test `sync.test.ts` fails when a list on a page differs from them.
 
-import { BEST_FIT_SIDES, BOTTOM_LEFT_RULES, composites, EVOLVED_SCORE_IDS, GUILLOTINE_CHOICES, GUILLOTINE_SPLITS, MASONRY_METHOD_IDS, MAXRECTS_RULES, RESTART_PERTURBS, RUIN_KINDS, shapeStrategies, SHELF_FITS, sideAnchorsStrategy, SKYLINE_RULES, SORT_ORDERS, standaloneStrategies, strategies, strategy, TREEMAP_METHOD_IDS, WALK_ACCEPTS, WALK_MOVES, type AnchorSide, type Strategy } from "@mark1russell7/packing";
+import { BEST_FIT_SIDES, BOTTOM_LEFT_RULES, COMPACT_DIRECTIONS, composites, EVOLVED_SCORE_IDS, GUILLOTINE_CHOICES, GUILLOTINE_SPLITS, MASONRY_METHOD_IDS, MAXRECTS_RULES, RESTART_PERTURBS, RUIN_KINDS, shapeStrategies, SHELF_FITS, sideAnchorsStrategy, SKYLINE_RULES, SORT_ORDERS, standaloneStrategies, strategies, strategy, TREEMAP_METHOD_IDS, WALK_ACCEPTS, WALK_MOVES, type AnchorSide, type Strategy } from "@mark1russell7/packing";
 import { ENTRIES, isComposite, STANDALONE_IDS, type BenchEntry } from "@mark1russell7/packing/bench/entries";
 
 /** This constant lists each strategy of `allStrategies`: the single strategies, the strategies of one shape kind, the standalone strategies, then the composite strategies. */
@@ -29,6 +29,7 @@ export const KNOWN_SETS: Readonly<Record<string, readonly string[]>> = {
   side: BEST_FIT_SIDES,
   accept: WALK_ACCEPTS,
   move: WALK_MOVES,
+  direction: COMPACT_DIRECTIONS,
 };
 
 /** The known values of an option of one strategy, when they are not the values of `KNOWN_SETS`, by strategy id. */
@@ -89,16 +90,20 @@ export type OptionControl =
   | { key: string; kind: "entry"; values: readonly string[]; value: string; fromDefaults: false }
   | { key: string; kind: "members"; values: readonly string[]; value: readonly string[]; count?: number; fromDefaults: false };
 
-/** This function gives the control of one option of the defaults of a strategy, from the type of its default value. */
+/**
+ * This function gives the control of one option of the defaults of a strategy, from the type of its default value.
+ * A default of `undefined` with a known set gives a list with the first choice `own`, which gives no value.
+ */
 export function defaultControl(key: string, value: unknown, id?: string): OptionControl {
   if (typeof value === "boolean") return { key, kind: "flag", value, fromDefaults: true };
   if (typeof value === "number") {
     const limits = (id === undefined ? undefined : STRATEGY_NUMBER_LIMITS[id]?.[key]) ?? NUMBER_LIMITS[key] ?? { min: 0, max: 1000, step: 1 };
     return { key, kind: "number", value, ...limits, fromDefaults: true };
   }
-  if (typeof value === "string") {
+  if (typeof value === "string" || value === undefined) {
     const values = (id === undefined ? undefined : STRATEGY_SETS[id]?.[key]) ?? KNOWN_SETS[key];
-    if (values === undefined || !values.includes(value)) throw new RangeError(`The demo has no list of values for the option "${key}".`);
+    if (values !== undefined && value === undefined) return { key, kind: "select", values, value: "", none: "own", fromDefaults: true };
+    if (values === undefined || value === undefined || !values.includes(value)) throw new RangeError(`The demo has no list of values for the option "${key}".`);
     return { key, kind: "select", values, value, fromDefaults: true };
   }
   throw new RangeError(`The demo has no control for the option "${key}".`);
@@ -124,6 +129,8 @@ function extraControls(id: string): OptionControl[] {
         { key: "strategy", kind: "entry", values: ENTRIES.filter((e) => e.strategy !== "aspect-fit" && !STANDALONE_IDS.has(e.id)).map((e) => e.id), value: "maxrects-bl", fromDefaults: false },
         { key: "targetAspect", kind: "number", value: undefined, ...NUMBER_LIMITS["targetAspect"]!, fromDefaults: false },
       ];
+    case "compact":
+      return [{ key: "strategy", kind: "entry", values: members, value: "maxrects-bl", fromDefaults: false }];
     case "side-anchors":
       return [
         { key: "strategy", kind: "entry", values: members, value: "maxrects-bl", fromDefaults: false },
@@ -180,7 +187,7 @@ const memberOf = (id: string): { id: string; strategy: string; options: Readonly
 
 /**
  * This function gives the options of `packWith` from the values of the controls. An empty value gives no option. A
- * portfolio with members takes no `k`. The strategy of `aspect-fit` is a named entry with its options.
+ * portfolio with members takes no `k`. The strategy of `aspect-fit` and of `compact` is a named entry with its options.
  * The member of `restarts`, `bbox`, `ruin-recreate`, `overlap-min`, `anneal`, `genetic`, `tabu`, `walk`, `relax` and `force` is a named entry.
  */
 export function packOptions(id: string, values: OptionValues): Record<string, unknown> {
