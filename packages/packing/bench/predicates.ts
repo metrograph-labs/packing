@@ -4,7 +4,7 @@
 
 import { checkHard, DEFAULT_TOLERANCE } from "@mark1russell7/packing";
 import { predicates, type PredicateName } from "../src/probe.ts";
-import { shardInputs, type Shard } from "./shard.ts";
+import { spreadInputs, type Shard } from "./shard.ts";
 import { pairedInputs, pairedPack, type BenchCorpus } from "./run.ts";
 
 /** The parser of a shard, for the command `predicates` of `bench/main.ts`. */
@@ -236,7 +236,7 @@ export function collectCase(id: string, work: () => void): { lines: Record<strin
  * - The case id is `<entry>/<input id>`. An entry that does not support the cell of an input skips it.
  * - `inputs` is the count of inputs of the corpus. An entry that supports no input gives 0 cases from 1 input or more.
  * - `emit` gets the lines of each case in order: the near lines, then the case line.
- * - `shard` keeps one block of the inputs (`shardInputs`). Then `inputs` is the count of the block.
+ * - `shard` keeps each `count`-th input (`spreadInputs`). Then `inputs` is the count of these inputs. `joinDumps` joins the shards.
  */
 export function dumpPredicates(
   c: BenchCorpus,
@@ -246,7 +246,7 @@ export function dumpPredicates(
 ): { inputs: number; cases: number; near: Record<PredicateName, number> } {
   const near = zeros();
   let cases = 0;
-  const inputs = shardInputs(pairedInputs(c), shard);
+  const inputs = spreadInputs(pairedInputs(c), shard);
   for (const at of inputs) {
     for (const id of ids) {
       const pack = pairedPack(id, at);
@@ -261,4 +261,74 @@ export function dumpPredicates(
     }
   }
   return { inputs: inputs.length, cases, near };
+}
+
+/** The count of the shards of a slow entry when the workflow gets no count. A run of the entry in one job passed the limit of 240 minutes. */
+export const SLOW_DUMP_SHARDS: Readonly<Record<string, number>> = Object.freeze({ "ruin-recreate-skyline-k64": 8 });
+
+/** The largest count of the jobs of one matrix of GitHub Actions. */
+const MATRIX_LIMIT = 256;
+
+/** One job of the workflow of the dump: the entry, the shard as `<index>/<count>`, and the folder of its files. */
+export interface DumpCell {
+  readonly strategy: string;
+  readonly shard: string;
+  readonly name: string;
+}
+
+/**
+ * This function gives the jobs of a dump, one for each entry and shard. Without `shards`, an entry gets its count of `SLOW_DUMP_SHARDS`, or 1.
+ * With 1 shard the folder is the entry. Else it is `<entry>.sNN`. More than 256 jobs throw a `RangeError`.
+ */
+export function dumpCells(ids: readonly string[], shards?: number): DumpCell[] {
+  if (shards !== undefined && !(Number.isInteger(shards) && shards >= 1 && shards <= 32)) throw new RangeError(`The shards are a whole number from 1 to 32, not ${shards}.`);
+  const cells = ids.flatMap((strategy) => {
+    const count = shards ?? SLOW_DUMP_SHARDS[strategy] ?? 1;
+    return Array.from({ length: count }, (_, i) => ({ strategy, shard: `${i}/${count}`, name: count === 1 ? strategy : `${strategy}.s${String(i).padStart(2, "0")}` }));
+  });
+  if (cells.length > MATRIX_LIMIT) throw new RangeError(`The dump needs ${cells.length} jobs, above the matrix limit of ${MATRIX_LIMIT}.`);
+  return cells;
+}
+
+/** The lines of one case of a dump, with the id of the case. */
+interface CaseLines {
+  readonly id: string;
+  readonly lines: readonly string[];
+}
+
+/** This generator gives the cases of a dump one at a time. A case is its near lines and then its case line, the only line with no `fn`. */
+async function* casesOf(lines: AsyncIterable<string>): AsyncGenerator<CaseLines> {
+  let open: string[] = [];
+  for await (const line of lines) {
+    if (line === "") continue;
+    open.push(line);
+    const value = JSON.parse(line) as { case: string; fn?: string };
+    if (value.fn !== undefined) continue;
+    yield { id: value.case, lines: open };
+    open = [];
+  }
+  if (open.length > 0) throw new Error("A shard of the dump ends in the middle of a case.");
+}
+
+/**
+ * This function joins the shards of one entry, in the order of their index, into the dump of the entry without shards.
+ * It keeps one case of each shard in memory, because a dump can be larger than one string of Node. It throws an `Error` for a case
+ * that is not at its place, for example when a shard is present two times.
+ */
+export async function joinDumps(id: string, inputs: readonly string[], shards: readonly AsyncIterable<string>[], emit: (line: string) => void): Promise<number> {
+  const readers = shards.map((shard) => casesOf(shard));
+  const next = await Promise.all(readers.map((r) => r.next()));
+  let cases = 0;
+  for (const [i, input] of inputs.entries()) {
+    const at = i % readers.length;
+    const head = next[at]!;
+    // An entry gives no case for an input that it does not support
+    if (head.done === true || head.value.id !== `${id}/${input}`) continue;
+    for (const line of head.value.lines) emit(line);
+    cases += 1;
+    next[at] = await readers[at]!.next();
+  }
+  const rest = next.findIndex((n) => n.done !== true);
+  if (rest >= 0) throw new Error(`The case ${(next[rest]!.value as CaseLines).id} of the shard ${rest}/${readers.length} is not at its place.`);
+  return cases;
 }

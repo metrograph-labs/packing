@@ -4,6 +4,7 @@
 import { boundsOf, EPS, type Rect, type ShapeKind } from "@mark1russell7/layout-contract";
 import { maxrects, push, rows, shelf, skyline } from "./adapters.ts";
 import { marginOf, turnItem, type Item, type PackInput, type PackOutput, type Placement } from "./contract.ts";
+import { assertInputNumbers } from "./input-numbers.ts";
 import type { PortfolioEntry } from "./portfolio.ts";
 import type { Registry } from "./registry-access.ts";
 import type { PackContext, Strategy, Supports } from "./strategy.ts";
@@ -87,6 +88,7 @@ export const createBbox = (registry: Registry): Strategy<BboxStrategyOptions> =>
   defaults: { turn: false },
   deterministic: true,
   pack(input: PackInput, options: BboxStrategyOptions, context: PackContext): PackOutput {
+    assertInputNumbers(input);
     const member = memberOf(options);
     const turn = options.turn === true;
     const run = (x: PackInput): PackOutput => registry.packWith(member.strategy, x, member.options, context.seed);

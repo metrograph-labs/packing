@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { packWith, rectGrid, toPackInput } from "@mark1russell7/packing";
 import { isMeasured, mergeRuns, parseCorpus, runBench, summaryMarkdown, type BenchEnv } from "./run.ts";
-import { ASPECT_FIT_ENTRIES, BBOX_ENTRIES, BOTTOM_LEFT_VARIANTS, entry, isComposite, STANDALONE_IDS, MAXRECTS_VARIANTS, PORTFOLIO_ENTRIES, ORDER_SEARCH_ENTRIES, OVERLAP_MIN_ENTRIES, FORCE_ENTRIES, RELAX_ENTRIES, RESTARTS_ENTRIES, RUIN_RECREATE_ENTRIES, SELECT_ENTRIES, SHELF_VARIANTS, SKYLINE_VARIANTS } from "./entries.ts";
+import { ASPECT_FIT_ENTRIES, FREE_FORM_ENTRIES, BBOX_ENTRIES, BOTTOM_LEFT_VARIANTS, entry, isComposite, STANDALONE_IDS, MAXRECTS_VARIANTS, PORTFOLIO_ENTRIES, ORDER_SEARCH_ENTRIES, OVERLAP_MIN_ENTRIES, FORCE_ENTRIES, RELAX_ENTRIES, RESTARTS_ENTRIES, RUIN_RECREATE_ENTRIES, SELECT_ENTRIES, SHELF_VARIANTS, SKYLINE_VARIANTS } from "./entries.ts";
 import { BASE_OF, MOVE_OF, moveCounts, OUTSIDE_EXACT, rankingOf, screenMarkdown, screenOf, shapesOf, type ScreenRecord } from "./screen.ts";
 
 // The screen guards of k59 on hand-made records, and on a run of the tiny corpus smoke-v1. The test reads no time.
@@ -249,9 +249,12 @@ describe("the screen on smoke-v1", () => {
     const free = toPackInput(rectGrid.generate(2, { count: 30, containerSize: "freeAspect" }));
     // The strategy overlap-min of k80 packs only a strip: a container with a free height or a free width
     const strip = toPackInput(rectGrid.generate(2, { count: 30, containerSize: "freeHeight" }));
+    // The strategy exact-strip packs at most 16 items, each with a whole width and height
+    const drawn = toPackInput(rectGrid.generate(2, { count: 8, containerSize: "freeAspect" }));
+    const few = { ...drawn, items: drawn.items.map((i) => ({ ...i, w: Math.ceil(i.w), h: Math.ceil(i.h) })) };
     for (const [id, move] of Object.entries(MOVE_OF)) {
       const e = entry(id);
-      const on = e.strategy === "aspect-fit" ? free : e.strategy === "overlap-min" ? strip : input;
+      const on = e.options["strategy"] === "exact-strip" ? few : e.strategy === "aspect-fit" ? free : e.strategy === "overlap-min" ? strip : input;
       const counts = moveCounts(packWith(e.strategy, on, Object.keys(e.options).length === 0 ? undefined : e.options));
       expect(Object.keys(counts), id).toContain(move);
       // A composite entry also gives the moves of the member that wins, so only its own move is fixed.
@@ -263,6 +266,7 @@ describe("the screen on smoke-v1", () => {
     }
     expect(BASE_OF).toEqual({ ...Object.fromEntries(BOTTOM_LEFT_VARIANTS.map((v) => [v.id, v.base])), ...Object.fromEntries(SHELF_VARIANTS.map((v) => [v.id, "shelf"])), ...Object.fromEntries(MAXRECTS_VARIANTS.filter((v) => v.id !== "maxrects-bl").map((v) => [v.id, "maxrects-bl"])), ...Object.fromEntries(PORTFOLIO_ENTRIES.map((e) => [e.id, "maxrects-bl"])),
       ...Object.fromEntries(ASPECT_FIT_ENTRIES.map((e) => [e.id, e.base])),
+      ...Object.fromEntries(FREE_FORM_ENTRIES.map((e) => [e.id, e.base])),
       ...Object.fromEntries(SELECT_ENTRIES.map((e) => [e.id, e.base])),
       ...Object.fromEntries(RESTARTS_ENTRIES.map((e) => [e.id, e.base])),
       ...Object.fromEntries(BBOX_ENTRIES.map((e) => [e.id, e.base])),

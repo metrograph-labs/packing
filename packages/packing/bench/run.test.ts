@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { LayoutRecord } from "@mark1russell7/layout-contract";
 import { strategies, strategy } from "@mark1russell7/packing";
-import { ASPECT_FIT_ENTRIES, ENTRIES, entry, STANDALONE_IDS, GUILLOTINE_VARIANTS, MAXRECTS_VARIANTS, BBOX_ENTRIES, PORTFOLIO_ENTRIES, ORDER_SEARCH_ENTRIES, OVERLAP_MIN_ENTRIES, FORCE_ENTRIES, RELAX_ENTRIES, RESTARTS_ENTRIES, RUIN_RECREATE_ENTRIES, SELECT_ENTRIES, SHELF_VARIANTS, SKYLINE_VARIANTS } from "./entries.ts";
+import { ASPECT_FIT_ENTRIES, ENTRIES, FREE_FORM_ENTRIES, entry, STANDALONE_IDS, GUILLOTINE_VARIANTS, MAXRECTS_VARIANTS, BBOX_ENTRIES, PORTFOLIO_ENTRIES, ORDER_SEARCH_ENTRIES, OVERLAP_MIN_ENTRIES, FORCE_ENTRIES, RELAX_ENTRIES, RESTARTS_ENTRIES, RUIN_RECREATE_ENTRIES, SELECT_ENTRIES, SHELF_VARIANTS, SKYLINE_VARIANTS } from "./entries.ts";
 import {
   boundsMarkdown,
   checkPrediction,
@@ -291,6 +291,11 @@ describe("the benchmark runner", () => {
     expect(strategyIds("shelf-best,shelf")).toEqual(["shelf-best", "shelf"]);
     expect(strategyIds(" shelf, rows ,shelf")).toEqual(["shelf", "rows"]);
     expect(() => strategyIds("nope")).toThrow(RangeError);
+    // The free forms by composition have their own word, and the value `all` does not hold them
+    const freeForms = FREE_FORM_ENTRIES.map((e) => e.id);
+    expect(strategyIds("free-forms")).toEqual(freeForms);
+    expect(strategyIds("rows,free-forms")).toEqual(["rows", ...freeForms]);
+    expect(strategyIds("all").filter((id) => freeForms.includes(id))).toEqual([]);
     expect(() => runBench({ corpus: smoke, prediction: "p-test", repeats: 0, env: ENV })).toThrow(RangeError);
     expect(() => runBench({ corpus: smoke, prediction: " ", env: ENV })).toThrow(RangeError);
   });

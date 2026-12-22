@@ -14,6 +14,7 @@ import {
   shelf,
   strategy,
   toPackInput,
+  UnsupportedCell,
   type PackInput,
   type PackOutput,
 } from "./index.ts";
@@ -117,7 +118,8 @@ describe("aspectFit", () => {
     const run = (): string => outputHash(packWith("aspect-fit", input, { strategy: "portfolio", options: { k: 2 } }, 3));
     expect(run()).toEqual(run());
     expect([fitBl.id, fitBl.supports, fitBl.defaults, fitBl.deterministic]).toEqual(["aspect-fit(maxrects)", maxrects.supports, maxrects.defaults, true]);
-    expect(strategy("aspect-fit")).toBe(aspectFitStrategy);
+    const { pack: _pack, ...listed } = strategy("aspect-fit");
+    expect(aspectFitStrategy).toMatchObject(listed);
     expect(ASPECT_FIT_LEVELS.map((l) => [l.id, l.spec.direction, l.spec.minEffect])).toEqual([
       ["hard", "lower", 0],
       ["pack.overflow.excessArea", "lower", 0.005],
@@ -131,5 +133,51 @@ describe("aspectFit", () => {
     expect(() => aspectFit(shelf, { targetAspect: 0 })).toThrow(RangeError);
     expect(() => aspectFit(shelf, { targetAspect: Number.NaN })).toThrow(RangeError);
     expect(() => packWith("aspect-fit", grid(1, { count: 5 }))).toThrow(RangeError);
+  });
+});
+
+describe("aspectFit of a strategy that packs only a strip", () => {
+  /** The strategies that refuse a free area and a free aspect, each with the options of its test. */
+  const STRIPS: readonly (readonly [string, Record<string, unknown>])[] = [
+    ["beam", {}], ["binary-height", {}], ["exact-strip", {}], ["near-rects", {}], ["raster-nofit", {}], ["shelf-breaks", {}],
+    ["shelf-floor-ceiling", {}], ["shelf-knapsack", {}], ["shelf-online", {}], ["shelf-split-fit", {}], ["sleator", {}],
+    ["side-anchors", { first: { side: "left", at: 0.5 } }], ["force", { member: "rows" }], ["overlap-min", {}], ["relax", { member: "rows" }],
+  ];
+
+  it.each(STRIPS)("gives %s a free aspect and a free area, with no hard break and no overflow", (id, options) => {
+    for (const containerSize of ["freeAspect", "freeArea"]) {
+      // The strategy exact-strip takes only items with a whole width and height
+      const drawn = grid(3, { containerSize, containerShape: "rect", sizes: "uniform", count: 10 });
+      const input = { ...drawn, items: drawn.items.map((i) => ({ ...i, w: Math.ceil(i.w), h: Math.ceil(i.h) })) };
+      expect(() => packWith(id, input, options)).toThrow(UnsupportedCell);
+      const output = packWith("aspect-fit", input, { strategy: id, options });
+      expect(checkHard(input, output), `${id} ${containerSize}`).toSatisfy((hard: Record<string, number>) => Object.values(hard).every((n) => n === 0));
+      expect(output.overflow).toEqual([]);
+      expect(output.placements).toHaveLength(input.items.length);
+      expect(output.trace!.at(-1)!.id).toBe(ASPECT_FIT_STAGE);
+      // The content is near the target aspect of 1, and not a strip
+      expect(output.size.w / output.size.h, `${id} ${containerSize}`).toBeGreaterThan(0.5);
+      expect(output.size.w / output.size.h, `${id} ${containerSize}`).toBeLessThan(2);
+    }
+  });
+
+  it("gives the same output for the same input, and keeps the target aspect", () => {
+    const input = grid(5, { containerSize: "freeAspect", containerShape: "rect", sizes: "uniform", count: 40 });
+    const options = { strategy: "sleator", targetAspect: 3 };
+    const output = packWith("aspect-fit", input, options);
+    expect(outputHash(packWith("aspect-fit", input, options))).toBe(outputHash(output));
+    expect(output.size.w / output.size.h).toBeGreaterThan(2);
+    expect(output.size.w / output.size.h).toBeLessThan(4);
+  });
+
+  it("names the true limit of the wrapped strategy", () => {
+    const circle = grid(3, { containerSize: "freeAspect", containerShape: "circle", sizes: "uniform", count: 10 });
+    expect(() => packWith("aspect-fit", circle, { strategy: "beam" })).toThrow(expect.objectContaining({ dimension: "containerShape", value: "circle" }));
+  });
+
+  it("finds a standalone strategy through the package, and only a member of the registry through the exported object", () => {
+    const input = grid(3, { containerSize: "freeAspect", containerShape: "rect", sizes: "uniform", count: 10 });
+    expect(strategy("aspect-fit").pack(input, { strategy: "sleator" }, { seed: 0, rng: () => 0 }).placements).toHaveLength(10);
+    expect(() => aspectFitStrategy.pack(input, { strategy: "sleator" }, { seed: 0, rng: () => 0 })).toThrow(RangeError);
   });
 });

@@ -15,9 +15,10 @@
 // The times of a run on a local computer do not count. Only the times of CI compare.
 
 import { execFileSync } from "node:child_process";
-import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, writeFileSync, writeSync } from "node:fs";
+import { closeSync, createReadStream, existsSync, mkdirSync, openSync, readdirSync, readFileSync, writeFileSync, writeSync } from "node:fs";
 import { cpus, arch, platform } from "node:os";
 import { join, resolve } from "node:path";
+import { createInterface } from "node:readline";
 import {
   isMeasured,
   mergeRuns,
@@ -45,7 +46,7 @@ import { runBudgeted, runCases } from "./budget.ts";
 import { controlRead, controlReadText } from "./control-read.ts";
 import { fillWidthsJson, fillWidthsOfRuns, fillWidthsText } from "./fill-widths.ts";
 import { measureIsolated, pairedMarkdown, type Arm, type PairedReport } from "./paired-time.ts";
-import { dumpPredicates, NEAR, parseShard } from "./predicates.ts";
+import { dumpCells, dumpPredicates, joinDumps, NEAR, parseShard } from "./predicates.ts";
 import { deriveSizeGate, measureSizes, parseSizeGate, publishedExports, sizeCoverage, sizeMarkdown, sizeVerdict, type PublishedPackage, type SizeBundler } from "./size-gate.ts";
 import { parseRecords, smokeCheck, smokeMarkdown } from "./smoke-check.ts";
 import { BUDGET_POLICY, budgetMarkdown, timeBudget, type BudgetInput } from "./time-budget.ts";
@@ -295,6 +296,45 @@ function predicateDump(): number {
 }
 
 /**
+ * This function joins the parts of a dump: `predicates-join --corpus <name> --strategies <ids> [--shards <n>] --parts <dir> --out <dir>`.
+ * The order of the joined file is the order of a dump without shards. A part that is missing gives the exit code 1, after the join of the other entries.
+ */
+async function predicateJoin(): Promise<number> {
+  const name = opt("--corpus") ?? "smoke-v1";
+  if (!/^[a-z0-9][a-z0-9.-]*$/.test(name)) throw new Error(`The corpus name "${name}" has other characters than a-z, 0-9, dot and hyphen.`);
+  const parts = opt("--parts");
+  if (parts === undefined) throw new Error("The command predicates-join needs --parts <dir>.");
+  const out = resolve(opt("--out") ?? join("bench-out", `predicates-${name}`));
+  mkdirSync(out, { recursive: true });
+  const inputs = pairedInputs(parseCorpus(readFileSync(join(here, "corpora", `${name}.json`), "utf8"), name)).map((at) => at.id);
+  const cells = dumpCells(strategyIds(opt("--strategies")), shardsOption());
+  const missing: string[] = [];
+  const fd = openSync(join(out, "predicates.jsonl"), "w");
+  try {
+    for (const id of new Set(cells.map((c) => c.strategy))) {
+      const files = cells.filter((c) => c.strategy === id).map((c) => ({ cell: c.name, file: join(resolve(parts), c.name, "predicates.jsonl") }));
+      const lost = files.filter((f) => !existsSync(f.file));
+      missing.push(...lost.map((f) => f.cell));
+      if (lost.length > 0) continue;
+      const readers = files.map((f) => createInterface({ input: createReadStream(f.file), crlfDelay: Infinity }));
+      const cases = await joinDumps(id, inputs, readers, (line) => writeSync(fd, `${line}\n`));
+      console.log(`${id}: ${cases} cases from ${files.length} parts`);
+    }
+  } finally {
+    closeSync(fd);
+  }
+  if (missing.length === 0) return 0;
+  console.log(`::error::${missing.length} of ${cells.length} parts are missing, so the joined dump is not complete: ${missing.join(", ")}`);
+  return 1;
+}
+
+/** This function gives the option `--shards`, or `undefined` when it is absent or empty. Then each entry has its own count. */
+function shardsOption(): number | undefined {
+  const text = opt("--shards");
+  return text === undefined || text === "" ? undefined : Number(text);
+}
+
+/**
  * This function applies the size gate (k132) to the build in `build/`. `--gate` names the record, and `--out` names a folder for `size.json` and `size.md`.
  * With `--derive`, the function writes the new measures and budgets into the record.
  */
@@ -354,6 +394,12 @@ function main(): number | Promise<number> {
       return sizeGate();
     case "predicates":
       return predicateDump();
+    case "predicates-cells":
+      // The jobs of the matrix of predicates.yml, as one line of JSON
+      process.stdout.write(`${JSON.stringify(dumpCells(strategyIds(opt("--strategies")), shardsOption()))}\n`);
+      return 0;
+    case "predicates-join":
+      return predicateJoin();
     case "list":
       process.stdout.write(`${JSON.stringify(strategyIds(opt("--strategies")))}\n`);
       return 0;

@@ -250,6 +250,104 @@ export function firstFit(spans: readonly FreeSpan[], x: number, w: number): numb
   return Infinity;
 }
 
+/** The blocked x-range of an edge or a hole at the two ends of an interval of top edges. Between the ends, each side is a line. */
+interface Slab {
+  /** The left side at the start and at the end of the interval. */
+  readonly l: readonly [number, number];
+  /** The right side at the start and at the end of the interval. */
+  readonly r: readonly [number, number];
+}
+
+/** This function gives the part of the interval from 0 to 1 where a line from `a` to `b` is above 0, or `undefined`. */
+function aboveZero(a: number, b: number): readonly [number, number] | undefined {
+  if (a <= 0 && b <= 0) return undefined;
+  if (a >= 0 && b >= 0) return [0, 1];
+  const at = a / (a - b);
+  return a > 0 ? [0, at] : [at, 1];
+}
+
+/**
+ * This function gives the blocked ranges of the edges and the rectangle holes of a polygon layer. The strip has the height `height`
+ * and its top edge is between `from` and `to`. No corner of the polygon and no side of a hole goes into or out of the strip in that interval.
+ */
+function slabsOf(layer: Layer, from: number, to: number, height: number): Slab[] {
+  const { d } = layer;
+  const middle = (from + to) / 2;
+  const slabs: Slab[] = [];
+  for (const ring of layer.rings) {
+    for (let i = 0; i < ring.length; i++) {
+      const [ax, ay] = ring[i]!;
+      const [bx, by] = ring[(i + 1) % ring.length]!;
+      const lo = Math.min(ay, by);
+      const hi = Math.max(ay, by);
+      if (hi <= middle - d || lo >= middle + height + d) continue;
+      const range = (y: number): readonly [number, number] => {
+        if (ay === by) return [Math.min(ax, bx), Math.max(ax, bx)];
+        const x = (at: number): number => (at <= lo ? (ay < by ? ax : bx) : at >= hi ? (ay < by ? bx : ax) : ax + ((at - ay) * (bx - ax)) / (by - ay));
+        const p = x(y - d);
+        const q = x(y + height + d);
+        return [Math.min(p, q), Math.max(p, q)];
+      };
+      const start = range(from);
+      const end = range(to);
+      slabs.push({ l: [start[0] - d, end[0] - d], r: [start[1] + d, end[1] + d] });
+    }
+  }
+  for (const hole of layer.holes) {
+    if (hole.c1 > middle && hole.c0 < middle + height) slabs.push({ l: [hole.a0, hole.a0], r: [hole.a1, hole.a1] });
+  }
+  return slabs.sort((p, q) => p.l[0] - q.l[0] || p.l[1] - q.l[1]);
+}
+
+/**
+ * This function gives the first top edge between `from` and `to` where a gap of a polygon layer gets the width `need`, or `Infinity`.
+ *
+ * - A gap ends at the left side of a slab `j`. It has the width when no other slab is in the `need` before that side.
+ * - Each side is a line, so the top edges where a slab `i` is in the way are one interval. The gap opens at an end of the union
+ *   of those intervals.
+ * - A slab that is in the way over the full interval ends the test of `j`. The nearest slabs come first, and mostly one of them does so.
+ */
+function openingOf(layer: Layer, from: number, to: number, height: number, need: number): number {
+  const slabs = slabsOf(layer, from, to, height);
+  const { d } = layer;
+  let first = Infinity;
+  const blocked = (i: number, j: number): readonly [number, number] | undefined => {
+    const p = slabs[i]!;
+    const q = slabs[j]!;
+    const inside = aboveZero(p.r[0] - q.l[0] + need, p.r[1] - q.l[1] + need);
+    const before = inside === undefined ? undefined : aboveZero(q.l[0] - p.l[0], q.l[1] - p.l[1]);
+    if (inside === undefined || before === undefined) return undefined;
+    const a = Math.max(inside[0], before[0]);
+    const b = Math.min(inside[1], before[1]);
+    return b > a ? [a, b] : undefined;
+  };
+  for (let j = 0; j < slabs.length; j++) {
+    const bad: (readonly [number, number])[] = [];
+    let closed = false;
+    for (let k = 1; k < slabs.length && !closed; k++) {
+      // The slabs before `j`, from the nearest one, and then the slabs after it
+      const i = k <= j ? j - k : k;
+      const range = blocked(i, j);
+      if (range === undefined) continue;
+      closed = range[0] === 0 && range[1] === 1;
+      bad.push(range);
+    }
+    if (closed || bad.length === 0) continue;
+    bad.sort((p, q) => p[0] - q[0]);
+    let end = 0;
+    for (const [a, b] of bad) {
+      if (a > end && end > 0) break;
+      end = Math.max(end, b);
+    }
+    const y = from + end * (to - from);
+    if (!(end > 0 && end < 1) || y >= first) continue;
+    const right = slabs[j]!.l[0] + end * (slabs[j]!.l[1] - slabs[j]!.l[0]);
+    // The gap is in the polygon or out of it, and no edge crosses it
+    if (regionHitsRect(layer.region!, { x: right - need, y: y - d, w: need, h: height + 2 * d })) first = y;
+  }
+  return first;
+}
+
 /** This function gives the next top edge of a layer after `y0` for a strip of the height `y1 - y0`, as `FreeSpace.nextY` tells. */
 function nextOf(layer: Layer, y0: number, y1: number, w: number): number {
   const height = y1 - y0;
@@ -266,14 +364,31 @@ function nextOf(layer: Layer, y0: number, y1: number, w: number): number {
     case "box":
       if (y1 > layer.h) return Infinity;
       break;
-    case "rings":
+    case "rings": {
       for (const ring of layer.rings) {
         for (const [, vy] of ring) {
           take(vy + d);
           take(vy - height - d);
         }
       }
+      if (next === Infinity) break;
+      // Between two corners, a gap gets wider along the edges. A hole that comes in or goes out divides the interval
+      const cuts = [next];
+      for (const hole of layer.holes) for (const y of [hole.c0 - height, hole.c1]) if (y > y0 + EPS && y < next) cuts.push(y);
+      cuts.sort((a, b) => a - b);
+      let from = y0;
+      for (const to of cuts) {
+        if (to > from) {
+          const exact = openingOf(layer, from, to, height, w);
+          if (exact > y0 + EPS && exact < next && spansOf(layer, exact, exact + height).some(([a, b]) => a + w <= b)) return exact;
+          // The rounding can make the span too narrow at the exact edge. A width larger by 2 * EPS gives an edge where the box fits
+          const y = openingOf(layer, from, to, height, w + 2 * EPS);
+          if (y < Infinity) return Math.min(next, Math.max(y, y0 + 2 * EPS));
+        }
+        from = to;
+      }
       break;
+    }
     case "round": {
       const r = layer.region!;
       if (r.kind !== "circle" && r.kind !== "ellipse") break;

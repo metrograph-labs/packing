@@ -1,7 +1,7 @@
 // The whole list of the strategies (roadmap item k141): the registry, then the standalone strategies.
 // The registry stays the list that `pack` and the composites reach, so an import of `pack` does not pay for a standalone strategy.
 
-import { allStrategies as registered, strategy as registeredStrategy, type StrategyKind, type StrategyListing } from "./registry.ts";
+import { allStrategies as registered, createAspectFit, strategy as registeredStrategy, type StrategyKind, type StrategyListing } from "./registry.ts";
 import { sideAnchorsStrategy, standaloneStrategies } from "./standalone-strategies.ts";
 import { createContext, type Strategy } from "./strategy.ts";
 import type { LayoutFrame } from "@mark1russell7/layout-contract";
@@ -27,11 +27,16 @@ function listing(): readonly StrategyListing[] {
  */
 export const allStrategies: readonly StrategyListing[] = /* @__PURE__ */ listing();
 
+/** The strategy `aspect-fit` around a strategy of the registry or a standalone strategy. */
+const wideAspectFit: Strategy = /* @__PURE__ */ createAspectFit((id) => strategy(id)) as Strategy;
+
 /**
  * This function gives the strategy with an id, from the registry or the standalone strategies.
- * It throws a `RangeError` for an id that neither has. A composite finds only a member of the registry.
+ * It throws a `RangeError` for an id that neither has. A composite finds only a member of the registry, but `aspect-fit` also
+ * finds a standalone strategy. Thus `aspect-fit` gives a strategy that packs only a strip each free size.
  */
 export function strategy(id: string): Strategy {
+  if (id === "aspect-fit") return wideAspectFit;
   return STANDALONE_LISTS.flatMap(([, list]) => list).find((s) => s.id === id) ?? registeredStrategy(id);
 }
 

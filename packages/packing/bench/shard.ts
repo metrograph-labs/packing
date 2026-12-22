@@ -1,7 +1,8 @@
 /**
  * The shards of a long bench job: one contiguous block of the inputs or pairs for each job.
  * The blocks of all shards, in the order of their index, are the whole list in its order. Thus the joined parts are equal to one job.
- * The predicate dump (`predicates.ts`) and the sampler of the space (`sample-space.ts`) use them.
+ * The sampler of the space (`sample-space.ts`) uses them. The predicate dump (`predicates.ts`) uses `spreadInputs`.
+ * The cost of its inputs rises in the order of the corpus. So one block of large inputs takes most of the time.
  */
 
 /** One shard: the block `index` of `count` blocks, from 0. */
@@ -23,4 +24,9 @@ export function parseShard(text: string): Shard {
 export function shardInputs<T>(inputs: readonly T[], shard: Shard): T[] {
   const n = inputs.length;
   return inputs.slice(Math.floor((shard.index * n) / shard.count), Math.floor(((shard.index + 1) * n) / shard.count));
+}
+
+/** This function gives each `count`-th input from the index of the shard. So each shard gets small and large inputs of an ordered corpus. */
+export function spreadInputs<T>(inputs: readonly T[], shard: Shard): T[] {
+  return inputs.filter((_, i) => i % shard.count === shard.index);
 }

@@ -2,9 +2,10 @@ import { checkHard, outputHash, packWith, type PackInput, type PackOutput } from
 import { describe, expect, it } from "vitest";
 import { predicates } from "../src/probe.ts";
 import { readFileSync } from "node:fs";
-import { collectCase, containerNear, dumpPredicates, edgeRangeNear, overlapNear, samePlacementsNear, xAtNear } from "./predicates.ts";
-import { parseCorpus } from "./run.ts";
-import { parseShard, shardInputs } from "./shard.ts";
+import { ENTRIES, entry } from "./entries.ts";
+import { collectCase, containerNear, dumpCells, dumpPredicates, edgeRangeNear, joinDumps, overlapNear, samePlacementsNear, SLOW_DUMP_SHARDS, xAtNear } from "./predicates.ts";
+import { pairedInputs, parseCorpus } from "./run.ts";
+import { parseShard, shardInputs, spreadInputs } from "./shard.ts";
 
 const box = (l: number, t: number, r: number, b: number) => ({ l, t, r, b });
 
@@ -87,6 +88,7 @@ describe("collectCase", () => {
       { id: "b", x: 10, y: 0.1 + 0.2 - 0.3 },
     ],
     overflow: [],
+    size: { w: 30, h: 10 },
     moved: [],
   } as unknown as PackOutput;
 
@@ -138,17 +140,50 @@ describe("shards of a dump", () => {
     }
   });
 
-  it("gives joined shard dumps equal to the dump without shards", () => {
+  it("spreads the inputs, so that each shard gets small and large inputs", () => {
+    expect(spreadInputs([0, 1, 2, 3, 4, 5, 6], { index: 1, count: 3 })).toEqual([1, 4]);
+    // The cost of an input rises with its index. The slowest block has 1.9 times the mean cost, and the slowest spread shard has 1.1 times.
+    const all = Array.from({ length: 80 }, (_, i) => i);
+    const slowest = (of: typeof spreadInputs): number => Math.max(...Array.from({ length: 8 }, (_, index) => of(all, { index, count: 8 }).reduce((s, x) => s + x, 0))) / (all.reduce((s, x) => s + x, 0) / 8);
+    expect(slowest(shardInputs)).toBeGreaterThan(1.8);
+    expect(slowest(spreadInputs)).toBeLessThan(1.1);
+  });
+
+  it("gives joined shard dumps equal to the dump without shards, also for an entry that skips some inputs", async () => {
     const corpus = parseCorpus(readFileSync(new URL("corpora/smoke-v1.json", import.meta.url), "utf8"), "smoke-v1");
-    const dump = (shard?: { index: number; count: number }) => {
-      const lines: string[] = [];
-      const r = dumpPredicates(corpus, ["maxrects-bl"], (line) => lines.push(line), shard);
-      return { lines, inputs: r.inputs };
+    const ids = pairedInputs(corpus).map((at) => at.id);
+    const feed = async function* (lines: readonly string[]): AsyncGenerator<string> {
+      yield* lines;
     };
-    const whole = dump();
-    const parts = [0, 1, 2].map((index) => dump({ index, count: 3 }));
-    expect(whole.lines.length).toBeGreaterThan(0);
-    expect(parts.flatMap((p) => p.lines)).toEqual(whole.lines);
-    expect(parts.reduce((s, p) => s + p.inputs, 0)).toBe(whole.inputs);
+    for (const entry of ["maxrects-bl", "sleator"]) {
+      const dump = (shard?: { index: number; count: number }) => {
+        const lines: string[] = [];
+        const r = dumpPredicates(corpus, [entry], (line) => lines.push(line), shard);
+        return { lines, inputs: r.inputs, cases: r.cases };
+      };
+      const whole = dump();
+      const parts = [0, 1, 2].map((index) => dump({ index, count: 3 }));
+      expect(whole.lines.length).toBeGreaterThan(0);
+      const joined: string[] = [];
+      expect(await joinDumps(entry, ids, parts.map((p) => feed(p.lines)), (line) => joined.push(line))).toBe(whole.cases);
+      expect(joined).toEqual(whole.lines);
+      expect(parts.reduce((s, p) => s + p.inputs, 0)).toBe(whole.inputs);
+      // A shard at the place of another shard, and a shard that stopped in a case
+      await expect(joinDumps(entry, ids, [parts[1]!, parts[0]!, parts[2]!].map((p) => feed(p.lines)), () => undefined)).rejects.toThrow(/is not at its place/);
+    }
+    await expect(joinDumps("a", ["x"], [feed(['{"case":"a/x","fn":"orient"}'])], () => undefined)).rejects.toThrow(/middle of a case/);
+  });
+
+  it("gives a slow entry its own count of jobs, and refuses a matrix above the limit", () => {
+    expect(dumpCells(["rows", "ruin-recreate-skyline-k64"]).map((c) => c.name)).toEqual(["rows", ...[0, 1, 2, 3, 4, 5, 6, 7].map((i) => `ruin-recreate-skyline-k64.s0${i}`)]);
+    expect(dumpCells(["rows"], 2)).toEqual([
+      { strategy: "rows", shard: "0/2", name: "rows.s00" },
+      { strategy: "rows", shard: "1/2", name: "rows.s01" },
+    ]);
+    for (const id of Object.keys(SLOW_DUMP_SHARDS)) expect(entry(id).id).toBe(id);
+    // Each entry in one dump fits in the matrix
+    expect(dumpCells(ENTRIES.map((e) => e.id)).length).toBeLessThanOrEqual(256);
+    expect(() => dumpCells(ENTRIES.map((e) => e.id), 32)).toThrow(/above the matrix limit of 256/);
+    for (const bad of [0, 33, 1.5, Number.NaN]) expect(() => dumpCells(["rows"], bad)).toThrow(RangeError);
   });
 });

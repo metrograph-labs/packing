@@ -5,6 +5,7 @@ import { pickMoves, portfolio, stepRandom, type Member } from "@mark1russell7/la
 import { maxrects, push, rows, shelf, skyline } from "./adapters.ts";
 import { marginOf, type Item, type PackInput, type PackOutput } from "./contract.ts";
 import { byRank } from "./frame.ts";
+import { assertInputNumbers } from "./input-numbers.ts";
 import { graphOrderOf, isGraphOrder, sortKey, type ItemLink, type ItemOrder } from "./order.ts";
 import { PORTFOLIO_LEVELS, type PortfolioEntry } from "./portfolio.ts";
 import type { Registry } from "./registry-access.ts";
@@ -162,6 +163,7 @@ export const createRestarts = (registry: Registry): Strategy<RestartsStrategyOpt
   defaults: { iterations: 16, perturb: "swap", strength: 0.1, limitTime: false },
   deterministic: true,
   pack(input: PackInput, options: RestartsStrategyOptions, context: PackContext): PackOutput {
+    assertInputNumbers(input);
     const { member, sortOrder } = checked(registry, options);
     const iterations = options.iterations ?? 16;
     const perturb = options.perturb ?? "swap";

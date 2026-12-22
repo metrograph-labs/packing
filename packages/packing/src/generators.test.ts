@@ -428,7 +428,8 @@ describe("edge-cases", () => {
     const path = o1!.x - (o0!.x + o0!.w);
     for (const b of file.boxes.slice(1)) expect(b.w).toBe(path);
     const input = toPackInput(file);
-    expect(checkHard(input, { placements: [{ id: "b0", x: locked.x!, y: locked.y! }], overflow: file.boxes.slice(1).map((b) => b.id), size: { w: 0, h: 0 }, moved: [], trace: [] })).toEqual({
+    const size = { w: input.container.w!, h: input.container.h! };
+    expect(checkHard(input, { placements: [{ id: "b0", x: locked.x!, y: locked.y! }], overflow: file.boxes.slice(1).map((b) => b.id), size, moved: [], trace: [] })).toEqual({
       "no-overlap": 0,
       "in-container": 0,
       "locked-kept": 0,

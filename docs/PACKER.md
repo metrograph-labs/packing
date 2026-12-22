@@ -119,6 +119,8 @@ interface PackContext {
 ```
 
 - A strategy refuses an input outside its cells. It throws `UnsupportedCell`, with the dimension and the value. The benchmark records this result. It is not a failure of the strategy.
+- A strategy refuses a number that it cannot use. It throws a `RangeError` with the name of the field. A size is finite and 0 or more. A position, a margin, a gap, an inset, a rank and a link weight are finite. The `aspect` is above 0. Before 0.21.0, a container with a NaN width gave an output with each item in `overflow` and no error.
+- `pack` and `packFree` refuse a bad size of a rectangle in the same way. `checkInput` of the contract examines more: the ids, the references and a size of 0.
 - The layout of the obstacles, the sizes and the count are not in `Supports`. Each strategy supports each of their values. The benchmark measures how well.
 - An obstacle that is not a rectangle has no dimension of its own. `cellOf` reports it as the container shape `holes`.
 - The input format has no field for a hard order. Thus `cellOf` gives the order `free` or `soft`, and a caller asks for `hard` through the options of the strategy.
@@ -288,8 +290,16 @@ For a free size, the function makes a portfolio of widths around the target. It 
 
 - The measures read the input with `aspect` set to the target. Thus `pack.aspectError` uses the target of the wrapper.
 - The output gets the trace stage `aspect-fit` (`ASPECT_FIT_STAGE`). Its measure `move.aspectPick` is 1 when the pick is not member 0.
-- The id of the result is `aspect-fit(<id>)`. It keeps the family, the supports, the defaults and `deterministic` of the wrapped strategy.
-- The composite strategy `aspect-fit` of the registry takes the options `strategy`, `options` and `targetAspect`.
+- The id of the result is `aspect-fit(<id>)`. It keeps the family, the defaults and `deterministic` of the wrapped strategy.
+- It keeps the supports of a strategy that takes a free size. It adds each free size to the supports of a strategy that packs only a strip.
+- The composite strategy `aspect-fit` takes the options `strategy`, `options` and `targetAspect`.
+
+A strategy that packs only a strip has no output of its own on a free area or a free aspect. Then member 0 is the strip at the first width.
+
+- The first width is `sqrt(S * target)`, where `S` is the sum of the item areas. It is not below the widest item.
+- `packWith("aspect-fit", input, { strategy: "sleator" })` also finds a standalone strategy. The exported object `aspectFitStrategy` finds only the registry.
+- Another limit of the wrapped strategy stays. For example, `beam` packs no circle, so the wrapper throws `UnsupportedCell` for the shape.
+- A wrapped strategy packs one time for each width. Thus a slow strategy needs up to 9 times its own time.
 
 ### The feature select
 
@@ -1314,6 +1324,10 @@ The code of 0.1.3 builds these adapters. This document gives the contract, and t
 | `packGuillotine` | `guillotine` | Each container size and shape. Obstacles: `fixed`. Order: `free`, `soft`. Rotation: `none`, `quarter`. New with roadmap item k23. |
 | `packFree` | the size search `log-sweep` | It wraps `rows`, `skyline`, `shelf`, `maxrects` and `guillotine`. `push` moves the items from their start positions, so a size search does not fit it. |
 
+The option `samples` of the size search `log-sweep` is the count of the widths of the first pass. It is a whole number from 2 to 512, and the default is 48. Each strategy with this search throws a `RangeError` for another value. The second pass adds up to half of that count.
+
+The search does not round a width of an input with sizes that are not whole. Thus the input times a factor gives the same widths times that factor. When each size is a whole number, a pack uses the floor of the width, so the positions stay whole. `skyline` packs in cells of one unit, so its result still depends on the unit.
+
 `fromRects(rects, outer)` makes a `PackInput` from the `Rect` objects of 0.1, and `toRects(output, rects, outer)` writes the output back.
 
 ## The container layer
@@ -1336,6 +1350,8 @@ The rules of the layer:
 
 - A circle and an ellipse use a closed form. A band gets the shortest chord of the outline, made smaller by `EPS` (`1e-6`). `nextY` solves the first band with a chord of width `w`.
 - A polygon clips its edges to the band, and merges the x ranges. A gap between two ranges is free when `regionHitsRect` of the polygon is true. This test uses the even-odd rule, so the holes of the polygon stay out.
+- In a polygon, `nextY` gives the first top edge where a span gets the width `w`. Between two corners, each side of a span is a line, so the edge has a closed form. The corners and the sides of the rectangle holes divide the search. Before 0.21.0, `nextY` gave only the corners, so a triangle kept most of its rows empty.
+- `nextY` does not examine a circle, an ellipse or a polygon obstacle between its top and its bottom edge.
 - The inset makes the outline smaller. The query box is the frame rectangle, grown by the inset minus half the gap.
 - A rectangle obstacle and a locked item are exact holes, with the floats of the frame. Another obstacle blocks the x range of its region in the band, grown by half the gap and by `EPS`.
 - With a free side, the layer uses the bounding box of the shape, and it keeps the holes of the polygon.

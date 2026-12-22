@@ -50,25 +50,33 @@ function unionOf(list: readonly Strategy[]): Supports {
   return out as unknown as Supports;
 }
 
+/** The supports of `aspect-fit`. Each strategy of `createAspectFit` has this one object, so the list of the strategies and `strategy` agree. */
+const ASPECT_FIT_SUPPORTS: Supports = /* @__PURE__ */ unionOf(strategies);
+
 /**
- * The strategy `aspect-fit`: `aspectFit` of roadmap item k62 around the strategy of the option `strategy`. Its supports are
- * the union of the supports of the single strategies. A cell that the wrapped strategy does not support throws its error.
- * The strategy throws a `RangeError` without the option `strategy`.
+ * This function makes the strategy `aspect-fit` with a lookup of its inner strategy: `aspectFit` of roadmap item k62 around the
+ * strategy of the option `strategy`. Its supports are the union of the supports of the single strategies. A cell that the wrapped
+ * strategy does not support throws its error. The strategy throws a `RangeError` without the option `strategy`.
  */
-export const aspectFitStrategy: Strategy<AspectFitStrategyOptions> = {
-  id: "aspect-fit",
-  family: "aspect-fit",
-  catalog: [],
-  supports: unionOf(strategies),
-  defaults: {},
-  deterministic: true,
-  pack(input: PackInput, options: AspectFitStrategyOptions, context: PackContext): PackOutput {
-    if (options.strategy === undefined) throw new RangeError("The strategy aspect-fit needs the option strategy.");
-    const inner = strategy(options.strategy);
-    const merged: unknown = { ...(inner.defaults as object), ...(options.options as object | undefined) };
-    return aspectFit(inner, options.targetAspect === undefined ? {} : { targetAspect: options.targetAspect }).pack(input, merged, context);
-  },
-};
+export function createAspectFit(lookup: (id: string) => Strategy): Strategy<AspectFitStrategyOptions> {
+  return {
+    id: "aspect-fit",
+    family: "aspect-fit",
+    catalog: [],
+    supports: ASPECT_FIT_SUPPORTS,
+    defaults: {},
+    deterministic: true,
+    pack(input: PackInput, options: AspectFitStrategyOptions, context: PackContext): PackOutput {
+      if (options.strategy === undefined) throw new RangeError("The strategy aspect-fit needs the option strategy.");
+      const inner = lookup(options.strategy);
+      const merged: unknown = { ...(inner.defaults as object), ...(options.options as object | undefined) };
+      return aspectFit(inner, options.targetAspect === undefined ? {} : { targetAspect: options.targetAspect }).pack(input, merged, context);
+    },
+  };
+}
+
+/** The strategy `aspect-fit` around a strategy of the registry. `packWith` of the package also takes a standalone strategy inside it. */
+export const aspectFitStrategy: Strategy<AspectFitStrategyOptions> = createAspectFit((id) => strategy(id));
 
 /** The registry that each composite strategy gets. The two functions read the lists of this module at the time of a call. */
 const REGISTRY: Registry = { strategy, packWith };

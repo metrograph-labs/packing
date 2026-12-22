@@ -1,6 +1,6 @@
 import { unsupportedOf, type Dimension, type Supports } from "@mark1russell7/packing";
 import { describe, expect, it } from "vitest";
-import { ENTRIES } from "./entries.ts";
+import { ENTRIES, FREE_FORM_ENTRIES } from "./entries.ts";
 import { benchStrategy } from "./controls.ts";
 import { skipReason } from "./run.ts";
 import { LEFT_OUT_WORDS, SKIP_ROWS, cellOfReason, leftOutWord, skipRead, staleRows, type SkipRow } from "./skip-words.ts";
@@ -45,6 +45,12 @@ describe("the word of a skip", () => {
     expect(skipRead("push", "unsupported containerSize: freeAspect").word).toBe("no meaning");
     expect(skipRead("treemap-strip", "unsupported containerShape: circle").word).toBe("other algorithm");
     for (const row of SKIP_ROWS) expect(skipRead(row.entries[0]!, row.reasons[0]!).why).toBe(row.why);
+  });
+
+  it("has a named free form for each entry with the word composition", () => {
+    const words = SKIP_ROWS.filter((row) => row.word === "composition").flatMap((row) => row.entries);
+    expect(FREE_FORM_ENTRIES.map((e) => e.base).sort()).toEqual([...words].sort());
+    for (const e of FREE_FORM_ENTRIES) expect(e).toMatchObject({ id: `aspect-fit-${e.base}`, strategy: "aspect-fit" });
   });
 
   it("has no pair in two rows, because the first row would hide the second", () => {

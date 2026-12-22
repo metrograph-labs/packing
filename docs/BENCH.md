@@ -101,6 +101,7 @@ An entry is a strategy of the registry with some options. `packages/packing/benc
 - A composite entry is not in the pool of the portfolio report: not in the oracle, the greedy sets, the sole wins and the losers. The ranking has it.
 - The 4 composite entries of roadmap item k62 are `ASPECT_FIT_ENTRIES`. An entry `aspect-fit-<entry>` wraps that entry with `aspectFit`. `docs/PACKER.md` ("The aspect fit") tells it.
 - On a container of fixed size, an entry `aspect-fit-<entry>` gives the output of its base. On a free size, its move is `move.aspectPick`.
+- `FREE_FORM_ENTRIES` has 20 more entries `aspect-fit-<entry>`, one for each entry that packs only a strip. "The free forms by composition" tells them.
 - The entry `portfolio-area-rows-bl` has the 2 members `rows` and `maxrects-bl`. Its key `AREA_KEY` puts `pack.area` before `pack.overflow.excessArea` and `pack.fill`. Its move is `move.pick`.
 - The entry `select-rows-bl` of roadmap item k66 is in `SELECT_ENTRIES`. It packs with one member, from the features of the input. Its move is `move.select`. `docs/PACKER.md` ("The feature select") tells it.
 - The entry `portfolio-fill-rows-bl` of roadmap item k127 is in `SELECT_ENTRIES`. It is the fill oracle of the members of `select`. Its key computes the fill alone. Its move is `move.pick`.
@@ -112,6 +113,26 @@ An entry is a strategy of the registry with some options. `packages/packing/benc
 - `docs/PACKER.md` ("The overlap minimization") tells the entries of k80.
 - The 4 entries of roadmap item k26 are `ORDER_SEARCH_ENTRIES`. Each one packs 16 orders with its member, and keeps the best output.
 - Their moves are `move.anneal`, `move.genetic` and `move.tabu`. `docs/PACKER.md` ("The searches over orders") tells them.
+
+## The free forms by composition
+
+20 entries pack only a strip, so they skip each input with a free area or a free aspect. `aspectFit` over an entry gives it these forms.
+
+- `bench/entries.ts` holds the compositions in `FREE_FORM_ENTRIES`. The id `aspect-fit-<entry>` shows the wrapper. Its figures do not merge with the figures of the base.
+- The value `all` of `--strategies` does not include them, because on each other cell the output is the output of the base.
+- The word `free-forms` names each one. This command packs them with a baseline: `--corpus pack-free-v1 --strategies rows,free-forms`.
+- The prediction `p-2026-12-22-free-forms` is for that run. No run has measured them yet.
+
+This table names each refusal before the first run. The counts come from one pack of each of the 360 inputs with 10 items.
+
+| Entries | Inputs with an output | The refusal that stays |
+| --- | --- | --- |
+| `aspect-fit-overlap-min-maxrects-bl-k8192`, `aspect-fit-overlap-min-skyline-k8192` | 360 of 360 | none |
+| `aspect-fit-exact-strip` | 0 of 360 | It takes 16 items or fewer, each with a whole width and height. The corpus has other sizes, and it has shapes. |
+| the 17 other entries | 60 of 360, each `rect` | `unsupported containerShape` for `convex`, `polygon`, `circle`, `ellipse` and `holes`. The base refuses these shapes also on a strip. |
+
+- Each of these outputs has 0 hard breaks and no overflow.
+- The inputs with 100 items have the same cells. `aspect-fit-beam` and `aspect-fit-raster-nofit` are slow there, so use a run with a budget.
 
 ## The controls of a measure
 
@@ -359,7 +380,7 @@ Time is the measure. The partner is the output. It is `outputHash` of each of th
 
 The control is the arm `coarse-cells`. It packs in a fixed count of cells, with each box width rounded up to a whole cell. So it gets a flat time from a worse pack, and its row sits in the same table with its fill. A claim on the slope must also hold the fill.
 
-The sweep of `packFreeWith` (`src/free-width.ts`) has its own read: the column of the tried widths, at each scale. The sweep costs up to approximately 73 packs, and a change of scale can change the count of distinct widths. The time of the sweep is not part of the claim on the engine.
+The sweep of `packFreeWith` (`src/free-width.ts`) has its own read: the column of the tried widths, at each scale. The sweep costs up to 73 packs. For whole sizes, two widths with the same floor need one pack, so a change of scale can change the count of packs. The time of the sweep is not part of the claim on the engine.
 
 The workflow reports. A gate on the slope waits for 5 CI runs of the read, with a flip test that restores the O(width) path.
 
@@ -395,7 +416,7 @@ A strategy that refuses a cell leaves a skip record. A reader of the results nee
 | Word | Meaning |
 |---|---|
 | `not done` | A limit of the code of the entry. Small work on the entry lifts it, and the row names the item. |
-| `composition` | A named composition of the entry lifts it, for example `aspectFit` over the entry. The entry keeps its refusal, and the row names the item. |
+| `composition` | A named composition of the entry lifts it, for example `aspectFit` over the entry. The entry keeps its refusal, and the row names the composition. |
 | `other algorithm` | This form needs another algorithm. A person reads each row before it gets this word. |
 | `no meaning` | The input has no meaning for the strategy, for example an offline input for `push`. |
 | `not read` | Nobody has read the pair. A pair outside the table reads this word, and no pair gets another word by default. |
@@ -1299,11 +1320,14 @@ node bench/main.ts predicates --corpus smoke-v1 --strategies all --out bench-out
 
 The workflow `Predicates` (`.github/workflows/predicates.yml`) dumps a full corpus in CI, with one job for each entry. Its default corpus is `pack-select-v2`. The artifact `predicates-<corpus>` has `predicates.jsonl` and `summary.json`.
 
-A slow entry needs shards. `ruin-recreate-skyline-k64` on `pack-select-v2` needs more than the 240 minutes of one job.
+A slow entry needs shards. `ruin-recreate-skyline-k64` on `pack-select-v2` needs more than the 240 minutes of one job. So it has 8 shards by default (`SLOW_DUMP_SHARDS` of `bench/predicates.ts`).
 
-- The option `--shard <index>/<count>` packs one contiguous block of the inputs, from index 0. The file `run.json` records the shard.
-- The input `shards` of the workflow (1 to 32, default 1) gives each entry that count of jobs.
-- The job `merge` joins the parts in the order of a dump without shards. Thus the joined file is byte-equal to one dump.
+- The option `--shard <index>/<count>` packs each `count`-th input, from the index of the shard. The file `run.json` records the shard.
+- The corpus goes from small to large inputs, so each shard gets inputs of all sizes. Before, a shard was one block, and the last block had most of the work.
+- The input `shards` of the workflow (1 to 32) gives each entry that count of jobs. An empty input gives each entry its own default.
+- One dump can have 256 jobs at most, the matrix limit of GitHub Actions. The command `predicates-cells` refuses more jobs.
+- The job `merge` joins the parts with `predicates-join`, in the order of a dump without shards. Thus the joined file is byte-equal to one dump.
+- A missing part fails the job and names the part. The joined file keeps the other entries.
 - The job `merge` fails when a part is missing, and it keeps the artifact.
 
 The command packs each input one time with each entry, and then examines the output with `checkHard`. The probe of `src/probe.ts` sees these predicates in the pack and in the check:
@@ -1490,6 +1514,10 @@ The gate `k130-time` is the cost of the portfolio `portfolio-fill-rows-bl` again
 - The portfolio arm fails the warm rule at 5000 untimed passes (`outside` 0.30 to 0.46). The steady inputs (101 to 151 of 250 per job) give a second number, a report.
 - On the steady inputs, the 5 jobs give 1.2914 to 1.3777. The band that picks these inputs comes from the data of each run, so this number does not gate.
 - On all the inputs, the portfolio costs 1.35 times the sum of its members (the mean of the 5 jobs).
+- The 5 jobs of the limit used the old order of the arms. Ten later runs (50290275764 to 50806516991) used the mirrored order of `armOrder` with the turn by the input.
+- Those 10 runs give 1.3227 to 1.3904, and each one passes the limit 1.4546. Their A/A noise is 0.017 to 0.041.
+- Their order effect is -0.0184 to 0.0077: 4 values above 0 and 6 below. Thus the order of the arms gives no lean, and the limit holds.
+- The 5 newest runs give a worst value of 1.3846 and a spread of 0.0478. A limit from them is approximately 1.4324. A new limit needs the exact values of the reports.
 
 ### The time budget of a promotion
 
@@ -1499,7 +1527,7 @@ The time budget (`bench/time-budget.ts`, schema `packing-time-budget/3`, roadmap
 - The settings are in `BUDGET_POLICY`, and the settings table of `docs/PROMOTION.md` gives them.
 - Each CI job of mode `fresh` with the A/A arm gives one job of the pooled verdict. The candidate pair is (default, candidate), and the A/A pair is (default, `<default>~aa`).
 - Each input and each round of a report give one record of each pair. The two pairs share the time of the default of the round.
-- The first arm of a record comes from the order of `armOrder`. That order rotates the arms of the report by the round.
+- The first arm of a record comes from the order of `armOrder`. Each odd round of that order is the reverse of the round before it, and each even round turns the arms by one more place.
 - Each time gate prints the counts per order of its pair, and the order size from `orderSize` of `@mark1russell7/rigor-bench`. The size is a guide: it holds for a mean, and the verdict reads a median. If a future margin of a limit falls under approximately 3 times the size, even counts come back.
 - The job `j` uses the rounds from `j` times the rounds of a job. Thus the merged records have one record of each case and round.
 - With 3 arms, the rotation does not turn each pair in each round. In 5 rounds, the candidate pair starts with the default 3 times, and the A/A pair 2 times.
@@ -1790,7 +1818,7 @@ The file `measured-entries.json` gives the count of the entries over the corpora
 The workflow `site-data.yml` starts these commands in CI from finished runs on `main`. Its input `runs` has the form `pack-free-v1=<id> pack-classes-v1=<id>`.
 A completed run of `coverage-nightly.yml` on `main` also starts this workflow, with its grid as the run of `pack-classes-v1`. So each Monday gives a point of the coverage trend with no dispatch.
 
-A run that a person starts gives a point too, because a point is a measure, but a cancelled run gives no point.
+A run that a person starts gives a point too, because a point is a measure. A cancelled run gives no point, with one exception. A job at its time limit gives the run of `Coverage nightly` the end `cancelled`. That run gives its point when the job `grid / merge` passed.
 Each point records the start of its run: `schedule`, `dispatch` or `push`. The trend shows it with the link of the run. The start does not change the line of a point.
 `bench/site-data-trigger.test.ts` holds the condition of the job. Before this change, a filter on the event lost the point of run 41993720877, which measured for 8 hours.
 
@@ -2029,7 +2057,7 @@ node bench/sample-space.ts merge --out <folder>/sample <folder>/s0 <folder>/s1 <
 ```
 
 - The option `--shard j/S` measures one contiguous block of the pairs 0 to `n - 1`. It does not go with `--pairs`.
-- The blocks come from `shardInputs` of `bench/shard.ts`, the same blocks as the shards of a predicate dump.
+- The blocks come from `shardInputs` of `bench/shard.ts`.
 - Each pair reads its own random stream. Thus the joined shards of a uniform draw are equal to the sample without shards.
 - A stratified draw closes a stratum after its misses, so its shards can differ from one sample.
 - The command `merge` fails on a missing shard, a shard that is present two times, a shard that the time limit stopped, or other options.
@@ -2357,8 +2385,11 @@ Run [41769257557](https://github.com/metrograph-labs/packing/actions/runs/417692
 - Thus the arm needs approximately 33.0 x 1.3 = 43 minutes on the slowest runners. The timeout is 60 minutes, a margin of 1.4 times. The job limit is 80 minutes.
 - In run [45102865389](https://github.com/metrograph-labs/packing/actions/runs/45102865389), with older code on an AMD EPYC 7763, the timeout stopped the same arm at 243 of 400 pairs. The cause of that slow run is not known. A run as slow as that run fails also with 60 minutes.
 - The records of that arm hold approximately 1.5 minutes of timed packs, and each pair packs 4 times. Thus most of the time of the arm is not in its timed packs.
-- The first pack of a slow candidate continues to its end, and then the clock sends the candidate back. One such pack can take many minutes. k227 stops that pack at its cap.
-- Each pair packs 4 times: the first pack, the determinism pack, the timed pack and the pack of the next seed.
+- A slow first pack stops at its cap. A worker thread makes that pack first, and the draw stops the worker at `--max-pair-seconds` (`bench/pack-guard.ts`). Before, the pack went to its end, and one pack could take many minutes.
+- The main thread then makes its own first pack, so the timed passes have the same warm code. Thus a guarded pair packs one time more.
+- The active draw also stops the worker at the end of `--max-minutes`, and it reads the clock in the scores of a round. Then `stopped` is `time`, and the arm keeps its records.
+- Each pair writes one line to the log: its time, its input, its config and its result. Thus a stopped job names its slow pairs.
+- Without the worker, each pair packs 4 times: the first pack, the determinism pack, the timed pack and the pack of the next seed.
 - In run [42553495678](https://github.com/metrograph-labs/packing/actions/runs/42553495678), the job limit of 60 minutes stopped 4 arms, and the arm `control` of seed 4 stopped at 390 of 400 pairs. Only 1 of 5 cells stayed.
 - The 2 finished arms that show the cause are `control` of seeds 2 and 4. In each, one `raster-nofit` config with 163 trials on 179 boxes had a first pack of 600 and 751 seconds. All the arms read the same pool, so each arm can meet that candidate. The stopped arms wrote no records.
 - Thus the active draw sends a candidate back as `slow` when its first pack takes more than 60 seconds (`--max-pair-seconds`). The next slowest first pack of that run was 22 seconds. A slow candidate costs 1 pack, and the reason count `slow` of `sample.json` shows it.

@@ -73,14 +73,22 @@ export function circleBoxes(input: PackInput, placements: readonly Placement[]):
  * - `no-overlap`: each pair of items with their margins, and each pair of an item and an obstacle, that overlap by more than `tolerance.overlap`.
  *   A pair of `pairGaps` uses its gap in place of the two margins, as in `packHard`: one item grows by the gap.
  *   Two circle items count by the distance of their centers, by `shapesOverlap` of the contract.
- * - `in-container`: each item with its margin that goes out of a fixed side by more than `tolerance.overlap`. The inset of
- *   the container makes each fixed side smaller (decision 3 of `docs/PACKER.md`).
- * - `locked-kept`: each locked item that moved by more than `RECORD_EPS`, or that has no placement.
+ * - `in-container`: each item with its margin that goes out of the container by more than `tolerance.overlap`. The inset of
+ *   the container makes each side smaller (decision 3 of `docs/PACKER.md`). A fixed side comes from the input.
+ *   A free side goes from the origin of the container to `output.size`, with a tolerance of `RECORD_EPS` or more.
+ *   Each side of `output.size` that is not finite, or that differs from a fixed side of the input, is one more break.
+ * - `locked-kept`: each locked item that moved by more than `RECORD_EPS`, that turned, or that has no placement.
+ *   Each item that turned with no `turnable` is a break.
+ *   An obstacle that moved with no `move` is a break. An obstacle that moved out of the container is a break too. An obstacle that starts outside can stay there.
  * - `complete`: each item with no placement that is not in the overflow. A locked item breaks `locked-kept` in its place.
  *   Each id that breaks the rule of `outputIds` also counts one time: two placements, an unknown id, or an item in the two lists.
  *   The other rules read the first placement of an id, as `toRects` and `frameOfOutput` do.
  * - `anchor-kept`: each item with an `anchor` that is not at its place on the side, or that has no placement.
  *   Only an input with an anchor has this count. The rule reads the final size of the output.
+ *
+ * A placement with an `x` or a `y` that is not finite is a break of `in-container`. The item then has no box for the other rules.
+ * For a locked item, it is also a break of `locked-kept`, and the item stays at its input position. An entry of `moved`
+ * that is not finite is a break of `locked-kept`, and the obstacle stays at its input position.
  *
  * A locked item with no placement stays at its input position for `no-overlap` and `in-container`. A locked item with no
  * `x` or no `y` in the input is a bad input. The rules skip it, as `packHard` of the contract does. `checkInput` finds it.
@@ -95,7 +103,9 @@ export function circleBoxes(input: PackInput, placements: readonly Placement[]):
  * A circle item in a circle container counts by distance, also with a free size, by `circlesOutside` of the contract.
  * With `options.exactContainer` set to `false`, only the bounding box of the container counts.
  *
- * These counts are the rules of `HARD_RULE_VERSION` 2 of the contract.
+ * On an output that breaks none of these rules, the counts are those of `packHard` of the contract. `packHard` of
+ * `HARD_RULE_VERSION` 3 counts fewer breaks. It does not count a number that is not finite, or a box out of a free side.
+ * It also does not count a move or a turn with no permission.
  */
 export function checkHard(
   input: PackInput,
@@ -108,6 +118,7 @@ export function checkHard(
   const overflow = new Set(output.overflow);
   let lockedKept = 0;
   let complete = breaks.length;
+  let outside = 0;
 
   const boxes: Box[] = [];
   const ids: string[] = [];
@@ -117,7 +128,13 @@ export function checkHard(
     if (item.locked === true && (item.x === undefined || item.y === undefined)) continue;
     const lockedAt = item.locked === true ? { x: item.x!, y: item.y! } : undefined;
     let p: Pick<Placement, "x" | "y" | "turn"> | undefined = placements.get(item.id);
-    if (p === undefined) {
+    // Each comparison with NaN is false. Thus a number that is not finite is a break before the rules read it
+    if (p !== undefined && !(Number.isFinite(p.x) && Number.isFinite(p.y))) {
+      outside += 1;
+      if (lockedAt === undefined) continue;
+      lockedKept += 1;
+      p = lockedAt;
+    } else if (p === undefined) {
       if (lockedAt === undefined) {
         if (!overflow.has(item.id)) complete += 1;
         continue;
@@ -126,8 +143,8 @@ export function checkHard(
       lockedKept += 1;
       p = lockedAt;
     } else if (lockedAt !== undefined) {
-      if (Math.abs(p.x - lockedAt.x) > RECORD_EPS || Math.abs(p.y - lockedAt.y) > RECORD_EPS) lockedKept += 1;
-    }
+      if (p.turn === 90 || Math.abs(p.x - lockedAt.x) > RECORD_EPS || Math.abs(p.y - lockedAt.y) > RECORD_EPS) lockedKept += 1;
+    } else if (p.turn === 90 && item.turnable !== true) lockedKept += 1;
     const placed: Item = p.turn === 90 ? turnItem(item) : item;
     const m = marginOf(placed);
     const area = placed.shape === undefined ? { x: 0, y: 0, w: placed.w, h: placed.h } : boundsOf(placed.shape);
@@ -140,12 +157,40 @@ export function checkHard(
   }
   const pairs = pairGapsOf(input);
 
+  const { container } = input;
+  const shape = container.shape === undefined ? undefined : boundsOf(container.shape);
+  const x = shape?.x ?? 0;
+  const y = shape?.y ?? 0;
+  const w = shape?.w ?? container.w ?? Infinity;
+  const h = shape?.h ?? container.h ?? Infinity;
+  const inset = container.inset ?? 0;
+  const fixedW = container.fixed === "size" || container.fixed === "width";
+  const fixedH = container.fixed === "size" || container.fixed === "height";
+  // The container that the output states: a fixed side from the input, and a free side from `output.size`
+  const { size } = output;
+  if (!Number.isFinite(size.w) || (fixedW && Math.abs(size.w - w) > RECORD_EPS)) outside += 1;
+  if (!Number.isFinite(size.h) || (fixedH && Math.abs(size.h - h) > RECORD_EPS)) outside += 1;
+  const farX = x + (fixedW ? w : Number.isFinite(size.w) ? size.w : Infinity);
+  const farY = y + (fixedH ? h : Number.isFinite(size.h) ? size.h : Infinity);
+  const freeTol = Math.max(tol, RECORD_EPS);
+
   const moved = new Map(output.moved.map((m) => [m.id, m]));
   const obstacles: Region[] = (input.obstacles ?? []).map((o) => {
     const at = moved.get(o.id);
     if (at === undefined) return o.region;
+    if (!(Number.isFinite(at.x) && Number.isFinite(at.y))) {
+      lockedKept += 1;
+      return o.region;
+    }
     const b = boundsOf(o.region);
-    return translate(o.region, at.x - b.x, at.y - b.y);
+    const dx = at.x - b.x;
+    const dy = at.y - b.y;
+    const free = o.move !== undefined;
+    // A side counts only when the obstacle goes further out of it than at its input place
+    const outX = (dx < -RECORD_EPS && at.x < x - freeTol) || (dx > RECORD_EPS && at.x + b.w > farX + freeTol);
+    const outY = (dy < -RECORD_EPS && at.y < y - freeTol) || (dy > RECORD_EPS && at.y + b.h > farY + freeTol);
+    if (free ? outX || outY : Math.abs(dx) > RECORD_EPS || Math.abs(dy) > RECORD_EPS) lockedKept += 1;
+    return translate(o.region, dx, dy);
   });
 
   // A13: the probe of the bench command `predicates` sees each pair and each box. Without a probe, these lines make no object
@@ -172,25 +217,17 @@ export function checkHard(
     for (const region of obstacles) if (regionHitsRect(region, rect)) overlaps += 1;
   }
 
-  const { container } = input;
-  const shape = container.shape === undefined ? undefined : boundsOf(container.shape);
-  const x = shape?.x ?? 0;
-  const y = shape?.y ?? 0;
-  const w = shape?.w ?? container.w ?? Infinity;
-  const h = shape?.h ?? container.h ?? Infinity;
-  const inset = container.inset ?? 0;
-  const fixedW = container.fixed === "size" || container.fixed === "width";
-  const fixedH = container.fixed === "size" || container.fixed === "height";
   const trueOutline = options.exactContainer !== false;
   const exact = trueOutline && container.fixed === "size" ? container.shape : undefined;
   const ring: LayoutContainer | undefined = trueOutline && container.shape?.kind === "circle" ? { ...container, w: output.size.w, h: output.size.h } : undefined;
-  let outside = 0;
   for (const [i, box] of boxes.entries()) {
     const outX = fixedW && (box.l < x + inset - tol || box.r > x + w - inset + tol);
     const outY = fixedH && (box.t < y + inset - tol || box.b > y + h - inset + tol);
     if (probe !== undefined) probe("container", { box, x, y, w, h, inset, tolerance: tol, fixedW, fixedH }, outX || outY);
+    const freeX = !fixedW && (box.l < x + inset - freeTol || box.r > farX - inset + freeTol);
+    const freeY = !fixedH && (box.t < y + inset - freeTol || box.b > farY - inset + freeTol);
     const disc = ring === undefined ? undefined : discs[i];
-    if (outX || outY) outside += 1;
+    if (outX || outY || freeX || freeY) outside += 1;
     else if (ring !== undefined && disc !== undefined) outside += ringOutside({ schema: "layout-input/1", id: "check", container: ring, boxes: [disc] }, tol);
     else if (exact !== undefined && !rectInRegion(exact, inner({ l: box.l - inset, t: box.t - inset, r: box.r + inset, b: box.b + inset }, tol))) outside += 1;
   }

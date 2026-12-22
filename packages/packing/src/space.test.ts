@@ -267,6 +267,55 @@ describe("freeSpace", () => {
     expect(space.nextY(30, 50, 100)).toBe(40);
     expect(space.nextY(40, 60, 100)).toBe(60);
   });
+
+  /** The first top edge after `from` where the box fits, by a scan with a small step. */
+  const scan = (space: ReturnType<typeof freeSpace>, from: number, w: number, h: number, bottom: number): number => {
+    for (let k = 1; from + k * 0.01 + h <= bottom; k++) if (Number.isFinite(space.fitX(0, w, from + k * 0.01, from + k * 0.01 + h))) return from + k * 0.01;
+    return Infinity;
+  };
+  /** The first top edge after `from` where the box fits, by the steps of `nextY`. */
+  const steps = (space: ReturnType<typeof freeSpace>, from: number, w: number, h: number): number => {
+    for (let y = space.nextY(from, from + h, w), n = 0; y < Infinity && n < 200; y = space.nextY(y, y + h, w), n++) if (Number.isFinite(space.fitX(0, w, y, y + h))) return y;
+    return Infinity;
+  };
+
+  it("steps down a polygon to the exact top edge where a span gets the width", () => {
+    const triangle = freeSpace({ container: { fixed: "size", shape: { kind: "polygon", points: [[50, 0], [100, 100], [0, 100]] } }, items: [] });
+    // A strip from y has the width y at its top edge
+    for (const w of [5, 20, 37, 80]) expect(triangle.nextY(0, 10, w), String(w)).toBeCloseTo(w, 4);
+    const trapezoid = freeSpace({ container: { fixed: "size", shape: { kind: "polygon", points: [[30, 0], [50, 0], [100, 100], [0, 100]] } }, items: [] });
+    // The width at y is 20 + 0.8 * y
+    expect(trapezoid.nextY(0, 10, 60)).toBeCloseTo(50, 4);
+  });
+
+  it("finds the same top edge as a scan with a small step in random polygons", () => {
+    const next = mulberry32(7);
+    let found = 0;
+    for (let n = 0; n < 150; n++) {
+      const count = 3 + Math.floor(next() * 7);
+      const points = Array.from({ length: count }, (_, i): [number, number] => {
+        const angle = (2 * Math.PI * i) / count;
+        const r = 20 + 30 * next();
+        return [50 + r * Math.cos(angle), 50 + r * Math.sin(angle)];
+      });
+      const margin = n % 3 === 0 ? { margins: { container: 2 } } : {};
+      const space = freeSpace({ container: { fixed: "size", shape: { kind: "polygon", points } }, items: [], ...margin });
+      const [w, h] = [4 + 30 * next(), 3 + 15 * next()];
+      if (Number.isFinite(space.fitX(0, w, 0, h))) continue;
+      const truth = scan(space, 0, w, h, 100);
+      const got = steps(space, 0, w, h);
+      if (truth < Infinity) found++;
+      if (truth < Infinity || got < Infinity) expect(Math.abs(got - truth), `${n}: ${JSON.stringify({ points, w, h, got, truth })}`).toBeLessThan(0.0101);
+    }
+    expect(found).toBeGreaterThan(60);
+  });
+
+  it("fills a triangle with rows of equal items", () => {
+    const container: PackInput["container"] = { fixed: "size", shape: { kind: "polygon", points: [[50, 0], [100, 100], [0, 100]] } };
+    const items = Array.from({ length: 20 }, (_, i) => ({ id: `i${i}`, w: 20, h: 10 }));
+    // Rows start at 20, 30 and so on. They hold 1, 1, 2, 2, 3, 3, 4 and 4 items
+    expect(packWith("rows", { container, items }).placements).toHaveLength(20);
+  });
 });
 
 describe("lowestWindow with a limit", () => {

@@ -56,7 +56,7 @@ export const SKIP_ROWS: readonly SkipRow[] = [
     ],
     reasons: FREE_FORMS,
     word: "composition",
-    why: "A width search over the strategy gives each free form. The function `aspectFit` is that composition, and item k166 adds it as a named entry.",
+    why: "A width search over the strategy gives each free form. The entry `aspect-fit-<entry>` is that composition, with its own name and its own figures.",
   },
   {
     entries: ["push"],
