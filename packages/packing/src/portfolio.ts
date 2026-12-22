@@ -5,7 +5,7 @@ import { pickMoves, portfolio, type Member, type Portfolio, type PortfolioKey, t
 import type { PackInput, PackOutput } from "./contract.ts";
 import { samePlacements } from "./layout-input.ts";
 import { MEASURE_SPECS } from "./measures.ts";
-import { packWith, strategy } from "./registry.ts";
+import type { Registry } from "./registry-access.ts";
 import { measureKey, measureLevel } from "./select-key.ts";
 import { checkBudgetWork, meterMembers, workMeasures, workMeter, workTrace } from "./work.ts";
 
@@ -19,6 +19,9 @@ export interface PortfolioEntry {
   /** The options of the member over the defaults of the strategy */
   options?: unknown;
 }
+
+/** The members of a portfolio: a list, or a function of the input that gives the list. */
+export type PortfolioMembers = readonly (string | PortfolioEntry)[] | ((input: PackInput) => readonly (string | PortfolioEntry)[]);
 
 /** The options of `packPortfolio`. The time limit and the member limit are those of `portfolio` of the contract. */
 export interface PackPortfolioOptions {
@@ -60,29 +63,9 @@ export const PORTFOLIO_LEVELS: readonly SelectLevel[] = Object.freeze([
   { id: "pack.fill", spec: MEASURE_SPECS["pack.fill"] },
 ] as SelectLevel[]);
 
-/**
- * This function makes an opt-in portfolio of strategies of the registry with `portfolio` of the contract.
- * Its `pick(input)` packs the input with each member and gives the output of the winner, its id and the trace.
- *
- * - A member is a strategy id, or a `PortfolioEntry` with options. The members run in the given order.
- * - `members` is a list, or a function of the input that gives the list. The strategy `portfolio` uses the function form.
- * - The key is the hard breaks, then `pack.overflow.excessArea`, then `pack.fill`. `PORTFOLIO_LEVELS` gives the specs.
- *   The option `key` gives other measures after the hard breaks.
- * - The key reads the measures after `roundMeasures`, as a record keeps them. A replay of the records gives the same pick.
- * - The hash of the key is `outputHash`. `selectBest` of the contract picks the winner.
- * - The output of the winner gets the trace stage `portfolio` with `move.pick` of `pickMoves`.
- * - `pick` hashes the output of each member. `run` does not hash. It compares the base and the winner with `samePlacements` (k130).
- *   Thus `run` gives the output of `pick` at a lower cost.
- * - With `budgetWork`, the stage also has `work.spent`, `work.budget` and `work.stopped`. A member that the work limit cuts has the status `cut`.
- * - The function throws a `RangeError` for a `budgetWork` that is not a whole number of 0 or more.
- * - The function throws a `RangeError` for an unknown strategy, an empty list, two members with the same id and an unknown measure of `key`.
- *   With the function form, `pick` throws this error for the list of an input.
- */
-export function packPortfolio(
-  members: readonly (string | PortfolioEntry)[] | ((input: PackInput) => readonly (string | PortfolioEntry)[]),
-  options: PackPortfolioOptions = {},
-): Portfolio<PackInput, PackOutput> {
-  return portfolioWith(members, measureKey(options.key === undefined ? PORTFOLIO_LEVELS.slice(1) : options.key.map(measureLevel)), options);
+/** This function makes a portfolio of strategies of a registry. `packPortfolio` tells the portfolio. */
+export function portfolioOf(registry: Registry, members: PortfolioMembers, options: PackPortfolioOptions = {}): Portfolio<PackInput, PackOutput> {
+  return portfolioWith(registry, members, measureKey(options.key === undefined ? PORTFOLIO_LEVELS.slice(1) : options.key.map(measureLevel)), options);
 }
 
 /**
@@ -90,7 +73,8 @@ export function packPortfolio(
  * The bench uses it with an empty key, to time the wrapper alone (k130). The package root does not export it.
  */
 export function portfolioWith(
-  members: readonly (string | PortfolioEntry)[] | ((input: PackInput) => readonly (string | PortfolioEntry)[]),
+  registry: Registry,
+  members: PortfolioMembers,
   key: PortfolioKey<PackInput, PackOutput>,
   options: PackPortfolioOptions = {},
 ): Portfolio<PackInput, PackOutput> {
@@ -98,8 +82,8 @@ export function portfolioWith(
   const toMembers = (given: readonly (string | PortfolioEntry)[]): Member<PackInput, PackOutput>[] =>
     given.map((m) => {
       const e = typeof m === "string" ? { id: m, strategy: m } : m;
-      strategy(e.strategy);
-      return { id: e.id, run: (input: PackInput): PackOutput => packWith(e.strategy, input, e.options, seed) };
+      registry.strategy(e.strategy);
+      return { id: e.id, run: (input: PackInput): PackOutput => registry.packWith(e.strategy, input, e.options, seed) };
     });
   const list = typeof members === "function" ? (input: PackInput): Member<PackInput, PackOutput>[] => toMembers(members(input)) : toMembers(members);
   const limits = {

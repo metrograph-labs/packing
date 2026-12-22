@@ -7,7 +7,7 @@
    "commit": "3a73155",
    "date": "2026-10-28",
    "run": null,
-   "source": "packages/packing/src/select.ts, SELECT_TABLE"
+   "source": "packages/packing/src/select-table.ts, SELECT_TABLE"
   },
   {
    "release": "0.2.10",

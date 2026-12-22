@@ -5,7 +5,8 @@ import { maxrects, push, rows, shelf, skyline } from "./adapters.ts";
 import type { PackInput, PackOutput } from "./contract.ts";
 import { portfolioDefaultMembers, portfolioMembers } from "./portfolio-cell.ts";
 import { PORTFOLIO_SETS } from "./portfolio-sets.ts";
-import { packPortfolio, type PortfolioEntry } from "./portfolio.ts";
+import { portfolioOf, type PortfolioEntry } from "./portfolio.ts";
+import type { Registry } from "./registry-access.ts";
 import type { PackContext, Strategy, Supports } from "./strategy.ts";
 
 /** The options of the strategy `portfolio`. Without options, the output is a function of the input only. */
@@ -40,19 +41,8 @@ function unionSupports(): Supports {
   return out as unknown as Supports;
 }
 
-/**
- * The strategy `portfolio`: `packPortfolio` with the function form `(input) => portfolioMembers(input, k)`. The seed of the context
- * goes to each member. Its supports are the union of the supports of the members.
- *
- * - Without `k` and `maxMembers`, the members are the set of 3 of the cell, and `maxMembers` is `defaultMembers` of the cell.
- *   The default output thus does not depend on the clock.
- * - A member that does not support the cell of an input throws, and it does not win. When each member throws, the strategy throws the first error.
- * - The option `budgetMs` goes to `portfolio` of the contract. The first member always runs.
- * - The option `budgetWork` goes to `packPortfolio`. With `budgetMs`, the limit that ends first cuts.
- * - With `members`, each input gets these members, and `maxMembers` has no default. The id of the portfolio stays `portfolio`.
- * - The strategy throws a `RangeError` for a `k` other than 2 or 3, and for `k` with `members`.
- */
-export const portfolioStrategy: Strategy<PortfolioStrategyOptions> = {
+/** This function makes the strategy `portfolio` for the members of a registry. `portfolioStrategy` of the registry tells the strategy. */
+export const createPortfolioStrategy = (registry: Registry): Strategy<PortfolioStrategyOptions> => ({
   id: "portfolio",
   family: "portfolio",
   catalog: [],
@@ -67,6 +57,6 @@ export const portfolioStrategy: Strategy<PortfolioStrategyOptions> = {
     const count = maxMembers ?? (k === undefined && members === undefined ? portfolioDefaultMembers(input) : undefined);
     const limits = { ...(count === undefined ? {} : { maxMembers: count }), ...(budgetMs === undefined ? {} : { budgetMs }), ...(budgetWork === undefined ? {} : { budgetWork }), ...(key === undefined ? {} : { key }) };
     const list = members ?? ((x: PackInput) => portfolioMembers(x, size));
-    return packPortfolio(list, { id: k === undefined ? "portfolio" : `portfolio-k${k}`, seed: context.seed, ...limits }).run(input);
+    return portfolioOf(registry, list, { id: k === undefined ? "portfolio" : `portfolio-k${k}`, seed: context.seed, ...limits }).run(input);
   },
-};
+});

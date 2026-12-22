@@ -40,7 +40,7 @@ const SUBPATHS: Readonly<Record<string, readonly string[]>> = {
 /** This subpath reads the live strategies on purpose, so it has no check of the modules that it reaches. The size gate holds its size. */
 const WHOLE_ENGINE = ["strategy-catalog"];
 
-const HUBS = ["index.ts", "registry.ts", "adapters.ts", "pack.ts", "free.ts", "select.ts", "portfolio-sets.ts"];
+const HUBS = ["index.ts", "registry.ts", "adapters.ts", "pack.ts", "free.ts", "pack-portfolio.ts", "portfolio-sets.ts"];
 
 /** This function gives the relative value imports and re-exports of a source file, as absolute paths. */
 function valueImports(file: string): string[] {

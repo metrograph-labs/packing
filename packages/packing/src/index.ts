@@ -97,7 +97,26 @@ export {
 export { BEST_FIT_SIDES, type BestFitSide } from "./best-fit.ts";
 export { BOTTOM_LEFT_RULES, type BottomLeftRule } from "./bottom-left.ts";
 export { fromRects, toRects } from "./convert.ts";
-export { aspectFitStrategy, composites, shapeStrategies, strategies, type StrategyKind, type StrategyListing, type AspectFitStrategyOptions } from "./registry.ts";
+export {
+  annealStrategy,
+  aspectFitStrategy,
+  bboxStrategy,
+  composites,
+  forceStrategy,
+  geneticStrategy,
+  overlapMinStrategy,
+  portfolioStrategy,
+  relaxStrategy,
+  restartsStrategy,
+  ruinRecreateStrategy,
+  selectStrategy,
+  shapeStrategies,
+  strategies,
+  tabuStrategy,
+  type StrategyKind,
+  type StrategyListing,
+  type AspectFitStrategyOptions,
+} from "./registry.ts";
 export {
   EXACT_STRATEGY_NODE_LIMIT,
   MASONRY_METHOD_IDS,
@@ -133,11 +152,12 @@ export {
 export { CIRCLE_QUASI_PHYSICAL_MAX_ITERATIONS, CIRCLE_QUASI_PHYSICAL_STAGE, circleQuasiPhysical, circlesOutside, type CircleQuasiPhysicalOptions } from "./circle-quasi-physical.ts";
 export { circleOverlaps, HOLE_DEGREE_MAX_STEPS, HOLE_DEGREE_STAGE, holeDegree, type HoleDegreeStrategyOptions } from "./hole-degree.ts";
 export { ASPECT_FIT_FACTORS, ASPECT_FIT_LEVELS, ASPECT_FIT_STAGE, aspectFit, type AspectFitOptions } from "./aspect-fit.ts";
-export { hardBreaks, packPortfolio, PORTFOLIO_LEVELS, PORTFOLIO_STAGE, type PackPortfolioOptions, type PortfolioEntry } from "./portfolio.ts";
-export { RESTART_PERTURBS, RESTARTS_STAGE, restartsStrategy, type RestartPerturb, type RestartsStrategyOptions } from "./restarts.ts";
+export { packPortfolio } from "./pack-portfolio.ts";
+export { hardBreaks, PORTFOLIO_LEVELS, PORTFOLIO_STAGE, type PackPortfolioOptions, type PortfolioEntry } from "./portfolio.ts";
+export { RESTART_PERTURBS, RESTARTS_STAGE, type RestartPerturb, type RestartsStrategyOptions } from "./restarts.ts";
 export { packWork, WORK_BUDGET, WORK_SPENT, WORK_STOPPED } from "./work.ts";
-export { BBOX_SHAPES, bboxStrategy, type BboxStrategyOptions } from "./bbox.ts";
-export { OVERLAP_MIN_STAGE, overlapMinStrategy, type OverlapMinStrategyOptions } from "./overlap-min.ts";
+export { BBOX_SHAPES, type BboxStrategyOptions } from "./bbox.ts";
+export { OVERLAP_MIN_STAGE, type OverlapMinStrategyOptions } from "./overlap-min.ts";
 export { compactLeft, compactUp } from "./compact.ts";
 export { matchPlaces } from "./match.ts";
 export { keepOrthogonal } from "./orthogonal.ts";
@@ -146,18 +166,15 @@ export { NEAR_RECTS_STAGE, packNearRects, type NearRectsOptions } from "./near-r
 export { packRasterNofit, RASTER_NOFIT_MAX_CELLS, RASTER_NOFIT_STAGE, rasterCell, rasterCover, type RasterCover, type RasterNofitOptions } from "./raster-nofit.ts";
 export {
   ANNEAL_STAGE,
-  annealStrategy,
   GENETIC_STAGE,
-  geneticStrategy,
   TABU_STAGE,
-  tabuStrategy,
   type AnnealStrategyOptions,
   type GeneticStrategyOptions,
   type TabuStrategyOptions,
 } from "./order-search.ts";
-export { RELAX_MAX_CONSTRAINTS, RELAX_PULL_MAX_BOXES, RELAX_STAGE, relaxStrategy, type RelaxStrategyOptions } from "./relax.ts";
-export { FORCE_MAX_BOXES, FORCE_MAX_FIXED, FORCE_STAGE, forceStrategy, type ForceStrategyOptions } from "./force.ts";
-export { RUIN_KINDS, RUIN_RECREATE_STAGE, ruinRecreateStrategy, type RuinKind, type RuinRecreateStrategyOptions } from "./ruin-recreate.ts";
+export { RELAX_MAX_CONSTRAINTS, RELAX_PULL_MAX_BOXES, RELAX_STAGE, type RelaxStrategyOptions } from "./relax.ts";
+export { FORCE_MAX_BOXES, FORCE_MAX_FIXED, FORCE_STAGE, type ForceStrategyOptions } from "./force.ts";
+export { RUIN_KINDS, RUIN_RECREATE_STAGE, type RuinKind, type RuinRecreateStrategyOptions } from "./ruin-recreate.ts";
 export {
   cellKey,
   PORTFOLIO_FRAME_MS,
@@ -178,23 +195,19 @@ export {
   type SpreadBand,
 } from "./portfolio-cell.ts";
 export { PORTFOLIO_SETS } from "./portfolio-sets.ts";
-export { portfolioStrategy, type PortfolioStrategyOptions } from "./portfolio-strategy.ts";
+export type { PortfolioStrategyOptions } from "./portfolio-strategy.ts";
 export {
   checkSelectTable,
   PACK_DEFAULT_TABLE,
   SELECT_MAX_DEPTH,
-  SELECT_MEMBERS,
-  SELECT_STAGE,
   SELECT_TABLE,
-  selectFeatures,
   selectLeaf,
-  selectStrategy,
   type SelectFeatures,
   type SelectFlagFeature,
   type SelectNode,
   type SelectNumberFeature,
-  type SelectStrategyOptions,
-} from "./select.ts";
+} from "./select-table.ts";
+export { SELECT_MEMBERS, SELECT_STAGE, selectFeatures, type SelectStrategyOptions } from "./select-core.ts";
 export type { Portfolio, PortfolioPick, PortfolioTrace, MemberTrace, SelectLevel } from "@mark1russell7/layout-contract";
 export { configOfStrategy, PACK_SPACE_LEFT_OUT, PACK_SPACE_OPTIONS, packConfig, packSpace, type OptionPlace, type StrategyPoint } from "./pack-space.ts";
 export { packOperators } from "./pack-operators.ts";

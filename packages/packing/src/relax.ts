@@ -7,7 +7,7 @@ import { guillotine, maxrects, rows, shelf, skyline } from "./adapters.ts";
 import { checkHard } from "./check.ts";
 import type { PackInput, PackOutput } from "./contract.ts";
 import type { PortfolioEntry } from "./portfolio.ts";
-import { packWith, strategy } from "./registry.ts";
+import type { Registry } from "./registry-access.ts";
 import { Boxes, TOUCH } from "./separation.ts";
 import { assertSupported, type PackContext, type Strategy, type Supports } from "./strategy.ts";
 
@@ -62,10 +62,10 @@ function relaxSupports(): Supports {
 }
 
 /** This function checks the options of `relax`, and gives the member with its options. It throws a `RangeError` for a bad option. */
-function checked(options: RelaxStrategyOptions): PortfolioEntry {
+function checked(registry: Registry, options: RelaxStrategyOptions): PortfolioEntry {
   const given = options.member ?? DEFAULT_MEMBER;
   const member = typeof given === "string" ? { id: given, strategy: given } : given;
-  strategy(member.strategy);
+  registry.strategy(member.strategy);
   const { strength } = options;
   if (strength !== undefined && !(strength >= 0 && strength <= 1)) throw new RangeError(`The option strength of relax is a number from 0 to 1, not ${String(strength)}.`);
   const { pull } = options;
@@ -218,29 +218,22 @@ function hardSum(input: PackInput, output: PackOutput): number {
   return Object.values(checkHard(input, output, undefined, { exactContainer: false })).reduce((a, b) => a + b, 0);
 }
 
-/**
- * The composite strategy `relax` of roadmap item k124. The member packs the input. Then the pass moves the boxes on
- * each fixed side, so that the slack is even. The placed set and the size do not change. A free side does not move.
- *
- * With the option `pull`, the boxes then move along their free space toward their linked boxes. The pull also moves
- * the boxes on a free side, in the output size of the member. The output keeps that size, and the wire length does not grow.
- *
- * When the pass gives more hard breaks than the member, the output is the output of the member.
- * The trace stage `relax` has `move.relax` (the count of the moved boxes), `relax.constraints` and `relax.fallback`.
- * With `pull`, it also has `relax.pull.rounds`, `relax.pull.before` and `relax.pull.after` (the wire lengths).
- */
-export const relaxStrategy: Strategy<RelaxStrategyOptions> = {
+/** The supports of the strategy of this module */
+const SUPPORTS: Supports = /* @__PURE__ */ relaxSupports();
+
+/** This function makes the strategy `relax` for the members of a registry. `relaxStrategy` of the registry tells the strategy. */
+export const createRelax = (registry: Registry): Strategy<RelaxStrategyOptions> => ({
   id: "relax",
   family: "relax",
   catalog: ["overlap-vpsc"],
-  supports: relaxSupports(),
+  supports: SUPPORTS,
   defaults: { strength: 1 },
   deterministic: true,
   pack(input: PackInput, options: RelaxStrategyOptions, context: PackContext): PackOutput {
-    assertSupported(relaxStrategy.supports, input);
-    const member = checked(options);
+    assertSupported(SUPPORTS, input);
+    const member = checked(registry, options);
     const strength = options.strength ?? 1;
-    const base = packWith(member.strategy, input, member.options, context.seed);
+    const base = registry.packWith(member.strategy, input, member.options, context.seed);
     const pull = options.pull ?? 0;
     const measures: Record<string, number> = { "move.relax": 0, "relax.constraints": 0, "relax.moved": 0, "relax.fallback": 0 };
     if (pull > 0) Object.assign(measures, { "relax.pull.rounds": 0, "relax.pull.before": 0, "relax.pull.after": 0 });
@@ -271,4 +264,4 @@ export const relaxStrategy: Strategy<RelaxStrategyOptions> = {
     if (hardSum(input, output) > hardSum(input, base)) return keep(1);
     return output;
   },
-};
+});

@@ -57,7 +57,7 @@ describe("the rule of the ids of an output", () => {
           if (error instanceof UnsupportedCell) continue;
           throw error;
         }
-        expect(outputIds(packed.items.map((i) => i.id), output).breaks, `${s.id} on ${g.id}`).toEqual([]);
+        expect(outputIds(packed.items.map((i) => i.id), output).breaks, `${s.id} on ${g.name}`).toEqual([]);
         runs++;
       }
     }

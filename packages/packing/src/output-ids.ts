@@ -11,7 +11,8 @@ export interface OutputIds {
 }
 
 /**
- * This function reads the ids of an output by one rule: each id of `placements` and of `overflow` is an item, and each item is in these two lists one time at most.
+ * This function reads the ids of an output by one rule. Each id of `placements` and of `overflow` is an item, and an
+ * item is in these two lists one time at most.
  *
  * - The first placement of an id wins. A later placement of that id breaks the rule, and no reader uses it.
  * - A placement of an id that is not an item breaks the rule, and `placements` of the result does not have it.
