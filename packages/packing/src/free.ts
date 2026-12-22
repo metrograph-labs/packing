@@ -1,3 +1,4 @@
+import { assertRectNumbers } from "./input-numbers.ts";
 import { placeLayout } from "./pack.ts";
 import { Rect } from "./rect.ts";
 import { packFreeWith, type FreeWidthOptions, type FreeWidthResult } from "./free-width.ts";
@@ -15,5 +16,6 @@ export { aspectError, packFreeWith, type FreeWidthOptions, type FreeWidthResult,
  * - Each strategy of `pack` works with this function, because it only changes the width.
  */
 export function packFree<T>(rects: Rect<T>[], outer: Rect<T> = new Rect(), options: FreeWidthOptions = {}): FreeWidthResult<T> {
+  assertRectNumbers(rects, outer);
   return packFreeWith(rects, outer, options, placeLayout);
 }

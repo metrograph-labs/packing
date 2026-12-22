@@ -1,6 +1,7 @@
 import { itemShapeOf as contractItemShape, type ClaimBreak } from "@mark1russell7/layout-contract";
 import { mulberry32 as homeMulberry32 } from "@mark1russell7/rigor-generators";
 import type { LayoutContainer, PackInput, PackOutput, Region } from "./contract.ts";
+import { assertInputNumbers } from "./input-numbers.ts";
 
 /**
  * For each dimension of the taxonomy, the values that a strategy supports. `docs/research/TAXONOMY.md` gives the values.
@@ -217,8 +218,12 @@ export function supportsCell(supports: Supports, cell: Partial<Record<Dimension,
   return unsupportedOf(supports, cell) === undefined;
 }
 
-/** This function throws `UnsupportedCell` for the first value of the cell of an input that `supports` does not hold. */
+/**
+ * This function throws `UnsupportedCell` for the first value of the cell of an input that `supports` does not hold.
+ * Before that, it throws a `RangeError` for a number that is not legal, for example a NaN width. The error names the field.
+ */
 export function assertSupported(supports: Supports, input: PackInput): void {
+  assertInputNumbers(input);
   const miss = unsupportedOf(supports, cellOf(input));
   if (miss) throw new UnsupportedCell(miss.dimension, miss.value);
 }

@@ -84,6 +84,8 @@ interface PackContext {
 ```
 
 - A strategy refuses an input outside its cells. It throws `UnsupportedCell`, with the dimension and the value. The benchmark records this result. It is not a failure of the strategy.
+- A strategy refuses a number that it cannot use. It throws a `RangeError` with the name of the field. A size is finite and 0 or more. A position, a margin, a gap, an inset, a rank and a link weight are finite. The `aspect` is above 0. Before 0.21.0, a container with a NaN width gave an output with each item in `overflow` and no error.
+- `pack` and `packFree` refuse a bad size of a rectangle in the same way. `checkInput` of the contract examines more: the ids, the references and a size of 0.
 - The layout of the obstacles, the sizes and the count are not in `Supports`. Each strategy supports each of their values. The benchmark measures how well.
 - An obstacle that is not a rectangle has no dimension of its own. `cellOf` reports it as the container shape `holes`.
 - The input format has no field for a hard order. Thus `cellOf` gives the order `free` or `soft`, and a caller asks for `hard` through the options of the strategy.

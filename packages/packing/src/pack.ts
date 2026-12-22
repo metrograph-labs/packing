@@ -1,4 +1,5 @@
 import { packGuillotine } from "./guillotine.ts";
+import { assertRectNumbers } from "./input-numbers.ts";
 import { packMaxRects } from "./maxrects.ts";
 import { packSized, type PackLayoutOptions } from "./pack-sized.ts";
 import { Rect } from "./rect.ts";
@@ -64,7 +65,9 @@ export function placeLayout<T>(rects: Rect<T>[], outer: Rect<T>, options: PackLa
  * - `options.strategy` selects `packRows`, `packSkyline`, `packShelf`, `packMaxRects` or `packGuillotine` after the width is set.
  * - Without `options.strategy`, a fixed size uses the table `SELECT_TABLE`: `packRows`, or `packMaxRects` with the rule `bl`.
  *   Another container uses `packRows`. `defaultLayoutOf` gives the choice.
+ * - A size that is not finite or below 0 throws a `RangeError`. The position of a locked rectangle must also be finite.
  */
 export function pack<T>(rects: Rect<T>[], outer: Rect<T> = new Rect(), options: PackLayoutOptions = {}): Rect<T> {
+  assertRectNumbers(rects, outer);
   return packSized(rects, outer, options, placeLayout);
 }
