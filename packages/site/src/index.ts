@@ -107,6 +107,7 @@ const STRATEGY_LABELS: Record<string, string> = {
   "shelf-knapsack": "Knapsack shelf",
   "five-block": "Five blocks",
   "width-reduction": "Width reduction",
+  "global-place": "Global placement",
   beam: "Beam search",
   "exact-strip": "Exact strip",
   "binary-height": "Binary height",

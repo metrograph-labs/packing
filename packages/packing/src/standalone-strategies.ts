@@ -15,6 +15,7 @@ import { shelfOnline, shelfOnlineRefusal, type ShelfOnlineOptions } from "./shel
 import { shelfFloorCeiling, shelfKnapsack, shelfLevelsRefusal, shelfSplitFit, type ShelfLevelsResult } from "./shelf-levels.ts";
 import { sleatorRefusal, sleatorStrip } from "./sleator.ts";
 import { assertSupported, UnsupportedCell, type PackContext, type Strategy, type Supports } from "./strategy.ts";
+import { GLOBAL_PLACE_DEPTH, GLOBAL_PLACE_ROUNDS, GLOBAL_PLACE_WINDOW, globalPlaceRefusal, packGlobalPlace, type GlobalPlaceOptions } from "./global-place.ts";
 import { packWidthReduction, WIDTH_REDUCTION_TRIALS, WIDTH_REDUCTION_WIDTHS, widthReductionRefusal, type WidthReductionOptions } from "./width-reduction.ts";
 import {
   treemapPack,
@@ -199,6 +200,22 @@ export const widthReductionStrategy: Strategy<WidthReductionOptions> = {
     const reason = widthReductionRefusal(input);
     if (reason !== null) throw refusal(reason);
     return refusing(() => packWidthReduction(input, { seed: context.seed, ...options }).output);
+  },
+};
+
+/** The strategy `global-place`: `packGlobalPlace` for a strip with many linked boxes. The context gives the seed. It has no limit of the count, because its time grows almost in a line. */
+export const globalPlaceStrategy: Strategy<GlobalPlaceOptions> = {
+  id: "global-place",
+  family: "global-place",
+  catalog: ["place-electrostatic"],
+  supports: STRIP_SUPPORTS,
+  defaults: { rounds: GLOBAL_PLACE_ROUNDS, window: GLOBAL_PLACE_WINDOW, depth: GLOBAL_PLACE_DEPTH },
+  deterministic: true,
+  pack(input: PackInput, options: GlobalPlaceOptions, context: PackContext): PackOutput {
+    assertSupported(globalPlaceStrategy.supports, input);
+    const reason = globalPlaceRefusal(input);
+    if (reason !== null) throw refusal(reason);
+    return refusing(() => packGlobalPlace(input, { seed: context.seed, ...options }).output);
   },
 };
 
@@ -391,4 +408,4 @@ export const sideAnchorsStrategy: Strategy<SideAnchorStrategyOptions> = {
 /**
  * The single strategies that a bench entry reaches by id. Each corpus run skips the cells that a strategy does not support.
  */
-export const standaloneStrategies: readonly Strategy[] = /* @__PURE__ */ Object.freeze([sleatorStrategy, shelfBreaksStrategy, shelfOnlineStrategy, shelfSplitFitStrategy, shelfFloorCeilingStrategy, shelfKnapsackStrategy, fiveBlockStrategy, widthReductionStrategy, beamStrategy, exactStripStrategy, binaryHeightStrategy, nearRectsStrategy, rasterNofitStrategy, masonryStrategy, treemapStrategy] as Strategy[]);
+export const standaloneStrategies: readonly Strategy[] = /* @__PURE__ */ Object.freeze([sleatorStrategy, shelfBreaksStrategy, shelfOnlineStrategy, shelfSplitFitStrategy, shelfFloorCeilingStrategy, shelfKnapsackStrategy, fiveBlockStrategy, widthReductionStrategy, globalPlaceStrategy, beamStrategy, exactStripStrategy, binaryHeightStrategy, nearRectsStrategy, rasterNofitStrategy, masonryStrategy, treemapStrategy] as Strategy[]);

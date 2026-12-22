@@ -2708,6 +2708,30 @@ Roadmap item k141 adds 14 entries to `ENTRIES`: `STANDALONE_ENTRIES` of `bench/e
 - Roadmap item k142 adds 9 strata to the sampler, 38 in all. The strata `exact-strip:1` and `treemap:1` accept few inputs, so a short sample misses them.
 - The entries are not members of the adversary or of the portfolio tools, because they do not support each cell.
 
+## The global placement
+
+`bench/global-place.ts` packs large strips with `packGlobalPlace` and with three fast strategies. The sides of the boxes are 4 to 31, and the strip is as wide as the side of a full square. Each row is the mean of 5 seeds.
+
+```
+node bench/global-place.ts --out report.json --sizes 1000,10000 --seeds 5
+```
+
+- The links have three families. In `grid`, each box has links to its neighbors on a hidden grid. In `clusters`, the links stay in small groups. In `none`, there is no link.
+- The column "height" is the height divided by the area bound. The column "wire" is the mean Manhattan distance between the centers of a link.
+
+| Links | Boxes | Strategy | Height | Wire |
+| --- | --- | --- | --- | --- |
+| `grid` | 10,000 | `global-place` | 1.143 | 64.9 |
+| `grid` | 10,000 | `maxrects`, rule `wire` | 1.018 | 857.6 |
+| `grid` | 10,000 | `maxrects`, rule `bl` | 1.002 | 1,167.7 |
+| `clusters` | 10,000 | `global-place` | 1.132 | 65.4 |
+| `clusters` | 10,000 | `maxrects`, rule `wire` | 1.019 | 834.0 |
+| `clusters` | 10,000 | `maxrects`, rule `bl` | 1.002 | 1,170.5 |
+| `none` | 10,000 | `global-place` | 1.144 | - |
+| `none` | 10,000 | `maxrects`, rule `bl` | 1.002 | - |
+
+The heights and the wires do not change with the computer. One local run took 0.7 to 2.0 seconds for 10,000 boxes with `global-place`, and less than 0.1 seconds with `maxrects`. The workflow `global-place.yml` gives the times of a CI runner.
+
 ## The split of the free space
 
 `bench/split-fill.ts` reads the mean fill of 4 placements alone and through the split `obstacle-cuts` of roadmap item k41. It has 120 inputs of `rect-grid`: 6 obstacle layouts, a fixed size and a free height, 10 seeds and 60 items. The prediction is `packing-k41-split-stage`.

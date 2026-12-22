@@ -37,6 +37,7 @@ export const SKIP_ROWS: readonly SkipRow[] = [
       "binary-height",
       "exact-strip",
       "five-block",
+      "global-place",
       "force-maxrects-bl",
       "force-rows",
       "force-skyline-bl-waste",

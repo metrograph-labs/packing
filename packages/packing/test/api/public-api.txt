@@ -106,6 +106,10 @@ type FreeWidthOptions: build/index.d.ts#FreeWidthOptions
 type FreeWidthResult: build/index.d.ts#FreeWidthResult
 type FreeWidthTry: build/index.d.ts#FreeWidthTry
 GENETIC_STAGE: build/index.d.ts#GENETIC_STAGE
+GLOBAL_PLACE_DEPTH: build/index.d.ts#GLOBAL_PLACE_DEPTH
+GLOBAL_PLACE_ROUNDS: build/index.d.ts#GLOBAL_PLACE_ROUNDS
+GLOBAL_PLACE_STAGE: build/index.d.ts#GLOBAL_PLACE_STAGE
+GLOBAL_PLACE_WINDOW: build/index.d.ts#GLOBAL_PLACE_WINDOW
 GRAPH_ORDERS: build/order.d.ts#GRAPH_ORDERS
 GUILLOTINE_CHOICES: build/layout-strategy.d.ts#GUILLOTINE_CHOICES
 GUILLOTINE_SPLITS: build/layout-strategy.d.ts#GUILLOTINE_SPLITS
@@ -113,6 +117,8 @@ type GeneratedInput: build/index.d.ts#GeneratedInput
 type GeneratorParams: build/index.d.ts#GeneratorParams
 type GeneratorStamp: build/index.d.ts#GeneratorStamp
 type GeneticStrategyOptions: build/index.d.ts#GeneticStrategyOptions
+type GlobalPlaceOptions: build/index.d.ts#GlobalPlaceOptions
+type GlobalPlaceResult: build/index.d.ts#GlobalPlaceResult
 type GraphOrder: build/order.d.ts#GraphOrder
 type GridFlowOptions: build/index.d.ts#GridFlowOptions
 type GridLanesOptions: build/index.d.ts#GridLanesOptions
@@ -401,6 +407,7 @@ gapToOpt: build/index.d.ts#gapToOpt
 generator: build/index.d.ts#generator
 generators: build/index.d.ts#generators
 geneticStrategy: build/index.d.ts#geneticStrategy
+globalPlaceRefusal: build/index.d.ts#globalPlaceRefusal
 graphOrder: build/order.d.ts#graphOrder
 guillotine: build/guillotine-strategy.d.ts#guillotine
 halfWide: build/index.d.ts#halfWide
@@ -452,6 +459,7 @@ packDefault: build/default.d.ts#packDefault
 packFiveBlock: build/index.d.ts#packFiveBlock
 packFrames: build/index.d.ts#packFrames
 packFree: build/index.d.ts#packFree
+packGlobalPlace: build/index.d.ts#packGlobalPlace
 packGuillotine: build/layout-strategy.d.ts#packGuillotine
 packMaxRects: build/layout-strategy.d.ts#packMaxRects
 packNearRects: build/index.d.ts#packNearRects
@@ -1186,6 +1194,18 @@ interface FreeWidthTry {
 ### build/index.d.ts#GENETIC_STAGE
 export declare const GENETIC_STAGE = "genetic";
 
+### build/index.d.ts#GLOBAL_PLACE_DEPTH
+export declare const GLOBAL_PLACE_DEPTH = 8;
+
+### build/index.d.ts#GLOBAL_PLACE_ROUNDS
+export declare const GLOBAL_PLACE_ROUNDS = 500;
+
+### build/index.d.ts#GLOBAL_PLACE_STAGE
+export declare const GLOBAL_PLACE_STAGE: string;
+
+### build/index.d.ts#GLOBAL_PLACE_WINDOW
+export declare const GLOBAL_PLACE_WINDOW = 32;
+
 ### build/index.d.ts#GeneratedInput
 interface GeneratedInput extends LayoutInput$1 {
   readonly set: string;
@@ -1214,6 +1234,24 @@ interface GeneticStrategyOptions {
   budgetWork?: number;
   population?: number;
   mutation?: number;
+}
+
+### build/index.d.ts#GlobalPlaceOptions
+interface GlobalPlaceOptions {
+  readonly rounds?: number;
+  readonly window?: number;
+  readonly depth?: number;
+  readonly seed?: number;
+}
+
+### build/index.d.ts#GlobalPlaceResult
+interface GlobalPlaceResult {
+  readonly output: PackOutput;
+  readonly rounds: number;
+  readonly overflow: number;
+  readonly spreadWire: number;
+  readonly wire: number;
+  readonly displacement: number;
 }
 
 ### build/index.d.ts#GridFlowOptions
@@ -2221,6 +2259,9 @@ export declare const generators: readonly CorpusGenerator[];
 ### build/index.d.ts#geneticStrategy
 export declare const geneticStrategy: Strategy<GeneticStrategyOptions>;
 
+### build/index.d.ts#globalPlaceRefusal
+export declare function globalPlaceRefusal(input: PackInput): string | null;
+
 ### build/index.d.ts#halfWide
 export declare const halfWide: CorpusGenerator<HalfWideParams>;
 
@@ -2359,6 +2400,9 @@ export declare function packFrames(id: string, input: PackInput, options?: unkno
 
 ### build/index.d.ts#packFree
 export declare function packFree<T>(rects: Rect<T>[], outer?: Rect<T>, options?: FreeWidthOptions): FreeWidthResult<T>;
+
+### build/index.d.ts#packGlobalPlace
+export declare function packGlobalPlace(input: PackInput, options?: GlobalPlaceOptions): GlobalPlaceResult;
 
 ### build/index.d.ts#packNearRects
 export declare function packNearRects(input: PackInput, options?: NearRectsOptions): PackOutput;

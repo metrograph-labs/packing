@@ -22,6 +22,7 @@ import type { BboxStrategyOptions } from "./bbox.ts";
 import type { BeamOptions } from "./beam.ts";
 import { FIVE_BLOCK_NODE_LIMIT, type FiveBlockOptions } from "./five-block.ts";
 import { BEAM_WIDTH } from "./beam.ts";
+import { GLOBAL_PLACE_DEPTH, GLOBAL_PLACE_ROUNDS, GLOBAL_PLACE_WINDOW, type GlobalPlaceOptions } from "./global-place.ts";
 import { WIDTH_REDUCTION_TRIALS, WIDTH_REDUCTION_WIDTHS, type WidthReductionOptions } from "./width-reduction.ts";
 import type { ShelfOnlineOptions } from "./shelf-online.ts";
 import type { BestFitStrategyOptions, BottomLeftStrategyOptions } from "./bottom-left-strategy.ts";
@@ -315,6 +316,12 @@ const SCHEMAS: Readonly<Record<string, Readonly<Record<string, AnyOption>>>> = {
     trials: { type: "integer", describe: "The count of the decoded orders of one search.", min: 1, max: 1024, scale: "log", default: WIDTH_REDUCTION_TRIALS },
     seed: SEED,
   } satisfies OptionSchema<WidthReductionOptions>,
+  "global-place": {
+    rounds: { type: "integer", describe: "The limit of the rounds of the spread.", min: 0, max: 10_000, default: GLOBAL_PLACE_ROUNDS },
+    window: { type: "integer", describe: "The count of the boxes that the legalization compares for one place.", min: 1, max: 1024, scale: "log", default: GLOBAL_PLACE_WINDOW },
+    depth: { type: "number", describe: "The cost of one unit of height against one unit of distance on x.", min: 0.001, max: 1000, scale: "log", default: GLOBAL_PLACE_DEPTH },
+    seed: SEED,
+  } satisfies OptionSchema<GlobalPlaceOptions>,
   beam: {
     width: { type: "integer", describe: "The count of the states that each level keeps, and the count of the children of a state.", min: 1, max: 64, scale: "log", default: BEAM_WIDTH },
   } satisfies OptionSchema<BeamOptions>,
@@ -392,6 +399,7 @@ const DESCRIBES: Readonly<Record<string, string>> = {
   sleator: "This strategy packs a strip with the algorithm of Sleator, with a proved bound of 2.5 times the optimum.",
   "five-block": "This strategy packs boxes of one size, with turns, in five blocks that split again.",
   "width-reduction": "This strategy reduces the width of a free container step by step, with a seeded search at each width.",
+  "global-place": "This strategy moves all boxes at one time, with pulls from the links, and then puts each box close to its target.",
   beam: "This strategy packs a strip with a beam search over the next item.",
   "exact-strip": "This strategy searches a small strip until it proves the smallest height.",
   "binary-height": "This strategy does a binary search of the height with a seeded search of orders.",

@@ -1750,6 +1750,23 @@ The table has the mean objective divided by the area of the items, on 12 made-up
 
 The search helps for few items. With 60 items, `maxrects` is better and faster. With turns and a weight above 0, `maxrects` is equal or better from 20 items on.
 
+## The global placement
+
+The function `packGlobalPlace` packs a strip with many linked boxes, as a program that places the cells of a chip. It takes the energy method of Lu 2015. The strategy `global-place` wraps it, and no default uses it.
+
+1. Each box starts close to the middle of a region of the strip width. The boxes fill 90 % of the region.
+2. The spread moves all boxes in each round. The links pull boxes together. Each box is also a charge, and the field of the charges pushes boxes out of the full bins.
+3. The weight of the field grows in each round. The spread stops when 10 % of the box area or less is above a full bin, or after `rounds` rounds. Boxes can overlap at this time.
+4. The legalization removes the overlaps. It takes the boxes in the order of the top of their targets, and it compares the next `window` boxes at each end of each piece of a skyline.
+5. A place costs its distance to the target on x and `depth` times its height. A higher `depth` gives a lower strip and longer wires.
+
+- The field comes from cosine series on a grid of 8 to 64 bins on each side. The angles come from square roots and products, so each JavaScript engine gives the same bytes.
+- The boxes do not turn. The function refuses a gap, a margin, a lock, a shape, an inset and an obstacle, and `globalPlaceRefusal` tells the reason.
+- The trace stage `global-place` has the rounds, the overflow, the wire length of the targets, the wire length of the layout and the mean distance between a box and its target.
+- Use it only for an input with links. Without links, `maxrects` gives a lower strip in less time.
+
+With 10,000 linked boxes, a link is 13 times shorter than with `maxrects` and the rule `wire`, and the strip is 11 to 12 % higher. `docs/BENCH.md`, "The global placement", has the table.
+
 ## Side anchors
 
 `packSideAnchors` is the first slice of roadmap item `k110`. An anchor fixes an item to one side of the container, at a fraction of the side or at an offset from its start.
@@ -1994,6 +2011,7 @@ The registry does not hold these strategies. `strategy`, `packWith` and `allStra
 | `binary-height` | `packBinaryHeight` | `binary-height` | `single` | `freeHeight` | `rect` |
 | `five-block` | `packFiveBlock` | `five-block` | `single` | `fixed`, `freeHeight` | `rect`, boxes of one size |
 | `width-reduction` | `packWidthReduction` | `width-reduction` | `single` | `freeAspect`, `freeArea` | `rect` |
+| `global-place` | `packGlobalPlace` | `global-place` | `single` | `freeHeight` | `rect` |
 | `beam` | `beamStrip` | `beam` | `single` | `freeHeight` | `rect` |
 | `near-rects` | `packNearRects` | `near-rects` | `single` | `fixed`, `freeHeight` | `rect`, `polygon`, `circle`, `mixed` |
 | `raster-nofit` | `packRasterNofit` | `raster-nofit` | `single` | `fixed`, `freeHeight` | `rect`, `polygon`, `circle`, `mixed` |
@@ -2037,6 +2055,9 @@ Roadmap item k142 gives each strategy of this section a point in `packSpace`. Th
 | `five-block` | `placement` | `nodeLimit` | 2,000, 20,000, 200,000 | 200,000 |
 | `width-reduction` | `placement` | `widths` | 24, 48, 96 | 96 |
 | `width-reduction` | `placement` | `trials` | 1 to 256, log scale | 32 |
+| `global-place` | `placement` | `rounds` | 125, 500 | 500 |
+| `global-place` | `placement` | `window` | 8, 32 | 32 |
+| `global-place` | `placement` | `depth` | 2, 8, 32 | 8 |
 | `beam` | `placement` | `width` | 1 to 64, log scale | 16 |
 | `exact-strip` | `placement` | `nodeLimit` | 1,000, 10,000, 100,000 | 100,000 |
 | `binary-height` | `placement` | `trials` | 1 to 1,024, log scale | 32 |
