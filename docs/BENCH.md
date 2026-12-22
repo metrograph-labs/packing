@@ -2646,7 +2646,17 @@ The workflow `GP score` (`.github/workflows/gp-score.yml`, roadmap item k83) sea
 
 The report gives the mean height over the objective bound, the gain over the best fixed rule, and a two-sided sign test. The numbers are in the artifact `gp-score`.
 
-The score tree stays in `bench/gp-score.ts`, and `packMaxRects` reads only a function. No strategy gives the option `score`, and no default uses it.
+The score tree stays in `bench/gp-score.ts`, and `packMaxRects` reads only a function. `evolvedTreeScore` is the best tree as plain code for the option `score`, and no default uses it.
+
+Two local searches gave these numbers. Each search had 200 trees and 60 generations. A gain is the mean height against `bl`, the best fixed rule on these strips.
+
+| Training strips | Validation strips | Runs | Best tree | Gain on `pack-strip-v1` | Sign test |
+| --- | --- | --- | --- | --- | --- |
+| 40 | 60 | 8 | 31 nodes | -0.10 % | 67 wins, 81 losses, p = 0.29 |
+| 160 | 600 | 4 | `min(bw, 6 * lw)` | 0.10 % | 67 wins, 56 losses, p = 0.37 |
+
+- With few strips, the search learned the strips, and its tree is not better than `bl`. The defaults of the bench are thus 160 and 600 strips.
+- The program read `pack-strip-v1` one time for each of the two trees. On 1,000 more strips with fresh seeds, `min(bw, 6 * lw)` has a gain of 0.21 %, with 283 wins and 178 losses (p below 0.001).
 
 ## The binary search on the height
 

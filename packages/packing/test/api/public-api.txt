@@ -393,6 +393,7 @@ dashboardFamily: build/index.d.ts#dashboardFamily
 defaultLayoutOf: build/index.d.ts#defaultLayoutOf
 edgeCases: build/index.d.ts#edgeCases
 edgeCasesFamily: build/index.d.ts#edgeCasesFamily
+evolvedTreeScore: build/index.d.ts#evolvedTreeScore
 exactStrip: build/index.d.ts#exactStrip
 exactStripRefusal: build/index.d.ts#exactStripRefusal
 fiveBlockRefusal: build/index.d.ts#fiveBlockRefusal
@@ -2219,6 +2220,9 @@ export declare const edgeCases: CorpusGenerator<EdgeCaseParams>;
 
 ### build/index.d.ts#edgeCasesFamily
 export declare const edgeCasesFamily: CorpusFamily<GeneratedInput>;
+
+### build/index.d.ts#evolvedTreeScore
+export declare const evolvedTreeScore: MaxRectsScore;
 
 ### build/index.d.ts#exactStrip
 export declare function exactStrip(input: PackInput, options?: ExactStripOptions): ExactStripResult;
