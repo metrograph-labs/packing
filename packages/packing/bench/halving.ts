@@ -30,11 +30,8 @@ export const GROUPS = 24;
 /** The configs of a screen: 42 in each group, more than 1,000 together. */
 export const DEFAULT_CONFIGS = 1008;
 
-/** The levels of each number param in the grid of the grammar. */
-export const GRID_LEVELS = 2;
-
-/** The configs of each search over orders in the draw. A search has more configs than all the placements, so a grid of them has no use. */
-export const SEARCH_CONFIGS = 64;
+/** The configs of each family in the draw: a placement option, or a search over orders. */
+export const FAMILY_CONFIGS = 64;
 
 /** The packs of one pair: the pack of the guard and the pack of the measures. */
 export const PACKS_OF_PAIR = 2;
@@ -85,33 +82,26 @@ export interface ScreenConfig {
 }
 
 /**
- * This function draws `n` configs with different ids from the grid of a space. The grid has no `combine` option.
+ * This function draws `n` configs with different ids from a space. No config has a `combine` option.
  *
- * - The placement options and the searches of the stage `local-search` take turns. Each turn takes the next config of a seeded order.
- * - Thus a small family is in the screen with all its configs.
- * - The grid has no search. Each search is a family of its own, with a seeded sample of `SEARCH_CONFIGS` configs. Its placements have equal shares.
- * - A config with a clock limit is not in the grid, because its output can change each time.
- * - A grid with fewer than `n` configs gives a `RangeError`.
+ * - Each placement option is a family, and each search of the stage `local-search` is a family. The families take turns.
+ * - A family has a seeded sample of `FAMILY_CONFIGS` configs. In a sample, the options of each stage have equal shares.
+ * - The full grid of `packSpace` has more configs than `enumerateSpace` permits: the order rules, the passes and the compactions multiply.
+ * - A config with a clock limit is not in the draw, because its output can change each time.
+ * - A draw with fewer than `n` configs gives a `RangeError`.
  */
-export function drawGrid(space: StrategySpace, n: number, seed: number, levels = GRID_LEVELS): ScreenConfig[] {
-  const families = new Map<string, StrategyConfig[]>();
-  const searches = (space.stages.find((s) => s.name === SEARCH_STAGE)?.options ?? []).filter((o) => o.identity !== true).map((o) => o.id);
-  const plain = { ...space, stages: space.stages.map((s) => (s.name === SEARCH_STAGE ? { ...s, options: s.options.filter((o) => o.identity === true) } : s)) };
-  for (const config of enumerateSpace(plain, { mode: "grid", levels })) {
-    if (hasClockLimit(config)) continue;
-    const family = config.stages[FAMILY_STAGE]?.option ?? "none";
-    // A push, because a new list for each of the 85,000 configs takes 10 seconds.
-    const list = families.get(family);
-    if (list === undefined) families.set(family, [config]);
-    else list.push(config);
-  }
-  for (const id of searches) {
-    const sample = [...enumerateSpace(space, { mode: "sample", n: SEARCH_CONFIGS, seed, draw: "walk", fixed: { [SEARCH_STAGE]: id } })];
-    families.set(`${SEARCH_STAGE}.${id}`, [...new Map(sample.map((config) => [configId(space, config), config])).values()]);
-  }
-  const queues = [...families].map(([family, configs]) => ({ family, configs: random(seed).fork(family).shuffle(configs) }));
+export function drawConfigs(space: StrategySpace, n: number, seed: number): ScreenConfig[] {
+  const idsOf = (stage: string): string[] => (space.stages.find((s) => s.name === stage)?.options ?? []).filter((o) => o.identity !== true).map((o) => o.id);
+  const familyOf = (family: string, fixed: Readonly<Record<string, string>>): { family: string; configs: StrategyConfig[] } => {
+    const sample = enumerateSpace(space, { mode: "sample", n: FAMILY_CONFIGS, seed, draw: "walk", fixed }).filter((config) => !hasClockLimit(config));
+    return { family, configs: random(seed).fork(family).shuffle([...new Map(sample.map((config) => [configId(space, config), config])).values()]) };
+  };
+  const queues = [
+    ...idsOf(FAMILY_STAGE).map((id) => familyOf(id, { [FAMILY_STAGE]: id, [SEARCH_STAGE]: "none" })),
+    ...idsOf(SEARCH_STAGE).map((id) => familyOf(`${SEARCH_STAGE}.${id}`, { [SEARCH_STAGE]: id })),
+  ];
   const total = queues.reduce((sum, q) => sum + q.configs.length, 0);
-  if (total < n) throw new RangeError(`The grid has ${total} configs, and the screen needs ${n}.`);
+  if (total < n) throw new RangeError(`The draw has ${total} configs, and the screen needs ${n}.`);
   const out: ScreenConfig[] = [];
   for (let turn = 0; out.length < n; turn++) {
     for (const { family, configs } of queues) {
@@ -275,7 +265,6 @@ export interface HalvingPlan {
   readonly corpus: string;
   readonly seed: number;
   readonly configs: number;
-  readonly levels: number;
   readonly groups: number;
   readonly schedule: Schedule;
   /** The hash of the config ids by group and of the input ids. A job whose code gives other ids refuses the plan. */
@@ -296,11 +285,11 @@ export interface ScreenWork {
 }
 
 /** This function gives the work of a screen: the groups of configs, the inputs and their hash. */
-export function workOf(p: Pick<HalvingPlan, "corpus" | "seed" | "configs" | "levels" | "groups" | "schedule">): ScreenWork {
+export function workOf(p: Pick<HalvingPlan, "corpus" | "seed" | "configs" | "groups" | "schedule">): ScreenWork {
   const last = p.schedule.rungs.at(-1) ?? 0;
   const inputs = screenInputs(p.corpus, last, p.seed);
   checkSchedule(p.schedule, inputs.length);
-  const groups = dealGroups(drawGrid(packSpace, p.configs, p.seed, p.levels), p.groups);
+  const groups = dealGroups(drawConfigs(packSpace, p.configs, p.seed), p.groups);
   return { groups, inputs, hash: canonicalHash([groups.map((g) => g.map((c) => c.id)), inputs.map((i) => i.id), p.schedule]) };
 }
 
@@ -347,7 +336,7 @@ export function shardCount(minutes: readonly number[], targetMinutes: number, ma
 }
 
 /** The options of `planScreen`. */
-export interface PlanOptions extends Partial<Pick<HalvingPlan, "corpus" | "seed" | "configs" | "levels" | "groups" | "schedule">> {
+export interface PlanOptions extends Partial<Pick<HalvingPlan, "corpus" | "seed" | "configs" | "groups" | "schedule">> {
   readonly commit?: string;
   readonly maxShards?: number;
   readonly targetMinutes?: number;
@@ -366,7 +355,6 @@ export function planScreen(options: PlanOptions): HalvingPlan {
     corpus: options.corpus ?? "pack-classes-free-v1",
     seed: options.seed ?? 1,
     configs: options.configs ?? DEFAULT_CONFIGS,
-    levels: options.levels ?? GRID_LEVELS,
     groups: options.groups ?? GROUPS,
     schedule: options.schedule ?? DEFAULT_SCHEDULE,
   };

@@ -58,28 +58,43 @@ const WRAPPED: Readonly<Record<string, string>> = {
   compactWith: "compact",
   sleatorStrip: "sleator",
   treemapPack: "treemap",
+  packPolygonBlf: "polygon-blf",
+  packPolygonGls: "polygon-gls",
+  packFrontChain: "front-chain",
+  legalizeNear: "legalize",
+  flexWrap: "flex-wrap",
+  flexWrapGrow: "flex-grow",
+  justifiedRows: "justified-rows",
+  raggedBreaks: "ragged-breaks",
+  rowsStack: "rows-stack",
+  shelfHarmonic: "shelf-harmonic",
+  shelfLookahead: "shelf-lookahead",
+  rankMaxRects: "rank-maxrects",
+  reverseFit: "reverse-fit",
+  steinbergStrip: "steinberg",
+  insertionPack: "insertion",
+  gridTemplateLayout: "grid-template",
+  treemapShelf: "treemap-shelf",
+  treemapVoronoiPack: "treemap-voronoi",
+  wordSpiral: "word-spiral",
+  masonryDifferencing: "masonry",
+  columnsCssBalance: "masonry",
+  cssGridLanes: "masonry",
+  cssGridSparse: "masonry",
 };
 
 /** Each exported function that gives a layout and is not a strategy, with the reason. */
 const NOT_STRATEGIES: Readonly<Record<string, string>> = {
-  columnsCssBalance: "It is a standalone function, and no strategy of the registry uses it.",
   compactLeft: "It moves the boxes of an output, and it packs no input alone.",
   compactUp: "It moves the boxes of an output, and it packs no input alone.",
-  cssGridDense: "It is a standalone function, and no strategy of the registry uses it.",
-  cssGridLanes: "It is a standalone function, and no strategy of the registry uses it.",
-  cssGridSparse: "It is a standalone function, and no strategy of the registry uses it.",
-  dynamicPack: "It is a standalone function, and no strategy of the registry uses it.",
-  flexWrap: "It is a standalone function, and no strategy of the registry uses it.",
-  flexWrapGrow: "It is a standalone function, and no strategy of the registry uses it.",
+  cssGridDense: "It differs from cssGridSparse only with a width of the columns below the widest box. That width is a choice of the caller.",
+  dynamicPack: "It needs the layout before the change, and an input alone does not have it.",
   exactNest: "It is an exact search for few polygons on a grid of dots. It is the baseline of the shape packs in the bench.",
   exactStripTwoStep: "It is the second exact search. It checks the proofs of exactStrip in the bench.",
+  nofitOutput: "It is the last step of packPolygonBlf and packPolygonGls, and the package does not export it.",
   forceOutput: "It is the inner pass of the strategy force, and the package does not export it.",
-  gridTemplateLayout: "It is a standalone function, and no strategy of the registry uses it.",
-  insertionPack: "It is a standalone function, and no strategy of the registry uses it.",
   insideInset: "It moves an output inside the inset of the walls, and it packs no input alone.",
-  justifiedRows: "It is a standalone function, and no strategy of the registry uses it.",
-  masonryDifferencing: "It is a standalone function, and no strategy of the registry uses it.",
-  masonryMultiSpan: "It is a standalone function, and no strategy of the registry uses it.",
+  masonryMultiSpan: "It differs from masonryShortest only with a width of the columns below the widest box. That width is a choice of the caller.",
   outputOf: "It turns the result of the strategy binary-height into an output, and the package does not export it.",
   overlapMinOutput: "It is the inner pass of the strategy overlap-min, and the package does not export it.",
   packAssigned: "It packs the parts of a split with a strategy of the caller, after an assignment gave the items to the parts.",
@@ -96,23 +111,14 @@ const NOT_STRATEGIES: Readonly<Record<string, string>> = {
   packRun: "It runs the pack function of the caller with a seed and a callback of the frames.",
   packWith: "It packs with a strategy of the registry by id.",
   packWork: "It is a measure of an output, and it gives no layout.",
-  raggedBreaks: "It is a standalone function, and no strategy of the registry uses it.",
-  rankMaxRects: "It is a standalone function, and no strategy of the registry uses it.",
   readFrame: "It reads the output from the rectangles of a frame, and it packs nothing.",
+  mechanicOutput: "It is one pass of the stage refine. It changes an output, and the package does not export it.",
   refineWith: "It is the stage refine of packSpace. It changes an output, and it packs no input alone.",
   relaxOutput: "It is the inner pass of the strategy relax, and the package does not export it.",
-  reverseFit: "It is a standalone function, and no strategy of the registry uses it.",
-  rowsStack: "It is a standalone function, and no strategy of the registry uses it.",
-  shelfHarmonic: "It is a standalone function, and no strategy of the registry uses it.",
-  shelfLookahead: "It is a standalone function, and no strategy of the registry uses it.",
-  spatialShelf: "It is a standalone function, and no strategy of the registry uses it.",
-  steinbergStrip: "It is a standalone function, and no strategy of the registry uses it.",
+  spatialShelf: "It needs a place for each box from the caller, and an input alone does not have it.",
   sweepSearch: "It is a size search that a strategy uses.",
-  treemapShelf: "It is a standalone function, and no strategy of the registry uses it.",
-  treemapVoronoiPack: "It is a standalone function, and no strategy of the registry uses it.",
   viaAxes: "It turns the axes around a strategy.",
   withOverflowReasons: "It writes the reason of each overflow into an output, and it packs nothing.",
-  wordSpiral: "It is a standalone function, and no strategy of the registry uses it.",
 };
 
 /** This function gives each exported function that gives a layout: a function of an input with an output, or a function with a `pack` name. */
@@ -167,7 +173,8 @@ describe("allStrategies", () => {
 
   it("has a bench entry for each rectangle strategy", () => {
     const entered = new Set(ENTRIES.map((e) => e.strategy));
-    const shapeOnly = new Set(shapeStrategies.map((s) => s.id));
+    // The corpora of the bench have no circle items in a circle container. The bench of circles packs such a strategy.
+    const shapeOnly = new Set(allStrategies.filter((s) => !(strategy(s.id).supports.itemShape as readonly string[]).includes("rect")).map((s) => s.id));
     expect(allStrategies.filter((s) => !entered.has(s.id) && !shapeOnly.has(s.id)).map((s) => s.id)).toEqual([]);
   });
 

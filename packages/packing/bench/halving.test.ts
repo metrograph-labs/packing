@@ -7,7 +7,7 @@ import {
   dealGroups,
   DEFAULT_CONFIGS,
   DEFAULT_SCHEDULE,
-  drawGrid,
+  drawConfigs,
   GROUPS,
   halve,
   joinShards,
@@ -88,7 +88,7 @@ describe("the halving of a group", () => {
 });
 
 describe("the configs and the inputs of a screen", () => {
-  const configs = drawGrid(packSpace, DEFAULT_CONFIGS, 1);
+  const configs = drawConfigs(packSpace, DEFAULT_CONFIGS, 1);
 
   it("draws more than 1,000 different configs that the space accepts, with each placement option and each search of the stage local-search", () => {
     expect(configs.length).toBeGreaterThanOrEqual(1000);
@@ -98,16 +98,16 @@ describe("the configs and the inputs of a screen", () => {
       expect(hasClockLimit(config)).toBe(false);
     }
     const options = packSpace.stages.find((s) => s.name === FAMILY_STAGE)!.options.map((o) => o.id);
-    // The grid with the searches of the stage local-search (k212) has 513738 configs, more than the limit of enumerateSpace. Thus each search is a family of its own.
+    // The full grid has 2872088 configs with 2 levels, more than the limit of enumerateSpace. Thus each family is a seeded sample.
     const searches = packSpace.stages.find((s) => s.name === SEARCH_STAGE)!.options.filter((o) => o.identity !== true).map((o) => o.id);
     expect([...new Set(configs.map((c) => c.family))].sort()).toEqual([...options, ...searches.map((id) => `${SEARCH_STAGE}.${id}`)].sort());
     for (const { family, config } of configs) expect(config.stages[SEARCH_STAGE]!.option).toBe(family.startsWith(`${SEARCH_STAGE}.`) ? family.slice(SEARCH_STAGE.length + 1) : "none");
   });
 
-  it("gives the same draw for a seed and another draw for another seed, and refuses more configs than the grid has", () => {
-    expect(drawGrid(packSpace, 100, 1).map((c) => c.id)).toEqual(configs.slice(0, 100).map((c) => c.id));
-    expect(drawGrid(packSpace, 100, 2).map((c) => c.id)).not.toEqual(configs.slice(0, 100).map((c) => c.id));
-    expect(() => drawGrid(packSpace, 1e6, 1)).toThrow(RangeError);
+  it("gives the same draw for a seed and another draw for another seed, and refuses more configs than the draw has", () => {
+    expect(drawConfigs(packSpace, 100, 1).map((c) => c.id)).toEqual(configs.slice(0, 100).map((c) => c.id));
+    expect(drawConfigs(packSpace, 100, 2).map((c) => c.id)).not.toEqual(configs.slice(0, 100).map((c) => c.id));
+    expect(() => drawConfigs(packSpace, 1e6, 1)).toThrow(RangeError);
   });
 
   it("deals each config to one group", () => {
@@ -126,10 +126,11 @@ describe("the configs and the inputs of a screen", () => {
 
 describe("the cell of a pair", () => {
   const input = screenInputs("pack-classes-free-v1", 64, 1).find((i) => i.nodes <= 20)!;
-  const configs = drawGrid(packSpace, DEFAULT_CONFIGS, 1);
+  const configs = drawConfigs(packSpace, DEFAULT_CONFIGS, 1);
 
   it("measures a pack, and gives the loss 1 to a slow pack, a refusal and an error", () => {
-    const rows = configs.find((c) => c.family === "rows")!;
+    // The named config has no pass that can refuse the input
+    const rows: ScreenConfig = { id: "rows", family: "rows", config: packSpace.named!["rows"]! };
     const cell = packCell(rows, input, undefined);
     expect(cell.end).toBe("measured");
     expect(cell.loss).toBeGreaterThan(0);

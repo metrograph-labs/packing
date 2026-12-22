@@ -6,6 +6,7 @@ import {
   checkHard,
   configOfStrategy,
   INPUT_ORDER_STRATEGIES,
+  MECHANICS,
   mulberry32,
   packConfig,
   packOperators,
@@ -56,6 +57,22 @@ describe("the stage local-search", () => {
     for (const id of SEARCH_IDS) {
       expect(stage.options.find((o) => o.id === id)!.params, id).toEqual(combine.options.find((o) => o.id === id)!.params);
       expect(packOperators.operators.filter((o) => o.stage === "local-search" && o.id === id), id).toHaveLength(1);
+    }
+  });
+
+  it("gives the layout of a search to each physical pass of the stage refine, and the pass adds no hard fault", () => {
+    const input = inputOf("shelf-breaks", 1);
+    const search = searched(named["shelf-breaks"]!, "ils", { iterations: 24 });
+    const alone = packConfig(input, search, 3);
+    for (const option of MECHANICS) {
+      const config: StrategyConfig = { ...search, stages: { ...search.stages, refine: { option } } };
+      expect(checkConfig(packSpace, config), option).toEqual([]);
+      const output = packConfig(input, config, 3);
+      const stages = output.trace!.map((t) => t.id);
+      expect(stages.slice(0, alone.trace!.length), option).toEqual(alone.trace!.map((t) => t.id));
+      expect(stages.length, option).toBeGreaterThan(alone.trace!.length);
+      expect(breaks(input, output), option).toBeLessThanOrEqual(breaks(input, alone));
+      expect(timeless(packConfig(input, config, 3)), option).toEqual(timeless(output));
     }
   });
 

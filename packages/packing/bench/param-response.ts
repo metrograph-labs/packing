@@ -173,6 +173,12 @@ export function pairIndex(losses: readonly (readonly number[])[]): number {
   return Math.max(0, joint - firstOrderIndex(all, (i) => cells[i]!.a) - firstOrderIndex(all, (i) => cells[i]!.b));
 }
 
+/** This function gives the grid without each level that has no output at all: a value of a param that refuses these inputs. The levels that stay are a full grid. */
+function readLevels(grid: readonly (readonly (number | undefined)[])[]): (number | undefined)[][] {
+  const rows = grid.filter((row) => row.some((loss) => loss !== undefined));
+  return rows.map((row) => row.filter((_, b) => rows.some((r) => r[b] !== undefined)));
+}
+
 /** This function gives the interactions of the pairs of params of an operator. */
 export function pairsOf(operator: VariantConfig, lossOf: LossOf): PairsRead {
   const params = sweptParams(operator);
@@ -188,8 +194,8 @@ export function pairsOf(operator: VariantConfig, lossOf: LossOf): PairsRead {
   let leftOut = 0;
   for (const [i, a] of params.entries()) {
     for (const b of params.slice(i + 1)) {
-      const grid = levelsOf(a).map((x) => levelsOf(b).map((y) => lossAt({ [a.name]: x, [b.name]: y })));
-      if (grid.some((row) => row.includes(undefined))) {
+      const grid = readLevels(levelsOf(a).map((x) => levelsOf(b).map((y) => lossAt({ [a.name]: x, [b.name]: y }))));
+      if (grid.length < 2 || grid[0]!.length < 2 || grid.some((row) => row.includes(undefined))) {
         leftOut += 1;
         continue;
       }

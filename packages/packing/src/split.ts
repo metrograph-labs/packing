@@ -101,8 +101,136 @@ export const obstacleCuts: Split = {
   },
 };
 
+/** The free space of an input as the free cells of a grid. The lines of the grid are the edges of the blockers. */
+interface FreeCells {
+  readonly frame: Frame;
+  readonly xs: readonly number[];
+  readonly ys: readonly number[];
+  /** The value for the row and the column of a cell tells that the cell is free. */
+  readonly free: boolean[][];
+  /** The band under the last blocker of a free height. It has the full width and the height `Infinity`. */
+  readonly rest: FreeBand | undefined;
+}
+
+/** This function gives the free cells of an input. The row below the last blocker of a free height is not in the grid. */
+function freeCells(input: PackInput): FreeCells {
+  const { frame, bands } = freeBands(input);
+  const finite = bands.filter((b) => Number.isFinite(b.h));
+  const sorted = (values: readonly number[]): number[] => [...new Set(values)].sort((a, b) => a - b);
+  const xs = sorted(finite.flatMap((b) => [b.x, b.x + b.w]));
+  const ys = sorted(finite.flatMap((b) => [b.y, b.y + b.h]));
+  const free = ys.slice(1).map((_, row) => {
+    const spans = finite.filter((b) => b.y <= ys[row]! && b.y + b.h >= ys[row + 1]!);
+    return xs.slice(1).map((__, col) => spans.some((b) => b.x <= xs[col]! && b.x + b.w >= xs[col + 1]!));
+  });
+  return { frame, xs, ys, free, rest: bands.find((b) => !Number.isFinite(b.h)) };
+}
+
+/** This function gives rectangles of the frame as parts, in reading order. A rectangle that is no wider than the gap is no part. */
+function partsOf(input: PackInput, cells: FreeCells, rects: readonly SpaceRect[], name: string): Part[] {
+  const g = input.gap ?? 0;
+  const { ox, oy } = cells.frame;
+  return [...rects, ...(cells.rest === undefined ? [] : [cells.rest])]
+    .filter((r) => r.w > g && r.h > g)
+    .sort((a, b) => a.y - b.y || a.x - b.x)
+    .map((r, i) => ({ id: `${name}${i}`, x: r.x + g / 2 + ox, y: r.y + g / 2 + oy, w: r.w - g, h: r.h - g }));
+}
+
+/** This function gives the rectangle from one cell to another cell of the grid, with the two cells. */
+function cellRect({ xs, ys }: FreeCells, row0: number, col0: number, row1: number, col1: number): SpaceRect {
+  return { x: xs[col0]!, y: ys[row0]!, w: xs[col1 + 1]! - xs[col0]!, h: ys[row1 + 1]! - ys[row0]! };
+}
+
+/** This function gives the largest rectangle of free cells as its first and last row and column, or `undefined` for no free cell. */
+function largestFree(cells: FreeCells): readonly [number, number, number, number] | undefined {
+  const { xs, free } = cells;
+  let best: readonly [number, number, number, number] | undefined;
+  let most = 0;
+  for (let row0 = 0; row0 < free.length; row0++) {
+    const open = xs.slice(1).map(() => true);
+    for (let row1 = row0; row1 < free.length; row1++) {
+      let start = 0;
+      for (let col = 0; col < open.length; col++) {
+        open[col] = open[col]! && free[row1]![col]!;
+        if (!open[col]) {
+          start = col + 1;
+          continue;
+        }
+        const r = cellRect(cells, row0, start, row1, col);
+        if (r.w * r.h > most) {
+          most = r.w * r.h;
+          best = [row0, start, row1, col];
+        }
+      }
+    }
+  }
+  return best;
+}
+
+/**
+ * The split `maximal-rects` takes the largest empty rectangle as a part, and it does so again in the free space that is
+ * left. Thus each part is a maximal empty rectangle of the space that the parts before it leave.
+ *
+ * - It takes the inputs of `obstacleCuts`. The parts do not overlap, and without a gap they fill the free space.
+ * - The band below the last obstacle of a free height is one part with the height `Infinity`.
+ */
+export const maximalRects: Split = {
+  id: "maximal-rects",
+  split(input) {
+    const cells = freeCells(input);
+    const rects: SpaceRect[] = [];
+    for (let at = largestFree(cells); at !== undefined; at = largestFree(cells)) {
+      const [row0, col0, row1, col1] = at;
+      rects.push(cellRect(cells, row0, col0, row1, col1));
+      for (let row = row0; row <= row1; row++) cells.free[row]!.fill(false, col0, col1 + 1);
+    }
+    return partsOf(input, cells, rects, "rect");
+  },
+};
+
+/**
+ * The split `slabs` cuts the free space into upright slabs at each left edge and each right edge of each obstacle and
+ * locked item. Each free y-span of a slab is a part. It is `obstacleCuts` with the axes changed.
+ *
+ * - It takes the inputs of `obstacleCuts`. The parts do not overlap, and without a gap they fill the free space.
+ * - With a free height, the slabs end at the last obstacle. The band below it is one part with the height `Infinity`.
+ */
+export const slabs: Split = {
+  id: "slabs",
+  split(input) {
+    const cells = freeCells(input);
+    const { xs, free } = cells;
+    const rects: SpaceRect[] = [];
+    for (let col = 0; col + 1 < xs.length; col++) {
+      let start = 0;
+      for (let row = 0; row <= free.length; row++) {
+        if (row < free.length && free[row]![col]!) continue;
+        if (row > start) rects.push(cellRect(cells, start, col, row - 1, col));
+        start = row + 1;
+      }
+    }
+    return partsOf(input, cells, rects, "slab");
+  },
+};
+
+/**
+ * The split `cells` cuts the free space at each edge of each obstacle and locked item, in the two axes. Each free cell of
+ * that grid is a part. It gives the most parts and the smallest ones.
+ *
+ * - It takes the inputs of `obstacleCuts`. The parts do not overlap, and without a gap they fill the free space.
+ * - With a free height, the grid ends at the last obstacle. The band below it is one part with the height `Infinity`.
+ */
+export const gridCells: Split = {
+  id: "cells",
+  split(input) {
+    const cells = freeCells(input);
+    const rects = cells.free.flatMap((line, row) => line.flatMap((free, col) => (free ? [cellRect(cells, row, col, row, col)] : [])));
+    return partsOf(input, cells, rects, "cell");
+  },
+};
+
 /** The splits of this module, by id. */
-export const SPLITS: Readonly<Record<string, Split>> = Object.freeze({ [oneRegion.id]: oneRegion, [obstacleCuts.id]: obstacleCuts });
+export const SPLITS: Readonly<Record<string, Split>> = Object.freeze(Object.fromEntries([oneRegion, obstacleCuts, maximalRects, slabs, gridCells].map((s) => [s.id, s])));
 
 /** This function gives the container of a part. A part with the height `Infinity` gives a free height. */
 function containerOf(part: Part): LayoutContainer {

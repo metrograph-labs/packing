@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { packSpace } from "@mark1russell7/packing";
-import { configId } from "@mark1russell7/strategy-space";
+import { configId, type StrategyConfig } from "@mark1russell7/strategy-space";
 import { expect, it } from "vitest";
 import { CHOICE_STRATEGIES, choiceResponse, DESIGN, designOf, gridOf, meanLoss, operatorResponse, pairIndex, pairsOf, paramResponse, paramResponseText, PARAM_RESPONSE_FILE, responseInputs, sweptParams, type DesignPoint, type ParamResponseFile } from "./param-response.ts";
 import { operatorConfigs } from "./variants.ts";
@@ -46,7 +46,15 @@ it("reads each pair of an operator at the defaults of the other params", () => {
   expect(pairs).toMatchObject({ read: (names.length * (names.length - 1)) / 2, leftOut: 0 });
   expect(pairs.rows.map((r) => [r.a, r.b, r.range])).toEqual([[names[0], names[1], 0.5]]);
   expect(new Set(seen).size).toBeGreaterThan(1);
-  // A pair with one lost config has no index
+  // A level that refuses each input leaves the grid, and the other levels give the index
+  const split = (config: StrategyConfig): unknown => (config.stages[guillotine.stage]!.params as Record<string, unknown>)["split"];
+  const first = split(guillotine.config) ?? sweptParams(guillotine).find((p) => p.name === "split")!.default;
+  const lost = sweptParams(guillotine).find((p) => p.name === "split")!.values!.find((v) => v !== first);
+  expect(pairsOf(guillotine, (config) => (split(config) === lost ? undefined : 0.5))).toEqual({ read: pairs.read, leftOut: 0, rows: [] });
+  // One lost config in a level that has other outputs takes the index of its pairs away
+  const holes = pairsOf(guillotine, (config) => (Object.keys(config.stages[guillotine.stage]!.params ?? {}).filter((n) => (config.stages[guillotine.stage]!.params as Record<string, unknown>)[n] !== defaults[n]).length === 2 ? undefined : 0.5));
+  expect(holes).toEqual({ read: 0, leftOut: pairs.read, rows: [] });
+  // A pair with no output has no index
   expect(pairsOf(guillotine, () => undefined)).toEqual({ read: 0, leftOut: pairs.read, rows: [] });
 });
 
@@ -70,7 +78,10 @@ it("gives a strategy whose option names an operator a response to that option", 
     expect(operators.some((o) => o.id === choice.id)).toBe(false);
     const row = file.operators.find((r) => r.id === choice.id)!;
     expect(row.params).toHaveLength(1);
-    expect(row.params[0]!.levels.map((l) => l.value).sort()).toEqual([...choice.operators].sort());
+    // The directions linked and exact take only a rectangle container, and most of the inputs have another one
+    const refused = choice.id === "compact" ? ["linked", "exact"] : [];
+    expect(row.params[0]!.levels.map((l) => l.value).sort()).toEqual(choice.operators.filter((id) => !refused.includes(id)).sort());
+    expect(row).toMatchObject({ grid: choice.operators.length, leftOut: refused.length });
     expect(choiceResponse(choice, operators, corpus, probes)).toEqual(row);
   }
 }, 60_000);

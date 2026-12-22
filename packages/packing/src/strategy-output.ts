@@ -78,11 +78,20 @@ export const STRATEGY_OUTPUT: OutputTable = {
   "five-block": [
     {"optionSet":"default","inputs":0,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
   ],
+  "flex-grow": [
+    {"optionSet":"default","inputs":24,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
+  ],
+  "flex-wrap": [
+    {"optionSet":"default","inputs":24,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
+  ],
   "force": [
     {"optionSet":"default","inputs":144,"position":{"fractional":144,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
     {"optionSet":"force-maxrects-bl","inputs":144,"position":{"fractional":144,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
     {"optionSet":"force-rows","inputs":144,"position":{"fractional":144,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
     {"optionSet":"force-skyline-bl-waste","inputs":144,"position":{"fractional":144,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
+  ],
+  "front-chain": [
+    {"optionSet":"default","inputs":0,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
   ],
   "genetic": [
     {"optionSet":"default","inputs":240,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
@@ -90,6 +99,9 @@ export const STRATEGY_OUTPUT: OutputTable = {
   ],
   "global-place": [
     {"optionSet":"default","inputs":6,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
+  ],
+  "grid-template": [
+    {"optionSet":"default","inputs":12,"position":{"fractional":12,"nearWhole":0},"size":{"fractional":6,"nearWhole":0}},
   ],
   "guillotine": [
     {"optionSet":"default","inputs":240,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
@@ -99,12 +111,28 @@ export const STRATEGY_OUTPUT: OutputTable = {
   "hole-degree": [
     {"optionSet":"default","inputs":0,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
   ],
+  "insertion": [
+    {"optionSet":"default","inputs":6,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
+  ],
+  "justified-rows": [
+    {"optionSet":"default","inputs":24,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
+    {"optionSet":"justified-greedy","inputs":24,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
+    {"optionSet":"justified-line-break","inputs":24,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
+    {"optionSet":"justified-linear-partition","inputs":24,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
+  ],
   "learned-order": [
     {"optionSet":"default","inputs":96,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
   ],
+  "legalize": [
+    {"optionSet":"default","inputs":144,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
+  ],
   "masonry": [
+    {"optionSet":"columns-css-balance","inputs":96,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
     {"optionSet":"columns-linear-partition","inputs":96,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
+    {"optionSet":"css-grid-lanes","inputs":96,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
+    {"optionSet":"css-grid-sparse","inputs":96,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
     {"optionSet":"default","inputs":96,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
+    {"optionSet":"masonry-differencing","inputs":96,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
     {"optionSet":"masonry-lpt","inputs":96,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
     {"optionSet":"masonry-shortest","inputs":96,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
   ],
@@ -130,6 +158,12 @@ export const STRATEGY_OUTPUT: OutputTable = {
   "phi-nlp": [
     {"optionSet":"default","inputs":48,"position":{"fractional":2,"nearWhole":0},"size":{"fractional":2,"nearWhole":0}},
   ],
+  "polygon-blf": [
+    {"optionSet":"default","inputs":24,"position":{"fractional":0,"nearWhole":2},"size":{"fractional":0,"nearWhole":0}},
+  ],
+  "polygon-gls": [
+    {"optionSet":"default","inputs":24,"position":{"fractional":0,"nearWhole":2},"size":{"fractional":0,"nearWhole":0}},
+  ],
   "portfolio": [
     {"optionSet":"default","inputs":240,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
     {"optionSet":"portfolio-area-rows-bl","inputs":240,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
@@ -139,6 +173,12 @@ export const STRATEGY_OUTPUT: OutputTable = {
   ],
   "push": [
     {"optionSet":"default","inputs":144,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
+  ],
+  "ragged-breaks": [
+    {"optionSet":"default","inputs":6,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
+  ],
+  "rank-maxrects": [
+    {"optionSet":"default","inputs":6,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
   ],
   "raster-nofit": [
     {"optionSet":"default","inputs":24,"position":{"fractional":4,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
@@ -155,8 +195,14 @@ export const STRATEGY_OUTPUT: OutputTable = {
     {"optionSet":"restarts-maxrects-bl-shuffle-k16","inputs":240,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
     {"optionSet":"restarts-rows-k16","inputs":240,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
   ],
+  "reverse-fit": [
+    {"optionSet":"default","inputs":6,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
+  ],
   "rows": [
     {"optionSet":"default","inputs":240,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
+  ],
+  "rows-stack": [
+    {"optionSet":"default","inputs":6,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
   ],
   "ruin-recreate": [
     {"optionSet":"default","inputs":240,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
@@ -179,7 +225,13 @@ export const STRATEGY_OUTPUT: OutputTable = {
   "shelf-floor-ceiling": [
     {"optionSet":"default","inputs":6,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
   ],
+  "shelf-harmonic": [
+    {"optionSet":"default","inputs":6,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
+  ],
   "shelf-knapsack": [
+    {"optionSet":"default","inputs":6,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
+  ],
+  "shelf-lookahead": [
     {"optionSet":"default","inputs":6,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
   ],
   "shelf-online": [
@@ -204,6 +256,9 @@ export const STRATEGY_OUTPUT: OutputTable = {
   "sleator": [
     {"optionSet":"default","inputs":6,"position":{"fractional":6,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
   ],
+  "steinberg": [
+    {"optionSet":"default","inputs":6,"position":{"fractional":5,"nearWhole":0},"size":{"fractional":2,"nearWhole":0}},
+  ],
   "tabu": [
     {"optionSet":"default","inputs":240,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
     {"optionSet":"tabu-maxrects-bl-k16","inputs":240,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
@@ -220,6 +275,12 @@ export const STRATEGY_OUTPUT: OutputTable = {
     {"optionSet":"treemap-squarified","inputs":96,"position":{"fractional":96,"nearWhole":0},"size":{"fractional":96,"nearWhole":0}},
     {"optionSet":"treemap-strip","inputs":96,"position":{"fractional":96,"nearWhole":0},"size":{"fractional":76,"nearWhole":0}},
   ],
+  "treemap-shelf": [
+    {"optionSet":"default","inputs":12,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
+  ],
+  "treemap-voronoi": [
+    {"optionSet":"default","inputs":96,"position":{"fractional":96,"nearWhole":0},"size":{"fractional":96,"nearWhole":0}},
+  ],
   "walk": [
     {"optionSet":"climb-maxrects-bl-k16","inputs":240,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
     {"optionSet":"default","inputs":240,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
@@ -233,5 +294,8 @@ export const STRATEGY_OUTPUT: OutputTable = {
   ],
   "width-reduction": [
     {"optionSet":"default","inputs":12,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
+  ],
+  "word-spiral": [
+    {"optionSet":"default","inputs":24,"position":{"fractional":24,"nearWhole":0},"size":{"fractional":24,"nearWhole":0}},
   ],
 };

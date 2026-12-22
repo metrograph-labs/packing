@@ -216,7 +216,7 @@ export interface SearchChoice {
 /**
  * The counts of the configs of a space. Each count is exact.
  *
- * A search has many params: the searches of `packSpace` have approximately 3300 times the configs without a search. In one list with
+ * A search has many params: the searches of `packSpace` have approximately 2200 times the configs without a search. In one list with
  * them, nearly each draw gives a search. Thus `combos` and `base` hold the configs without a search, and each search is one entry of `searches`.
  * The members of a meta option come from `combos` only, because a composite takes no member with a search.
  */

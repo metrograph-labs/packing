@@ -23,6 +23,13 @@ import type { BestFitStrategyOptions, BottomLeftStrategyOptions, GuillotineStrat
 import { BBOX_SHAPES, type BboxStrategyOptions } from "./bbox.ts";
 import { BEAM_WIDTH, type BeamOptions } from "./beam.ts";
 import type { ShelfOnlineOptions } from "./shelf-online.ts";
+import { FLEX_ALIGN, FLEX_JUSTIFY, type FlexWrapOptions } from "./flex-wrap.ts";
+import type { ShelfHarmonicOptions } from "./shelf-harmonic.ts";
+import type { ShelfLookaheadOptions } from "./shelf-lookahead.ts";
+import type { RankMaxRectsOptions } from "./rank-maxrects.ts";
+import { JUSTIFIED_METHODS } from "./justified-rows.ts";
+import { TREEMAP_VORONOI_DEFAULTS } from "./treemap-voronoi.ts";
+import type { WordSpiralOptions } from "./word-spiral.ts";
 import type { BinaryHeightOptions } from "./binary-height.ts";
 import type { CircleQuasiPhysicalOptions } from "./circle-quasi-physical.ts";
 import type { CircleThresholdOptions } from "./circle-threshold.ts";
@@ -34,6 +41,10 @@ import { EVOLVED_SCORE_IDS, type MaxRectsEvolvedOptions } from "./maxrects-evolv
 import { GLOBAL_PLACE_DEPTH, GLOBAL_PLACE_ROUNDS, GLOBAL_PLACE_WINDOW, type GlobalPlaceOptions } from "./global-place.ts";
 import { WIDTH_REDUCTION_TRIALS, WIDTH_REDUCTION_WIDTHS, type WidthReductionOptions } from "./width-reduction.ts";
 import { FIVE_BLOCK_NODE_LIMIT, type FiveBlockOptions } from "./five-block.ts";
+import { FRONT_CHAIN_ORDERS, type FrontChainOptions } from "./front-chain.ts";
+import type { LegalizeNearOptions } from "./legalize-near.ts";
+import type { PolygonBlfOptions } from "./polygon-blf.ts";
+import type { PolygonGlsOptions } from "./polygon-gls.ts";
 import { HOLE_DEGREE_MAX_STEPS, type HoleDegreeStrategyOptions } from "./hole-degree.ts";
 import type { NearRectsOptions } from "./near-rects.ts";
 import { LEARNED_ORDER_SAMPLES, type LearnedOrderOptions } from "./learned-order.ts";
@@ -54,14 +65,15 @@ import { PORTFOLIO_FRAME_MS } from "./portfolio-cell.ts";
 import { PORTFOLIO_SETS } from "./portfolio-sets.ts";
 import type { PortfolioStrategyOptions } from "./portfolio-strategy.ts";
 import { strategy, type AspectFitStrategyOptions, type CompactStrategyOptions } from "./registry.ts";
-import { assertRefinable, REFINERS, refineWith, type Refiner } from "./refine.ts";
+import { MECHANICS } from "./mechanics.ts";
+import { assertRefinable, COMPOSITE_REFINERS, REFINERS, refineWith, type Refiner } from "./refine.ts";
 import { RESTART_PERTURBS, type RestartsStrategyOptions } from "./restarts.ts";
 import type { OverlapMinStrategyOptions } from "./overlap-min.ts";
 import { RUIN_KINDS, type RuinRecreateStrategyOptions } from "./ruin-recreate.ts";
 import type { SelectStrategyOptions } from "./select-core.ts";
 import { PACK_DEFAULT_TABLE, SELECT_TABLE, type SelectNode } from "./select-table.ts";
 import { SHELF_FITS } from "./shelf.ts";
-import { BINARY_HEIGHT_TRIALS, EXACT_STRATEGY_NODE_LIMIT, MASONRY_METHOD_IDS, TREEMAP_METHOD_IDS, TREEMAP_PIVOT_IDS, type MasonryStrategyOptions, type SideAnchorStrategyOptions, type TreemapStrategyOptions } from "./standalone-strategies.ts";
+import { POLYGON_BLF_TRIALS, POLYGON_GLS_PASSES, BINARY_HEIGHT_TRIALS, EXACT_STRATEGY_NODE_LIMIT, GRID_TEMPLATE_PAGE, MASONRY_METHOD_IDS, TREEMAP_METHOD_IDS, TREEMAP_PIVOT_IDS, type FlexGrowStrategyOptions, type GridTemplateStrategyOptions, type JustifiedRowsStrategyOptions, type MasonryStrategyOptions, type SideAnchorStrategyOptions, type TreemapStrategyOptions, type TreemapVoronoiStrategyOptions } from "./standalone-strategies.ts";
 import { INPUT_ORDER_STRATEGIES, packWith } from "./strategy-list.ts";
 import { assertSupported, refusal, UnsupportedShape } from "./strategy.ts";
 
@@ -227,13 +239,19 @@ const SEARCHES: readonly SearchOption[] = [
  * The placements of the standalone strategies of roadmap item k142. Each one goes with the order `input` and the size search `none`, because it does its own search.
  * A composite finds only a member of the registry, so `packConfig` refuses a composite with one of these members.
  */
-const STANDALONE_PLACEMENTS: readonly string[] = ["sleator", "shelf-breaks", "shelf-online", "shelf-split-fit", "shelf-floor-ceiling", "shelf-knapsack", "corner-points", "extreme-points", "skyline-score", "five-block", "width-reduction", "global-place", "maxrects-evolved", "beam", "exact-strip", "binary-height", "near-rects", "phi-nlp", "raster-nofit", "learned-order", "masonry", "treemap"];
+const STANDALONE_PLACEMENTS: readonly string[] = ["sleator", "shelf-breaks", "shelf-online", "shelf-split-fit", "shelf-floor-ceiling", "shelf-knapsack", "corner-points", "extreme-points", "skyline-score", "five-block", "width-reduction", "global-place", "maxrects-evolved", "beam", "exact-strip", "binary-height", "near-rects", "phi-nlp", "raster-nofit", "learned-order", "masonry", "treemap", "flex-wrap", "flex-grow", "justified-rows", "ragged-breaks", "rows-stack", "shelf-harmonic", "shelf-lookahead", "rank-maxrects", "reverse-fit", "steinberg", "insertion", "grid-template", "treemap-shelf", "treemap-voronoi", "word-spiral", "polygon-blf", "polygon-gls", "front-chain", "legalize"];
 
 /** The values of the param `widths` of `width-reduction`. The largest value is the default of the strategy. */
 const WIDTH_REDUCTION_COUNTS: readonly number[] = [24, 48, WIDTH_REDUCTION_WIDTHS];
 
 /** The values of the param `nodeLimit` of `five-block`. The largest value is the default of the strategy. */
 const FIVE_BLOCK_NODE_LIMITS: readonly number[] = [2000, 20000, FIVE_BLOCK_NODE_LIMIT];
+
+/** The values of the param `trials` of `polygon-blf`. The largest value is the default of the strategy. */
+const POLYGON_TRIAL_COUNTS: readonly number[] = [1, 8, POLYGON_BLF_TRIALS];
+
+/** The values of the param `passes` of `polygon-gls`. The largest value is the default of the strategy. */
+const POLYGON_PASS_COUNTS: readonly number[] = [25, POLYGON_GLS_PASSES];
 
 /** The values of the param `nodeLimit` of `exact-strip`. The largest value is the default of the strategy, so a draw costs no more than the named config. */
 const EXACT_NODE_LIMITS: readonly number[] = [1000, 10000, EXACT_STRATEGY_NODE_LIMIT];
@@ -262,11 +280,11 @@ const CIRCLE_SEARCHES: readonly string[] = ["circle-quasi-physical", "circle-thr
  */
 const CIRCLE_SPACE_MAX_ITERATIONS = 1024;
 
-/** The inputs of the options `hole-degree` of roadmap item k90, `circle-quasi-physical` of k94 and `circle-threshold` of k100: only the shape kind `circle`. */
+/** The inputs of the options `hole-degree` of roadmap item k90, `circle-quasi-physical` of k94, `circle-threshold` of k100 and `front-chain` of k93: only the shape kind `circle`. */
 const CIRCLE_ONLY: OptionSupports = Object.freeze({ shape: Object.freeze(["circle"] as const) });
 
 /**
- * The inputs of the options `near-rects` of roadmap item k97, `phi-nlp` of roadmap item k99 and `raster-nofit` of roadmap item k92: `rect`, `polygon` and `circle`.
+ * The inputs of the options `near-rects` (k97), `phi-nlp` (k99), `raster-nofit` (k92), `polygon-blf` (k95) and `polygon-gls` (k96): `rect`, `polygon` and `circle`.
  * These are the item shapes of their entries in the registry (roadmap item k200). A `mixed` input is a mix of these kinds.
  */
 const OUTLINES: OptionSupports = Object.freeze({ shape: Object.freeze(["rect", "polygon", "circle"] as const) });
@@ -352,13 +370,13 @@ const POOL: Readonly<Record<string, StrategyConfig>> = Object.fromEntries(
 const pool: readonly StrategyConfig[] = Object.values(POOL);
 
 /**
- * The placements that do not go with the stage `refine` (roadmap item k213). The composites `relax`, `relax-pull`,
+ * The placements that do not go with the passes of the composites in the stage `refine` (roadmap item k213). The composites `relax`, `relax-pull`,
  * `force` and `overlap-min` take a member with one of these placements, so the stage gives no new layout there. The last three placements support only circles.
  */
-const NOT_REFINED: readonly string[] = ["rows", "skyline", "shelf", "maxrects", "guillotine", "push", "bottom-left", "best-fit", "hole-degree", ...CIRCLE_SEARCHES];
+const NOT_REFINED: readonly string[] = ["rows", "skyline", "shelf", "maxrects", "guillotine", "push", "bottom-left", "best-fit", "hole-degree", ...CIRCLE_SEARCHES, "front-chain"];
 
 /** The placements that support only circles. The bounding boxes of their circles can overlap, so the stage `compact` does not go with them. */
-const CIRCLE_ONLY_PLACEMENTS: readonly string[] = ["hole-degree", ...CIRCLE_SEARCHES];
+const CIRCLE_ONLY_PLACEMENTS: readonly string[] = ["hole-degree", ...CIRCLE_SEARCHES, "front-chain"];
 
 /** The stages of `packSpace`, in the order of the pipeline. Each option has `supports` with only the shape kind `rect`. */
 const STAGES: readonly SpaceStage[] = [
@@ -454,6 +472,25 @@ const STAGES: readonly SpaceStage[] = [
         ],
         supports: RECT_ONLY,
       },
+      { id: "flex-wrap", params: [{ name: "justify", kind: "enum", values: [...FLEX_JUSTIFY], default: "start" }, { name: "align", kind: "enum", values: [...FLEX_ALIGN], default: "start" }], supports: RECT_ONLY },
+      { id: "flex-grow", params: [{ name: "share", kind: "enum", values: ["equal", "width"], default: "equal" }], supports: RECT_ONLY },
+      { id: "justified-rows", params: [{ name: "method", kind: "enum", values: [...JUSTIFIED_METHODS], default: "greedy" }], supports: RECT_ONLY },
+      { id: "ragged-breaks", params: [], supports: RECT_ONLY },
+      { id: "rows-stack", params: [], supports: RECT_ONLY },
+      { id: "shelf-harmonic", params: [{ name: "r", kind: "real", min: 0.1, max: 0.9, default: 0.5 }, { name: "classes", kind: "int", min: 2, max: 16, default: 6 }], supports: RECT_ONLY },
+      { id: "shelf-lookahead", params: [{ name: "k", kind: "int", min: 1, max: 16, default: 4 }, { name: "cost", kind: "real", min: 0, max: 0.5, default: 0.02 }], supports: RECT_ONLY },
+      { id: "rank-maxrects", params: [{ name: "weight", kind: "real", min: 0, max: 100, default: 20 }], supports: RECT_ONLY },
+      { id: "reverse-fit", params: [], supports: RECT_ONLY },
+      { id: "steinberg", params: [], supports: RECT_ONLY },
+      { id: "insertion", params: [], supports: RECT_ONLY },
+      { id: "grid-template", params: [{ name: "page", kind: "real", min: 0.25, max: 2, default: GRID_TEMPLATE_PAGE }], supports: RECT_ONLY },
+      { id: "treemap-shelf", params: [], supports: RECT_ONLY },
+      { id: "treemap-voronoi", params: [{ name: "maxIterations", kind: "enum", values: [30, 100, TREEMAP_VORONOI_DEFAULTS.maxIterations], default: TREEMAP_VORONOI_DEFAULTS.maxIterations }], supports: RECT_ONLY },
+      { id: "word-spiral", params: [], supports: RECT_ONLY },
+      { id: "polygon-blf", params: [{ name: "trials", kind: "enum", values: [...POLYGON_TRIAL_COUNTS], default: POLYGON_BLF_TRIALS }], supports: OUTLINES },
+      { id: "polygon-gls", params: [{ name: "passes", kind: "enum", values: [...POLYGON_PASS_COUNTS], default: POLYGON_GLS_PASSES }], supports: OUTLINES },
+      { id: "front-chain", params: [{ name: "order", kind: "enum", values: [...FRONT_CHAIN_ORDERS], default: "radius" }], supports: CIRCLE_ONLY },
+      { id: "legalize", params: [], supports: RECT_ONLY },
     ],
   },
   // The searches of roadmap item k212. The constraints let them go only with the placements of `INPUT_ORDER_STRATEGIES`, so each layout has one config.
@@ -553,6 +590,32 @@ const SINGLE: Readonly<Record<string, StrategyConfig>> = {
   "treemap-spiral": baseConfig("treemap", { method: "spiral" }),
   "treemap-hilbert": baseConfig("treemap", { method: "hilbert" }),
   "treemap-moore": baseConfig("treemap", { method: "moore" }),
+  "polygon-blf": baseConfig("polygon-blf"),
+  "polygon-gls": baseConfig("polygon-gls"),
+  "front-chain": baseConfig("front-chain"),
+  legalize: baseConfig("legalize"),
+  "flex-wrap": baseConfig("flex-wrap"),
+  "flex-grow": baseConfig("flex-grow"),
+  "justified-rows": baseConfig("justified-rows"),
+  "justified-greedy": baseConfig("justified-rows", { method: "greedy" }),
+  "justified-linear-partition": baseConfig("justified-rows", { method: "linear-partition" }),
+  "justified-line-break": baseConfig("justified-rows", { method: "line-break" }),
+  "ragged-breaks": baseConfig("ragged-breaks"),
+  "rows-stack": baseConfig("rows-stack"),
+  "shelf-harmonic": baseConfig("shelf-harmonic"),
+  "shelf-lookahead": baseConfig("shelf-lookahead"),
+  "rank-maxrects": baseConfig("rank-maxrects"),
+  "reverse-fit": baseConfig("reverse-fit"),
+  steinberg: baseConfig("steinberg"),
+  insertion: baseConfig("insertion"),
+  "grid-template": baseConfig("grid-template"),
+  "treemap-shelf": baseConfig("treemap-shelf"),
+  "treemap-voronoi": baseConfig("treemap-voronoi"),
+  "word-spiral": baseConfig("word-spiral"),
+  "masonry-differencing": baseConfig("masonry", { method: "differencing" }),
+  "columns-css-balance": baseConfig("masonry", { method: "css-balance" }),
+  "css-grid-lanes": baseConfig("masonry", { method: "grid-lanes" }),
+  "css-grid-sparse": baseConfig("masonry", { method: "grid-sparse" }),
 };
 
 const single = (id: string): StrategyConfig => SINGLE[id]!;
@@ -569,6 +632,7 @@ const single = (id: string): StrategyConfig => SINGLE[id]!;
  * - `hole-degree` of roadmap item k90 goes with the order `input` and the size search `none`. It does its own height search.
  * - `circle-quasi-physical` of roadmap item k94 goes with the order `input` and the size search `none`. It does its own radius search, in a circle container only.
  * - `circle-threshold` of roadmap item k100 has the same rules as `circle-quasi-physical`.
+ * - `front-chain` of roadmap item k93 supports only circles in a circle container, as `circle-quasi-physical`.
  * - The placements of `STANDALONE_PLACEMENTS` of roadmap item k142 go with the order `input` and the size search `none`. Each one does its own search.
  * - A composite finds only a member of the registry. Thus `packConfig` refuses a composite with a member of `STANDALONE_PLACEMENTS`, and a draw goes back.
  * - `combine` has the meta options `portfolio`, `cell-portfolio`, `select`, `aspect-fit`, `restarts`, `bbox`, `ruin-recreate`, `overlap-min`, `anneal`, `genetic`, `tabu`, the walks, `relax`, `relax-pull`, `force` and `side-anchors`.
@@ -587,7 +651,8 @@ const single = (id: string): StrategyConfig => SINGLE[id]!;
  * - The members of `bbox` have `view: "bounds"`, so the checks give them the kind `rect`.
  * - Thus `spaceSize` with `polygon` or `free` counts only the configs with `bbox`. With `circle` it also counts the base configs of these three placements.
  * - Each option of each strategy is a param, a stage or the members of a meta option. `PACK_SPACE_OPTIONS` tells the place.
- * - The optional stage `refine` of roadmap item k213 moves the boxes of the output of a standalone placement. For each other placement, the composite of the same id does that.
+ * - The optional stage `refine` of roadmap item k213 moves the boxes of the output of a placement. The passes `relax`, `relax-pull`, `force` and `overlap-min` go with the standalone placements. For each other placement, the composite of the same id does that.
+ * - The physical passes of roadmap item k217 (`MECHANICS`) go with each placement of rectangles. No composite has them, so a pack with such a pass is always a config with the stage.
  * - A config with a composite has no stage `refine`: a meta option replaces the other stages. The function `refineWith` refines its output.
  * - The optional stage `compact` of roadmap item k213 moves the boxes of the output of the other stages. It does not go with
  *   `hole-degree`, `circle-quasi-physical` and `circle-threshold`. A config without it keeps its `configId`.
@@ -614,8 +679,9 @@ export const packSpace: StrategySpace = Object.freeze({
     ...placementIds.filter((option) => !NO_SIZE_SEARCH.includes(option)).map((option) => ({ if: { stage: "size-search", option: "none" }, then: { not: { stage: "placement", option } } })),
     // The searches of the stage `local-search` go only with the placements that keep the order of the input.
     ...placementIds.filter((option) => !INPUT_ORDER_STRATEGIES.includes(option)).map((option) => ({ if: { stage: "placement", option }, then: { stage: "local-search", option: "none" } })),
-    // The stage `refine` goes with the standalone placements only.
-    ...REFINERS.flatMap((option) => NOT_REFINED.map((placement) => ({ if: { stage: "refine", option }, then: { not: { stage: "placement", option: placement } } }))),
+    // A pass of a composite goes with the standalone placements only. A physical pass goes with each placement of rectangles.
+    ...COMPOSITE_REFINERS.flatMap((option) => NOT_REFINED.map((placement) => ({ if: { stage: "refine", option }, then: { not: { stage: "placement", option: placement } } }))),
+    ...MECHANICS.flatMap((option) => CIRCLE_ONLY_PLACEMENTS.map((placement) => ({ if: { stage: "refine", option }, then: { not: { stage: "placement", option: placement } } }))),
     // The circles of these placements can touch, so their boxes overlap, and a compaction of the boxes can make the circles overlap.
     ...COMPACT_DIRECTIONS.flatMap((option) => CIRCLE_ONLY_PLACEMENTS.map((placement) => ({ if: { stage: "compact", option }, then: { not: { stage: "placement", option: placement } } }))),
   ],
@@ -841,6 +907,25 @@ export const PACK_SPACE_OPTIONS: Readonly<Record<string, Readonly<Record<string,
   "raster-nofit": { trials: "placement.raster-nofit.trials", cell: null, seed: null, settle: null } satisfies Places<RasterNofitOptions>,
   masonry: { method: "placement.masonry.method", columns: "placement.masonry.columns", columnWidth: null } satisfies Places<MasonryStrategyOptions>,
   treemap: { method: "placement.treemap.method", pivot: "placement.treemap.pivot" } satisfies Places<TreemapStrategyOptions>,
+  "flex-wrap": { justify: "placement.flex-wrap.justify", align: "placement.flex-wrap.align" } satisfies Places<FlexWrapOptions>,
+  "flex-grow": { share: "placement.flex-grow.share" } satisfies Places<FlexGrowStrategyOptions>,
+  "justified-rows": { method: "placement.justified-rows.method" } satisfies Places<JustifiedRowsStrategyOptions>,
+  "ragged-breaks": {},
+  "rows-stack": {},
+  "shelf-harmonic": { r: "placement.shelf-harmonic.r", classes: "placement.shelf-harmonic.classes" } satisfies Places<ShelfHarmonicOptions>,
+  "shelf-lookahead": { k: "placement.shelf-lookahead.k", cost: "placement.shelf-lookahead.cost" } satisfies Places<ShelfLookaheadOptions>,
+  "rank-maxrects": { weight: "placement.rank-maxrects.weight" } satisfies Places<RankMaxRectsOptions>,
+  "reverse-fit": {},
+  steinberg: {},
+  insertion: {},
+  "grid-template": { page: "placement.grid-template.page", pageCost: null } satisfies Places<GridTemplateStrategyOptions>,
+  "treemap-shelf": {},
+  "treemap-voronoi": { maxIterations: "placement.treemap-voronoi.maxIterations" } satisfies Places<TreemapVoronoiStrategyOptions>,
+  "word-spiral": { step: null } satisfies Places<WordSpiralOptions>,
+  "polygon-blf": { trials: "placement.polygon-blf.trials", seed: null } satisfies Places<PolygonBlfOptions>,
+  "polygon-gls": { passes: "placement.polygon-gls.passes", trials: null, seed: null } satisfies Places<PolygonGlsOptions>,
+  "front-chain": { order: "placement.front-chain.order" } satisfies Places<FrontChainOptions>,
+  legalize: { order: null } satisfies Places<LegalizeNearOptions>,
   "side-anchors": {
     first: "combine.side-anchors.side",
     strategy: "combine.side-anchors.members",
@@ -890,6 +975,12 @@ export const PACK_SPACE_LEFT_OUT: Readonly<Record<string, string>> = Object.free
   "raster-nofit.cell": CELL_OF_INPUT,
   "raster-nofit.settle": SETTLE_LATER,
   "masonry.columnWidth": "The default is the widest box of the input. One fixed value does not fit each input.",
+  "grid-template.pageCost": "It sets the cost of a page against its free area. A param adds configs with the same kinds of page.",
+  "word-spiral.step": "It is a length, so one range does not fit each input. The default comes from the shortest side of the items.",
+  "polygon-blf.seed": SEED_ARGUMENT,
+  "polygon-gls.seed": SEED_ARGUMENT,
+  "polygon-gls.trials": "It sets the orders of the first layout, which the placement `polygon-blf` has as its param.",
+  "legalize.order": "It sorts only the boxes with a place in a base layout. An input with no such places gives the same layout for each order.",
   "side-anchors.anchors": "It names items of one input. The option `first` gives the anchor that each input has.",
   "side-anchors.precision": "It stops the search of the length. A param adds configs with the same kind of layout.",
 });
@@ -1126,11 +1217,11 @@ const BBOX_CHECK: ShapeCheck = Object.freeze({ level: "safe" });
 const CIRCLE_CHECK: ShapeCheck = Object.freeze({ level: "safe" });
 
 /**
- * The placements that take the level `CIRCLE_CHECK`. `near-rects`, `phi-nlp` and `raster-nofit` place the outline of each item (roadmap item k200).
+ * The placements that take the level `CIRCLE_CHECK`. `near-rects`, `phi-nlp`, `polygon-blf`, `polygon-gls` and `raster-nofit` place the outline of each item (roadmap item k200).
  * Two outlines that nest have bounding boxes that overlap, and the measures of `MEASURE_SPECS` read only `rect` items.
  * Thus these placements get only the hard rules, at the level `safe`.
  */
-const CIRCLE_PLACEMENTS: readonly string[] = ["hole-degree", ...CIRCLE_SEARCHES, "near-rects", "phi-nlp", "raster-nofit"];
+const CIRCLE_PLACEMENTS: readonly string[] = [...CIRCLE_ONLY_PLACEMENTS, "near-rects", "phi-nlp", "polygon-blf", "polygon-gls", "raster-nofit"];
 
 /** The id of the input in the breaks of `checkShapes`. A `PackInput` has no id. */
 const SHAPE_INPUT_ID = "pack-input";

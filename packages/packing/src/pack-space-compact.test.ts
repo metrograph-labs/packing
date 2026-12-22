@@ -63,9 +63,10 @@ describe("the stage compact of packSpace (k213)", () => {
     expect(checkHard(input, out)).toEqual(ZERO);
   });
 
-  it("compacts in a container with a shape", () => {
+  it("compacts in a container with a shape, and the constraint graph passes refuse it", () => {
     const disc: PackInput = { container: { fixed: "size", w: 400, h: 400, shape: { kind: "ellipse", cx: 200, cy: 200, rx: 200, ry: 200 } }, items: input.items.slice(0, 8) };
-    for (const direction of COMPACT_DIRECTIONS) expect(checkHard(disc, packWith("compact", disc, { strategy: "maxrects", direction }, 3)), direction).toEqual(ZERO);
+    for (const direction of ["up", "left", "left-up"]) expect(checkHard(disc, packWith("compact", disc, { strategy: "maxrects", direction }, 3)), direction).toEqual(ZERO);
+    for (const direction of ["linked", "exact"]) expect(() => packWith("compact", disc, { strategy: "maxrects", direction }, 3), direction).toThrow(UnsupportedCell);
   });
 
   it("gives the trace stage compact with the count of the boxes that moved", () => {
@@ -74,7 +75,7 @@ describe("the stage compact of packSpace (k213)", () => {
     for (const direction of COMPACT_DIRECTIONS) {
       const out = compactWith(input, inner, direction);
       const moved = out.placements.filter((p) => at.get(p.id)!.x !== p.x || at.get(p.id)!.y !== p.y).length;
-      expect(out.trace!.at(-1), direction).toEqual({ id: COMPACT_STAGE, measures: { "move.compact": moved } });
+      expect(out.trace!.at(-1), direction).toMatchObject({ id: COMPACT_STAGE, measures: { "move.compact": moved } });
     }
     // Each box 7 lower: the compaction up moves each box, and a second compaction moves no box.
     const lower = { ...inner, placements: inner.placements.map((p) => ({ ...p, y: p.y + 7 })), size: { ...inner.size, h: inner.size.h + 7 } };

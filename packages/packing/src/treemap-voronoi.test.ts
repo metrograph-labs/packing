@@ -1,5 +1,5 @@
 // The Voronoi treemap of roadmap item k27 (Nocaj and Brandes 2012). Each test uses made-up inputs.
-import { pointInRing, regionArea, type Ring } from "@mark1russell7/layout-contract";
+import { pointInRing, regionArea, ringCentroid, type Ring } from "@mark1russell7/layout-contract";
 import { describe, expect, it } from "vitest";
 import { checkHard, mulberry32, outputHash, treemapVoronoi, treemapVoronoiPack, TREEMAP_VORONOI_DEFAULTS, type PackInput, type TreemapNode } from "./index.ts";
 
@@ -186,5 +186,44 @@ describe("treemapVoronoiPack (k27)", () => {
     const input = boxes(1, 5);
     expect(() => treemapVoronoiPack({ ...input, container: { fixed: "width", w: 100 } })).toThrow(/treemapVoronoiPack needs a container/);
     expect(() => treemapVoronoiPack({ ...input, obstacles: [{ id: "o", region: { kind: "rect", x: 0, y: 0, w: 1, h: 1 } }] })).toThrow(/treemapVoronoiPack does not take obstacles/);
+  });
+});
+
+describe("the old sites as the start (Hahn 2014)", () => {
+  const center = (ring: Ring): { x: number; y: number } => ringCentroid(ring);
+  const sitesOf = (cells: readonly { id: string; ring: Ring }[]): Map<string, { x: number; y: number }> => new Map(cells.map((cell) => [cell.id, center(cell.ring)]));
+  const moved = (before: ReadonlyMap<string, { x: number; y: number }>, after: ReadonlyMap<string, { x: number; y: number }>): number =>
+    [...after].reduce((sum, [id, at]) => sum + (before.has(id) ? Math.hypot(at.x - before.get(id)!.x, at.y - before.get(id)!.y) : 0), 0) / after.size;
+
+  it("moves the cells less than a new random start after a change of the weights", () => {
+    for (const seed of [1, 2, 3]) {
+      const nodes = leaves(seed, 20);
+      const old = sitesOf(treemapVoronoi(nodes, RECT, { seed }));
+      const changed = nodes.map((node, i) => ({ id: node.id, weight: node.weight! * (i % 3 === 0 ? 1.2 : 1) }));
+      const stable = treemapVoronoi(changed, RECT, { seed: seed + 50, sites: old });
+      const fresh = treemapVoronoi(changed, RECT, { seed: seed + 50 });
+      expect(moved(old, sitesOf(stable))).toBeLessThan(moved(old, sitesOf(fresh)) / 4);
+      const total = changed.reduce((sum, node) => sum + node.weight, 0);
+      const error = stable.reduce((sum, cell, i) => sum + Math.abs(areaOf(cell.ring) - (2 * changed[i]!.weight) / total), 0) / 4;
+      expect(error).toBeLessThan(0.05);
+    }
+  });
+
+  it("gives a random place to a new node, to a place outside the region and to the second of two equal places", () => {
+    const nodes = leaves(4, 6);
+    const same = { x: 1, y: 0.5 };
+    const sites = new Map([[nodes[0]!.id, same], [nodes[1]!.id, same], [nodes[2]!.id, { x: 9, y: 9 }], [nodes[3]!.id, { x: 0, y: 0 }]]);
+    const cells = treemapVoronoi(nodes, RECT, { sites });
+    expect(cells.map((cell) => cell.id)).toEqual(nodes.map((node) => node.id));
+    for (const cell of cells) expect(areaOf(cell.ring)).toBeGreaterThan(0);
+    expect(treemapVoronoi(nodes, RECT, { sites })).toEqual(cells);
+    expect(treemapVoronoi(nodes, RECT, { sites: new Map() })).toEqual(treemapVoronoi(nodes, RECT));
+  });
+
+  it("starts a branch at the mean of the sites of its leaves", () => {
+    const tree = [{ id: "a", children: leaves(5, 4) }, { id: "b", children: leaves(6, 4).map((node) => ({ id: `b-${node.id}`, weight: node.weight! })) }];
+    const old = sitesOf(treemapVoronoi(tree, RECT, { seed: 5 }));
+    const again = sitesOf(treemapVoronoi(tree, RECT, { seed: 90, sites: old }));
+    expect(moved(old, again)).toBeLessThan(moved(old, sitesOf(treemapVoronoi(tree, RECT, { seed: 90 }))) / 2);
   });
 });

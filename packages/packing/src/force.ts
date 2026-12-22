@@ -79,13 +79,13 @@ function checked(registry: Registry, options: ForceStrategyOptions): PortfolioEn
 }
 
 /** This function gives the clearance of two boxes: the larger of the x gap and the y gap. An overlap gives less than 0. */
-const clearance = (b: Boxes, i: number, j: number): number => Math.max(-b.overlap(0, i, j), -b.overlap(1, i, j));
+export const clearance = (b: Boxes, i: number, j: number): number => Math.max(-b.overlap(0, i, j), -b.overlap(1, i, j));
 
 /** This function tells if two boxes overlap on both axes by more than a touch. */
 const overlaps = (b: Boxes, i: number, j: number): boolean => b.overlap(0, i, j) > TOUCH && b.overlap(1, i, j) > TOUCH;
 
 /** This function gives the count of the pairs of a moving box and another box that overlap. */
-function overlapCount(b: Boxes): number {
+export function overlapCount(b: Boxes): number {
   const count = b.pos[0].length;
   let out = 0;
   for (let i = 0; i < b.n; i++) for (let j = i + 1; j < count; j++) if (overlaps(b, i, j)) out++;
@@ -96,7 +96,7 @@ function overlapCount(b: Boxes): number {
  * This function gives the target gap: the gap of a square grid of boxes of the mean area that fills the usable
  * area. The usable area is the frame less the fixed boxes.
  */
-function targetGap(b: Boxes): number {
+export function targetGap(b: Boxes): number {
   const count = b.pos[0].length;
   let moving = 0;
   let fixed = 0;
@@ -111,7 +111,7 @@ function targetGap(b: Boxes): number {
 }
 
 /** This function puts each moving box back into the frame. */
-function clamp(b: Boxes): void {
+export function clamp(b: Boxes): void {
   for (const axis of [0, 1] as const) {
     const p = b.pos[axis];
     const s = b.size[axis];
@@ -197,7 +197,7 @@ interface Edge {
  * below `gap` or an overlap. An edge of two boxes that overlap gets a longer length. Sweeps of stress majorization move
  * the boxes toward the lengths. It gives the count of the edges with an overlap before the round.
  */
-function prismRound(b: Boxes, gap: number): number {
+export function prismRound(b: Boxes, gap: number): number {
   const count = b.pos[0].length;
   const [px, py] = b.pos;
   const [sx, sy] = b.size;
@@ -276,7 +276,7 @@ function settle(b: Boxes, gap: number, block: boolean, iterations: number, round
  * This function gives the boxes of an input and its member output. A free side of the container gets the size of the
  * member output, so the output size does not change.
  */
-function framed(input: PackInput, base: PackOutput): Boxes {
+export function framed(input: PackInput, base: PackOutput): Boxes {
   const b = new Boxes(input, base);
   b.closeFreeSides(input, base);
   return b;
@@ -343,7 +343,7 @@ function fromStart(input: PackInput, base: PackOutput, context: Omit<PackContext
 }
 
 /** This function gives the sum of the hard breaks of an output. */
-function hardSum(input: PackInput, output: PackOutput): number {
+export function hardSum(input: PackInput, output: PackOutput): number {
   return Object.values(checkHard(input, output, undefined, { exactContainer: false })).reduce((a, b) => a + b, 0);
 }
 

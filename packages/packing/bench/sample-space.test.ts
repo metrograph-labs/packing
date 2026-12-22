@@ -66,8 +66,11 @@ const ENV = { node: "v0", os: "test", arch: "x64", runner: "test", cpu: "test", 
 // The stage compact of k213 changed the draws. Before k213 the pins were 43a83b0a6231aa99, d3f7ab76483b81d6, 864f0e079017563a and 7c8b020a5b34166f.
 // The placement phi-nlp of k99 changed one draw. Before k99 the last pin was 7c8b020a5b34166f.
 // The placement learned-order of k89 changed the draws. Before k89 the pins were 8bbc1b0b34a1573f, 3b3c29eb6f287b93, efe8030a0219c307 and 2bba4e8ce4781dce.
+// The physical passes and the passes of the stage compact of k217 changed the draws. Before it the pins were 8bbc1b0b34a1573f, fa43cee61b70b3ff, efe8030a0219c307, 2bba4e8ce4781dce.
+// Roadmap item k9 adds 15 placements of the zoo. Before it the pins were e04de84ae1e6af67, cf9e1bea0e8f9ccd, 41df7e80214fca83, 4044d3a0c1ab33b2.
 // The stage order-rule of k210 changed the draws. Before it the pins were 8bbc1b0b34a1573f, fa43cee61b70b3ff, efe8030a0219c307 and 2bba4e8ce4781dce.
-const DEFAULT_UNIFORM_IDS = ["88c16d61d997aead", "e161c360350270b9", "b2a3f4fd2dccddae", "700f226dcd83ea86"];
+// The stages order-rule of k210 and local-search of k212 join these additions. Before them the pins were e04de84ae1e6af67, cf9e1bea0e8f9ccd, edfded66cf846216 and 4044d3a0c1ab33b2.
+const DEFAULT_UNIFORM_IDS = ["46ffb317669f02d8", "22e0fa0bf2569895", "1ddea8b83b6a1c82", "db0124868e6f3780"];
 // The table pack of select (k135) gives 2 values of the param table, not 1. Before k135 the count was 28789137749597439775634398876.
 // The option relax-pull of k137 has no clock limit. Before k137 the count was 79943291102292057106200315504.
 // Roadmap item k94 adds the base configs of circle-quasi-physical to the members of the meta configs. Before k94 the counts were 91590358728953040752342089373 and 91590358728953039561241613290.
@@ -85,10 +88,14 @@ const DEFAULT_UNIFORM_IDS = ["88c16d61d997aead", "e161c360350270b9", "b2a3f4fd2d
 // Roadmap item k99 adds the base configs of phi-nlp to the members. Before k99 the counts were 3021498328324932091789369582890 and 3021498328324932089225835783210.
 // The methods hilbert and moore of treemap (k27) add base configs to the members. Before them the counts were 13431069307810380210216202534890 and 13431069307810380206606111100810.
 // Roadmap item k89 adds the base configs of learned-order. Before k89 the counts were 15772153080973770242218540409960226 and 15772153080973770242195223351943890.
+// The physical passes and the passes of the stage compact of k217 changed the draws. Before it the count was 15951956076078620827574058185944866.
+// Roadmap item k9 adds 15 placements of the zoo. Before it the count was 1865730706508590726157037519074774756946.
+// Roadmap items k82, k93, k95 and k96 add 4 placements. Before it the count was 1869164140193765288538829926743360041386.
 // The walks with rounds of k212 and the move turn have no clock limit. Before them the count was 15951956076078620827574058185944866.
 // The stage order-rule of k210 adds 3 forms to the members with a sort order. Before it the counts were 15951956076078620827605738937060386 and 15951956076078620827550665053627090.
 // The restart rule reactive-grasp of k212 has no clock limit. Before it the count was 5305761928957217735960492830571702370.
-const CLOCK_FREE_META = 5305761928957217735960495788835203170n;
+// The stages order-rule of k210 and local-search of k212 join these additions. Before them the count was 1869323529285033332275694533275583580478.
+const CLOCK_FREE_META = 659410043200223624060004060621696383630046n;
 
 /** The searches over orders of the stage local-search (k212). */
 const SEARCH_IDS = ["anneal", "genetic", "tabu", "climb", "threshold", "record", "late", "grasp", "reactive-grasp", "ils", "vns"];
@@ -99,7 +106,11 @@ const SEARCH_IDS = ["anneal", "genetic", "tabu", "climb", "threshold", "record",
 // The base configs of the pivots middle and size (k27) add to the members. Before them the count was 3021312812918614678544161949010.
 // Roadmap item k211 adds 4 shelf fits to the members. Before k211 the count was 97233111173976342865585317810.
 // The members of k213 get the 4 forms of the stage compact. Before k213 the count was 3021312812918614678544161949010.
-const CLOCK_CONFIGS = 5305761928957217735960245238361331410n;
+// The physical passes and the passes of the stage compact of k217 changed the draws. Before it the count was 15951956076078620827550665053627090.
+// Roadmap item k9 adds 15 placements of the zoo. Before it the count was 1865730706508590726157036294700483669330.
+// Roadmap items k82, k93, k95 and k96 add 4 placements. Before it the count was 1869164140193765288538828701518292644530.
+// The stages order-rule of k210 and local-search of k212 join these additions. Before them the count was 1869323529285033332275693308011044122090.
+const CLOCK_CONFIGS = 659410043200223624060004047714337526582890n;
 
 /** A small space: the stage `a` with `x` (a param `b`) or `y`, and an optional meta option `m` with 1 or 2 ordered members. It has 3 base configs and 9 meta configs. */
 const SMALL: StrategySpace = {
@@ -188,7 +199,7 @@ describe("the counts of the configs", () => {
     // Roadmap item k27 adds the pivots middle and size of the standalone placement treemap: 2 configs. Before them the base count was 204783.
     // Roadmap item k211 adds the standalone placements shelf-split-fit, shelf-floor-ceiling and shelf-knapsack with 1 config each. Before k211 the count was 1411.
     // The 3 packers of the corner places (k211) have 1 config each. Before them the count was 1414.
-    // Roadmap item k213 adds the stage refine with 4 passes. Each of the 2716 standalone configs has 5 forms.
+    // Roadmap item k213 adds the stage refine with 4 passes. Each of the 2846 standalone configs has 5 forms.
     // Roadmap item k88 adds the standalone placement five-block with 3 configs. Before k88 the count was 1417.
     // Roadmap item k87 adds the standalone placement width-reduction with 768 configs. Before k87 the count was 1420.
     // Roadmap item k86 adds the standalone placement global-place with 12 configs. Before k86 the count was 2188.
@@ -196,12 +207,15 @@ describe("the counts of the configs", () => {
     // The methods hilbert and moore of treemap (k27) add 2 configs. Before them the count was 2456, with the 1417 configs above, five-block, width-reduction, global-place and phi-nlp.
     // Roadmap item k84 adds the standalone placement maxrects-evolved with 2 configs. Before k84 the count was 2458.
     // Roadmap item k89 adds the standalone placement learned-order with 256 configs: the samples 1 to 256. Before k89 the count was 2460.
+    // Roadmap item k9 adds 15 standalone placements with 66 configs, and 4 methods of masonry with 16 configs each. Before k9 the count was 2716.
+    // Roadmap items k82, k95 and k96 add legalize with 1 config, polygon-blf with 3 and polygon-gls with 2. Before them the count was 2846. The front chain (k93) adds 2 configs of circles.
     const placements = 1 + SKYLINE_RULES.length * 4 + (1 + SHELF_FITS.length) + MAXRECTS_RULES.length * 4 + GUILLOTINE_CHOICES.length * GUILLOTINE_SPLITS.length * 4 + BOTTOM_LEFT_RULES.length + BEST_FIT_SIDES.length;
     // Roadmap item k213 adds the optional stage compact with 3 options. Each config but those of hole-degree and circle-quasi-physical has 4 forms. Before k213 the base count was that of one form.
-    const circleOnly = BigInt(HOLE_DEGREE_MAX_STEPS + 1 + 2 * 1025);
+    const circleOnly = BigInt(HOLE_DEGREE_MAX_STEPS + 1 + 2 * 1025 + 2);
     // Roadmap item k210 adds the optional stage order-rule: each sort order but input and height-asc has 3 more forms. Before it the count was 2260947.
     const ruled = (SORT_ORDERS.length - 2) * ORDER_RULES.length;
-    expect(counts.base).toBe(4n * BigInt((SORT_ORDERS.length + GRAPH_ORDERS.length + BIN_ORDERS.length + ruled) * 181 * placements + (SORT_ORDERS.length + ruled) * 64 + 5 * 2716) + circleOnly);
+    // Roadmap item k217 adds 6 physical passes to the stage refine for each placement of rectangles, and 2 passes to the stage compact. Before k217 the base count was 2260947.
+    expect(counts.base).toBe(6n * BigInt(7 * ((SORT_ORDERS.length + GRAPH_ORDERS.length + BIN_ORDERS.length + ruled) * 181 * placements + (SORT_ORDERS.length + ruled) * 64) + 11 * 2852) + circleOnly);
     expect(counts.meta.map((m) => m.option.id)).toEqual(["portfolio", "cell-portfolio", "select", "aspect-fit", "restarts", "bbox", "ruin-recreate", "overlap-min", "anneal", "genetic", "tabu", "climb", "threshold", "record", "late", "grasp", "reactive-grasp", "ils", "vns", "relax", "relax-pull", "force", "side-anchors"]);
     expect(counts.meta.find((m) => m.option.id === "cell-portfolio")!.lists).toBe(1n);
   });
@@ -240,8 +254,8 @@ describe("the searches of the stage local-search (k212)", () => {
   it("counts the configs with a search apart from the base configs, and no member has a search", () => {
     expect(counts.searches.map((s) => s.option.id)).toEqual(SEARCH_IDS);
     expect(counts.combos.every((c) => c.options.get("local-search")!.identity === true)).toBe(true);
-    // The searches have approximately 3300 times the configs of the base. In one list with them, nearly each base draw is a search.
-    expect(counts.searches.reduce((s, x) => s + x.weight, 0n)).toBeGreaterThan(3000n * counts.base);
+    // The searches have approximately 2200 times the configs of the base. Before the physical passes of k217, which add more forms to the base, the ratio was 3300. In one list with them, nearly each base draw is a search.
+    expect(counts.searches.reduce((s, x) => s + x.weight, 0n)).toBeGreaterThan(2000n * counts.base);
     const r = stepRandom(3, "members");
     for (let i = 0; i < 200; i++) for (const m of drawConfig(r, packSpace, counts, "option").stages["combine"]?.members ?? []) expect(searchOf(m)).toBe("none");
   });
@@ -476,8 +490,11 @@ describe("the sample of pairs", () => {
     // The 4 shelf fits of k211 changed the pins. Before k211 they were eee8418b2d64c90d, 2ac8900a2f37bcb8, 835bcfc36a31e5f3 and d991ad41c88721cf.
     // The stage compact of k213 changed the pins. Before k213 they were 43a83b0a6231aa99, fb76b0734608e7f3, b9e84572ea5f358b and 25c954ee1b419628.
     // The placement learned-order of k89 changed the pins. Before k89 they were 63828770ae7c5284, 3b3c29eb6f287b93, 3e56414bb0650e43 and 1d70b88709a66f5b.
+    // The physical passes and the passes of the stage compact of k217 changed the draws. Before it the pins were 8bbc1b0b34a1573f, fa43cee61b70b3ff, 3e56414bb0650e43, 1d70b88709a66f5b.
+    // Roadmap item k9 adds 15 placements of the zoo. Before it the pins were 0ba759016249bc45, cf9e1bea0e8f9ccd, ffc5f00acec43ef4, 4044d3a0c1ab33b2.
     // The stage order-rule of k210 changed the pins. Before it they were 8bbc1b0b34a1573f, fa43cee61b70b3ff, 3e56414bb0650e43 and 1d70b88709a66f5b.
-    expect(a.records.map((r) => configId(packSpace, r.config))).toEqual(["88c16d61d997aead", "e161c360350270b9", "72a2f943f09d3921", "b79a50b2b50be0ba"]);
+    // The stages order-rule of k210 and local-search of k212 join these additions. Before them the pins were 0ba759016249bc45, cf9e1bea0e8f9ccd, 3daea4e96d570c54 and 4044d3a0c1ab33b2.
+    expect(a.records.map((r) => configId(packSpace, r.config))).toEqual(["d66723813c19df4f", "7434742cae654f40", "b9e0d9de379b8ffc", "db0124868e6f3780"]);
     expect(a.summary.draw).toBe("uniform");
     expect(a.summary.timing).toBe("mixed");
     expect("strata" in a.summary).toBe(false);
@@ -534,7 +551,7 @@ describe("the range of pack.gap on sampled pairs (k118)", () => {
 
 describe("the strata of k115", () => {
   // Roadmap item k212 adds the 4 strata of the acceptance rules, then the 4 strata of the restart rules, then the 11 strata of the stage local-search. Before reactive-grasp:1 and that stage the count was 60.
-  it("gives 72 strata of packSpace, and their counts sum to the count of the space", () => {
+  it("gives 91 strata of packSpace, and their counts sum to the count of the space", () => {
     const counts = spaceCounts(packSpace);
     const strata = strataOf(packSpace, counts);
     expect(strata.map((s) => s.id)).toEqual([
@@ -571,6 +588,25 @@ describe("the strata of k115", () => {
       "learned-order:1",
       "masonry:1",
       "treemap:1",
+      "flex-wrap:1",
+      "flex-grow:1",
+      "justified-rows:1",
+      "ragged-breaks:1",
+      "rows-stack:1",
+      "shelf-harmonic:1",
+      "shelf-lookahead:1",
+      "rank-maxrects:1",
+      "reverse-fit:1",
+      "steinberg:1",
+      "insertion:1",
+      "grid-template:1",
+      "treemap-shelf:1",
+      "treemap-voronoi:1",
+      "word-spiral:1",
+      "polygon-blf:1",
+      "polygon-gls:1",
+      "front-chain:1",
+      "legalize:1",
       "portfolio:2",
       "portfolio:3",
       "portfolio:4",
@@ -693,13 +729,18 @@ describe("the strata of k115", () => {
     // The stratum maxrects-evolved:1 moves the draws again: exact-strip:1 and binary-height:1 gets a pair.
     // The stratum learned-order:1 of k89 gets a pair, and the list of the strata with no pair stays the same.
     // With all these strata, the seed 2 leaves 13 strata with no pair, and the seed 4 leaves 8. With 100 tries, only the 3 strata of circles get no pair.
-    // The strata of the stage local-search of k212 come last. The stratum local-search.threshold:1 draws shelf-online, which takes only an input with a fixed width.
+    // The strata of the stage local-search of k212 come last. The stratum local-search.climb:1 draws treemap, which accepts few inputs. The stratum local-search.grasp:1 draws shelf-breaks, which takes only an input with a fixed width.
     const without = Object.entries(a.summary.strata!).filter(([, s]) => s.pairs === 0).map(([id]) => id);
-    expect(without).toEqual(["hole-degree:1", "circle-quasi-physical:1", "circle-threshold:1", "corner-points:1", "extreme-points:1", "width-reduction:1", "beam:1", "binary-height:1", "local-search.threshold:1"]);
+    // The physical passes and the passes of the stage compact of k217 changed the draws. Before it the strata with no pair were hole-degree:1, circle-quasi-physical:1, circle-threshold:1, corner-points:1, extreme-points:1, width-reduction:1, beam:1, binary-height:1.
+    // Roadmap item k9 adds 15 placements of the zoo. Before it the strata with no pair were hole-degree:1, circle-quasi-physical:1, circle-threshold:1, skyline-score:1, width-reduction:1, beam:1, masonry:1, treemap:1.
+    // Roadmap items k82, k93, k95 and k96 add 4 placements. Before it the strata with no pair were hole-degree:1, circle-quasi-physical:1, circle-threshold:1, skyline-score:1, width-reduction:1, beam:1, treemap:1, rank-maxrects:1, insertion:1.
+    expect(without).toEqual(["hole-degree:1", "circle-quasi-physical:1", "circle-threshold:1", "skyline-score:1", "width-reduction:1", "beam:1", "treemap:1", "rank-maxrects:1", "insertion:1", "front-chain:1", "local-search.climb:1", "local-search.grasp:1"]);
     for (const [id, s] of Object.entries(a.summary.strata!)) expect([id, s.pairs, s.missed]).toEqual(without.includes(id) ? [id, 0, 1] : [id, 1, 0]);
     // Before L34 the count of rows:1 was 905. The 6 sort orders of k210 double it. Before k210 the count was 1086.
     // The 4 forms of the stage compact of k213 multiply it by 4. Before k213 the count was 2172.
-    expect(a.summary.strata!["rows:1"]!.configs).toBe("37648");
+    // The 7 forms of the stage refine and the 6 forms of the stage compact of k217 multiply it. Before k217 the count was 11584.
+    // The rules of the stage order-rule of k210 add 36 orders to the 16. Before them the count was 121632.
+    expect(a.summary.strata!["rows:1"]!.configs).toBe("395304");
     expect(a.records).toHaveLength(strata.length - without.length);
     // The sampler drew more than 256 moves for overlap-min:1, and the record has the config with 256 moves that it packed.
     const moves = a.records.filter((rec) => stratumOf(packSpace, rec.config) === "overlap-min:1").map((rec) => rec.config.stages["combine"]?.params?.["iterations"]);
@@ -718,7 +759,7 @@ describe("the strata of k115", () => {
     const at = strata.indexOf("hole-degree:1");
     const tries = 60;
     // Roadmap item k142: a standalone stratum accepts few inputs, so it draws many. The stratum of circle-threshold (k100) accepts no input. This test counts only the draws of hole-degree:1.
-    const outside = new Set<string | null>(["circle-threshold", "sleator", "shelf-breaks", "shelf-online", "shelf-split-fit", "shelf-floor-ceiling", "shelf-knapsack", "corner-points", "extreme-points", "skyline-score", "five-block", "width-reduction", "global-place", "maxrects-evolved", "beam", "exact-strip", "binary-height", "near-rects", "phi-nlp", "raster-nofit", "learned-order", "masonry", "treemap"]);
+    const outside = new Set<string | null>(["circle-threshold", "sleator", "shelf-breaks", "shelf-online", "shelf-split-fit", "shelf-floor-ceiling", "shelf-knapsack", "corner-points", "extreme-points", "skyline-score", "five-block", "width-reduction", "global-place", "maxrects-evolved", "beam", "exact-strip", "binary-height", "near-rects", "phi-nlp", "raster-nofit", "learned-order", "masonry", "treemap", "flex-wrap", "flex-grow", "justified-rows", "ragged-breaks", "rows-stack", "shelf-harmonic", "shelf-lookahead", "rank-maxrects", "reverse-fit", "steinberg", "insertion", "grid-template", "treemap-shelf", "treemap-voronoi", "word-spiral", "polygon-blf", "polygon-gls", "front-chain", "legalize"]);
     const space = {
       ...packSpace,
       stages: packSpace.stages.filter((s) => s.name !== "combine").map((s) => ({ ...s, options: s.options.filter((o) => !(s.name === "placement" && outside.has(o.id))) })),

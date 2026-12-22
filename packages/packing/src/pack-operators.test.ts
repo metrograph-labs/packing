@@ -30,13 +30,16 @@ describe("packOperators (k215)", () => {
   // Roadmap item k99 adds the placement phi-nlp from the literature. Before k99 the counts were 69, 30 and 46.
   // Roadmap item k84 adds the placement maxrects-evolved. Before k84 the counts were 70, 31 and 47.
   // Roadmap item k89 adds the placement learned-order from the literature. Before k89 the counts were 71, 32 and 48.
+  // The 6 physical passes of the stage refine and 2 passes of the stage compact (k217) add forms to each config of rectangles. Before it the total was 72.
+  // Roadmap item k9 adds 15 placements of the zoo. Before it the total was 80.
+  // Roadmap items k82, k93, k95 and k96 add 4 placements. Before it the total was 95.
   // Roadmap item k210 adds the stage order-rule with 1 operator. Its 3 rules are values of a param. Before it the counts were 75 and 12.
   // Roadmap item k212 adds the 11 searches of the stage local-search and the restart rule reactive-grasp. Before them the counts were 76, 19 and 52.
-  it("counts 88 operators by stage and by source", () => {
+  it("counts 115 operators by stage and by source", () => {
     expect(countOperators(packOperators)).toEqual({
-      total: 88,
-      byStage: { order: 15, "order-rule": 1, "size-search": 1, placement: 33, "local-search": 11, combine: 20, refine: 4, compact: 3 },
-      bySource: { literature: 64, ours: 13, mutation: 11 },
+      total: 115,
+      byStage: { order: 15, "order-rule": 1, "size-search": 1, placement: 52, "local-search": 11, combine: 20, refine: 10, compact: 5 },
+      bySource: { literature: 87, ours: 17, mutation: 11 },
     });
   });
 

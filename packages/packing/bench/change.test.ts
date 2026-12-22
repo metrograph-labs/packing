@@ -203,7 +203,7 @@ function arm(id: string, start: boolean): Arm {
 describe("a start frame (k220)", () => {
   // The gate of k220: for each engine that reads a start, a start does not make the stability measures worse. A
   // composite gets the mode `incremental` from the union of the modes of its members, so the gate of the member covers it.
-  const engines = ["push", "force"];
+  const engines = ["push", "force", "legalize"];
 
   it("covers each single engine of the mode incremental, and force", () => {
     const single = allStrategies.filter((s) => s.kind === "single" && s.supports.mode.includes("incremental")).map((s) => s.id);
