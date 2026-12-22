@@ -125,6 +125,8 @@ The order `input` keeps the order of your array. Use it for a ranked list. `pack
 
 `treemapQuantum` lays out groups of elements of one size, for example pictures. The width and the height of each cell are whole multiples of the element size, so all the elements are on one grid.
 
+`treemapOrdered` and `treemapSpatial` put each cell near a place. With `treemapOrdered`, the distance of a cell from the corner of the frame grows with its place in the list. With `treemapSpatial`, each cell is near the point of its node, for example a city on a map. The y axis of the points goes down, as in the frame.
+
 ```ts
 import { treemapSquarified } from "@mark1russell7/packing";
 
