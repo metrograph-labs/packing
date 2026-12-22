@@ -28,6 +28,8 @@ import type {
   GapStrategy,
   Interval,
   MeasuredEntry,
+  OperatorParams,
+  ParamResponseDoc,
   MeasuredRow,
   MeasuredSnapshot,
   MeasureVerdict,
@@ -466,6 +468,33 @@ export const VARIANTS_SHAPE: Shape<VariantCounts> = fields<VariantCounts>({
   examined: num,
   distinct: num,
   rows: list(fields<VariantCounts["rows"][number]>({ id: text, stage: text, verdict: oneOf("distinct", "same", "no-read"), canonical: text, sameAs: list(text) })),
+});
+
+/** The shape of `data/param-response.json` */
+export const PARAM_RESPONSE_SHAPE: Shape<ParamResponseDoc> = fields<ParamResponseDoc>({
+  schema: oneOf("packing-param-response/1"),
+  design: fields<ParamResponseDoc["design"]>({ corpus: text, maxItems: num, inputs: num, levels: num, maxConfigs: num, seed: num }),
+  operators: list(
+    fields<OperatorParams>({
+      id: text,
+      stage: text,
+      inputs: num,
+      configs: num,
+      leftOut: num,
+      grid: num,
+      base: num,
+      low: num,
+      high: num,
+      params: list(
+        fields<OperatorParams["params"][number]>({
+          name: text,
+          default: either(text, either(num, bool)),
+          levels: list(fields<OperatorParams["params"][number]["levels"][number]>({ value: nullable(either(text, either(num, bool))), configs: num, loss: num })),
+          index: num,
+        }),
+      ),
+    }),
+  ),
 });
 
 /** The shape of `data/solved-rule.json` */

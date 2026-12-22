@@ -258,7 +258,7 @@ export interface RecordTier {
   readonly tolerance: number;
 }
 
-/** The tiers of the rank on the page: the least excess area, then the most fill, then the least time. A step of 5 % is a tie. */
+/** The tiers of the rank: the least excess area, then the most fill, then the least time. A step of 5 % of the range is a tie. */
 export const RECORD_OBJECTIVE: readonly RecordTier[] = [
   { measure: "pack.overflow.excessArea", tolerance: 0.05 },
   { measure: "pack.fill", tolerance: 0.05 },
@@ -279,8 +279,8 @@ export function rankRecord(data: ViewData, objective: readonly RecordTier[] = RE
 const SIZE = { w: 290, h: 150, l: 56, r: 8, t: 10, b: 24 } as const;
 
 /**
- * This function gives the SVG of a view. A dimension with an order gets a line for each strategy, and a dimension with
- * no order gets a mark for each strategy at each level. The strategy `pick` has the strong color.
+ * This function gives the SVG of a view. A dimension with an order gets a line for each strategy. A dimension with no
+ * order gets a mark for each strategy at each level. The strategy `pick` has the strong color.
  */
 export function viewSvg(view: View, pick: string): string {
   const on = (v: number): number => (view.log ? Math.log10(v) : v);

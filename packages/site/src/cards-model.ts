@@ -652,8 +652,6 @@ export interface StrategyCard {
   options: CardOption[];
   cells: CardCells[];
   entries: CardEntry[];
-  // Part 2 of roadmap item k74 adds the response curve and the Sobol indices of each option here. They need `packSpace`
-  // of roadmap item k68.
 }
 
 /** The inputs of `buildCards` */

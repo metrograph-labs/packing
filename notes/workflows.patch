@@ -231,7 +231,7 @@ diff --git a/.github/workflows/output-rows.yml b/.github/workflows/output-rows.y
 index 658b7f4..e6d6947 100644
 --- a/.github/workflows/output-rows.yml
 +++ b/.github/workflows/output-rows.yml
-@@ -40,6 +40,13 @@ jobs:
+@@ -40,6 +40,19 @@ jobs:
          env:
            OUT: ${{ runner.temp }}/output-rows/fingerprints
          run: node --no-warnings bench/fingerprints.ts --check --out "$OUT"
@@ -242,6 +242,12 @@ index 658b7f4..e6d6947 100644
 +        # This shell has pipefail, so a red check fails the step
 +        shell: bash
 +        run: node --no-warnings bench/variants.ts --check | tee -a "$GITHUB_STEP_SUMMARY"
++      # The response of each operator to its params (docs/BENCH.md "The measured response of each strategy"). The strategy cards show this file.
++      - name: Compare the responses to the params with the file
++        if: ${{ !cancelled() }}
++        working-directory: packages/packing
++        shell: bash
++        run: node --no-warnings bench/param-response.ts --check | tee -a "$GITHUB_STEP_SUMMARY"
        # A clean read of a strategy with whole rows, then the same read with half a position and with half a size. Each fault fails the check.
        - name: Flip test of the check
          working-directory: packages/packing

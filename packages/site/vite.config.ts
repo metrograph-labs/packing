@@ -6,6 +6,7 @@ import { changelogVersions } from "@mark1russell7/site-pages";
 import { siteKpi, siteStamps } from "@mark1russell7/site-pages/vite";
 import { countOperators, spaceSize } from "@mark1russell7/strategy-space";
 import { defineConfig } from "vite";
+import { entryResponsesModule } from "./scripts/entry-responses.ts";
 import { markdownHtml } from "./scripts/markdown-html.ts";
 import { regionsOf, stateCounts } from "./src/atlas-model.ts";
 import { entryShares, LEFT_OUT_WORDS, parseSnapshot, parseSolvedRule, parseVariants, stopsEarly, UNDER_HALF } from "./src/data.ts";
@@ -138,7 +139,7 @@ const dataStamps = () => siteDataStamps((file) => readFileSync(page(`./data/${fi
 export default defineConfig({
   base,
   define: { __SITE_BUILD__: JSON.stringify(build) },
-  plugins: [markdownHtml(), siteKpi(kpiData, env), siteStamps(dataStamps)],
+  plugins: [markdownHtml(), entryResponsesModule(page("./data/response-coverage.json")), siteKpi(kpiData, env), siteStamps(dataStamps)],
   build: {
     // The gate on the weight of the pages reads which files each page loads (`packages/packing/bench/page-weight.ts`)
     manifest: true,

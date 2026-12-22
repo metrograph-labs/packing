@@ -4,7 +4,7 @@
 import type { SolvedRule } from "./atlas-model.ts";
 import type { LawCoverCount } from "./corpus-cover-model.ts";
 import { DataFileError, faultsOf, readShape, type DataFault, type Shape } from "./data-shape.ts";
-import { LAW_COVER_SHAPE, SNAPSHOT_SHAPES, SOLVED_RULE_SHAPE, STRATEGY_FILE_SHAPE, VARIANTS_SHAPE } from "./data-shapes.ts";
+import { LAW_COVER_SHAPE, PARAM_RESPONSE_SHAPE, SNAPSHOT_SHAPES, SOLVED_RULE_SHAPE, STRATEGY_FILE_SHAPE, VARIANTS_SHAPE } from "./data-shapes.ts";
 import { marginFaults } from "./gap-definition.ts";
 
 /** The schema of each snapshot file */
@@ -720,6 +720,39 @@ export interface VariantCounts {
 
 /** This function reads the text of `data/distinct-variants.json`. It throws a `DataFileError` for a file with a fault. */
 export const parseVariants = (text: string): VariantCounts => readShape(text, VARIANTS_SHAPE);
+
+/** One operator of `data/param-response.json`, with its mean loss at each level of each param */
+export interface OperatorParams {
+  readonly id: string;
+  readonly stage: string;
+  readonly inputs: number;
+  /** The configs with an output on each input */
+  readonly configs: number;
+  /** The configs with no output on one input or more */
+  readonly leftOut: number;
+  /** The configs of the full grid of the levels */
+  readonly grid: number;
+  /** The loss of the defaults, and the ends of the range over the configs */
+  readonly base: number;
+  readonly low: number;
+  readonly high: number;
+  readonly params: readonly {
+    readonly name: string;
+    readonly default: string | number | boolean;
+    readonly levels: readonly { readonly value: string | number | boolean | null; readonly configs: number; readonly loss: number }[];
+    readonly index: number;
+  }[];
+}
+
+/** The content of `data/param-response.json`, from `packages/packing/bench/param-response.ts` */
+export interface ParamResponseDoc {
+  readonly schema: "packing-param-response/1";
+  readonly design: { readonly corpus: string; readonly maxItems: number; readonly inputs: number; readonly levels: number; readonly maxConfigs: number; readonly seed: number };
+  readonly operators: readonly OperatorParams[];
+}
+
+/** This function reads the text of `data/param-response.json`. It throws a `DataFileError` for a file with a fault. */
+export const parseParamResponse = (text: string): ParamResponseDoc => readShape(text, PARAM_RESPONSE_SHAPE);
 
 /** This function reads the text of `data/solved-rule.json`. It throws a `DataFileError` for a file with a fault. */
 export const parseSolvedRule = (text: string): SolvedRule => readShape(text, SOLVED_RULE_SHAPE);

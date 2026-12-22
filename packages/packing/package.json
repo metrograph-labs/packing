@@ -40,7 +40,9 @@
     "./skyline": "./src/entry/skyline.ts",
     "./strategy-catalog": "./src/entry/strategy-catalog.ts",
     "./strategy-catalog.json": "./strategy-catalog.json",
+    "./bench/coverage": "./bench/coverage.ts",
     "./bench/entries": "./bench/entries.ts",
+    "./bench/scaling": "./bench/scaling.ts",
     "./package.json": "./package.json"
   },
   "files": [

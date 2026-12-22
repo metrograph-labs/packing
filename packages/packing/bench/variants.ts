@@ -29,7 +29,7 @@ export const VARIANT_MAX_ITEMS = 20;
 const VARIANT_SEED = 1;
 
 /** The params that read a clock, so their outputs can differ between two runs. */
-const CLOCK_PARAMS: ReadonlySet<string> = new Set(["limitTime", "budgetMs"]);
+export const CLOCK_PARAMS: ReadonlySet<string> = new Set(["limitTime", "budgetMs"]);
 
 /** A config to pack, with its id and its stage. */
 export interface VariantConfig {
@@ -60,7 +60,7 @@ export interface VariantsFile {
 export const variantProbes = (): Probe[] => probes().filter((p) => p.input.items.length <= VARIANT_MAX_ITEMS);
 
 /** This function gives a config with other params at one stage. */
-function withParams(config: StrategyConfig, stage: string, params: Readonly<Record<string, ParamValue>>): StrategyConfig {
+export function withParams(config: StrategyConfig, stage: string, params: Readonly<Record<string, ParamValue>>): StrategyConfig {
   return { ...config, stages: { ...config.stages, [stage]: { ...config.stages[stage]!, params } } };
 }
 

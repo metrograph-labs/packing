@@ -325,6 +325,33 @@ node --no-warnings bench/variants.ts            # Writes the file
 node --no-warnings bench/variants.ts --check    # The check of the job
 ```
 
+## The measured response of each strategy
+
+The strategy cards of the site show how each strategy responds to its input and to its params. The section "Measured response" of a card has two parts.
+
+**The dimensions of the input.** The build derives this part from the record of the explorer, so it has no file of its own.
+
+- The exponent is the slope of log time over log box count, with the 95 % interval of `bench/scaling.ts`. The record has 5 counts, from 20 to 100 boxes, so the exponent holds only there.
+- The share of a dimension is its first-order Sobol index. It is the share of the variance of a measure that the dimension alone explains.
+- The bars give the mean at each level. A time uses its logarithm, so its bars give the geometric mean.
+
+**The params.** The script `bench/param-response.ts` writes `packages/site/data/param-response.json`.
+
+- The design of an operator is the full grid of its levels: the default, the two ends and the middle. A grid with more than 48 configs gives a seeded sample of 48.
+- Each config packs the same 8 inputs of `pack-select-v2`, with 40 items or fewer. An operator that packs none of them gets up to 8 probes of the output fingerprints.
+- The value is the loss of `bench/halving.ts`, from 0 (the bound) to 1. No time is in the file, so each start gives the same bytes.
+- A share below 1 for the sum of all params tells that the params act together. The first-order index does not show that part.
+- A config with no output on one input is not in the means. The row counts it in `leftOut`.
+
+A param with a share of 0 has no effect on these inputs. It can have an effect on larger inputs. For example, `log-sweep.samples` changes nothing here.
+
+```sh
+node --no-warnings bench/param-response.ts            # Writes the file
+node --no-warnings bench/param-response.ts --check    # Compares the file with a new read
+```
+
+A read takes approximately 90 seconds. The step for the job `rows` of `output-rows.yml` is in `notes/workflows.patch`.
+
 ## The measures of the space
 
 The file `kpi.json` of the site has these measures of the space of strategies. The build reads each value from the package or from a data file.

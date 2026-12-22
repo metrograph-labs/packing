@@ -270,6 +270,61 @@
   color: var(--muted);
 }
 
+/* The measured response */
+.sc-response {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.sc-resp summary {
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+
+.sc-resp p {
+  margin: 6px 0;
+  font-size: 0.85rem;
+}
+
+.sc-rtable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+}
+
+.sc-rtable th,
+.sc-rtable td {
+  padding: 4px 6px 4px 0;
+  border-top: 1px solid var(--rule);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.sc-rtable th {
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.sc-bars {
+  display: block;
+  max-width: 100%;
+  fill: var(--accent);
+}
+
+.sc-level {
+  display: inline-block;
+  margin-right: 8px;
+}
+
+.sc-level.on {
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 /* The supported cells */
 .sc-cells {
   margin: 0;
