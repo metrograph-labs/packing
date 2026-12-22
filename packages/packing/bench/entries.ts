@@ -210,6 +210,7 @@ export const STANDALONE_ENTRIES: readonly BenchEntry[] = Object.freeze([
   { id: "shelf-split-fit", strategy: "shelf-split-fit", options: {} },
   { id: "shelf-floor-ceiling", strategy: "shelf-floor-ceiling", options: {} },
   { id: "shelf-knapsack", strategy: "shelf-knapsack", options: {} },
+  { id: "five-block", strategy: "five-block", options: {} },
   { id: "beam", strategy: "beam", options: {} },
   { id: "exact-strip", strategy: "exact-strip", options: {} },
   { id: "binary-height", strategy: "binary-height", options: {} },

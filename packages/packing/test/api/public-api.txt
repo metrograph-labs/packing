@@ -91,9 +91,13 @@ type EdgeCase: build/index.d.ts#EdgeCase
 type EdgeCaseParams: build/index.d.ts#EdgeCaseParams
 type ExactStripOptions: build/index.d.ts#ExactStripOptions
 type ExactStripResult: build/index.d.ts#ExactStripResult
+FIVE_BLOCK_NODE_LIMIT: build/index.d.ts#FIVE_BLOCK_NODE_LIMIT
+FIVE_BLOCK_STAGE: build/index.d.ts#FIVE_BLOCK_STAGE
 FORCE_MAX_BOXES: build/index.d.ts#FORCE_MAX_BOXES
 FORCE_MAX_FIXED: build/index.d.ts#FORCE_MAX_FIXED
 FORCE_STAGE: build/index.d.ts#FORCE_STAGE
+type FiveBlockOptions: build/index.d.ts#FiveBlockOptions
+type FiveBlockResult: build/index.d.ts#FiveBlockResult
 type ForceStrategyOptions: build/index.d.ts#ForceStrategyOptions
 type FrameCallback: build/index.d.ts#FrameCallback
 type FreeSpace: build/layout-strategy.d.ts#FreeSpace
@@ -380,6 +384,7 @@ edgeCases: build/index.d.ts#edgeCases
 edgeCasesFamily: build/index.d.ts#edgeCasesFamily
 exactStrip: build/index.d.ts#exactStrip
 exactStripRefusal: build/index.d.ts#exactStripRefusal
+fiveBlockRefusal: build/index.d.ts#fiveBlockRefusal
 fnv1a32: build/index.d.ts#fnv1a32
 forceStrategy: build/index.d.ts#forceStrategy
 frameOfOutput: build/index.d.ts#frameOfOutput
@@ -439,6 +444,7 @@ pack: build/index.d.ts#pack
 packBinaryHeight: build/index.d.ts#packBinaryHeight
 packConfig: build/index.d.ts#packConfig
 packDefault: build/default.d.ts#packDefault
+packFiveBlock: build/index.d.ts#packFiveBlock
 packFrames: build/index.d.ts#packFrames
 packFree: build/index.d.ts#packFree
 packGuillotine: build/layout-strategy.d.ts#packGuillotine
@@ -1106,6 +1112,12 @@ interface ExactStripResult {
   readonly nodes: number;
 }
 
+### build/index.d.ts#FIVE_BLOCK_NODE_LIMIT
+export declare const FIVE_BLOCK_NODE_LIMIT = 2e5;
+
+### build/index.d.ts#FIVE_BLOCK_STAGE
+export declare const FIVE_BLOCK_STAGE: string;
+
 ### build/index.d.ts#FORCE_MAX_BOXES
 export declare const FORCE_MAX_BOXES = 1e3;
 
@@ -1114,6 +1126,19 @@ export declare const FORCE_MAX_FIXED = 1e3;
 
 ### build/index.d.ts#FORCE_STAGE
 export declare const FORCE_STAGE = "force";
+
+### build/index.d.ts#FiveBlockOptions
+interface FiveBlockOptions {
+  readonly nodeLimit?: number;
+}
+
+### build/index.d.ts#FiveBlockResult
+interface FiveBlockResult {
+  readonly output: PackOutput;
+  readonly capacity: number;
+  readonly bound: number;
+  readonly splits: number;
+}
 
 ### build/index.d.ts#ForceStrategyOptions
 interface ForceStrategyOptions {
@@ -2131,6 +2156,9 @@ export declare function exactStrip(input: PackInput, options?: ExactStripOptions
 ### build/index.d.ts#exactStripRefusal
 export declare function exactStripRefusal(input: PackInput): string | null;
 
+### build/index.d.ts#fiveBlockRefusal
+export declare function fiveBlockRefusal(input: PackInput): string | null;
+
 ### build/index.d.ts#fnv1a32
 export declare function fnv1a32(text: string): number;
 
@@ -2287,6 +2315,9 @@ export declare function packBinaryHeight(input: PackInput, options?: BinaryHeigh
 
 ### build/index.d.ts#packConfig
 export declare function packConfig(input: PackInput, config: StrategyConfig$1, seed?: number): PackOutput;
+
+### build/index.d.ts#packFiveBlock
+export declare function packFiveBlock(input: PackInput, options?: FiveBlockOptions): FiveBlockResult;
 
 ### build/index.d.ts#packFrames
 export declare function packFrames(id: string, input: PackInput, options?: unknown, seed?: number, run?: Omit<PackRun, "onFrame">): {

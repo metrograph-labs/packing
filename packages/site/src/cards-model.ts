@@ -138,6 +138,11 @@ export const STRATEGY_STAGES: Readonly<Record<string, StageInfo>> = {
     rule: "Open each level with the tallest box left. Fill the rest of the width with the boxes of the largest area, by a 0-1 knapsack.",
     cost: "`O(n^2 S)` for at most `S` states",
   },
+  "five-block": {
+    stage: "placement",
+    rule: "Take boxes of one size. Cut the container into four blocks around a middle block, split each block again, and fill the last blocks with grids.",
+    cost: "at most 200,000 splits",
+  },
   beam: {
     stage: "placement",
     rule: "Keep the `width` best partial layouts. Give each state one more box in its lowest valley, and rank the children by a greedy completion.",

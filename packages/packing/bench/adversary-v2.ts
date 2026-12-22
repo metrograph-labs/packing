@@ -51,6 +51,7 @@ export const POOL_OUT: Readonly<Record<string, string>> = Object.freeze({
   "shelf-split-fit": "It came to the benchmark after the read of the stored rows. Item k189 adds it to the pool of the next version.",
   "shelf-floor-ceiling": "It came to the benchmark after the read of the stored rows. Item k189 adds it to the pool of the next version.",
   "shelf-knapsack": "It came to the benchmark after the read of the stored rows. Item k189 adds it to the pool of the next version.",
+  "five-block": "It came to the benchmark after the read of the stored rows. Item k189 adds it to the pool of the next version.",
   "treemap-spiral": "It came to the benchmark after the read of the stored rows. Item k189 adds it to the pool of the next version.",
   "treemap-pivot-middle": "It came to the benchmark after the read of the stored rows. Item k189 adds it to the pool of the next version.",
   "treemap-pivot-size": "It came to the benchmark after the read of the stored rows. Item k189 adds it to the pool of the next version.",

@@ -38,6 +38,9 @@
     "exact-strip": [
       {"optionSet":"default","inputs":6,"refused":168,"ties":{"changes":0,"moved":0,"dropped":0,"maxMove":0},"none":{"changes":0,"moved":0,"dropped":0,"maxMove":0},"edge":{"changes":0,"moved":0,"dropped":0,"maxMove":0},"marginTies":{"changes":0,"moved":0,"dropped":0,"maxMove":0},"marginEdge":{"changes":0,"moved":0,"dropped":0,"maxMove":0},"fillLost":0}
     ],
+    "five-block": [
+      {"optionSet":"default","inputs":12,"refused":162,"ties":{"changes":0,"moved":0,"dropped":0,"maxMove":0},"none":{"changes":0,"moved":0,"dropped":0,"maxMove":0},"edge":{"changes":0,"moved":0,"dropped":0,"maxMove":0},"marginTies":{"changes":24,"moved":0,"dropped":0,"maxMove":0},"marginEdge":{"changes":0,"moved":0,"dropped":0,"maxMove":0},"fillLost":0.0102}
+    ],
     "force": [
       {"optionSet":"default","inputs":60,"refused":54,"ties":{"changes":72,"moved":41,"dropped":0,"maxMove":217.106,"at":"equal-heights.fixed.n50/s1"},"none":{"changes":24,"moved":0,"dropped":0,"maxMove":0.322,"at":"no-ties.fixed.n50/s2"},"edge":{"changes":24,"moved":13,"dropped":0,"maxMove":222.987,"at":"edge.fixed.n50/s1"},"marginTies":{"changes":72,"moved":0,"dropped":0,"maxMove":0},"marginEdge":{"changes":24,"moved":19,"dropped":0,"maxMove":222.072,"at":"edge.fixed.n50/s1"},"fillLost":0.0095},
       {"optionSet":"force-maxrects-bl","inputs":60,"refused":54,"ties":{"changes":72,"moved":41,"dropped":0,"maxMove":217.106,"at":"equal-heights.fixed.n50/s1"},"none":{"changes":24,"moved":0,"dropped":0,"maxMove":0.322,"at":"no-ties.fixed.n50/s2"},"edge":{"changes":24,"moved":13,"dropped":0,"maxMove":222.987,"at":"edge.fixed.n50/s1"},"marginTies":{"changes":72,"moved":0,"dropped":0,"maxMove":0},"marginEdge":{"changes":24,"moved":19,"dropped":0,"maxMove":222.072,"at":"edge.fixed.n50/s1"},"fillLost":0.0095},

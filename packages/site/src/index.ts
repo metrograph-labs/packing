@@ -105,6 +105,7 @@ const STRATEGY_LABELS: Record<string, string> = {
   "shelf-split-fit": "Split-fit shelf",
   "shelf-floor-ceiling": "Floor-ceiling shelf",
   "shelf-knapsack": "Knapsack shelf",
+  "five-block": "Five blocks",
   beam: "Beam search",
   "exact-strip": "Exact strip",
   "binary-height": "Binary height",

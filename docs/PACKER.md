@@ -1707,6 +1707,23 @@ The functions `shelfSplitFit`, `shelfFloorCeiling` and `shelfKnapsack` pack a st
 
 The test `src/shelf-levels.test.ts` has hand cases for each function and three oracles. On equal heights, `shelfFloorCeiling` gives the height of the best fit by decreasing height. The first level of `shelfKnapsack` holds the area of the best subset that a search of all subsets finds. The wide levels of `shelfSplitFit` are the levels of a first-fit oracle. Each output also has the height bounds of the area and of the tallest item.
 
+## The five blocks
+
+The function `packFiveBlock` packs boxes of one size, as on a pallet. It uses the five blocks of Birgin 2010. The strategy `five-block` wraps it, and no default uses it.
+
+1. Two cuts of the width and two cuts of the height make a block in the middle and four blocks around it. One cut makes two blocks.
+2. The cuts come from the raster points: the sums of whole counts of the two sides, seen from the two ends of the container.
+3. Each block splits again. The last blocks have the better of two grids: straight boxes, or boxes with a turn.
+4. The search adds one level of splits at a time. It ends at the bound of the area, at a level with no gain, or at `nodeLimit`.
+
+- The container has a fixed size or a fixed width. In a fixed size, the items with no place go to `overflow`. In a strip, a binary search finds a low height.
+- The boxes turn only when each item is `turnable`. Without turns, a grid is the best layout, and the function gives that grid.
+- The function refuses two sizes of items, a gap, a margin, a lock, a shape and an obstacle. `fiveBlockRefusal` tells the reason.
+- The result has the count of the boxes that the container holds, the bound of the area and the count of the splits. The trace stage `five-block` has the same three measures.
+- The L shapes of Birgin 2010 are not in this function. For the pallet of 43 by 26 and boxes of 7 by 3, it finds 52 boxes, and the bound of the area is 53.
+
+The test `src/five-block.test.ts` compares the counts with the bound of the area on pallets of the literature. It compares the heights of 30 small strips with `exactStrip`. On 300 made-up pallets, no count is below the better grid.
+
 ## Side anchors
 
 `packSideAnchors` is the first slice of roadmap item `k110`. An anchor fixes an item to one side of the container, at a fraction of the side or at an offset from its start.
@@ -1949,6 +1966,7 @@ The registry does not hold these strategies. `strategy`, `packWith` and `allStra
 | `shelf-knapsack` | `shelfKnapsack` | `shelf` | `single` | `freeHeight` | `rect` |
 | `exact-strip` | `exactStrip` | `exact` | `single` | `freeHeight` | `rect` |
 | `binary-height` | `packBinaryHeight` | `binary-height` | `single` | `freeHeight` | `rect` |
+| `five-block` | `packFiveBlock` | `five-block` | `single` | `fixed`, `freeHeight` | `rect`, boxes of one size |
 | `beam` | `beamStrip` | `beam` | `single` | `freeHeight` | `rect` |
 | `near-rects` | `packNearRects` | `near-rects` | `single` | `fixed`, `freeHeight` | `rect`, `polygon`, `circle`, `mixed` |
 | `raster-nofit` | `packRasterNofit` | `raster-nofit` | `single` | `fixed`, `freeHeight` | `rect`, `polygon`, `circle`, `mixed` |
@@ -1989,6 +2007,7 @@ Roadmap item k142 gives each strategy of this section a point in `packSpace`. Th
 | `shelf-split-fit` | `placement` | none | | |
 | `shelf-floor-ceiling` | `placement` | none | | |
 | `shelf-knapsack` | `placement` | none | | |
+| `five-block` | `placement` | `nodeLimit` | 2,000, 20,000, 200,000 | 200,000 |
 | `beam` | `placement` | `width` | 1 to 64, log scale | 16 |
 | `exact-strip` | `placement` | `nodeLimit` | 1,000, 10,000, 100,000 | 100,000 |
 | `binary-height` | `placement` | `trials` | 1 to 1,024, log scale | 32 |

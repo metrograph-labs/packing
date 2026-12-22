@@ -220,6 +220,7 @@ export { shelfOnline, shelfOnlineRefusal, type ShelfOnlineFit, type ShelfOnlineO
 export { SHELF_KNAPSACK_STATES, shelfFloorCeiling, shelfKnapsack, shelfLevelsRefusal, shelfSplitFit, type ShelfLevelsResult } from "./shelf-levels.ts";
 export { sleatorRefusal, sleatorStrip, type SleatorResult } from "./sleator.ts";
 export { BINARY_HEIGHT_STAGE, packBinaryHeight, type BinaryHeightOptions, type BinaryHeightResult } from "./binary-height.ts";
+export { FIVE_BLOCK_NODE_LIMIT, FIVE_BLOCK_STAGE, fiveBlockRefusal, packFiveBlock, type FiveBlockOptions, type FiveBlockResult } from "./five-block.ts";
 export { BEAM_WIDTH, beamStrip, type BeamOptions, type BeamResult } from "./beam.ts";
 export { EXACT_STRIP_MAX_ITEMS, EXACT_STRIP_MAX_SIDE, EXACT_STRIP_NODE_LIMIT, exactStrip, exactStripRefusal, type ExactStripOptions, type ExactStripResult } from "./exact-strip.ts";
 export {

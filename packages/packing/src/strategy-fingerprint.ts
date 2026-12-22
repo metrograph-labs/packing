@@ -18,6 +18,7 @@ export const STRATEGY_FINGERPRINT: Readonly<Record<string, string>> = {
   "bottom-left": "e194bd93ad940775",
   "circle-quasi-physical": "2163e7d2ca4322a2",
   "exact-strip": "f5988d3a12761692",
+  "five-block": "1d8788fecb787ef3",
   "force": "ed1729b04e384a92",
   "genetic": "e24eda3bfb5265a5",
   "guillotine": "1e162f6c3183c5a4",

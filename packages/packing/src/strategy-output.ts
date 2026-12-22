@@ -63,6 +63,9 @@ export const STRATEGY_OUTPUT: OutputTable = {
   "exact-strip": [
     {"optionSet":"default","inputs":2,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
   ],
+  "five-block": [
+    {"optionSet":"default","inputs":0,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
+  ],
   "force": [
     {"optionSet":"default","inputs":144,"position":{"fractional":144,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
     {"optionSet":"force-maxrects-bl","inputs":144,"position":{"fractional":144,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},

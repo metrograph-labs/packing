@@ -87,14 +87,14 @@ Status: done, done, waiting, next, done.
 | k78 | Random restarts around each strategy (idea R1 of the survey) | strategies | done | k6, k7 |
 | k79 | Goal-driven ruin and recreate (idea R5 of the survey) | strategies | done | k6, k7 |
 | k80 | Overlap minimization for rectangles (idea R6 of the survey) | strategies | done | k6, k7 |
-| k81 | Binary search on the height (idea R10 of the survey) | strategies | later | k6, k7 |
+| k81 | Binary search on the height (idea R10 of the survey) | strategies | done | k6, k7 |
 | k82 | Legalization for stability (idea R11 of the survey) | strategies | later | k12 |
 | k83 | Genetic programming of the score (idea R12 of the survey) | strategies | later | k6, k7 |
 | k84 | Priority code that a language model evolves (idea R13 of the survey) | strategies | later | k6, k7 |
 | k85 | Beam search (idea R14 of the survey) | strategies | later | k6, k7 |
 | k86 | Global placement for large inputs (idea R16 of the survey) | strategies | later | k6, k7 |
 | k87 | Dynamic reduction of the width (idea R17 of the survey) | strategies | later | k33 |
-| k88 | Identical boxes in five blocks (idea R19 of the survey) | strategies | later | k6, k7 |
+| k88 | Identical boxes in five blocks (idea R19 of the survey) | strategies | done | k6, k7 |
 | k89 | A learned order (idea R20 of the survey) | strategies | later | k6, k7 |
 | k90 | Circles by the maximum hole degree (idea S1 of the survey) | strategies | done | k75 |
 | k91 | Shapes by their bounding boxes (idea S2 of the survey) | strategies | done | k75 |

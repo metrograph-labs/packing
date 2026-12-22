@@ -20,6 +20,7 @@ import { STRATEGY_FINGERPRINT } from "./strategy-fingerprint.ts";
 import { BOTTOM_LEFT_RULES } from "./bottom-left.ts";
 import type { BboxStrategyOptions } from "./bbox.ts";
 import type { BeamOptions } from "./beam.ts";
+import { FIVE_BLOCK_NODE_LIMIT, type FiveBlockOptions } from "./five-block.ts";
 import { BEAM_WIDTH } from "./beam.ts";
 import type { ShelfOnlineOptions } from "./shelf-online.ts";
 import type { BestFitStrategyOptions, BottomLeftStrategyOptions } from "./bottom-left-strategy.ts";
@@ -305,6 +306,9 @@ const SCHEMAS: Readonly<Record<string, Readonly<Record<string, AnyOption>>>> = {
   "shelf-floor-ceiling": {},
   "shelf-knapsack": {},
   sleator: {},
+  "five-block": {
+    nodeLimit: { type: "integer", describe: "The limit of the splits that the search examines.", min: 1, max: 100_000_000, scale: "log", default: FIVE_BLOCK_NODE_LIMIT },
+  } satisfies OptionSchema<FiveBlockOptions>,
   beam: {
     width: { type: "integer", describe: "The count of the states that each level keeps, and the count of the children of a state.", min: 1, max: 64, scale: "log", default: BEAM_WIDTH },
   } satisfies OptionSchema<BeamOptions>,
@@ -380,6 +384,7 @@ const DESCRIBES: Readonly<Record<string, string>> = {
   "shelf-floor-ceiling": "This strategy packs each level on its floor from the left and under its ceiling from the right.",
   "shelf-knapsack": "This strategy opens each level with the tallest box left, and a knapsack on the area fills the rest of its width.",
   sleator: "This strategy packs a strip with the algorithm of Sleator, with a proved bound of 2.5 times the optimum.",
+  "five-block": "This strategy packs boxes of one size, with turns, in five blocks that split again.",
   beam: "This strategy packs a strip with a beam search over the next item.",
   "exact-strip": "This strategy searches a small strip until it proves the smallest height.",
   "binary-height": "This strategy does a binary search of the height with a seeded search of orders.",

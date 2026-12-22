@@ -251,7 +251,7 @@ A search changes the input of a fast packer, the "decoder", and keeps the best r
 | `enc-corner-block-list` | Corner block list (CBL) | Encode the layout by the order in which the box in the top-right corner goes away. | Hong 2000 | density | `O(n)` for each decode | — | planned | k26 |
 | `enc-tcg` | Transitive closure graph (TCG) | Encode the layout as two graphs, "left of" and "below". | Lin 2001 | density | `O(n^2)` for each decode | — | planned | k26 |
 | `search-svc` | Sequential value correction, SVC(SubKP) | Build each layout from the bottom with a one-dimensional knapsack of the widths and a price for each box. After each layout, raise the price of the boxes that made waste. | Belov 2008 | density | iterations x `O(n W)` | — | planned | new item |
-| `search-binary-height` | Binary search on the height | Fix a height. Test with fast decoders (least waste first, minimal inflexion first) and a random local search over orders if all boxes fit. Halve the interval of heights. | Zhang 2013 | density | `O(log H)` x steps x decoder | — | planned | new item |
+| `search-binary-height` | Binary search on the height | Fix a height. Test with fast decoders (least waste first, minimal inflexion first) and a random local search over orders if all boxes fit. Halve the interval of heights. | Zhang 2013 | density | `O(log H)` x steps x decoder | — | implemented | k81 |
 | `search-sa-layout` | Annealing on layouts | Anneal over complete layouts, not only over orders. A second form anneals over the input of a constructive heuristic. | Rakotonirainy 2020 | density | steps x decoder | — | planned | new item |
 | `search-beam-parallel` | Parallel beam search (BSPA) | Do a beam search over partial layouts on many threads at once. The authors give the code and the data. | Wen 2025 | density, speed | `O(n^2 k)` on `t` threads | — | planned | new item |
 | `search-goal-driven` | Goal-driven search for bins | Split the search space of the bins into ordered sets, and search them in order toward a goal of total area. The rule in detail is unverified. | Wei 2013 | density in bins | steps x decoder | — | planned | new item |
@@ -536,7 +536,7 @@ These methods fill a fixed container. A knapsack method chooses which boxes go i
 |---|---|---|---|---|---|---|---|---|
 | `knapsack-tabu` | Tabu search for the non-guillotine knapsack | Build a layout with a constructive rule. Then move boxes into and out of the layout, with a tabu memory of the last moves. | Alvarez-Valdes 2007 | overflow | steps x `O(n F)` | — | planned | new item |
 | `knapsack-bidirectional` | Bidirectional building for the guillotine knapsack | Build guillotine blocks of boxes from two directions, and keep the best layout. The rule in detail is unverified. | Wei 2015 | overflow | blocks x `O(n)` | — | planned | new item |
-| `identical-five-block` | Recursive five-block and L-approach | Cut the container into five blocks or into L shapes, recursively. Fill each block with a grid of the box, in the two orientations. | Birgin 2010 | density | pseudo-polynomial | — | planned | new item |
+| `identical-five-block` | Recursive five-block and L-approach | Cut the container into five blocks or into L shapes, recursively. Fill each block with a grid of the box, in the two orientations. | Birgin 2010 | density | pseudo-polynomial | — | implemented | k88 |
 
 Notes:
 

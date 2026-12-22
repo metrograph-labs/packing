@@ -1110,6 +1110,80 @@
       }
     },
     {
+      "key": "five-block",
+      "id": "five-block",
+      "family": "five-block",
+      "kind": "single",
+      "describe": "This strategy packs boxes of one size, with turns, in five blocks that split again.",
+      "supports": {
+        "containerSize": [
+          "fixed",
+          "freeHeight"
+        ],
+        "containerShape": [
+          "rect"
+        ],
+        "obstacleMove": [],
+        "itemShape": [
+          "rect"
+        ],
+        "rotation": [
+          "none",
+          "quarter"
+        ],
+        "order": [
+          "free",
+          "soft"
+        ],
+        "groups": [
+          "none"
+        ],
+        "mode": [
+          "offline"
+        ]
+      },
+      "limits": {},
+      "deterministic": true,
+      "optIn": true,
+      "output": [
+        {
+          "property": "position-grid",
+          "class": "untested",
+          "evidence": {
+            "inputs": 0,
+            "fractionalInputs": 0,
+            "nearWholeInputs": 0,
+            "source": "whole-positions/1",
+            "optionSet": "default",
+            "catalogVersion": "0.20.0"
+          }
+        },
+        {
+          "property": "size-grid",
+          "class": "untested",
+          "evidence": {
+            "inputs": 0,
+            "fractionalInputs": 0,
+            "nearWholeInputs": 0,
+            "source": "whole-positions/1",
+            "optionSet": "default",
+            "catalogVersion": "0.20.0"
+          }
+        }
+      ],
+      "fingerprint": "1d8788fecb787ef3",
+      "options": {
+        "nodeLimit": {
+          "type": "integer",
+          "describe": "The limit of the splits that the search examines.",
+          "min": 1,
+          "max": 100000000,
+          "scale": "log",
+          "default": 200000
+        }
+      }
+    },
+    {
       "key": "force",
       "id": "force",
       "family": "force",

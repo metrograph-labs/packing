@@ -5,6 +5,7 @@ import { beamStrip, type BeamOptions } from "./beam.ts";
 import { packBinaryHeight, type BinaryHeightOptions } from "./binary-height.ts";
 import type { PackInput, PackOutput } from "./contract.ts";
 import { exactStrip, exactStripRefusal, type ExactStripOptions } from "./exact-strip.ts";
+import { FIVE_BLOCK_NODE_LIMIT, fiveBlockRefusal, packFiveBlock, type FiveBlockOptions } from "./five-block.ts";
 import { columnsLinearPartition, masonryLpt, masonryShortest, type MasonryOptions } from "./masonry.ts";
 import { packNearRects, type NearRectsOptions } from "./near-rects.ts";
 import { packRasterNofit, type RasterNofitOptions } from "./raster-nofit.ts";
@@ -166,6 +167,22 @@ export const shelfFloorCeilingStrategy: Strategy<Record<string, never>> = /* @__
 
 /** The strategy `shelf-knapsack`: `shelfKnapsack` of roadmap item k211. A 0-1 knapsack on the area fills each level. */
 export const shelfKnapsackStrategy: Strategy<Record<string, never>> = /* @__PURE__ */ levelStrategy("shelf-knapsack", shelfKnapsack);
+
+/** The strategy `five-block`: `packFiveBlock` for boxes of one size. It refuses an input with two sizes. */
+export const fiveBlockStrategy: Strategy<FiveBlockOptions> = {
+  id: "five-block",
+  family: "five-block",
+  catalog: ["identical-five-block"],
+  supports: /* @__PURE__ */ cells({ containerSize: ["fixed", "freeHeight"] }),
+  defaults: { nodeLimit: FIVE_BLOCK_NODE_LIMIT },
+  deterministic: true,
+  pack(input: PackInput, options: FiveBlockOptions): PackOutput {
+    assertSupported(fiveBlockStrategy.supports, input);
+    const reason = fiveBlockRefusal(input);
+    if (reason !== null) throw refusal(reason);
+    return refusing(() => packFiveBlock(input, options).output);
+  },
+};
 
 /** The strategy `beam`: `beamStrip` of roadmap item k85. It has no catalog row, because this first slice is not the method of either beam row. */
 export const beamStrategy: Strategy<BeamOptions> = {
@@ -356,4 +373,4 @@ export const sideAnchorsStrategy: Strategy<SideAnchorStrategyOptions> = {
 /**
  * The single strategies that a bench entry reaches by id. Each corpus run skips the cells that a strategy does not support.
  */
-export const standaloneStrategies: readonly Strategy[] = /* @__PURE__ */ Object.freeze([sleatorStrategy, shelfBreaksStrategy, shelfOnlineStrategy, shelfSplitFitStrategy, shelfFloorCeilingStrategy, shelfKnapsackStrategy, beamStrategy, exactStripStrategy, binaryHeightStrategy, nearRectsStrategy, rasterNofitStrategy, masonryStrategy, treemapStrategy] as Strategy[]);
+export const standaloneStrategies: readonly Strategy[] = /* @__PURE__ */ Object.freeze([sleatorStrategy, shelfBreaksStrategy, shelfOnlineStrategy, shelfSplitFitStrategy, shelfFloorCeilingStrategy, shelfKnapsackStrategy, fiveBlockStrategy, beamStrategy, exactStripStrategy, binaryHeightStrategy, nearRectsStrategy, rasterNofitStrategy, masonryStrategy, treemapStrategy] as Strategy[]);
