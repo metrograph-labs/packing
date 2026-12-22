@@ -49,6 +49,8 @@ export {
   type LayoutContainer,
   type Margin,
   type Obstacle,
+  type PackFallback,
+  type PackFallbackReason,
   type PackInput,
   type PackOutput,
   type Placement,

@@ -1,7 +1,7 @@
 // The data types of the Packer contract (docs/PACKER.md). They are plain data, with no class and no method.
 // Since 0.2.0, the types and the shared values come from `@mark1russell7/layout-contract`. This file adds the packer names.
 
-import { marginSides, turnBox, type Item, type Sides } from "@mark1russell7/layout-contract";
+import { marginSides, turnBox, type Item, type PackOutput as ContractOutput, type Sides } from "@mark1russell7/layout-contract";
 
 export {
   DEFAULT_TOLERANCE,
@@ -17,7 +17,6 @@ export {
   type Margin,
   type Obstacle,
   type PackInput,
-  type PackOutput,
   type Placement,
   type Port,
   type Region,
@@ -26,6 +25,34 @@ export {
   type StageTrace,
   type Tolerance,
 } from "@mark1russell7/layout-contract";
+
+/**
+ * The reason of a fallback.
+ *
+ * - `cap`: the input is larger than a limit of the strategy.
+ * - `start`: the strategy cannot start from the layout of its member, because that layout has an overlap or no box can move.
+ * - `no-layout`: no try of the strategy gave a layout with no overlap.
+ * - `hard-breaks`: the layout of the strategy has more hard breaks than the layout of its member.
+ */
+export type PackFallbackReason = "cap" | "start" | "no-layout" | "hard-breaks";
+
+/** A strategy that gave the layout of another strategy, because it had no good layout of its own. */
+export interface PackFallback {
+  /** The id of the strategy that the caller chose. */
+  readonly from: string;
+  /** The id of the strategy that gave the layout. */
+  readonly to: string;
+  readonly reason: PackFallbackReason;
+}
+
+/**
+ * The output of a packer: the `PackOutput` of the contract, with the fields that tell a host why the layout is as it is.
+ * The fields have the names and the types of the next release of the contract. Thus an output fits both types.
+ */
+export interface PackOutput extends ContractOutput {
+  /** The fallback of the strategy. An output without it is the layout of the chosen strategy. */
+  readonly fallback?: PackFallback;
+}
 
 /** This function gives the margin of an item on each side. A number is the same margin on each side. */
 export function marginOf(item: Pick<Item, "margin">): Sides {

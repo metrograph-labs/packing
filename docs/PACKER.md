@@ -32,7 +32,7 @@ Since 0.2.0, `packing` imports the data types from `@mark1russell7/layout-contra
 | `PackInput` | `PackInput` | A `container`, the `items`, and the optional `obstacles`, `gap` and `pairGaps`. |
 | `PairGap` | `PairGap` | The ids `a` and `b` of two items, their `gap`, and an optional `lanes`. Decision 3 gives the rule. |
 | `Placement` | `Placement` | An `id`, `x`, `y` and an optional `turn` of 0 or 90. |
-| `PackOutput` | `PackOutput` | The `placements`, the `overflow`, the `size`, the `moved` obstacles and an optional `trace`. |
+| `PackOutput` | `PackOutput` | The `placements`, the `overflow`, the `size`, the `moved` obstacles, and the optional `trace` and `fallback`. |
 | `StageTrace` | `StageTrace` | An `id`, and an optional `ms` and `measures`. Each strategy of `packing` writes both. |
 | `PackHard` | `PackHard` | The count of each hard rule: `no-overlap`, `in-container`, `locked-kept` and `complete`. |
 | `LayoutInput`, `LayoutEdge` | `LayoutInput`, `LayoutEdge` | The file `layout-input/1` and its edges. |
@@ -40,6 +40,20 @@ Since 0.2.0, `packing` imports the data types from `@mark1russell7/layout-contra
 `GeneratedInput` is a `LayoutInput` with each field that a generator of `packing` writes. The generators and `corpus` give it.
 
 The output does not change the input. The functions of 0.1 change the `Rect` objects that they get. The adapter of the 0.1 API copies the output into those objects.
+
+### The fallback
+
+`force` and `relax` start from the layout of a member. When they have no good layout of their own, they give the layout of the member. The field `fallback` tells it to the host:
+
+```ts
+packWith("force", input).fallback; // { from: "force", to: "maxrects", reason: "cap" }
+```
+
+- `from` is the strategy that the host chose. `to` is the strategy that gave the layout. An output without `fallback` is the layout of the chosen strategy.
+- The reason `cap` tells that the input is above a limit of the strategy. `start` tells that no box can move, or that the layout of the member has an overlap.
+- The reason `no-layout` tells that no try removed each overlap. `hard-breaks` tells that the new layout has more hard breaks than the layout of the member.
+- The trace measures `force.fallback`, `force.capped` and `relax.fallback` stay.
+- `packOutputForm` does not read `fallback`, so no fingerprint changes.
 
 ## The strategy
 
@@ -2277,6 +2291,7 @@ The test pins each difference that stays, with its reason:
 - `GeneratedInput`, `GeneratorStamp` and `CorpusCell` are narrower than `LayoutInput`, `LayoutGenerator` and `LayoutCell`. A generator writes each of these fields. Each one fits the contract type.
 - `MeasureSpec` of `packing` has a necessary `family`. Each measure of the packer has a family of `docs/MEASURES.md`.
 - `checkHard` reads a packer input, and `packHard` reads a file (gap 12).
+- `PackOutput` of `packing` adds the optional `fallback`. An output fits in both directions. The field moves to the contract with its next release.
 
 0. The install. `packing`: the specifier `github:metrograph-labs/layout-contract#d15b240` installs the root of the repository. The contract: the package is in `packages/layout-contract`. Thus `packing` adds `&path:packages/layout-contract`. No decision applies. The npm release closes this gap.
    - **Closed in `packing` 0.2.0:** the dependency is `^0.2.1` from npm, at run time.

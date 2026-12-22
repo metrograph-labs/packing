@@ -342,6 +342,7 @@ export function transposeOutput(output: PackOutput): PackOutput {
     size: { w: output.size.h, h: output.size.w },
     moved: output.moved.map((m) => ({ id: m.id, x: m.y, y: m.x })),
     ...(output.trace === undefined ? {} : { trace: output.trace }),
+    ...(output.fallback === undefined ? {} : { fallback: output.fallback }),
   };
 }
 

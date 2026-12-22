@@ -5,7 +5,8 @@
 
 import { guillotine, maxrects, rows, shelf, skyline } from "./adapters.ts";
 import { checkHard } from "./check.ts";
-import type { PackInput, PackOutput } from "./contract.ts";
+import type { PackFallbackReason, PackInput, PackOutput } from "./contract.ts";
+import { asFallback, ownLayout } from "./fallback.ts";
 import type { PortfolioEntry } from "./portfolio.ts";
 import type { Registry } from "./registry-access.ts";
 import { Boxes, TOUCH } from "./separation.ts";
@@ -237,21 +238,24 @@ export const createRelax = (registry: Registry): Strategy<RelaxStrategyOptions> 
     const pull = options.pull ?? 0;
     const measures: Record<string, number> = { "move.relax": 0, "relax.constraints": 0, "relax.moved": 0, "relax.fallback": 0 };
     if (pull > 0) Object.assign(measures, { "relax.pull.rounds": 0, "relax.pull.before": 0, "relax.pull.after": 0 });
-    const keep = (fallback: number): PackOutput => ({ ...base, trace: [...(base.trace ?? []), { id: RELAX_STAGE, measures: { ...measures, "relax.fallback": fallback } }] });
-    if ((strength === 0 && pull === 0) || base.placements.length === 0) return keep(0);
+    const keep = (reason?: PackFallbackReason): PackOutput => {
+      const output: PackOutput = { ...base, trace: [...(base.trace ?? []), { id: RELAX_STAGE, measures: { ...measures, "relax.fallback": reason === undefined ? 0 : 1 } }] };
+      return reason === undefined ? output : asFallback("relax", member.strategy, output, reason);
+    };
+    if ((strength === 0 && pull === 0) || base.placements.length === 0) return keep();
     const boxes = new Boxes(input, base);
-    if (boxes.n === 0 || !boxes.clean()) return keep(1);
+    if (boxes.n === 0 || !boxes.clean()) return keep("start");
     const targets = ([0, 1] as const).map((axis) => (Number.isFinite(boxes.span[axis]) ? targetsOf(boxes, axis, strength) : undefined));
     for (const axis of [0, 1] as const) {
       const t = targets[axis];
       if (t === undefined || strength === 0) continue;
       const constraints = boxes.separate(axis, t, RELAX_MAX_CONSTRAINTS);
-      if (constraints === undefined) return keep(1);
+      if (constraints === undefined) return keep(boxes.capped ? "cap" : "no-layout");
       measures["relax.constraints"]! += constraints;
     }
     if (pull > 0 && boxes.pos[0].length <= RELAX_PULL_MAX_BOXES) {
       boxes.closeFreeSides(input, base);
-      if (!boxes.clean()) return keep(1);
+      if (!boxes.clean()) return keep("no-layout");
       const pulls = pullsOf(input, boxes);
       if (pulls.some((list) => list.length > 0)) pullLinks(boxes, pulls, pull, measures);
     }
@@ -260,8 +264,8 @@ export const createRelax = (registry: Registry): Strategy<RelaxStrategyOptions> 
     const placements = base.placements.map((p) => byId.get(p.id) ?? p);
     measures["relax.moved"] = moved.filter((p, i) => Math.abs(p.x - boxes.placements[i]!.x) > TOUCH || Math.abs(p.y - boxes.placements[i]!.y) > TOUCH).length;
     measures["move.relax"] = measures["relax.moved"];
-    const output: PackOutput = { ...base, placements, trace: [...(base.trace ?? []), { id: RELAX_STAGE, measures }] };
-    if (hardSum(input, output) > hardSum(input, base)) return keep(1);
+    const output: PackOutput = { ...ownLayout(base), placements, trace: [...(base.trace ?? []), { id: RELAX_STAGE, measures }] };
+    if (hardSum(input, output) > hardSum(input, base)) return keep("hard-breaks");
     return output;
   },
 });

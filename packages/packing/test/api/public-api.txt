@@ -188,11 +188,13 @@ PORTFOLIO_SETS: build/index.d.ts#PORTFOLIO_SETS
 PORTFOLIO_STAGE: build/index.d.ts#PORTFOLIO_STAGE
 type PackBalanceId: build/index.d.ts#PackBalanceId
 type PackContext: build/strategy.d.ts#PackContext
+type PackFallback: build/strategy.d.ts#PackFallback
+type PackFallbackReason: build/strategy.d.ts#PackFallbackReason
 type PackHard: @mark1russell7/layout-contract#PackHard (external)
 type PackInput: @mark1russell7/layout-contract#PackInput (external)
 type PackLayoutOptions: build/layout-strategy.d.ts#PackLayoutOptions
 type PackOptions: build/layout-strategy.d.ts#PackOptions
-type PackOutput: @mark1russell7/layout-contract#PackOutput (external)
+type PackOutput: build/strategy.d.ts#PackOutput$1
 type PackPortfolioOptions: build/index.d.ts#PackPortfolioOptions
 type PackRun: build/index.d.ts#PackRun
 type PackingMetrics: build/index.d.ts#PackingMetrics
@@ -565,7 +567,7 @@ CIRCLE_QUASI_PHYSICAL_STAGE: build/circle-quasi-physical.d.ts#CIRCLE_QUASI_PHYSI
 type CircleQuasiPhysicalOptions: build/circle-quasi-physical.d.ts#CircleQuasiPhysicalOptions
 type PackContext: build/strategy.d.ts#PackContext
 type PackInput: @mark1russell7/layout-contract#PackInput (external)
-type PackOutput: @mark1russell7/layout-contract#PackOutput (external)
+type PackOutput: build/strategy.d.ts#PackOutput$1
 type Strategy: build/strategy.d.ts#Strategy
 circleQuasiPhysical: build/circle-quasi-physical.d.ts#circleQuasiPhysical
 circlesOutside: build/circle-quasi-physical.d.ts#circlesOutside
@@ -576,7 +578,7 @@ createContext: build/strategy.d.ts#createContext
 DEFAULT_STRATEGY: build/default.d.ts#DEFAULT_STRATEGY
 type PackContext: build/strategy.d.ts#PackContext
 type PackInput: @mark1russell7/layout-contract#PackInput (external)
-type PackOutput: @mark1russell7/layout-contract#PackOutput (external)
+type PackOutput: build/strategy.d.ts#PackOutput$1
 type Strategy: build/strategy.d.ts#Strategy
 createContext: build/strategy.d.ts#createContext
 packDefault: build/default.d.ts#packDefault
@@ -591,7 +593,7 @@ type GuillotineSplit: build/layout-strategy.d.ts#GuillotineSplit
 type GuillotineStrategyOptions: build/layout-strategy.d.ts#GuillotineStrategyOptions
 type PackContext: build/strategy.d.ts#PackContext
 type PackInput: @mark1russell7/layout-contract#PackInput (external)
-type PackOutput: @mark1russell7/layout-contract#PackOutput (external)
+type PackOutput: build/strategy.d.ts#PackOutput$1
 Rect: build/order.d.ts#Rect$1
 type Strategy: build/strategy.d.ts#Strategy
 createContext: build/strategy.d.ts#createContext
@@ -605,7 +607,7 @@ HOLE_DEGREE_STAGE: build/hole-degree.d.ts#HOLE_DEGREE_STAGE
 type HoleDegreeStrategyOptions: build/hole-degree.d.ts#HoleDegreeStrategyOptions
 type PackContext: build/strategy.d.ts#PackContext
 type PackInput: @mark1russell7/layout-contract#PackInput (external)
-type PackOutput: @mark1russell7/layout-contract#PackOutput (external)
+type PackOutput: build/strategy.d.ts#PackOutput$1
 type Strategy: build/strategy.d.ts#Strategy
 circleOverlaps: build/hole-degree.d.ts#circleOverlaps
 createContext: build/strategy.d.ts#createContext
@@ -620,7 +622,7 @@ type MaxRectsRule: build/layout-strategy.d.ts#MaxRectsRule
 type MaxRectsStrategyOptions: build/layout-strategy.d.ts#MaxRectsStrategyOptions
 type PackContext: build/strategy.d.ts#PackContext
 type PackInput: @mark1russell7/layout-contract#PackInput (external)
-type PackOutput: @mark1russell7/layout-contract#PackOutput (external)
+type PackOutput: build/strategy.d.ts#PackOutput$1
 Rect: build/order.d.ts#Rect$1
 type Strategy: build/strategy.d.ts#Strategy
 createContext: build/strategy.d.ts#createContext
@@ -631,7 +633,7 @@ packMaxRects: build/layout-strategy.d.ts#packMaxRects
 
 type PackContext: build/strategy.d.ts#PackContext
 type PackInput: @mark1russell7/layout-contract#PackInput (external)
-type PackOutput: @mark1russell7/layout-contract#PackOutput (external)
+type PackOutput: build/strategy.d.ts#PackOutput$1
 type PushOptions: build/push-strategy.d.ts#PushOptions
 type PushStrategyOptions: build/push-strategy.d.ts#PushStrategyOptions
 Rect: build/order.d.ts#Rect$1
@@ -646,7 +648,7 @@ type LayoutStrategyOptions: build/layout-strategy.d.ts#LayoutStrategyOptions
 type PackContext: build/strategy.d.ts#PackContext
 type PackInput: @mark1russell7/layout-contract#PackInput (external)
 type PackOptions: build/layout-strategy.d.ts#PackOptions
-type PackOutput: @mark1russell7/layout-contract#PackOutput (external)
+type PackOutput: build/strategy.d.ts#PackOutput$1
 Rect: build/order.d.ts#Rect$1
 type Strategy: build/strategy.d.ts#Strategy
 createContext: build/strategy.d.ts#createContext
@@ -658,7 +660,7 @@ rows: build/rows-strategy.d.ts#rows
 type LayoutStrategyOptions: build/layout-strategy.d.ts#LayoutStrategyOptions
 type PackContext: build/strategy.d.ts#PackContext
 type PackInput: @mark1russell7/layout-contract#PackInput (external)
-type PackOutput: @mark1russell7/layout-contract#PackOutput (external)
+type PackOutput: build/strategy.d.ts#PackOutput$1
 Rect: build/order.d.ts#Rect$1
 SHELF_FITS: build/layout-strategy.d.ts#SHELF_FITS
 type ShelfFit: build/layout-strategy.d.ts#ShelfFit
@@ -672,7 +674,7 @@ shelf: build/shelf-strategy.d.ts#shelf
 
 type PackContext: build/strategy.d.ts#PackContext
 type PackInput: @mark1russell7/layout-contract#PackInput (external)
-type PackOutput: @mark1russell7/layout-contract#PackOutput (external)
+type PackOutput: build/strategy.d.ts#PackOutput$1
 Rect: build/order.d.ts#Rect$1
 SKYLINE_RULES: build/layout-strategy.d.ts#SKYLINE_RULES
 type SkylineOptions: build/layout-strategy.d.ts#SkylineOptions
@@ -2970,14 +2972,29 @@ interface PackContext {
     ms?: number;
     steps?: number;
   };
-  previous?: PackOutput;
-  onFrame?: (output: PackOutput) => void | "stop";
+  previous?: PackOutput$1;
+  onFrame?: (output: PackOutput$1) => void | "stop";
+}
+
+### build/strategy.d.ts#PackFallback
+interface PackFallback {
+  readonly from: string;
+  readonly to: string;
+  readonly reason: PackFallbackReason;
+}
+
+### build/strategy.d.ts#PackFallbackReason
+type PackFallbackReason = "cap" | "start" | "no-layout" | "hard-breaks";
+
+### build/strategy.d.ts#PackOutput$1
+interface PackOutput$1 extends PackOutput {
+  readonly fallback?: PackFallback;
 }
 
 ### build/strategy.d.ts#SizeSearch
 interface SizeSearch {
   id: string;
-  search(input: PackInput, inner: Strategy, context: PackContext, options?: unknown): PackOutput;
+  search(input: PackInput, inner: Strategy, context: PackContext, options?: unknown): PackOutput$1;
 }
 
 ### build/strategy.d.ts#Strategy
@@ -2988,7 +3005,7 @@ interface Strategy<O = unknown> {
   supports: Supports;
   defaults: O;
   deterministic: boolean;
-  pack(input: PackInput, options: O, context: PackContext): PackOutput;
+  pack(input: PackInput, options: O, context: PackContext): PackOutput$1;
 }
 
 ### build/strategy.d.ts#Supports
