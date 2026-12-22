@@ -124,35 +124,6 @@ export interface KeptRow {
 /** The change of a strategy that moved 3 rows of version 2. */
 const OPEN_ROW_REASON = "A box with no place in a fixed size does not close the open row of the row and shelf strategies any more. The hill climb of the cell then takes other moves. The stored input stays valid.";
 
-/** The change of the size search that moved 22 rows of version 2, all with a free width. */
-const EXACT_WIDTH_REASON = "The size search does not round a width to a whole number any more. The packs of the free forms change, and the hill climb of the cell then takes other moves. The stored input stays valid.";
-
-/** The rows of version 2 that the exact widths moved: the pair, the cell and the hash of the new line. */
-const EXACT_WIDTH_ROWS: readonly (readonly [string, string, string, string])[] = [
-  ["skyline", "maxrects-bl", "berkey-wang.freeAspect", "87197c8bd59df41ebcee4a266e32641019297fd9886569ace3df4ef0ac92cef4"],
-  ["skyline", "maxrects-bl", "berkey-wang.freeArea", "332cae232b61602cd3e42a62ff3c57149c5e0534d5f527f977e9828d34da8006"],
-  ["skyline", "maxrects-bl", "martello-vigo.freeAspect", "4f28a622dfb30401fdc32a43d63f4a41631490a4d6c016c0d1685a9ef96a7942"],
-  ["skyline", "maxrects-bl", "martello-vigo.freeArea", "e85c24798f9e323e077d8f8abb161de2ce01f0ce0b66a3bdd6194c6d41b40a1e"],
-  ["shelf-best", "maxrects-bl", "berkey-wang.freeArea", "7b721dd25f0e85caed35f6bb0f2d6d22485eefcf0babe38473343efe4b6fa9ce"],
-  ["shelf-best", "maxrects-bl", "martello-vigo.freeArea", "cc721517a6c51195aabaced236a7ba7074f1d6bd8cfc0e1029dd80a5f3f47505"],
-  ["rows", "maxrects-bl", "berkey-wang.freeAspect", "a8c145b5b2cb0344b8a742e7925e057a168c496b03fa8ed941df675c7e92201f"],
-  ["rows", "maxrects-bl", "berkey-wang.freeArea", "a4566023a19dfb0fc1ff89cf236fef4637d0d49823a555b4e1e217780564919b"],
-  ["rows", "maxrects-bl", "martello-vigo.freeAspect", "12794f2956b06f0b048c5b8729d15697e642c475e7bb22b741715d0f198e3d87"],
-  ["rows", "maxrects-bl", "martello-vigo.freeArea", "722f321b5be365838c95f71037e5c6d1aba5801005bacde4229f01d039c1c736"],
-  ["maxrects-bl", "skyline", "berkey-wang.freeAspect", "cf61f69a70d32c3e7b3221016ff35d0284e85a4b6953a571b34e5aa505614d7e"],
-  ["maxrects-bl", "skyline", "berkey-wang.freeArea", "a20b8a1e4483ab3d0b47dd7e0a06ed2c71960cbb284f6d4ebb5621216ca2bad2"],
-  ["maxrects-bl", "skyline", "martello-vigo.freeAspect", "6bc99947c033caaecc4a063dac4587e58c7efa58b6731cf42b986a300eb515f8"],
-  ["maxrects-bl", "skyline", "martello-vigo.freeArea", "e08928d02e52f81b7fadf2f52e81bbd5d13172daa5ab3bd9a730622d74d937d9"],
-  ["maxrects-bl", "restarts-maxrects-bl-k16", "berkey-wang.freeAspect", "22cd292733a596ab6afb161576ceea9d6d4b52f887710df88b7a14dbb9e30ef4"],
-  ["maxrects-bl", "restarts-maxrects-bl-k16", "berkey-wang.freeArea", "3e1d6e582ee157fe57ef88ff0428767adbd51f76d74ccee705b5da951a070b35"],
-  ["maxrects-bl", "restarts-maxrects-bl-k16", "martello-vigo.freeAspect", "9276df1d75e39cb1b2569e87c56e96d8e12bf52b317c0f6ce5a9cb3427a5370a"],
-  ["maxrects-bl", "restarts-maxrects-bl-k16", "martello-vigo.freeArea", "0c336b05091b08ee0c3fc9f918fc8afd33772fd27996d2c117a846d0895e6239"],
-  ["select-rows-bl", BEST, "berkey-wang.freeAspect", "dc5a8fc33cd2300a7292a61f5d01cfc27285c36c5cde5982b8e706aef01d9a1e"],
-  ["select-rows-bl", BEST, "berkey-wang.freeArea", "9c034ad6568d7dd9e08fa3f217498d8ca4e993e01f7c26fc57291648bc36535c"],
-  ["select-rows-bl", BEST, "martello-vigo.freeAspect", "ea46f2dbda83e6aea7295d84c1a3c6e56fe12e055496a3d682d0080daedcb6a4"],
-  ["select-rows-bl", BEST, "martello-vigo.freeArea", "eec0e0f2185bbafef774cd5e6e272d98502148a4ace54b2517645ecf3a6bc508"],
-];
-
 /** Version 2 of the search: the 6 pairs of version 1. */
 export const SEARCH_V2: SearchVersion = Object.freeze({
   version: ADVERSARY_V2_VERSION,
@@ -165,7 +136,6 @@ export const SEARCH_V2: SearchVersion = Object.freeze({
     { a: "select-rows-bl", b: BEST, cell: "tall-row.fixed", line: "0bb139a7172d612885b48cd9434347eae3fe3b20c1df12b0c1bc2293d7eb8735", date: "2026-12-22", reason: OPEN_ROW_REASON },
     { a: "select-rows-bl", b: BEST, cell: "berkey-wang.fixed", line: "66b366827bf9694a24e02ef7bca10ff6b42aa068ed138eb828fcb63066e57d33", date: "2026-12-22", reason: OPEN_ROW_REASON },
     { a: "select-rows-bl", b: BEST, cell: "martello-vigo.fixed", line: "9512974541bb736aaa7ea3b01863b113d6c3f2c444a3d90b264a41e564a3a0ca", date: "2026-12-22", reason: OPEN_ROW_REASON },
-    ...EXACT_WIDTH_ROWS.map(([a, b, cell, line]) => ({ a, b, cell, line, date: "2026-12-22", reason: EXACT_WIDTH_REASON })),
   ],
 });
 
@@ -176,7 +146,7 @@ export const SEARCH_V3: SearchVersion = Object.freeze({
   file: join(import.meta.dirname, "corpora", "pack-adversary-v3.json"),
   pairs: ADVERSARY_PAIRS.filter(([, b]) => b === BEST),
   pool: POOL_V3,
-  sha256: "020e0fdef899d4de8a4f6881c505e7d25c6770dc3bd44b3920a510f2ac455766",
+  sha256: "be566e4aea16870f321e627dff36ba4c19fc7aeeaea0b413ae3841e1d47800be",
   kept: [],
 });
 
