@@ -1409,10 +1409,18 @@ index 1aaebc0..2e8b073 100644
  });
  
 diff --git a/packages/packing/bench/site-data-trigger.test.ts b/packages/packing/bench/site-data-trigger.test.ts
-index 1ccf1fd..a0c8196 100644
+index 1ccf1fd..0654d1d 100644
 --- a/packages/packing/bench/site-data-trigger.test.ts
 +++ b/packages/packing/bench/site-data-trigger.test.ts
-@@ -67,13 +67,21 @@ function triggersOf(text: string): string[] {
+@@ -41,6 +41,7 @@ function holds(condition: string, start: Start): boolean {
+     "github.event_name": start.event,
+     "github.event.workflow_run.head_branch": start.head ?? "",
+     "github.event.workflow_run.conclusion": "success",
++    "github.event.workflow_run.name": "Coverage nightly",
+     "needs.snapshot.outputs.written": start.written ?? "",
+   };
+   let text = condition.replace(/([a-z_.]+) (==|!=) '([^']*)'/g, (_, name: string, op: string, value: string) => {
+@@ -67,13 +68,21 @@ function triggersOf(text: string): string[] {
  describe("the condition of the site data job", () => {
    const condition = snapshotCondition(siteData);
  
@@ -1436,7 +1444,7 @@ index 1ccf1fd..a0c8196 100644
    it("does not filter on the event of the weekly run, so a dispatch gives its point", () => {
      expect(condition).not.toMatch(/workflow_run\.event/);
    });
-@@ -108,8 +116,9 @@ describe("the refs that can write the served branch", () => {
+@@ -108,8 +117,9 @@ describe("the refs that can write the served branch", () => {
      }
    });
  
