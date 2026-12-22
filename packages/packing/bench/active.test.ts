@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { corpus, packSpace, toPackInput } from "@mark1russell7/packing";
 import { checkConfig, configId, shapeKindsOf } from "@mark1russell7/layout-contract";
 import { activeOptions, activeSample, candidatePool, controlOrder, DEFAULT_MAX_PAIR_SECONDS, nextPick, pickKey, type Candidate } from "./active.ts";
@@ -181,6 +181,32 @@ describe("the active draw", () => {
     expect(records).toEqual([]);
     expect(summary.stopped).toBe("time");
     expect(ends.at(-1)?.result).toBe("time limit");
+  });
+
+  it("reads the time limit in the scores of a round, and keeps the pairs of the rounds before it", () => {
+    const real = Date.now;
+    let ahead = 0;
+    const now = vi.spyOn(Date, "now").mockImplementation(() => real() + ahead);
+    let measured = 0;
+    try {
+      // The clock passes the limit with the last pair of the first round, so the scores of the second round start too late
+      const { records, summary } = activeSample({
+        ...base,
+        ...grid(),
+        n: 4,
+        rounds: 2,
+        coverage: { features: "input" },
+        maxMinutes: 60,
+        onPair: (end) => {
+          if (end.result === "measured" && ++measured === 2) ahead = 3_600_001;
+        },
+      });
+      expect(summary.stopped).toBe("time");
+      expect(records.map((r) => r.round)).toEqual([1, 1]);
+      expect(summary.active.perRound.map((r) => r.round)).toEqual([1]);
+    } finally {
+      now.mockRestore();
+    }
   });
 
   it("reads the options of the command line", () => {
