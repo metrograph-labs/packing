@@ -42,7 +42,7 @@ Status: done, done, waiting, next, done.
 | k33 | Free width: `packFree` searches the width for a target aspect | core | done |  |
 | k34 | The site: a fixed or free width, a target aspect and the chart of the search | site | done | k33 |
 | k35 | The problem taxonomy: the dimensions of the problem and their values | theory | done |  |
-| k36 | The catalog for each cell: nesting, circles, polygons, obstacles and holes | theory | later | k35, k6 |
+| k36 | The catalog for each cell: nesting, circles, polygons, obstacles and holes. The map of `docs/research/CATALOG.md` gives the strategies and the methods of 16 cells, and a test keeps it equal to the package. | theory | done | k35, k6 |
 | k37 | Containers of each shape: a convex polygon, any polygon, a circle or an ellipse, a region with holes | strategies | done | k7, k35 |
 | k38 | Obstacles that move at a cost. The first slice is `packMovable`: a search over the places of the movable obstacles, with the cost and the height in one score | strategies | later | k7, k35 |
 | k39 | Items of other shapes: circles and polygons (nesting) | strategies | later | k7, k36 |
@@ -98,14 +98,14 @@ Status: done, done, waiting, next, done.
 | k89 | A learned order (idea R20 of the survey) | strategies | later | k6, k7 |
 | k90 | Circles by the maximum hole degree (idea S1 of the survey) | strategies | done | k75 |
 | k91 | Shapes by their bounding boxes (idea S2 of the survey) | strategies | done | k75 |
-| k92 | A raster no-fit for free forms (idea S3 of the survey) | strategies | later | k75 |
+| k92 | A raster no-fit for free forms (idea S3 of the survey): `packRasterNofit` and the strategy `raster-nofit`. On the family `raster-k92` the median density is 75.2 % with cells of 1/32 of the mean box side | strategies | done | k75 |
 | k93 | Front chain and enclosing circle (idea S4 of the survey) | strategies | later | k75, k27 |
-| k94 | Basin hopping for circles (idea S5 of the survey) | strategies | later | k75 |
+| k94 | Basin hopping for circles (idea S5 of the survey): the strategy `circle-quasi-physical`. Equal circles meet the best-known radius to `n` = 50 with a gap of 0.005 % at `n` = 100. Unequal circles have a gap of 1.4 % or less | strategies | done | k75 |
 | k95 | Bottom-left fill for polygons (idea S6 of the survey) | strategies | later | k75, k101 |
 | k96 | Overlap minimization for polygons (idea S7 of the survey) | strategies | later | k75, k101 |
-| k97 | Groups of pieces as near rectangles (idea S8 of the survey): `packNearRects`, first slice, with no learned model | strategies | later | k75 |
+| k97 | Groups of pieces as near rectangles (idea S8 of the survey): `packNearRects` with no learned model. `keep: "best"` packs each round and is never longer than `bbox`: +2.7 points of density on the family `raster-k92` | strategies | done | k75 |
 | k98 | The ESICUP nesting sets (idea S9 of the survey). `bench/nesting-sets.ts` imports each set file and compares 3 strategies with the table of Sparrow. The next step is a run of the workflow `Raster no-fit`, which fetches 12 of the 13 sets | measure | in progress | k75 |
-| k99 | Phi-functions (idea S10 of the survey) | strategies | later | k75 |
+| k99 | Phi-functions (idea S10 of the survey): `phiFunction` for rectangles, polygons and circles, and `packPhi`, a nonlinear program from many starts. On the family `raster-k92` the density is 8.6 points over `bbox`. The turns are 0 and 90 degrees only | strategies | done | k75 |
 | k100 | The best search for circles (idea S11 of the survey): the strategy `circle-threshold`, with a threshold and a memory of layouts | strategies | done | k75 |
 | k101 | A collision engine (idea S12 of the survey): `CollisionEngine`, and the option `settle` of the two shape packs | core | done | k75 |
 | k102 | No-fit polygons by Minkowski sums (idea S13 of the survey): `noFit` and `insideNoFit` | core | done | k75 |

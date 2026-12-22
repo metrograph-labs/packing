@@ -9,6 +9,7 @@ import { exactStrip, exactStripRefusal, type ExactStripOptions } from "./exact-s
 import { FIVE_BLOCK_NODE_LIMIT, fiveBlockRefusal, packFiveBlock, type FiveBlockOptions } from "./five-block.ts";
 import { columnsLinearPartition, masonryLpt, masonryShortest, type MasonryOptions } from "./masonry.ts";
 import { packNearRects, type NearRectsOptions } from "./near-rects.ts";
+import { packPhi, PHI_DEFAULT_STARTS, type PhiOptions } from "./phi-nlp.ts";
 import { packRasterNofit, type RasterNofitOptions } from "./raster-nofit.ts";
 import { itemAnchors } from "./anchors.ts";
 import { packSideAnchors, type SideAnchor, type SideAnchorOptions } from "./side-anchors.ts";
@@ -31,7 +32,7 @@ import {
   type TreemapLayout,
 } from "./treemap.ts";
 
-/** The largest count of items that `binary-height`, `width-reduction`, `near-rects` and `raster-nofit` take. Their search time grows fast with the count. */
+/** The largest count of items that `binary-height`, `width-reduction`, `near-rects`, `phi-nlp` and `raster-nofit` take. Their search time grows fast with the count. */
 export const STANDALONE_MAX_ITEMS = 256;
 
 /** The node limit of the strategy `exact-strip`. The function `exactStrip` has a higher limit of its own. */
@@ -280,6 +281,21 @@ export const nearRectsStrategy: Strategy<NearRectsOptions> = {
   },
 };
 
+/** The strategy `phi-nlp`: `packPhi` of roadmap item k99. It solves a nonlinear program on the phi-functions of the shapes. */
+export const phiNlpStrategy: Strategy<PhiOptions> = {
+  id: "phi-nlp",
+  family: "phi-nlp",
+  catalog: ["nest-phi"],
+  supports: /* @__PURE__ */ cells({ containerSize: ["fixed", "freeHeight"], itemShape: ["rect", "polygon", "circle", "mixed"] }),
+  defaults: { starts: PHI_DEFAULT_STARTS },
+  deterministic: true,
+  pack(input: PackInput, options: PhiOptions, context: PackContext): PackOutput {
+    assertSupported(phiNlpStrategy.supports, input);
+    assertCount(input);
+    return refusing(() => packPhi(input, { seed: context.seed, ...options }));
+  },
+};
+
 /** The strategy `raster-nofit`: `packRasterNofit` of roadmap item k92. A fixed obstacle stays, and a locked item keeps its place. */
 export const rasterNofitStrategy: Strategy<RasterNofitOptions> = {
   id: "raster-nofit",
@@ -410,4 +426,4 @@ export const sideAnchorsStrategy: Strategy<SideAnchorStrategyOptions> = {
 /**
  * The single strategies that a bench entry reaches by id. Each corpus run skips the cells that a strategy does not support.
  */
-export const standaloneStrategies: readonly Strategy[] = /* @__PURE__ */ Object.freeze([sleatorStrategy, shelfBreaksStrategy, shelfOnlineStrategy, shelfSplitFitStrategy, shelfFloorCeilingStrategy, shelfKnapsackStrategy, cornerPointsStrategy, extremePointsStrategy, skylineScoreStrategy, fiveBlockStrategy, widthReductionStrategy, globalPlaceStrategy, beamStrategy, exactStripStrategy, binaryHeightStrategy, nearRectsStrategy, rasterNofitStrategy, masonryStrategy, treemapStrategy] as Strategy[]);
+export const standaloneStrategies: readonly Strategy[] = /* @__PURE__ */ Object.freeze([sleatorStrategy, shelfBreaksStrategy, shelfOnlineStrategy, shelfSplitFitStrategy, shelfFloorCeilingStrategy, shelfKnapsackStrategy, cornerPointsStrategy, extremePointsStrategy, skylineScoreStrategy, fiveBlockStrategy, widthReductionStrategy, globalPlaceStrategy, beamStrategy, exactStripStrategy, binaryHeightStrategy, nearRectsStrategy, phiNlpStrategy, rasterNofitStrategy, masonryStrategy, treemapStrategy] as Strategy[]);

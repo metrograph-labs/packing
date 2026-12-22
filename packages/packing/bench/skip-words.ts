@@ -46,6 +46,7 @@ export const SKIP_ROWS: readonly SkipRow[] = [
       "near-rects",
       "overlap-min-maxrects-bl-k8192",
       "overlap-min-skyline-k8192",
+      "phi-nlp",
       "raster-nofit",
       "relax-maxrects-bl",
       "relax-rows",

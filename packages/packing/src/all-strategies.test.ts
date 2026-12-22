@@ -38,6 +38,7 @@ const WRAPPED: Readonly<Record<string, string>> = {
   packGuillotine: "guillotine",
   packMaxRects: "maxrects",
   packNearRects: "near-rects",
+  packPhi: "phi-nlp",
   packPortfolio: "portfolio",
   packRasterNofit: "raster-nofit",
   packRows: "rows",

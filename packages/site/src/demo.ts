@@ -117,6 +117,7 @@ const STRATEGY_LABELS: Record<string, string> = {
   "exact-strip": "Exact strip",
   "binary-height": "Binary height",
   "near-rects": "Near rects",
+  "phi-nlp": "Phi-functions",
   "raster-nofit": "Raster no-fit",
   masonry: "Masonry",
   treemap: "Treemap",

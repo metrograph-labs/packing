@@ -2710,6 +2710,98 @@
       }
     },
     {
+      "key": "phi-nlp",
+      "id": "phi-nlp",
+      "family": "phi-nlp",
+      "kind": "single",
+      "describe": "This strategy solves a nonlinear program on the phi-functions of the shapes from many starts.",
+      "supports": {
+        "containerSize": [
+          "fixed",
+          "freeHeight"
+        ],
+        "containerShape": [
+          "rect"
+        ],
+        "obstacleMove": [],
+        "itemShape": [
+          "rect",
+          "polygon",
+          "circle",
+          "mixed"
+        ],
+        "rotation": [
+          "none",
+          "quarter"
+        ],
+        "order": [
+          "free",
+          "soft"
+        ],
+        "groups": [
+          "none"
+        ],
+        "mode": [
+          "offline"
+        ]
+      },
+      "limits": {
+        "items": {
+          "max": 256,
+          "describe": "The strategy refuses an input with more items, because its search time grows fast."
+        }
+      },
+      "deterministic": true,
+      "optIn": true,
+      "output": [
+        {
+          "property": "position-grid",
+          "class": "fractional",
+          "evidence": {
+            "inputs": 48,
+            "fractionalInputs": 2,
+            "nearWholeInputs": 0,
+            "source": "whole-positions/1",
+            "optionSet": "default",
+            "catalogVersion": "0.20.0"
+          }
+        },
+        {
+          "property": "size-grid",
+          "class": "fractional",
+          "evidence": {
+            "inputs": 48,
+            "fractionalInputs": 2,
+            "nearWholeInputs": 0,
+            "source": "whole-positions/1",
+            "optionSet": "default",
+            "catalogVersion": "0.20.0"
+          }
+        }
+      ],
+      "fingerprint": "a28d44cc8b58642c",
+      "options": {
+        "starts": {
+          "type": "integer",
+          "describe": "The count of the starts of the nonlinear program.",
+          "min": 1,
+          "max": 1024,
+          "scale": "log",
+          "default": 32
+        },
+        "seed": {
+          "type": "integer",
+          "describe": "The seed of the random stream.",
+          "min": 0,
+          "max": 4294967295,
+          "noDefault": {
+            "reason": "derived",
+            "describe": "Without a seed, the strategy uses the seed of the call."
+          }
+        }
+      }
+    },
+    {
       "key": "portfolio",
       "id": "portfolio",
       "family": "portfolio",

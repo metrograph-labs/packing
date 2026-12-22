@@ -4,8 +4,9 @@
 
 import { circlesOutside as contractCirclesOutside } from "@mark1russell7/layout-contract";
 import { circleBoxes } from "./check.ts";
-import { CLEAR, DEEP_LEVELS, descend, GAIN, kick, MOVE_EVALS, move, movesOf, packCircles, PATIENCE, pointIn, QUICK_LEVELS, shrink, SQUEEZE_EQUAL, SQUEEZE_UNEQUAL, START_DENSITY, type Fixed, type Found, type Model, type Solve, type Work } from "./circle-energy.ts";
+import { CLEAR, DEEP_LEVELS, descend, GAIN, kick, MOVE_EVALS, move, movesOf, packCircles, PATIENCE, pointIn, QUICK_LEVELS, shrink, SQUEEZE_EQUAL, SQUEEZE_UNEQUAL, START_DENSITY, type Fixed, type Found, type Model, type Solve } from "./circle-energy.ts";
 import { DEFAULT_TOLERANCE, type PackInput, type PackOutput } from "./contract.ts";
+import type { LbfgsWork } from "./lbfgs.ts";
 import { assertSupported, type PackContext, type Strategy, type Supports } from "./strategy.ts";
 
 /** The options of the strategy `circle-quasi-physical` */
@@ -24,7 +25,7 @@ export const CIRCLE_QUASI_PHYSICAL_STAGE = "circle-quasi-physical";
  * This function searches the smallest radius of a container of free size. Each move works at a target radius below the best radius.
  * A move that lowers the energy stays, and a radius solve then measures the exact radius of the layout. The search keeps the best one.
  */
-function searchFree(m: Model, iterations: number, rng: () => number, w: Work): Found {
+function searchFree(m: Model, iterations: number, rng: () => number, w: LbfgsWork): Found {
   const start = new Float64Array(m.dim);
   if (m.n === 1) {
     start[2] = m.r[0]!;
@@ -88,7 +89,7 @@ function searchFree(m: Model, iterations: number, rng: () => number, w: Work): F
 }
 
 /** This function lowers the energy at a fixed radius with moves. It stops at the first layout with no overlap. */
-function searchFixed(m: Model, radius: number, iterations: number, rng: () => number, w: Work): Fixed {
+function searchFixed(m: Model, radius: number, iterations: number, rng: () => number, w: LbfgsWork): Fixed {
   const v = new Float64Array(m.dim);
   for (let i = 0; i < m.n; i++) {
     const [x, y] = pointIn(rng, Math.max(radius - m.r[i]!, 0));

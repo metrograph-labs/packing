@@ -3,8 +3,9 @@
 // and a hash of each layout lets it skip a layout that it saw before (Zhou 2025). Nothing default uses it.
 
 import { fnv1a32 } from "@mark1russell7/rigor-generators";
-import { CLEAR, DEEP_LEVELS, descend, GAIN, kick, MOVE_EVALS, move, movesOf, packCircles, pointIn, QUICK_LEVELS, shrink, SQUEEZE_EQUAL, SQUEEZE_UNEQUAL, START_DENSITY, type Fixed, type Found, type Model, type Moves, type Solve, type Tight, type Work } from "./circle-energy.ts";
+import { CLEAR, DEEP_LEVELS, descend, GAIN, kick, MOVE_EVALS, move, movesOf, packCircles, pointIn, QUICK_LEVELS, shrink, SQUEEZE_EQUAL, SQUEEZE_UNEQUAL, START_DENSITY, type Fixed, type Found, type Model, type Moves, type Solve, type Tight } from "./circle-energy.ts";
 import type { PackInput, PackOutput } from "./contract.ts";
+import type { LbfgsWork } from "./lbfgs.ts";
 import { assertSupported, type PackContext, type Strategy, type Supports } from "./strategy.ts";
 
 /** The options of the strategy `circle-threshold` */
@@ -103,7 +104,7 @@ function walkOf(m: Model, v: Float64Array, energy: number, radius: number): Walk
  * This function does one move of a walk: a move of `circle-quasi-physical`, a solve and the rule of the threshold.
  * The value `true` tells that the walk has a new lowest energy.
  */
-function step(s: Moves, walk: Walk, solve: Solve, w: Work, counts: Counts): boolean {
+function step(s: Moves, walk: Walk, solve: Solve, w: LbfgsWork, counts: Counts): boolean {
   const { m } = s;
   const tried = walk.current.slice();
   move(s, tried, solve.radius);
@@ -149,7 +150,7 @@ function scatter(m: Model, radius: number, rng: () => number): Float64Array {
  * This function searches the smallest radius of a container of free size. Each walk has a target radius below the best radius.
  * A new lowest energy of the walk gets a radius solve. A smaller radius starts a new walk, with a lower target and an empty memory.
  */
-function searchFree(m: Model, iterations: number, rng: () => number, w: Work): Found {
+function searchFree(m: Model, iterations: number, rng: () => number, w: LbfgsWork): Found {
   if (m.n === 1) return { tight: { v: new Float64Array([0, 0, m.r[0]!]), radius: m.r[0]! }, kept: 0, moves: 0, repeats: 0 };
   const first = Math.sqrt(m.r.reduce((sum, r) => sum + r * r, 0) / START_DENSITY);
   let best = shrink(m, scatter(m, first, rng), first, QUICK_LEVELS, w);
@@ -181,7 +182,7 @@ function searchFree(m: Model, iterations: number, rng: () => number, w: Work): F
 }
 
 /** This function lowers the energy at a fixed radius with one walk. It stops at the first layout with no overlap. */
-function searchFixed(m: Model, radius: number, iterations: number, rng: () => number, w: Work): Fixed {
+function searchFixed(m: Model, radius: number, iterations: number, rng: () => number, w: LbfgsWork): Fixed {
   const solve: Solve = { radius, mu: 0, maxEvals: MOVE_EVALS };
   const v = scatter(m, radius, rng);
   const walk = walkOf(m, v, descend(m, v, solve, w), radius);

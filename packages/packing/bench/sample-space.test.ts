@@ -63,6 +63,7 @@ const ENV = { node: "v0", os: "test", arch: "x64", runner: "test", cpu: "test", 
 // The family item-law of k190 changed one draw. Before k190 the third pin was 3f8e28feceedef44.
 // The 4 shelf fits of k211 changed the draws. Before k211 the pins were 66db355601b45ab6, 20963f4950107879, 3f8e28feceedef44 and c7a8ed52072f03a8.
 // The stage compact of k213 changed the draws. Before k213 the pins were 43a83b0a6231aa99, d3f7ab76483b81d6, 864f0e079017563a and 7c8b020a5b34166f.
+// The placement phi-nlp of k99 changed one draw. Before k99 the last pin was 7c8b020a5b34166f.
 const DEFAULT_UNIFORM_IDS = ["0290db5509294d9f", "3214b441a39fb0d1", "60f54ecfc0924f1b", "19a2fb2f1a634cae"];
 // The table pack of select (k135) gives 2 values of the param table, not 1. Before k135 the count was 28789137749597439775634398876.
 // The option relax-pull of k137 has no clock limit. Before k137 the count was 79943291102292057106200315504.
@@ -78,6 +79,7 @@ const DEFAULT_UNIFORM_IDS = ["0290db5509294d9f", "3214b441a39fb0d1", "60f54ecfc0
 // Roadmap item k211 adds 4 shelf fits to the members. Before k211 the count was 97233111173976344072011118730.
 // The members of k213 get the 4 forms of the stage compact. Before k213 the count was 3021312812918614681107660197010.
 // Roadmap item k100 adds the base configs of circle-threshold to the members. Before k100 the counts were 13306091592741011735175100753290 and 13306091592741011731572875685810.
+// Roadmap item k99 adds the base configs of phi-nlp to the members. Before k99 the counts were 3021498328324932091789369582890 and 3021498328324932089225835783210.
 const CLOCK_FREE_META = 13306091592741011735175100753290n;
 // Roadmap item k29 adds the base config of shelf-breaks to the members. Before k29 the counts were 97223615252208789169500820039 and 97223615252208787963100427090.
 // Roadmap item k30 adds the base configs of shelf-online to the members. Before k30 the counts were 97225989163093744903710893550 and 97225989163093743697304199810.
@@ -179,10 +181,11 @@ describe("the counts of the configs", () => {
     // Roadmap item k88 adds the standalone placement five-block with 3 configs. Before k88 the count was 1414.
     // Roadmap item k87 adds the standalone placement width-reduction with 768 configs. Before k87 the count was 1417.
     // Roadmap item k86 adds the standalone placement global-place with 12 configs. Before k86 the count was 2185.
+    // Roadmap item k99 adds the standalone placement phi-nlp with 256 configs: the starts 1 to 256. Before k99 the count was 1414.
     const placements = 1 + SKYLINE_RULES.length * 4 + (1 + SHELF_FITS.length) + MAXRECTS_RULES.length * 4 + GUILLOTINE_CHOICES.length * GUILLOTINE_SPLITS.length * 4 + BOTTOM_LEFT_RULES.length + BEST_FIT_SIDES.length;
     // Roadmap item k213 adds the optional stage compact with 3 options. Each config but those of hole-degree and circle-quasi-physical has 4 forms. Before k213 the base count was that of one form.
     const circleOnly = BigInt(HOLE_DEGREE_MAX_STEPS + 1 + 2 * 1025);
-    expect(counts.base).toBe(4n * BigInt((SORT_ORDERS.length + GRAPH_ORDERS.length + BIN_ORDERS.length) * 181 * placements + SORT_ORDERS.length * 64 + 5 * 2200) + circleOnly);
+    expect(counts.base).toBe(4n * BigInt((SORT_ORDERS.length + GRAPH_ORDERS.length + BIN_ORDERS.length) * 181 * placements + SORT_ORDERS.length * 64 + 5 * 2456) + circleOnly);
     expect(counts.meta.map((m) => m.option.id)).toEqual(["portfolio", "cell-portfolio", "select", "aspect-fit", "restarts", "bbox", "ruin-recreate", "overlap-min", "anneal", "genetic", "tabu", "climb", "threshold", "record", "late", "relax", "relax-pull", "force", "side-anchors"]);
     expect(counts.meta.find((m) => m.option.id === "cell-portfolio")!.lists).toBe(1n);
   });
@@ -466,7 +469,7 @@ describe("the range of pack.gap on sampled pairs (k118)", () => {
 
 describe("the strata of k115", () => {
   // Roadmap item k212 adds the 4 strata of the walks.
-  it("gives 54 strata of packSpace, and their counts sum to the count of the space", () => {
+  it("gives 55 strata of packSpace, and their counts sum to the count of the space", () => {
     const counts = spaceCounts(packSpace);
     const strata = strataOf(packSpace, counts);
     expect(strata.map((s) => s.id)).toEqual([
@@ -497,6 +500,7 @@ describe("the strata of k115", () => {
       "exact-strip:1",
       "binary-height:1",
       "near-rects:1",
+      "phi-nlp:1",
       "raster-nofit:1",
       "masonry:1",
       "treemap:1",
@@ -604,6 +608,7 @@ describe("the strata of k115", () => {
     // The stratum treemap:1 of k142 accepts few inputs, and a miss tries only 10 inputs here, so it gets no pair too.
     // The stratum shelf-online:1 of k30 moves the draws of the seed. Before k30, exact-strip:1 got no pair and masonry:1 got 1 pair.
     // The 3 strata of k211 and the pivots of k27 move the draws of the seed again: exact-strip:1 gets no pair, and masonry:1 and treemap:1 get 1 pair each.
+    // The stratum phi-nlp:1 of k99 moves the draws again: masonry:1 gets no pair too.
     // The sample is small, and a miss tries only 10 inputs: the full test is slow on the CI runner.
     // The 3 strata of the corner places (k211) move the draws again. Before them, only exact-strip:1 of the rectangle strata got no pair.
     // The stage refine of k213 moves the draws again. Before it, corner-points:1, exact-strip:1 and binary-height:1 got no pair.
@@ -637,7 +642,7 @@ describe("the strata of k115", () => {
     const at = strata.indexOf("hole-degree:1");
     const tries = 60;
     // Roadmap item k142: a standalone stratum accepts few inputs, so it draws many. The stratum of circle-threshold (k100) accepts no input. This test counts only the draws of hole-degree:1.
-    const outside = new Set<string | null>(["circle-threshold", "sleator", "shelf-breaks", "shelf-online", "shelf-split-fit", "shelf-floor-ceiling", "shelf-knapsack", "corner-points", "extreme-points", "skyline-score", "five-block", "width-reduction", "global-place", "beam", "exact-strip", "binary-height", "near-rects", "raster-nofit", "masonry", "treemap"]);
+    const outside = new Set<string | null>(["circle-threshold", "sleator", "shelf-breaks", "shelf-online", "shelf-split-fit", "shelf-floor-ceiling", "shelf-knapsack", "corner-points", "extreme-points", "skyline-score", "five-block", "width-reduction", "global-place", "beam", "exact-strip", "binary-height", "near-rects", "phi-nlp", "raster-nofit", "masonry", "treemap"]);
     const space = {
       ...packSpace,
       stages: packSpace.stages.filter((s) => s.name !== "combine").map((s) => ({ ...s, options: s.options.filter((o) => !(s.name === "placement" && outside.has(o.id))) })),

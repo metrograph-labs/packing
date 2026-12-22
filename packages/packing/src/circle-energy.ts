@@ -3,16 +3,11 @@
 
 import { marginOf, type PackInput, type PackOutput, type Placement } from "./contract.ts";
 import { containerBounds } from "./frame.ts";
+import { lbfgs, lbfgsWork, type LbfgsWork } from "./lbfgs.ts";
 import type { PackContext } from "./strategy.ts";
-
-/** The count of the steps that the limited-memory method keeps */
-const MEMORY = 6;
 
 /** The energy that counts as no overlap, in units of the largest radius squared */
 export const CLEAR = 1e-20;
-
-/** The size of the gradient at which a solve stops */
-const FLAT = 1e-10;
 
 /** The most energy evaluations of the solve after one move */
 export const MOVE_EVALS = 400;
@@ -86,18 +81,6 @@ export interface Solve {
   maxEvals: number;
 }
 
-/** The work arrays of the local solve. */
-export interface Work {
-  g: Float64Array;
-  next: Float64Array;
-  gNext: Float64Array;
-  dir: Float64Array;
-  s: Float64Array[];
-  y: Float64Array[];
-  rho: Float64Array;
-  alpha: Float64Array;
-}
-
 /** A layout with no overlap: the centers and the radius of the container. */
 export interface Tight {
   v: Float64Array;
@@ -154,88 +137,9 @@ function energy(m: Model, v: Float64Array, solve: Solve, g: Float64Array): numbe
   return e;
 }
 
-/** This function gives the dot product of two vectors. */
-function dot(a: Float64Array, b: Float64Array): number {
-  let sum = 0;
-  for (let i = 0; i < a.length; i++) sum += a[i]! * b[i]!;
-  return sum;
-}
-
-/**
- * This function lowers the energy of a layout in place with the limited-memory method of Liu and Nocedal, and it gives the energy.
- * A backtracking line search keeps each step. The solve stops at `CLEAR`, on a flat gradient, or at `maxEvals` energy evaluations.
- */
-export function descend(m: Model, v: Float64Array, solve: Solve, w: Work): number {
-  const free = solve.mu > 0;
-  const stopAt = m.evals + solve.maxEvals;
-  let f = energy(m, v, solve, w.g);
-  let stored = 0;
-  let head = 0;
-  while (m.evals < stopAt) {
-    if (!free && f <= CLEAR) break;
-    const size = dot(w.g, w.g);
-    if (size <= FLAT * FLAT) break;
-    // The two loops of the method: they turn the gradient into a direction.
-    w.dir.set(w.g);
-    for (let k = 0; k < stored; k++) {
-      const at = (head - 1 - k + MEMORY * 2) % MEMORY;
-      const a = w.rho[at]! * dot(w.s[at]!, w.dir);
-      w.alpha[at] = a;
-      const y = w.y[at]!;
-      for (let i = 0; i < w.dir.length; i++) w.dir[i]! -= a * y[i]!;
-    }
-    if (stored > 0) {
-      const last = (head - 1 + MEMORY) % MEMORY;
-      const scale = 1 / (w.rho[last]! * dot(w.y[last]!, w.y[last]!));
-      for (let i = 0; i < w.dir.length; i++) w.dir[i]! *= scale;
-    }
-    for (let k = stored - 1; k >= 0; k--) {
-      const at = (head - 1 - k + MEMORY * 2) % MEMORY;
-      const b = w.rho[at]! * dot(w.y[at]!, w.dir);
-      const s = w.s[at]!;
-      const c = w.alpha[at]! - b;
-      for (let i = 0; i < w.dir.length; i++) w.dir[i]! += c * s[i]!;
-    }
-    for (let i = 0; i < w.dir.length; i++) w.dir[i] = -w.dir[i]!;
-    let slope = dot(w.dir, w.g);
-    if (slope >= 0) {
-      for (let i = 0; i < w.dir.length; i++) w.dir[i] = -w.g[i]!;
-      slope = -size;
-      stored = 0;
-    }
-    let step = stored === 0 ? Math.min(1, 1 / Math.sqrt(size)) : 1;
-    let done = false;
-    for (let tries = 0; tries < 24 && m.evals < stopAt; tries++) {
-      for (let i = 0; i < v.length; i++) w.next[i] = v[i]! + step * w.dir[i]!;
-      const fNext = energy(m, w.next, solve, w.gNext);
-      if (fNext <= f + 1e-4 * step * slope) {
-        const s = w.s[head]!;
-        const y = w.y[head]!;
-        let sy = 0;
-        for (let i = 0; i < v.length; i++) {
-          s[i] = w.next[i]! - v[i]!;
-          y[i] = w.gNext[i]! - w.g[i]!;
-          sy += s[i]! * y[i]!;
-        }
-        if (sy > 1e-16) {
-          w.rho[head] = 1 / sy;
-          head = (head + 1) % MEMORY;
-          stored = Math.min(stored + 1, MEMORY);
-        }
-        v.set(w.next);
-        w.g.set(w.gNext);
-        f = fNext;
-        done = true;
-        break;
-      }
-      step /= 2;
-    }
-    if (!done) {
-      if (stored === 0) break;
-      stored = 0;
-    }
-  }
-  return f;
+/** This function lowers the energy of a layout in place, and it gives the energy. The solve stops at `CLEAR` when the radius is fixed. */
+export function descend(m: Model, v: Float64Array, solve: Solve, w: LbfgsWork): number {
+  return lbfgs((at, g) => energy(m, at, solve, g), v, w, { maxEvals: solve.maxEvals, stopAt: solve.mu > 0 ? -Infinity : CLEAR });
 }
 
 /**
@@ -269,7 +173,7 @@ function tighten(m: Model, v: Float64Array): Tight {
 }
 
 /** This function solves a copy of a layout with the radius as a variable, over a list of penalties. It gives the exact radius. */
-export function shrink(m: Model, v: Float64Array, radius: number, levels: readonly number[], w: Work): Tight {
+export function shrink(m: Model, v: Float64Array, radius: number, levels: readonly number[], w: LbfgsWork): Tight {
   const solved = v.slice();
   solved[2 * m.n] = radius;
   for (const mu of levels) descend(m, solved, { radius, mu, maxEvals: LEVEL_EVALS }, w);
@@ -431,13 +335,6 @@ export function kick(s: Moves, v: Float64Array, radius: number, share: number = 
   for (let k = 0; k < count; k++) relocate(s.m, v, radius, Math.floor(s.rng() * s.m.n), s.rng);
 }
 
-/** This function gives the new work arrays of a solve. */
-function workOf(dim: number): Work {
-  const list = (): Float64Array[] => Array.from({ length: MEMORY }, () => new Float64Array(dim));
-  const one = (): Float64Array => new Float64Array(dim);
-  return { g: one(), next: one(), gNext: one(), dir: one(), s: list(), y: list(), rho: new Float64Array(MEMORY), alpha: new Float64Array(MEMORY) };
-}
-
 /** This function makes the state of the moves of a model. */
 export function movesOf(m: Model, rng: () => number): Moves {
   const order = Int32Array.from({ length: m.n }, (_, i) => i);
@@ -470,8 +367,8 @@ export interface Fixed {
 export interface CircleSearch {
   /** The id of the strategy. The errors and the trace name it. */
   id: string;
-  free: (m: Model, iterations: number, rng: () => number, w: Work) => Found;
-  fixed: (m: Model, radius: number, iterations: number, rng: () => number, w: Work) => Fixed;
+  free: (m: Model, iterations: number, rng: () => number, w: LbfgsWork) => Found;
+  fixed: (m: Model, radius: number, iterations: number, rng: () => number, w: LbfgsWork) => Fixed;
 }
 
 /** This function gives the model of some circles, with a new table of the least distances. */
@@ -552,7 +449,7 @@ function packFree(search: CircleSearch, discs: readonly Disc[], sep: (a: number,
   const inset = input.container.inset ?? 0;
   const unit = Math.max(...discs.map((d) => d.R)) || 1;
   const m = modelOf(discs.map((d) => d.R / unit), (i, j) => sep(i, j) / unit);
-  const found = search.free(m, iterations, context.rng, workOf(m.dim));
+  const found = search.free(m, iterations, context.rng, lbfgsWork(m.dim));
   const radius = found.tight.radius * unit - half + inset;
   const facts = { overflow: 0, radius, moves: found.moves, kept: found.kept, evals: m.evals, ...(found.repeats === undefined ? {} : { repeats: found.repeats }) };
   return outputOf(search.id, discs, discs.map((_, k) => k), found.tight.v, unit, bounds.x + radius, bounds.y + radius, [], { w: 2 * radius, h: 2 * radius }, facts);
@@ -581,7 +478,7 @@ function packFixed(search: CircleSearch, discs: readonly Disc[], sep: (a: number
   let repeats: number | undefined;
   let evals = 0;
   let layout: Float64Array = new Float64Array(1);
-  const w = (m: Model): Work => workOf(m.dim);
+  const w = (m: Model): LbfgsWork => lbfgsWork(m.dim);
   const modelLive = (): Model => modelOf(live.map((k) => discs[k]!.R / unit), (i, j) => sep(live[i]!, live[j]!) / unit);
   let m = modelLive();
   if (live.length > 0) {

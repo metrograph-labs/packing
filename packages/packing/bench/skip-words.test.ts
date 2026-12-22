@@ -113,6 +113,7 @@ describe("the word of a skip", () => {
     // Roadmap item k88 adds the entry five-block. It has 2 skips of the free forms, each with the word "composition", so 120 pairs become 122.
     // Roadmap item k87 adds the entry width-reduction. It has 5 skips, each with the word "not done", so 122 pairs become 127.
     // Roadmap item k86 adds the entry global-place. It has 2 skips, each with the word "composition", so 127 pairs become 129.
+    // Roadmap item k99 adds the entry phi-nlp. It has the same 2 skips, so 120 pairs become 122.
     expect(counts).toEqual({ pairs: 86, done: 3, composition: 46, other: 35, meaning: 2 });
   });
 });

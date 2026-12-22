@@ -4,6 +4,7 @@
 
 import { boundsOf, regionArea } from "@mark1russell7/layout-contract";
 import { marginOf, turnItem, type Item, type PackInput, type PackOutput, type Placement, type Region } from "./contract.ts";
+import type { MaxRectsRule } from "./maxrects.ts";
 import { cellOf, outlineOf, rasterCover, wallsOf } from "./raster-nofit.ts";
 import { packWith } from "./registry.ts";
 import { settleShapes } from "./settle.ts";
@@ -18,7 +19,16 @@ export interface NearRectsOptions {
   seed?: number;
   /** `true` moves each placed shape up and left to the real touch after the search, with the collision engine. The default is `false`. */
   settle?: boolean;
+  /**
+   * The layout that the function gives. `last` packs the groups after the last round, with the rule `bl`. It is the default.
+   * `best` packs the groups after each round, and the plain boxes too, with each rule of `NEAR_RECTS_RULES`. It gives the shortest layout.
+   * Thus the layout of `best` is not longer than the layout of `last` or of `bbox`.
+   */
+  keep?: "last" | "best";
 }
+
+/** The rules of `maxrects` that `keep: "best"` tries, in their order. A tie keeps the first one. */
+export const NEAR_RECTS_RULES: readonly ["bl", "bssf", "baf", "cp"] = ["bl", "bssf", "baf", "cp"] as const satisfies readonly MaxRectsRule[];
 
 /** The id of the trace stage of `packNearRects`. */
 export const NEAR_RECTS_STAGE = "near-rects";
@@ -210,38 +220,28 @@ function firstGroup(item: Item, index: number, cell: number, maxCols: number): G
   return turned.cols * turned.rows < plain.cols * plain.rows ? turned : plain;
 }
 
-/**
- * This function packs shapes as groups that are near rectangles (idea S8 of the survey, catalog row `learn-super-patch`), with no learned model.
- *
- * - Each shape gets its cover on one grid. A turnable item takes the turn with the smaller box, once, before the joins.
- * - Each round finds, for each pair of groups, the offset with the smallest box and disjoint covers. Pairs that save box cells join.
- * - The member of `bbox`, `maxrects` with the rule `bl`, packs one box for each group: the true extent of its shapes, not its cells.
- * - Thus the grid costs nothing for a shape that joins no group, and an input with no join gives the layout of `bbox`.
- * - Disjoint covers keep the shapes of a group apart, and a box holds its shapes. Thus the output has no overlap.
- * - With `settle`, each shape then moves up and left to the real touch, past the box of its group.
- *
- * The cost of a round is about `n ** 2` pair searches. A pair of groups with the same cells gets one search.
- * The input has no locked item, margin, gap, inset or container shape. The function throws a `RangeError` for each of them.
- * The same input and options give the same output, byte for byte.
- */
-export function packNearRects(input: PackInput, options: NearRectsOptions = {}): PackOutput {
-  const rounds = options.rounds ?? DEFAULT_ROUNDS;
-  checkInput(input, rounds);
-  const walls = wallsOf(input);
-  const cell = cellOf(input, walls, options.cell);
-  const maxCols = Math.floor((walls.x1 - walls.x0) / cell);
-  const joins = new Map<string, Join | null>();
-  let groups = input.items.map((item, index) => firstGroup(item, index, cell, maxCols));
-  for (let round = 0; round < rounds; round++) {
-    const next = joinRound(groups, maxCols, joins);
-    if (next.length === groups.length) break;
-    groups = next;
-  }
+/** The packed groups of one round: the place of each shape by its index, and the numbers that compare two packs. */
+interface GroupPack {
+  readonly at: ReadonlyMap<number, Placement>;
+  readonly overflow: string[];
+  readonly bottom: number;
+  readonly boxArea: number;
+  readonly groups: number;
+}
+
+/** This function tells if a pack has fewer overflow shapes than another, or the same count and a lower bottom. */
+function shorter(a: GroupPack, b: GroupPack): boolean {
+  return a.overflow.length !== b.overflow.length ? a.overflow.length < b.overflow.length : a.bottom < b.bottom;
+}
+
+/** This function packs one box for each group with `maxrects`, and it gives the place of each shape. */
+function packGroups(input: PackInput, groups: readonly Group[], cell: number, rule: MaxRectsRule, seed: number): GroupPack {
   const shapes = groups.map((group) => group.members.map((member) => memberShape(input.items[member.index]!, member, cell)));
   const extents = shapes.map(extentOfShapes);
   const boxes = extents.map((e, i): Item => ({ id: `g${i}`, w: e.x1 - e.x0, h: e.y1 - e.y0 }));
-  const packed = packWith("maxrects", { container: input.container, items: boxes }, { rule: "bl" }, options.seed ?? 0);
+  const packed = packWith("maxrects", { container: input.container, items: boxes }, { rule }, seed);
   const placed = new Map(packed.placements.map((p) => [p.id, p]));
+  const out = new Set(packed.overflow);
   const at = new Map<number, Placement>();
   const overflow: string[] = [];
   let bottom = 0;
@@ -250,7 +250,7 @@ export function packNearRects(input: PackInput, options: NearRectsOptions = {}):
     const extent = extents[i]!;
     group.members.forEach((member, m) => {
       const item = input.items[member.index]!;
-      if (box === undefined || packed.overflow.includes(`g${i}`)) {
+      if (box === undefined || out.has(`g${i}`)) {
         overflow.push(item.id);
         return;
       }
@@ -261,12 +261,63 @@ export function packNearRects(input: PackInput, options: NearRectsOptions = {}):
       at.set(member.index, member.turned ? { id: item.id, x, y, turn: 90 } : { id: item.id, x, y });
     });
   });
+  return { at, overflow, bottom, boxArea: boxes.reduce((sum, box) => sum + box.w * box.h, 0), groups: groups.length };
+}
+
+/**
+ * This function packs shapes as groups that are near rectangles (idea S8 of the survey, catalog row `learn-super-patch`), with no learned model.
+ *
+ * - Each shape gets its cover on one grid. A turnable item takes the turn with the smaller box, once, before the joins.
+ * - Each round finds, for each pair of groups, the offset with the smallest box and disjoint covers. Pairs that save box cells join.
+ * - The member of `bbox`, `maxrects` with the rule `bl`, packs one box for each group: the true extent of its shapes, not its cells.
+ * - Thus the grid costs nothing for a shape that joins no group, and an input with no join gives the layout of `bbox`.
+ * - Disjoint covers keep the shapes of a group apart, and a box holds its shapes. Thus the output has no overlap.
+ * - With `settle`, each shape then moves up and left to the real touch, past the box of its group.
+ *
+ * With `keep: "best"`, the member packs the groups of each round with each rule, and the fewest overflow shapes win, then the lowest bottom.
+ *
+ * The cost of a round is about `n ** 2` pair searches. A pair of groups with the same cells gets one search.
+ * The input has no locked item, margin, gap, inset or container shape. The function throws a `RangeError` for each of them.
+ * The same input and options give the same output, byte for byte.
+ */
+export function packNearRects(input: PackInput, options: NearRectsOptions = {}): PackOutput {
+  const rounds = options.rounds ?? DEFAULT_ROUNDS;
+  const keep = options.keep ?? "last";
+  checkInput(input, rounds);
+  if (keep !== "last" && keep !== "best") throw new RangeError(`The option keep of near-rects is "last" or "best", not ${String(keep)}.`);
+  const walls = wallsOf(input);
+  const cell = cellOf(input, walls, options.cell);
+  const maxCols = Math.floor((walls.x1 - walls.x0) / cell);
+  const joins = new Map<string, Join | null>();
+  const levels = [input.items.map((item, index) => firstGroup(item, index, cell, maxCols))];
+  for (let round = 0; round < rounds; round++) {
+    const next = joinRound(levels.at(-1)!, maxCols, joins);
+    if (next.length === levels.at(-1)!.length) break;
+    levels.push(next);
+  }
+  let best: GroupPack | undefined;
+  let bestRound = 0;
+  let bestRule = 0;
+  let packs = 0;
+  // The last round comes first, so a tie keeps the layout of the default.
+  for (let round = levels.length - 1; round >= (keep === "best" ? 0 : levels.length - 1); round--) {
+    for (const [r, rule] of NEAR_RECTS_RULES.entries()) {
+      if (keep === "last" && r > 0) break;
+      const pack = packGroups(input, levels[round]!, cell, rule, options.seed ?? 0);
+      packs++;
+      if (best !== undefined && !shorter(pack, best)) continue;
+      best = pack;
+      bestRound = round;
+      bestRule = r;
+    }
+  }
+  const { at, overflow, bottom, boxArea, groups } = best!;
   const grouped = input.items.flatMap((_, index) => at.get(index) ?? []);
   const settled = options.settle === true ? settleShapes(input, grouped) : undefined;
   const placements = settled?.placements ?? grouped;
   const shapeArea = input.items.reduce((sum, item, index) => sum + (at.has(index) ? regionArea(outlineOf(item)) : 0), 0);
-  const boxArea = boxes.reduce((sum, box) => sum + box.w * box.h, 0);
-  const measures = { "pack.overflow": overflow.length, "near.cell": cell, "near.groups": groups.length, "near.boxFill": boxArea > 0 ? shapeArea / boxArea : 1, ...settled?.measures };
+  const measures: Record<string, number> = { "pack.overflow": overflow.length, "near.cell": cell, "near.groups": groups, "near.boxFill": boxArea > 0 ? shapeArea / boxArea : 1, ...settled?.measures };
+  if (keep === "best") Object.assign(measures, { "near.packs": packs, "near.round": bestRound, "near.rule": bestRule });
   const size = { w: walls.x1 - walls.x0, h: input.container.fixed === "size" ? input.container.h! : settled?.bottom ?? bottom };
   return { placements, overflow: overflow.sort(), size, moved: [], trace: [{ id: NEAR_RECTS_STAGE, measures }] };
 }

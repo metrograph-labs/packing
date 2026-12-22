@@ -40,6 +40,7 @@ import type { AnnealStrategyOptions, GeneticStrategyOptions, TabuStrategyOptions
 import type { OverlapMinStrategyOptions } from "./overlap-min.ts";
 import type { PortfolioStrategyOptions } from "./portfolio-strategy.ts";
 import type { PushStrategyOptions } from "./push-strategy.ts";
+import type { PhiOptions } from "./phi-nlp.ts";
 import type { RasterNofitOptions } from "./raster-nofit.ts";
 import { allStrategies as registered, type AspectFitStrategyOptions, type CompactStrategyOptions, type StrategyListing } from "./registry.ts";
 import { COMPACT_DIRECTIONS } from "./compact.ts";
@@ -376,8 +377,13 @@ const SCHEMAS: Readonly<Record<string, Readonly<Record<string, AnyOption>>>> = {
     cell: CELL,
     rounds: { type: "integer", describe: "The count of the join rounds. A group has at most 2 to the power of this count shapes.", min: 0, max: 4, default: 2 },
     seed: SEED,
+    keep: { type: "enum", describe: "The layout to give: the one after the last round, or the shortest one of each round and rule.", values: ["last", "best"], default: "last" },
     settle: SETTLE,
   } satisfies OptionSchema<NearRectsOptions>,
+  "phi-nlp": {
+    starts: { type: "integer", describe: "The count of the starts of the nonlinear program.", min: 1, max: 1024, scale: "log" },
+    seed: SEED,
+  } satisfies OptionSchema<PhiOptions>,
   "raster-nofit": {
     cell: CELL,
     trials: { type: "integer", describe: "The count of the orders that the search decodes.", min: 1, max: 256, scale: "log", default: 64 },
@@ -451,6 +457,7 @@ const DESCRIBES: Readonly<Record<string, string>> = {
   "exact-strip": "This strategy searches a small strip until it proves the smallest height.",
   "binary-height": "This strategy does a binary search of the height with a seeded search of orders.",
   "near-rects": "This strategy joins shapes into near rectangles, then it packs the groups.",
+  "phi-nlp": "This strategy solves a nonlinear program on the phi-functions of the shapes from many starts.",
   "raster-nofit": "This strategy puts shapes on a grid, and it searches the orders of the items.",
   masonry: "This strategy puts each box in a column, for a layout of equal columns.",
   treemap: "This strategy gives each box a cell with an area in proportion to its own area.",
@@ -471,6 +478,7 @@ const LIMITS: Readonly<Record<string, Readonly<Record<string, CatalogLimit>>>> =
   "binary-height": STANDALONE_LIMIT,
   "width-reduction": STANDALONE_LIMIT,
   "near-rects": STANDALONE_LIMIT,
+  "phi-nlp": STANDALONE_LIMIT,
   "raster-nofit": STANDALONE_LIMIT,
 };
 

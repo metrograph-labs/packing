@@ -2167,7 +2167,47 @@ The box of a group is the true extent of its shapes, not its cells. Thus the gri
 
 The cost of a round is about `n ** 2` pair searches. Two groups with the same cells get one search. Thus an input with many equal shapes is fast.
 
+The option `keep` picks the layout that the function gives:
+
+- `last` packs the groups after the last round. It is the default.
+- `best` packs the groups after each round, and the plain boxes too, with the rules `bl`, `bssf`, `baf` and `cp`. The fewest overflow shapes win, then the lowest bottom.
+- Thus `best` is not longer than `last` or than `bbox`. A join can make a layout longer, because a large box is harder to place.
+- The trace of `best` has the measures `near.packs`, `near.round` and `near.rule`: the count of the packs, and the round and the rule of the result.
+
 The function has no use in a default. It refuses a locked item, a margin, a gap, an inset and a container shape with a `RangeError`.
+
+## Phi-functions
+
+Roadmap item `k99` (idea S10 of the survey, catalog row `nest-phi`) adds `phiFunction` and `packPhi`. The strategy is `phi-nlp`. No default uses them.
+
+A phi-function of two shapes reads the move of the second shape. It is above 0 when the shapes are apart, 0 when they touch, and below 0 when they overlap (Chernov 2010, Stoyan 2015). Each function here is normalized: a value of `g` or more also proves a distance of `g` or more.
+
+| Pair of pieces | Function |
+| --- | --- |
+| Disc and disc | The distance of the centers minus the two radii. |
+| Ring and disc | The signed distance from the center to the ring, minus the radius. |
+| Ring and ring | The largest separation over the normals of the two rings. |
+
+- `phiPieces` cuts a shape into convex pieces. A circle stays a disc, and a rectangle or a convex polygon stays one ring.
+- A concave polygon or a polygon with holes becomes trapezoids, and two trapezoids join when their hull adds no area.
+- An ellipse becomes a polygon of 24 sides around it. The points are rational, so the code has no trigonometry.
+- The phi-function of two shapes is the least value over their pairs of pieces. It also gives the gradient.
+
+`packPhi` solves this program: lower the height, with each phi-function and each wall at 0 or more.
+
+1. The first start is the layout of `bbox`. Thus the output is not higher than the output of `bbox`.
+2. One start in 4 begins from random places. Each other start swaps two items of the best layout, or moves one.
+3. A solve lowers the height plus the squares of the overlaps, with the height as a variable. The weight of the height falls from 0.1 to 0.0001.
+4. A repair adds up to 1.6 % of the height until each phi-function is 0 or more. A start with no such layout gives nothing.
+5. The shortest layout wins. The count `starts` is the only limit, so the output does not depend on the clock.
+
+- `src/lbfgs.ts` has the local solver, L-BFGS with a line search. The strategy `circle-quasi-physical` now uses the same code, and its outputs stay the same.
+- A turnable item takes 0 or 90 degrees. The papers turn a piece to each angle, and this slice does not.
+- In a container of fixed size, the solve drops the item with the most overlap until the rest fits.
+- `packPhi` refuses `pairGaps`, margins, obstacles and locked items. It reads the gap and the inset.
+- The trace stage `phi-nlp` has the measures `phi.starts`, `phi.solved`, `phi.kept`, `phi.evals` and `pack.overflow`.
+
+`docs/BENCH.md`, "Phi-functions", has the measures.
 
 ## Masonry and columns
 
@@ -2589,6 +2629,7 @@ The registry does not hold these strategies. `strategy`, `packWith` and `allStra
 | `global-place` | `packGlobalPlace` | `global-place` | `single` | `freeHeight` | `rect` |
 | `beam` | `beamStrip` | `beam` | `single` | `freeHeight` | `rect` |
 | `near-rects` | `packNearRects` | `near-rects` | `single` | `fixed`, `freeHeight` | `rect`, `polygon`, `circle`, `mixed` |
+| `phi-nlp` | `packPhi` | `phi-nlp` | `single` | `fixed`, `freeHeight` | `rect`, `polygon`, `circle`, `mixed` |
 | `raster-nofit` | `packRasterNofit` | `raster-nofit` | `single` | `fixed`, `freeHeight` | `rect`, `polygon`, `circle`, `mixed` |
 | `masonry` | `masonryShortest`, `masonryLpt`, `columnsLinearPartition` | `masonry` | `single` | `freeAspect`, `freeArea` | `rect` |
 | `treemap` | `treemapPack` | `treemap` | `single` | `freeAspect`, `freeArea` | `rect` |
@@ -2597,7 +2638,7 @@ The registry does not hold these strategies. `strategy`, `packWith` and `allStra
 - The option `method` of `masonry` picks one of its three functions. The option `method` of `treemap` picks one of its five layouts.
 - `beam` has no catalog row. The first slice is neither the filtered search of Chen 2025 nor the parallel search of Wen 2025.
 - `exact-strip` has a limit of 100,000 nodes, and `binary-height` has 32 trials. The functions have higher defaults. These strategies take less time in a bench or on a page.
-- `binary-height`, `width-reduction`, `near-rects` and `raster-nofit` refuse more than 256 items, because the time of their search grows fast with the count.
+- `binary-height`, `width-reduction`, `near-rects`, `phi-nlp` and `raster-nofit` refuse more than 256 items, because the time of their search grows fast with the count.
 - A refusal of a function becomes an `UnsupportedCell` with the dimension `containerSize` and the value `refused`. The taxonomy has no dimension for the reason. The message tells it.
 - The option `first` of `side-anchors` anchors the first item. An entry of the bench uses it, because an entry cannot name the items of each input. With no anchor, the strategy gives the layout of its member.
 
@@ -2640,6 +2681,7 @@ Roadmap item k142 gives each strategy of this section a point in `packSpace`. Th
 | `exact-strip` | `placement` | `nodeLimit` | 1,000, 10,000, 100,000 | 100,000 |
 | `binary-height` | `placement` | `trials` | 1 to 1,024, log scale | 32 |
 | `near-rects` | `placement` | `rounds` | 0 to 4 | 2 |
+| `phi-nlp` | `placement` | `starts` | 1 to 256, log scale | 32 |
 | `raster-nofit` | `placement` | `trials` | 1 to 256, log scale | 64 |
 | `masonry` | `placement` | `method`, `columns` | 3 methods, 1 to 16 | `shortest`, 4 |
 | `treemap` | `placement` | `method` | 5 methods | `squarified` |
@@ -2651,9 +2693,9 @@ Roadmap item k142 gives each strategy of this section a point in `packSpace`. Th
 - `configOfStrategy` and the named configs reach each id. The named config `side-anchors-first-left` is the bench entry of that name.
 - `packConfig` refuses a composite with a standalone member. A composite finds only a member of the registry. The refusal is an `UnsupportedCell`, so the sampler draws again.
 - The contract has no rule that keeps a placement out of the members. Thus 10 of the 18 placements in a member draw give a refusal, and the sampler misses more strata.
-- The points of `near-rects` and `raster-nofit` support `rect`, `polygon` and `circle`, as their entries of the registry do (roadmap item k200). Before k200 they supported only `rect`, and `packConfig` refused a circle that `packWith` packed.
+- The points of `near-rects`, `phi-nlp` and `raster-nofit` support `rect`, `polygon` and `circle`, as their entries of the registry do (roadmap item k200). Before k200 they supported only `rect`, and `packConfig` refused a circle that `packWith` packed.
 - `packConfig` checks these points with the hard rules at the level `safe`, and not with the measures. The measures read only `rect` items. Thus `packConfig` gives the output of `packWith` on each of these kinds.
-- The order `input` and the options `none` of the size search and the local search support the same 3 kinds. Each other option keeps its kinds. Thus a polygon input gets only the points of `near-rects` and `raster-nofit`, and the `bbox` configs.
+- The order `input` and the options `none` of the size search and the local search support the same 3 kinds. Each other option keeps its kinds. Thus a polygon input gets only the points of `near-rects`, `phi-nlp` and `raster-nofit`, and the `bbox` configs.
 - `PACK_SPACE_LEFT_OUT` lists each option with no param: `seed`, `cell`, `precision`, `columnWidth` and `anchors`.
 
 | `spaceSize` | Before k142 | Since k142 |

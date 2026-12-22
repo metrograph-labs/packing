@@ -1592,6 +1592,17 @@ node bench/raster-nofit.ts --out out.json --instances <dir> --seeds 30 --trials 
 - `crossings` is a float audit that does not read a grid. Each row must have 0. It looks for an edge crossing or a probe point inside the other shape.
 - The density does not depend on the machine. `ms` does, so read it only from a CI run.
 
+The family gives these densities with 30 seeds, 30 items and 64 trials. No row has a crossing or an overflow.
+
+| Cell, as a part of the mean box side | Median density | Mean density | Area of the shapes over the area of their cells | Median gain of the finest cell |
+| --- | --- | --- | --- | --- |
+| 1/8 | 67.11 % | 67.29 % | 0.798 | 11.92 % |
+| 1/16 | 71.97 % | 71.91 % | 0.888 | 4.42 % |
+| 1/32 | 75.15 % | 75.11 % | 0.940 | 0 |
+
+- A coarse cell costs density, because each shape blocks each cell that it touches.
+- The rows of the 12 instances come only from the workflow, because it fetches the files.
+
 ## The nesting sets
 
 `bench/nesting-sets.ts` imports the published nesting sets of ESICUP (CC0): polygon pieces in a strip of a fixed width. The reference is the table of Sparrow in `docs/research/SURVEY.md`.
@@ -2930,13 +2941,66 @@ The plain band is shorter on 12 seeds, but each of those 12 layouts has an overl
 
 The workflow `Near rects` measures `packNearRects` of roadmap item `k97`. It has the inputs `seeds` (default 30) and `count` (default 40). The artifact `near-rects` has `near-rects.json`.
 
-- The made-up family is `raster-k92`. Each input has stars, boxes and circles. The arms are `bbox`, `near-rects` and `raster-nofit` at 64 trials.
-- The public instances are the 12 sets of the workflow `Raster no-fit`. The arms are `bbox` and `near-rects`.
+- The made-up family is `raster-k92`. Each input has stars, boxes and circles.
+- The arms are `bbox`, `bbox-best`, `near-rects`, `near-rects-best` and `raster-nofit` at 64 trials.
+- The arms with `best` have the option `keep: "best"`. `bbox-best` has no join round, so it shows the gain of the rules alone.
+- The public instances are the 12 sets of the workflow `Raster no-fit`. Each arm but `raster-nofit` packs them.
 - The cell is the finest cell of the bench of `k92`: the mean box side over 32, and the strip width over 160.
 - The density is `densityOf`, and `crossingPairs` audits each output with no grid.
 - The time of the pair search is the median over 5 inputs of 100 items, in one CI process.
 
 The file holds a paired comparison for each pair of arms, with a two-sided sign test. The prediction is `packing-k97-near-rects`.
+
+The densities do not depend on the machine. These values are from a run of 2026-12-22 on the family, with 30 seeds of 40 items and a two-sided sign test:
+
+| Arm | Against | Mean density | Points | Wins and losses | p |
+|---|---|---|---|---|---|
+| `near-rects` | `bbox` | 69.90 % against 67.81 % | +2.09 | 26 and 4 | 0.00006 |
+| `near-rects-best` | `near-rects` | 70.61 % against 69.90 % | +0.70 | 8 and 0 | 0.008 |
+| `near-rects-best` | `bbox-best` | 70.61 % against 67.94 % | +2.67 | 28 and 0 | below 0.00001 |
+| `bbox-best` | `bbox` | 67.94 % against 67.81 % | +0.12 | 3 and 0 | 0.25 |
+| `near-rects-best` | `raster-nofit` | 70.61 % against 75.42 % | -4.81 | 0 and 30 | below 0.00001 |
+
+- The groups give the gain, and not the rules: the rules alone do not separate from `bbox`.
+- The raster no-fit is denser on each input. The groups are the cheaper method, because their time has no search over orders.
+- `crossings` was 0 for each output. The rows of the public instances need a CI run, because the workflow fetches the files.
+
+## Phi-functions
+
+`bench/phi-nlp.ts` compares `packPhi` of roadmap item `k99` with the baselines for nesting and for circles. The densities do not depend on the machine, so any computer can start it. The times need a CI run.
+
+```bash
+node bench/phi-nlp.ts --out <file.json> [--seeds 30] [--count 30] [--starts 32] [--trials 64]
+```
+
+- The set `nest` is the family `raster-k92`: stars, boxes and circles on a strip.
+- The set `circles` is the circle family of `shapes-k91`: circles of many sizes on a strip.
+- The density is `densityOf`, and `crossingPairs` audits each output with no phi-function.
+- `near-rects` has `keep: "best"`, and `raster-nofit` has cells of 1/32 of the mean box side.
+
+These values are from a run of 2026-12-22, with 30 seeds of 30 items, 32 starts, 64 trials and a two-sided sign test:
+
+| Set | Against | Mean density | Points | Wins and losses | p |
+|---|---|---|---|---|---|
+| `nest` | `bbox` | 75.68 % against 67.09 % | +8.59 | 30 and 0 | below 0.00001 |
+| `nest` | `near-rects` | 75.68 % against 69.68 % | +6.00 | 30 and 0 | below 0.00001 |
+| `nest` | `raster-nofit` | 75.68 % against 75.11 % | +0.57 | 18 and 12 | 0.36 |
+| `circles` | `bbox` | 79.52 % against 68.05 % | +11.47 | 30 and 0 | below 0.00001 |
+| `circles` | `raster-nofit` | 79.52 % against 75.98 % | +3.54 | 30 and 0 | below 0.00001 |
+| `circles` | `hole-degree` | 79.52 % against 81.44 % | -1.92 | 3 and 27 | 0.00001 |
+
+- `crossings` was 0 for each output.
+- On the nesting set, `phi-nlp` does not separate from the raster no-fit.
+- On circles, the special method `hole-degree` stays denser. The phi-functions are the general method, and they have no rule for circles.
+
+With 256 starts, the search takes near 10 times as long:
+
+| Set | Against | Mean density | Points | Wins and losses | p |
+|---|---|---|---|---|---|
+| `nest` | `raster-nofit` at 64 trials | 78.41 % against 75.11 % | +3.30 | 29 and 1 | below 0.00001 |
+| `circles` | `hole-degree` | 80.96 % against 81.44 % | -0.48 | 11 and 19 | 0.20 |
+
+The raster no-fit had 64 trials in both runs, so the row with 256 starts does not compare at an equal time.
 
 ## The evolved place score
 
@@ -2996,6 +3060,25 @@ The values of the tables on 2026-11-03, for the default cases, are:
 | 50 | 7.9475152747835 | 220.5654002624 |
 | 100 | 11.0821497243104 | 615.8160668874 |
 
+The strategy gives these gaps to the values above, with 5 seeds and 2000 moves for each seed. A gap is the radius over the best-known radius, in percent. No layout has an overlap or a circle outside, and each seed gives the same bytes two times.
+
+| Family | `n` | Best gap | Median gap | Worst gap | Density | Density of `hole-degree` in a square |
+| --- | --- | --- | --- | --- | --- | --- |
+| `equal` | 10 | 0.000 % | 0.000 % | 0.000 % | 0.6878 | - |
+| `equal` | 20 | 0.000 % | 0.000 % | 0.000 % | 0.7622 | 0.6634 |
+| `equal` | 30 | 0.000 % | 0.000 % | 0.000 % | 0.7810 | 0.6847 |
+| `equal` | 50 | 0.000 % | 0.000 % | 0.000 % | 0.7916 | 0.6611 |
+| `equal` | 100 | 0.005 % | 0.006 % | 0.006 % | 0.8142 | 0.7854 |
+| `unit` | 10 | 0.000 % | 0.000 % | 2.267 % | 0.7954 | - |
+| `unit` | 20 | 0.268 % | 0.582 % | 0.903 % | 0.8370 | 0.8186 |
+| `unit` | 30 | 1.372 % | 1.447 % | 1.797 % | 0.8419 | 0.8290 |
+| `unit` | 50 | 1.123 % | 1.587 % | 1.863 % | 0.8629 | 0.8408 |
+| `unit` | 100 | 1.258 % | 1.445 % | 1.600 % | 0.8702 | 0.8473 |
+
+- Equal circles meet the best-known radius to 50 circles. At 100 circles the gap is 0.005 %.
+- Unequal circles meet it at 10 circles. From 20 to 100 circles, the best gap is 0.3 % to 1.4 %.
+- The gaps do not depend on the machine. A CI run also checks the newest table.
+- The sign `-` tells that the script does not start the baseline at 10 circles.
 - The tables change when a better packing arrives. Thus the job reads the current table, and the hash in the summary tells which one it was.
 - The table of Grosso 2010 is not here. The paper is behind a paywall, so its values are not verified. The table of Packomania has the later records.
 - The baseline is `hole-degree` in its smallest square, from a search by halving. Its container is a square and the other one is a circle, so only the density compares them.

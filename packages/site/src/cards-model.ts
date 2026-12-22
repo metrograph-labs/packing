@@ -184,6 +184,7 @@ export const STRATEGY_STAGES: Readonly<Record<string, StageInfo>> = {
   },
   "binary-height": { stage: "size-search" },
   "near-rects": { stage: "placement" },
+  "phi-nlp": { stage: "placement" },
   "raster-nofit": { stage: "placement" },
   masonry: { stage: "placement" },
   treemap: { stage: "placement" },
