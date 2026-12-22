@@ -682,7 +682,8 @@ Roadmap item k93 packs the circles of a group outward from the middle, with no s
 - The option `order` is `radius` or `input`. `radius` puts the largest circle first. `input` keeps the reading order, so the first circles are in the middle.
 - `enclosingCircle` in `src/enclosing-circle.ts` gives the container. It adds the circles in a random order from a seed and keeps a basis of 3 circles at most (Welzl 1991, Matoušek 1996). Its expected count of tests is linear.
 - `circleTreemap` packs a tree. The area of a leaf is in the ratio of its weight, and the smallest circle around the children of a branch gives the branch.
-- The function takes a free container, the gap, the margins and the inset. It refuses a strip, an obstacle, a lock, `pairGaps` and a shape that is not a circle.
+- In a circle of a fixed size, the pack goes to the center. When it is too large, the last circles of the order go to the overflow until the rest fits.
+- The function takes a free container or a fixed circle, the gap, the margins and the inset. It refuses a strip, an obstacle, a lock, `pairGaps` and a shape that is not a circle.
 - The trace stage `front-chain` has the radius, the circles on the last chain, the cuts of the chain and the center that won.
 
 ### Circles by a threshold search
@@ -2798,7 +2799,7 @@ The registry does not hold these strategies. `strategy`, `packWith` and `allStra
 | `word-spiral` | `wordSpiral` | `word-spiral` | `single` | `freeAspect`, `freeArea` | `rect` |
 | `polygon-blf` | `packPolygonBlf` | `polygon-blf` | `single` | `fixed`, `freeHeight` | `rect`, `polygon`, `circle`, `mixed` |
 | `polygon-gls` | `packPolygonGls` | `polygon-gls` | `single` | `fixed`, `freeHeight` | `rect`, `polygon`, `circle`, `mixed` |
-| `front-chain` | `packFrontChain` | `circles` | `single` | `freeAspect`, `freeArea` | `circle` |
+| `front-chain` | `packFrontChain` | `circles` | `single` | `fixed`, `freeAspect`, `freeArea` | `circle` |
 | `legalize` | `legalizeNear` | `legalize` | `single` | `fixed`, `freeHeight`, `freeWidth` | `rect` |
 | `side-anchors` | `packSideAnchors` | `side-anchors` | `composite` | `fixed`, `freeHeight`, `freeWidth` | `rect` |
 
@@ -2806,7 +2807,7 @@ The registry does not hold these strategies. `strategy`, `packWith` and `allStra
 - Roadmap item k9 adds the strategies from `flex-wrap` to `word-spiral` and four methods of `masonry`. They wrap functions of the items k27 to k31, k52 and k56, and each one gives the layout of its function.
 - The methods `differencing`, `css-balance`, `grid-lanes` and `grid-sparse` of `masonry` take only a rectangle container. The other three methods take a container with a shape too.
 - `legalize` packs a change of a layout: `context.previous` gives the old places. Without it, the target of a box is its `x` and `y`. A box with no target goes at the right of the box before it.
-- `front-chain` takes a container with `fixed: "none"` and the shape `circle`, as `circle-quasi-physical` does. The function `packFrontChain` also takes a container with no shape.
+- `front-chain` takes a container with the shape `circle`, free or of a fixed size, as `circle-quasi-physical` does. The function `packFrontChain` also takes a free container with no shape.
 - `polygon-gls` has 100 passes, and the function `packPolygonGls` has 400. On 60 items the strategy takes near a third of the time of the function.
 - `grid-template` has pages with the height of 0.75 times the width of the strip. A taller box makes each page as tall as the box.
 - `cssGridDense`, `masonryMultiSpan`, `spatialShelf`, `dynamicPack` and `packGroups` need data that an input alone does not have, for example a width of the columns or an old layout. Thus they stay functions. `treemapJigsaw` gives regions of unit cells, so it is not a strategy.

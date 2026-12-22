@@ -1,6 +1,7 @@
 // The physical passes on a finished layout (`docs/PACKER.md`, "The physical passes"): one mechanism for each pass. A combinator makes a
 // hybrid from a packer and a pass, so no hybrid has a name of its own. `force.ts` mixes three of the mechanisms in one strategy.
 
+import { mean } from "@mark1russell7/rigor-statistics";
 import type { PackFallbackReason, PackInput, PackOutput } from "./contract.ts";
 import { ownLayout } from "./fallback.ts";
 import { clamp, clearance, FORCE_MAX_BOXES, FORCE_MAX_FIXED, framed, hardSum, overlapCount, prismRound, targetGap } from "./force.ts";
@@ -344,7 +345,7 @@ export function mechanicOutput(input: PackInput, base: PackOutput, mechanic: Mec
   if (!boxes.clean()) return keep("no-layout");
   const shifts = [...from[0].keys()].map((i) => Math.hypot(boxes.pos[0][i]! - from[0][i]!, boxes.pos[1][i]! - from[1][i]!)).filter((d) => d > TOUCH);
   measures["move.mechanic"] = shifts.length;
-  measures["mechanic.shift"] = shifts.length === 0 ? 0 : shifts.reduce((a, d) => a + d, 0) / shifts.length;
+  measures["mechanic.shift"] = shifts.length === 0 ? 0 : mean(shifts);
   const byId = new Map(boxes.output().map((p) => [p.id, p]));
   const output: PackOutput = { ...ownLayout(base), placements: base.placements.map((p) => byId.get(p.id) ?? p), trace: [...(base.trace ?? []), { id: mechanic, measures }] };
   if (hardSum(input, output) > hardSum(input, base)) return keep("hard-breaks");

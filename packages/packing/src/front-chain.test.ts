@@ -86,9 +86,34 @@ describe("packFrontChain", () => {
     expect(packFrontChain(open(Array.from({ length: 7 }, (_, i) => disc(`e${i}`, 1)))).size.w).toBeCloseTo(6, 10);
   });
 
+  it("goes to the center of a circle of a fixed size, and the last circles that do not fit go to the overflow", () => {
+    const free = packFrontChain(open(items));
+    const fixed = (r: number): PackInput => open(items, { container: { fixed: "size", w: 2 * r, h: 2 * r, shape: { kind: "circle", cx: r + 5, cy: r, r } } });
+    const wide = fixed(free.size.w / 2 + 4);
+    const all = packFrontChain(wide);
+    expect(all.overflow).toEqual([]);
+    expect(all.size).toEqual({ w: free.size.w + 8, h: free.size.w + 8 });
+    // The box of the free circle starts at -1, and the box of the fixed circle at 5 with 4 of free space on each side
+    for (const [i, p] of all.placements.entries()) expect(p.x - free.placements[i]!.x).toBeCloseTo(10, 9);
+    const small = fixed(free.size.w * 0.4);
+    for (const order of ["radius", "input"] as const) {
+      const out = packFrontChain(small, { order });
+      expect(out.overflow.length).toBeGreaterThan(0);
+      expect(out.placements.length).toBeGreaterThan(0);
+      expect([...out.placements.map((p) => p.id), ...out.overflow].sort()).toEqual(items.map((i) => i.id).sort());
+      expect(circleOverlaps(small, out, 1e-9)).toBe(0);
+      expect(circlesOutside(small, out, 1e-9)).toBe(0);
+      expect(out.trace![0]!.measures!["pack.overflow"]).toBe(out.overflow.length);
+    }
+    const huge = packFrontChain(open([disc("huge", 9), disc("a", 1), disc("b", 1)], { container: { fixed: "size", w: 8, h: 8, shape: { kind: "circle", cx: 4, cy: 4, r: 4 } } }));
+    expect(huge.overflow).toEqual(["huge"]);
+    expect(huge.placements.map((p) => p.id)).toEqual(["a", "b"]);
+  });
+
   it("refuses an input that it cannot pack", () => {
     expect(frontChainRefusal(open(items))).toBeNull();
     expect(frontChainRefusal({ container: { fixed: "width", w: 10 }, items })).toMatch(/fixed "none"/);
+    expect(frontChainRefusal({ container: { fixed: "size", w: 10, h: 10 }, items })).toMatch(/needs the shape circle/);
     expect(frontChainRefusal(open([{ id: "r", w: 1, h: 1 }]))).toMatch(/not a circle/);
     expect(frontChainRefusal(open([disc("l", 1, { locked: true, x: 0, y: 0 })]))).toMatch(/locked/);
     expect(frontChainRefusal(open(items, { pairGaps: [{ a: "c0", b: "c1", gap: 3 }] }))).toMatch(/pairGaps/);

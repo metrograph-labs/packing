@@ -1,4 +1,5 @@
 // The full solver of VPSC. Each test uses made-up places.
+import { mean } from "@mark1russell7/rigor-statistics";
 import { describe, expect, it } from "vitest";
 import { mulberry32 } from "./index.ts";
 import { satisfy, type Constraint } from "./separation.ts";
@@ -41,7 +42,7 @@ function bruteForce(targets: Float64Array, constraints: readonly Constraint[]): 
     if (!legal) continue;
     const places = at.map((p, v) => {
       const part = root.flatMap((r, i) => (r === root[v] ? [targets[i]! - at[i]!] : []));
-      return p + part.reduce((a, d) => a + d, 0) / part.length;
+      return p + mean(part);
     });
     if (constraints.every((c) => places[c.right]! - places[c.left]! >= c.gap - 1e-7)) best = Math.min(best, cost(places, targets));
   }

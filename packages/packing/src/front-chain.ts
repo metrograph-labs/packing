@@ -201,7 +201,8 @@ function packGroup(radii: readonly number[], apart: number): Group {
 /** This function gives the reason that `packFrontChain` refuses an input, or `null` when it accepts the input. */
 export function frontChainRefusal(input: PackInput): string | null {
   const { container } = input;
-  if (container.fixed !== "none") return 'The front chain needs a container with fixed "none".';
+  if (container.fixed !== "none" && container.fixed !== "size") return 'The front chain needs a container with fixed "none" or "size".';
+  if (container.fixed === "size" && container.shape === undefined) return "The front chain gives a circle, so a container of a fixed size needs the shape circle.";
   if (container.shape !== undefined && container.shape.kind !== "circle") return "The front chain gives a circle, so the container shape is a circle or nothing.";
   if ((input.obstacles?.length ?? 0) > 0) return "The front chain does not take obstacles.";
   if ((input.pairGaps?.length ?? 0) > 0) return "The front chain does not take pairGaps.";
@@ -215,6 +216,9 @@ export function frontChainRefusal(input: PackInput): string | null {
 /**
  * This function packs circle items with `frontChain`, and `enclosingCircle` gives the container. The size of the output is the box of
  * that circle. The function packs with each center of `FRONT_CHAIN_CENTERS` and keeps the smaller container. It throws a `RangeError` for an input that `frontChainRefusal` refuses.
+ *
+ * In a circle of a fixed size, the pack goes to the center. When it is too large, the last circles of the order go to the overflow,
+ * until the rest fits. A circle that is larger than the container goes to the overflow first.
  *
  * - Two circles are apart by their margins and `gap`. The margin of a circle is the largest side of its margin.
  * - The inset is between the outer circles and the container.
@@ -232,16 +236,34 @@ export function packFrontChain(input: PackInput, options: FrontChainOptions = {}
     const m = marginOf(item);
     return { index, rank: item.rank ?? index, r: shape.r + Math.max(m.top, m.right, m.bottom, m.left), ox: shape.cx, oy: shape.cy };
   });
-  const sorted = discs.toSorted((a, b) => (order === "radius" ? b.r - a.r : a.rank - b.rank) || a.index - b.index);
-  const { chain, center, parent } = packGroup(sorted.map((d) => d.r), half);
+  const ranked = discs.toSorted((a, b) => (order === "radius" ? b.r - a.r : a.rank - b.rank) || a.index - b.index);
+  const room = input.container.fixed === "size" ? (bounds.w / 2 - inset) * (1 + TOUCH) : Infinity;
+  let sorted = ranked.filter((d) => d.r <= room);
+  let group = packGroup(sorted.map((d) => d.r), half);
+  if (group.parent.r > room) {
+    // The chain of the first circles does not know the circles after them, so a shorter list is a part of the same chain and is not larger
+    let fits = 0;
+    let fails = sorted.length;
+    while (fails - fits > 1) {
+      const count = (fits + fails) >> 1;
+      const part = packGroup(sorted.slice(0, count).map((d) => d.r), half);
+      if (part.parent.r > room) fails = count;
+      else fits = count;
+    }
+    sorted = sorted.slice(0, fits);
+    group = packGroup(sorted.map((d) => d.r), half);
+  }
+  const { chain, center, parent } = group;
+  const kept = new Set(sorted.map((d) => d.index));
+  const overflow = input.items.filter((_, index) => !kept.has(index)).map((item) => item.id);
   const placed = sorted.map((d, i) => ({ d, circle: chain.centers[i]! }));
-  const radius = parent.r + inset;
+  const radius = input.container.fixed === "size" ? bounds.w / 2 : parent.r + inset;
   const placements = placed
     .toSorted((a, b) => a.d.index - b.d.index)
     .map(({ d, circle }) => ({ id: input.items[d.index]!.id, x: bounds.x + radius + (circle.cx - parent.cx) - d.ox, y: bounds.y + radius + (circle.cy - parent.cy) - d.oy }));
   // The function reads no clock, so the same input gives the same bytes, the trace too. Thus the time of its stage is 0.
-  const measures = { "pack.overflow": 0, "circles.radius": radius, "circles.front": chain.front, "circles.cuts": chain.cuts, "circles.area": center === "area" ? 1 : 0 };
-  return { placements, overflow: [], size: { w: 2 * radius, h: 2 * radius }, moved: [], trace: [{ id: FRONT_CHAIN_STAGE, ms: 0, measures }] };
+  const measures = { "pack.overflow": overflow.length, "circles.radius": parent.r + inset, "circles.front": chain.front, "circles.cuts": chain.cuts, "circles.area": center === "area" ? 1 : 0 };
+  return { placements, overflow, size: { w: 2 * radius, h: 2 * radius }, moved: [], trace: [{ id: FRONT_CHAIN_STAGE, ms: 0, measures }] };
 }
 
 /** The circle of one node of `circleTreemap`. */

@@ -1883,6 +1883,7 @@
       "describe": "This strategy puts each circle against the chain of the circles before it, with no search.",
       "supports": {
         "containerSize": [
+          "fixed",
           "freeAspect",
           "freeArea"
         ],

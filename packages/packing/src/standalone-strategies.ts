@@ -402,12 +402,12 @@ export const polygonGlsStrategy: Strategy<PolygonGlsOptions> = {
   },
 };
 
-/** The strategy `front-chain`: `packFrontChain` of roadmap item k93. It packs circles into a free circle, with no search. */
+/** The strategy `front-chain`: `packFrontChain` of roadmap item k93. It packs circles into a circle, with no search. */
 export const frontChainStrategy: Strategy<FrontChainOptions> = {
   id: "front-chain",
   family: "circles",
   catalog: ["circle-pack-front-chain"],
-  supports: /* @__PURE__ */ cells({ containerSize: ["freeAspect", "freeArea"], containerShape: ["circle"], itemShape: ["circle"], rotation: ["none"] }),
+  supports: /* @__PURE__ */ cells({ containerSize: ["fixed", "freeAspect", "freeArea"], containerShape: ["circle"], itemShape: ["circle"], rotation: ["none"] }),
   defaults: { order: "radius" },
   deterministic: true,
   pack(input: PackInput, options: FrontChainOptions): PackOutput {
@@ -637,14 +637,14 @@ export const rankMaxRectsStrategy: Strategy<RankMaxRectsOptions> = /* @__PURE__ 
 
 /** The strategy `reverse-fit`: `reverseFit` of roadmap item k52. Its proved bound is two times the optimum. */
 export const reverseFitStrategy: Strategy<Record<string, never>> = /* @__PURE__ */ wrapped<Record<string, never>>(
-  { id: "reverse-fit", family: "shelf", catalog: ["approx-reverse-fit"], supports: PLAIN_SUPPORTS, defaults: {} },
+  { id: "reverse-fit", family: "shelf", catalog: [], supports: PLAIN_SUPPORTS, defaults: {} },
   sleatorRefusal,
   (input) => reverseFit(input),
 );
 
 /** The strategy `steinberg`: `steinbergStrip` of roadmap item k52. Its proved bound is two times the larger of the area bound and the tallest box. */
 export const steinbergStrategy: Strategy<Record<string, never>> = /* @__PURE__ */ wrapped<Record<string, never>>(
-  { id: "steinberg", family: "steinberg", catalog: ["approx-steinberg"], supports: PLAIN_SUPPORTS, defaults: {} },
+  { id: "steinberg", family: "steinberg", catalog: [], supports: PLAIN_SUPPORTS, defaults: {} },
   sleatorRefusal,
   (input) => steinbergStrip(input),
 );

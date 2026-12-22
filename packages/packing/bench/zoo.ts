@@ -62,7 +62,7 @@ export function zooRow(id: string, inputs: readonly PackInput[]): ZooRow {
   return { entry: id, inputs: areas.length, refused, area: mean(areas), areaP90: quantile(areas, 0.9), inversions: mean(inversions), breaks };
 }
 
-if (process.argv[1] === import.meta.filename) {
+if (import.meta.main) {
   const { values } = parseArgs({ options: { out: { type: "string" }, entries: { type: "string" }, most: { type: "string", default: "100" } } });
   if (values.out === undefined) throw new RangeError("The option --out is missing.");
   const pick = (list: readonly string[]): readonly string[] => (values.entries === undefined ? list : list.filter((id) => values.entries!.split(",").includes(id)));
