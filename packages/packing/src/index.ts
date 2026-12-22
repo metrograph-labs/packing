@@ -243,6 +243,7 @@ export {
 } from "./bounds.ts";
 export { partMeasures, type PartFill, type PartMeasures } from "./part-measures.ts";
 export { shelfBreaks, shelfBreaksRefusal, type ShelfBreaksResult } from "./shelf-breaks.ts";
+export { FLEX_ALIGN, FLEX_JUSTIFY, flexWrap, flexWrapRefusal, type FlexAlign, type FlexJustify, type FlexWrapOptions, type FlexWrapResult } from "./flex-wrap.ts";
 export { shelfOnline, shelfOnlineRefusal, type ShelfOnlineFit, type ShelfOnlineOptions, type ShelfOnlineResult } from "./shelf-online.ts";
 export { cornerPlacesRefusal, cornerPoints, extremePoints, fitScore, skylineScore, type CornerPlacesResult } from "./corner-places.ts";
 export { SHELF_KNAPSACK_STATES, shelfFloorCeiling, shelfKnapsack, shelfLevelsRefusal, shelfSplitFit, type ShelfLevelsResult } from "./shelf-levels.ts";
