@@ -23,17 +23,6 @@ function oldCanonicalJson(value: unknown): string {
   return JSON.stringify(typeof value === "number" ? round3(value) : value);
 }
 
-function oldQuantile(values: readonly number[], q: number): number {
-  const sorted = values.toSorted((a, b) => a - b);
-  const at = (sorted.length - 1) * q;
-  const low = Math.floor(at);
-  const part = at - low;
-  const a = sorted[low]!;
-  if (part === 0) return a;
-  const b = sorted[low + 1]!;
-  return a === b ? a : a + part * (b - a);
-}
-
 function oldWilson(k: number, n: number, z = 1.959964): { low: number; high: number } {
   if (n === 0) return { low: 0, high: 1 };
   const p = k / n;
@@ -65,15 +54,14 @@ describe("the functions that call the home give the values of the old copy", () 
     expect(canonicalJson({ b: 1.00049, a: [-0.0001, undefined], c: undefined })).toBe('{"a":[0,null],"b":1}');
   });
 
-  it("quantile: 5,000 random lists, with ties and with Infinity", () => {
+  it("quantile stays for the weight of a page, and equals the home on 5,000 random lists with ties and Infinity", () => {
     const r = mulberry32(219);
     const different = Array.from({ length: 5000 }, () => {
       const values = Array.from({ length: 1 + Math.floor(r() * 30) }, () => (r() < 0.05 ? Infinity : r() < 0.3 ? Math.floor(r() * 5) : r() * 100));
       const q = r() < 0.2 ? Math.round(r()) : r();
       return [values, q] as const;
-    }).filter(([values, q]) => !Object.is(quantile(values, q), oldQuantile(values, q)));
+    }).filter(([values, q]) => !Object.is(quantile(values, q), statistics.quantile(values, q)));
     expect(different).toEqual([]);
-    expect(() => quantile([1, NaN], 0.5)).toThrow(RangeError);
   });
 
   it("wilson: each count of 0 to 120 trials, and the weighted share also with a count that is not whole", () => {

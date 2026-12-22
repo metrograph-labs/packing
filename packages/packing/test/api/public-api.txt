@@ -208,6 +208,7 @@ type PortfolioStrategyOptions: build/index.d.ts#PortfolioStrategyOptions
 type PortfolioTrace: @mark1russell7/layout-contract#PortfolioTrace (external)
 type PortfolioTrainScore: build/index.d.ts#PortfolioTrainScore
 type PushOptions: build/push-strategy.d.ts#PushOptions
+type PushReport: build/push-strategy.d.ts#PushReport
 type PushStrategyOptions: build/push-strategy.d.ts#PushStrategyOptions
 RASTER_NOFIT_MAX_CELLS: build/index.d.ts#RASTER_NOFIT_MAX_CELLS
 RASTER_NOFIT_STAGE: build/index.d.ts#RASTER_NOFIT_STAGE
@@ -470,6 +471,7 @@ portfolioSetOf: build/index.d.ts#portfolioSetOf
 portfolioStrategy: build/index.d.ts#portfolioStrategy
 push: build/push-strategy.d.ts#push
 pushCascade: build/push-strategy.d.ts#pushCascade
+pushCascadeReport: build/push-strategy.d.ts#pushCascadeReport
 quantile: build/index.d.ts#quantile
 rasterCell: build/index.d.ts#rasterCell
 rasterCover: build/index.d.ts#rasterCover
@@ -618,12 +620,14 @@ type PackContext: build/strategy.d.ts#PackContext
 type PackInput: @mark1russell7/layout-contract#PackInput (external)
 type PackOutput: @mark1russell7/layout-contract#PackOutput (external)
 type PushOptions: build/push-strategy.d.ts#PushOptions
+type PushReport: build/push-strategy.d.ts#PushReport
 type PushStrategyOptions: build/push-strategy.d.ts#PushStrategyOptions
 Rect: build/order.d.ts#Rect
 type Strategy: build/strategy.d.ts#Strategy
 createContext: build/strategy.d.ts#createContext
 push: build/push-strategy.d.ts#push
 pushCascade: build/push-strategy.d.ts#pushCascade
+pushCascadeReport: build/push-strategy.d.ts#pushCascadeReport
 
 ## ./rows (build/entry/rows.d.ts): names
 
@@ -2821,6 +2825,13 @@ interface PushOptions {
   maxShoves?: number;
 }
 
+### build/push-strategy.d.ts#PushReport
+interface PushReport<T = unknown> {
+  readonly moved: readonly Rect<T>[];
+  readonly overlaps: readonly (readonly [Rect<T>, Rect<T>])[];
+  readonly stopped: boolean;
+}
+
 ### build/push-strategy.d.ts#PushStrategyOptions
 interface PushStrategyOptions {
   sortOrder: SortOrder;
@@ -2832,6 +2843,9 @@ declare const push: Strategy<PushStrategyOptions>;
 
 ### build/push-strategy.d.ts#pushCascade
 declare function pushCascade<T>(placed: Rect<T>, rects: readonly Rect<T>[], options?: PushOptions): Rect<T>[];
+
+### build/push-strategy.d.ts#pushCascadeReport
+declare function pushCascadeReport<T>(placed: Rect<T>, rects: readonly Rect<T>[], options?: PushOptions): PushReport<T>;
 
 ### build/rows-strategy.d.ts#rows
 declare const rows: Strategy<LayoutStrategyOptions>;

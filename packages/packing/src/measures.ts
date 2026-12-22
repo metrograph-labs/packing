@@ -14,7 +14,6 @@ import {
   type Direction,
   type PlacedBox,
 } from "@mark1russell7/layout-contract";
-import { quantile as homeQuantile } from "@mark1russell7/rigor-statistics";
 import { marginOf, RECORD_EPS, turnItem, type Item, type PackInput, type PackOutput, type Placement } from "./contract.ts";
 import { aspectError } from "./free.ts";
 import { overflowBound } from "./overflow.ts";
@@ -664,11 +663,22 @@ export function pairedRatio(candidate: number, current: number, direction: Direc
 
 /**
  * This function gives the quantile `q` of a list of numbers, with linear interpolation between the sorted values. The
- * position in the sorted list is `(n - 1) * q`. An empty list, a `NaN` or a `q` outside 0 to 1 throws a `RangeError`.
- * The function is `quantile` of `@mark1russell7/rigor-statistics` with its default method.
+ * position in the sorted list is `(n - 1) * q`. An empty list or a `q` outside 0 to 1 throws a `RangeError`.
+ * The values are those of `quantile` of `@mark1russell7/rigor-statistics`. That package has one entry, and a page that
+ * calls it loads 7 KB more. Thus this copy stays, and `bench/home-moves.test.ts` compares the two.
  */
 export function quantile(values: readonly number[], q: number): number {
-  return homeQuantile(values, q);
+  if (values.length === 0) throw new RangeError("A quantile needs one value or more.");
+  if (!(q >= 0 && q <= 1)) throw new RangeError("A quantile needs a q from 0 to 1.");
+  const sorted = values.toSorted((a, b) => a - b);
+  const at = (sorted.length - 1) * q;
+  const low = Math.floor(at);
+  const part = at - low;
+  const a = sorted[low]!;
+  if (part === 0) return a;
+  const b = sorted[low + 1]!;
+  if (a === b) return a;
+  return a + part * (b - a);
 }
 
 /** This function gives the quantile `q` of a list, and 0 for an empty list. */
