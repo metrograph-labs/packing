@@ -134,6 +134,33 @@ This table names each refusal before the first run. The counts come from one pac
 - Each of these outputs has 0 hard breaks and no overflow.
 - The inputs with 100 items have the same cells. `aspect-fit-beam` and `aspect-fit-raster-nofit` are slow there, so use a run with a budget.
 
+## The ranks by composition
+
+The 3 entries of `best-fit` refuse each input with a rank on an item. The wrapper `drop-rank` packs such an input without its ranks.
+
+- `bench/drop-rank.ts` holds the wrapper and its entries `DROP_RANK_ENTRIES`. The id `drop-rank-<entry>` shows the wrapper. Its figures do not merge with the figures of the base.
+- The items go to the base in the order of their ranks. Thus a rank only breaks a tie between two boxes that the base sees as equal.
+- The record reads the ranks of the input, so `pack.order.inversions` shows the cost. The trace measure `move.dropRank` counts the items that lost a rank.
+- The word `rank-forms` names each entry, and the value `all` does not include them. The command is `--corpus pack-free-v1 --strategies rows,rank-forms`.
+- The wrapper is only in the bench. It is not in the registry, the picker or the sites.
+- The prediction `p-2026-12-22-rank-forms` is for that run. No run has measured them yet.
+
+This table is a local read of the 600 inputs of `pack-order-v1` with a free height. It is not a record of a run.
+
+| Packer | Mean `pack.fill` | Mean `pack.order.inversions` |
+| --- | --- | --- |
+| `drop-rank-best-fit` | 0.719 | 0.498 |
+| `best-fit` on 2 bands of the ranks, one above the other | 0.603 | 0.231 |
+| `best-fit` on 4 bands | 0.510 | 0.101 |
+| `rows` | 0.729 | 0.507 |
+| `skyline` | 0.749 | 0.507 |
+| `maxrects-bl` | 0.761 | 0.505 |
+| `maxrects-bl` in the input order | 0.666 | 0.168 |
+| `skyline` in the input order | 0.651 | 0.142 |
+
+- The entries that take ranks and sort by a size have the same inversions as `drop-rank-best-fit`. Thus the wrapper makes a fair row.
+- A wrapper with bands keeps more of the order. But `maxrects-bl` in the input order has more fill and fewer inversions than 2 bands. So the bands are not an entry.
+
 ## The controls of a measure
 
 A control is a packer made to win one measure with a trick. It tests that measure, and no user gets its output.
@@ -567,7 +594,7 @@ A strategy that refuses a cell leaves a skip record. A reader of the results nee
 
 The table holds each skip of `pack-free-v1` in run 41975155011: 99 pairs, with 38 `not done`, 34 `composition`, 25 `other algorithm` and 2 `no meaning`. The same refusal has the same word on another corpus. A new pair on another corpus reads `not read` until a person reads it.
 
-Roadmap item k169 lifts 8 entries to each shape: the 2 of `bottom-left`, the 3 of `best-fit` and the 3 of `masonry`. Thus 40 pairs leave the table. Of the 38 pairs with the word `not done`, 3 stay: the rank of `best-fit`.
+Roadmap item k169 lifts 8 entries to each shape: the 2 of `bottom-left`, the 3 of `best-fit` and the 3 of `masonry`. Thus 40 pairs leave the table. Of the 38 pairs with the word `not done`, 3 stay: the rank of `best-fit`. They have the word `composition` since the wrapper `drop-rank`.
 
 ## The budget of a pair
 

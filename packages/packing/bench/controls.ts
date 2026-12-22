@@ -7,6 +7,7 @@ import { containerBounds, extentOf } from "../src/frame.ts";
 import { supportsOf } from "../src/layout-strategy.ts";
 import { fillOf } from "../src/measures.ts";
 import { hardBreaks } from "../src/select-key.ts";
+import { DROP_RANK, DROP_RANK_ENTRIES, dropRank } from "./drop-rank.ts";
 import { entry, type BenchEntry } from "./entries.ts";
 
 /** The id of the control of `pack.fill`. */
@@ -210,6 +211,9 @@ const CONTROLS: ReadonlyMap<string, Strategy> = new Map<string, Strategy>([
   [KEEP_SHELF, keepShelf as Strategy],
 ]);
 
+/** The strategies of the bench that are not in the registry: the controls, and the wrapper `drop-rank`. */
+const BENCH_ONLY: ReadonlyMap<string, Strategy> = new Map<string, Strategy>([...CONTROLS, [DROP_RANK, dropRank as Strategy]]);
+
 /** The entries of the controls. They are not in `ENTRIES`. */
 export const CONTROL_ENTRIES: readonly BenchEntry[] = Object.freeze([
   { id: FILL_TRICK, strategy: FILL_TRICK, options: {} },
@@ -221,20 +225,20 @@ export function isControl(id: string): boolean {
   return CONTROLS.has(id);
 }
 
-/** This function gives the entry of an id: a control, else an entry of `ENTRIES`. It throws a `RangeError` for any other id. */
+/** This function gives the entry of an id: a control, an entry of `DROP_RANK_ENTRIES`, else an entry of `ENTRIES`. It throws a `RangeError` for any other id. */
 export function benchEntry(id: string): BenchEntry {
-  return CONTROL_ENTRIES.find((e) => e.id === id) ?? entry(id);
+  return [...CONTROL_ENTRIES, ...DROP_RANK_ENTRIES].find((e) => e.id === id) ?? entry(id);
 }
 
-/** This function gives the strategy of an id: a control, else a strategy of the registry. It throws a `RangeError` for any other id. */
+/** This function gives the strategy of an id: a control or `drop-rank`, else a strategy of the registry. It throws a `RangeError` for any other id. */
 export function benchStrategy(id: string): Strategy {
-  return CONTROLS.get(id) ?? strategy(id);
+  return BENCH_ONLY.get(id) ?? strategy(id);
 }
 
-/** This function packs as `packWith` does, and it also packs a control. The output `previous` goes to the context of the strategy. */
+/** This function packs as `packWith` does, and it also packs a control and `drop-rank`. The output `previous` goes to the context of the strategy. */
 export function benchPack(id: string, input: PackInput, options?: unknown, seed = 0, previous?: PackOutput): PackOutput {
-  const control = CONTROLS.get(id);
-  if (control === undefined && previous === undefined) return packWith(id, input, options, seed);
-  const s = control ?? strategy(id);
+  const own = BENCH_ONLY.get(id);
+  if (own === undefined && previous === undefined) return packWith(id, input, options, seed);
+  const s = own ?? strategy(id);
   return s.pack(input, { ...(s.defaults as object), ...(options as object | undefined) }, createContext(seed, previous === undefined ? {} : { previous }));
 }

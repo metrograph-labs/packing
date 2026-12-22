@@ -2,6 +2,7 @@ import { unsupportedOf, type Dimension, type Supports } from "@mark1russell7/pac
 import { describe, expect, it } from "vitest";
 import { ENTRIES, FREE_FORM_ENTRIES } from "./entries.ts";
 import { benchStrategy } from "./controls.ts";
+import { DROP_RANK_ENTRIES } from "./drop-rank.ts";
 import { skipReason } from "./run.ts";
 import { LEFT_OUT_WORDS, SKIP_ROWS, cellOfReason, leftOutWord, skipRead, staleRows, type SkipRow } from "./skip-words.ts";
 
@@ -47,10 +48,12 @@ describe("the word of a skip", () => {
     for (const row of SKIP_ROWS) expect(skipRead(row.entries[0]!, row.reasons[0]!).why).toBe(row.why);
   });
 
-  it("has a named free form for each entry with the word composition", () => {
-    const words = SKIP_ROWS.filter((row) => row.word === "composition").flatMap((row) => row.entries);
-    expect(FREE_FORM_ENTRIES.map((e) => e.base).sort()).toEqual([...words].sort());
+  it("has a named composition for each entry with the word composition", () => {
+    const words = (reason: string): string[] => SKIP_ROWS.filter((row) => row.word === "composition" && row.reasons.includes(reason)).flatMap((row) => row.entries);
+    expect(FREE_FORM_ENTRIES.map((e) => e.base).sort()).toEqual(words("unsupported containerSize: freeArea").sort());
     for (const e of FREE_FORM_ENTRIES) expect(e).toMatchObject({ id: `aspect-fit-${e.base}`, strategy: "aspect-fit" });
+    expect(DROP_RANK_ENTRIES.map((e) => e.base).sort()).toEqual(words("unsupported order: soft").sort());
+    for (const e of DROP_RANK_ENTRIES) expect(e).toMatchObject({ id: `drop-rank-${e.base}`, strategy: "drop-rank" });
   });
 
   it("has no pair in two rows, because the first row would hide the second", () => {
@@ -117,6 +120,7 @@ describe("the word of a skip", () => {
     // The entries treemap-hilbert and treemap-moore (k27) add 10 skips with the word "other algorithm", so 97 pairs become 107.
     // Roadmap item k84 adds the entry maxrects-evolved. It has 2 skips, each with the word "composition", so 107 pairs become 109.
     // Roadmap item k89 adds the entry learned-order. It has 2 skips, each with the word "composition", so 109 pairs become 111.
-    expect(counts).toEqual({ pairs: 111, done: 8, composition: 56, other: 45, meaning: 2 });
+    // The wrapper drop-rank gives the 3 entries of best-fit a composition for the ranks. Before it, done was 8 and composition was 56.
+    expect(counts).toEqual({ pairs: 111, done: 5, composition: 59, other: 45, meaning: 2 });
   });
 });

@@ -296,6 +296,8 @@ describe("the benchmark runner", () => {
     expect(strategyIds("free-forms")).toEqual(freeForms);
     expect(strategyIds("rows,free-forms")).toEqual(["rows", ...freeForms]);
     expect(strategyIds("all").filter((id) => freeForms.includes(id))).toEqual([]);
+    expect(strategyIds("rows,rank-forms")).toEqual(["rows", "drop-rank-best-fit", "drop-rank-best-fit-tall", "drop-rank-best-fit-short"]);
+    expect(strategyIds("all").filter((id) => id.startsWith("drop-rank"))).toEqual([]);
     expect(() => runBench({ corpus: smoke, prediction: "p-test", repeats: 0, env: ENV })).toThrow(RangeError);
     expect(() => runBench({ corpus: smoke, prediction: " ", env: ENV })).toThrow(RangeError);
   });

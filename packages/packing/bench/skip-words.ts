@@ -87,8 +87,8 @@ export const SKIP_ROWS: readonly SkipRow[] = [
   {
     entries: ["best-fit", "best-fit-short", "best-fit-tall"],
     reasons: ["unsupported order: soft"],
-    word: "not done",
-    why: "The search picks the box that fits a gap, so a rank can break the ties. Item k166 reads this form with the free forms.",
+    word: "composition",
+    why: "A wrapper takes the ranks away, so a rank only breaks a tie. The entry `drop-rank-<entry>` is that composition, with its own name and its own figures.",
   },
 ];
 
