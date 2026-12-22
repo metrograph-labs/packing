@@ -9,7 +9,7 @@ export { packMaxRects, MAXRECTS_BANDS, MAXRECTS_RULES, type MaxRectsOptions, typ
 export { packGuillotine, GUILLOTINE_CHOICES, GUILLOTINE_SPLITS, type GuillotineChoice, type GuillotineOptions, type GuillotineSplit } from "./guillotine.ts";
 export { packFree, aspectError, type FreeWidthOptions, type FreeWidthResult, type FreeWidthTry } from "./free.ts";
 export { compareRects, GRAPH_ORDERS, graphOrder, isGraphOrder, orderRects, SORT_ORDERS, sortKey, windowOrder, type GraphOrder, type ItemLink, type ItemOrder, type SortOrder } from "./order.ts";
-export { pushCascade, type PushOptions } from "./push.ts";
+export { pushCascade, pushCascadeReport, type PushOptions, type PushReport } from "./push.ts";
 export { packingMetrics, type MetricsOptions, type PackingMetrics } from "./metrics.ts";
 export {
   MEASURE_SPECS,
