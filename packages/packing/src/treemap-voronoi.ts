@@ -7,7 +7,7 @@
 // are the same. Algorithm 4 of the paper, the heuristic for fewer iterations, is not in this file, because the paper
 // does not give the size of its displacement.
 
-import { clipRing, pointSegmentDistance, ringCentroid, type Point, type Ring } from "@mark1russell7/layout-contract";
+import { clipRing, pointSegmentDistance, regionArea, ringCentroid, type Point, type Ring } from "@mark1russell7/layout-contract";
 import type { PackInput, PackOutput } from "./contract.ts";
 import { insideInset } from "./frame.ts";
 import { mulberry32 } from "./strategy.ts";
@@ -107,39 +107,33 @@ function settingsOf(options: TreemapVoronoiOptions): Required<TreemapVoronoiOpti
   return settings;
 }
 
-/** This function gives the signed area of a ring by the shoelace formula, with the corners relative to the first corner. */
-function signedArea(ring: Ring): number {
-  if (ring.length < 3) return 0;
-  const [ox, oy] = ring[0]!;
-  let twice = 0;
-  for (let i = 1; i + 1 < ring.length; i++) {
-    const [ax, ay] = ring[i]!;
-    const [bx, by] = ring[i + 1]!;
-    twice += (ax - ox) * (by - oy) - (bx - ox) * (ay - oy);
-  }
-  return twice / 2;
+/** This function gives the area of a ring, with the corners relative to the first corner. Thus a small cell far from the origin keeps its digits. */
+function areaOf(ring: Ring): number {
+  const [ox, oy] = ring[0] ?? [0, 0];
+  return regionArea({ kind: "polygon", points: ring.map(([x, y]) => [x - ox, y - oy]) });
 }
 
-/** This function gives the region with a positive signed area. A region that is not a convex ring with an area is a `RangeError`. */
+/** This function gives the region with its corners in the direction of a left turn. A region that is not a convex ring with an area is a `RangeError`. */
 function convexRing(region: Ring): Ring {
   if (region.length < 3) throw new RangeError("treemapVoronoi needs a region with at least 3 corners.");
   for (const [x, y] of region) if (!Number.isFinite(x) || !Number.isFinite(y)) throw new RangeError("Each corner of the region of treemapVoronoi must be finite.");
-  const area = signedArea(region);
-  if (area === 0) throw new RangeError("treemapVoronoi needs a region with an area.");
-  const ring = area > 0 ? region : [...region].reverse();
-  // A convex ring turns left at each corner, and its turns add up to one full turn.
+  if (areaOf(region) === 0) throw new RangeError("treemapVoronoi needs a region with an area.");
+  // A convex ring turns to one side at each corner, and its turns add up to one full turn.
   let turned = 0;
-  for (let i = 0; i < ring.length; i++) {
-    const [ax, ay] = ring[i]!;
-    const [bx, by] = ring[(i + 1) % ring.length]!;
-    const [cx, cy] = ring[(i + 2) % ring.length]!;
+  let left = false;
+  let right = false;
+  for (let i = 0; i < region.length; i++) {
+    const [ax, ay] = region[i]!;
+    const [bx, by] = region[(i + 1) % region.length]!;
+    const [cx, cy] = region[(i + 2) % region.length]!;
     const cross = (bx - ax) * (cy - by) - (by - ay) * (cx - bx);
     const dot = (bx - ax) * (cx - bx) + (by - ay) * (cy - by);
-    if (cross < 0) throw new RangeError("treemapVoronoi needs a convex region.");
-    turned += Math.atan2(cross, dot);
+    left ||= cross > 0;
+    right ||= cross < 0;
+    turned += Math.abs(Math.atan2(cross, dot));
   }
-  if (turned > 3 * Math.PI) throw new RangeError("treemapVoronoi needs a convex region.");
-  return ring;
+  if ((left && right) || turned > 3 * Math.PI) throw new RangeError("treemapVoronoi needs a convex region.");
+  return right ? [...region].reverse() : region;
 }
 
 /**
@@ -149,7 +143,7 @@ function convexRing(region: Ring): Ring {
 function powerLevel(weights: readonly number[], region: Ring, random: () => number, settings: Required<TreemapVoronoiOptions>): Ring[] {
   const n = weights.length;
   if (n === 1) return [region];
-  const area = signedArea(region);
+  const area = areaOf(region);
   const total = sumOf(weights);
   const targets = weights.map((weight) => (area * weight) / total);
   const sites = startSites(n, region, random);
@@ -168,7 +162,7 @@ function powerLevel(weights: readonly number[], region: Ring, random: () => numb
     // AdaptWeights: each radius grows by the ratio of the target and the area, up to the distance to the nearest site.
     const nearest = nearestDistances(sites);
     for (let s = 0; s < n; s++) {
-      const current = signedArea(cells[s]!);
+      const current = areaOf(cells[s]!);
       const grown = current > 0 ? Math.sqrt(power[s]!) * (targets[s]! / current) : Number.POSITIVE_INFINITY;
       const next = Math.min(grown, nearest[s]!) ** 2;
       // The floor of line 15 applies only below the nearest site, so that invariant (2) of the paper holds.
@@ -183,7 +177,7 @@ function powerLevel(weights: readonly number[], region: Ring, random: () => numb
 /** This function gives the area error of the paper: the sum of the differences to the targets, divided by 2 times the area. */
 function areaError(cells: readonly Ring[], targets: readonly number[], area: number): number {
   let sum = 0;
-  for (const [index, cell] of cells.entries()) sum += Math.abs(signedArea(cell) - targets[index]!);
+  for (const [index, cell] of cells.entries()) sum += Math.abs(areaOf(cell) - targets[index]!);
   return sum / (2 * area);
 }
 

@@ -277,8 +277,8 @@ function sizeOf(input: PackInput, frame: Frame, placements: Placement[], moved: 
 }
 
 /**
- * This function moves a packing from the corner of a free container to the inside of its inset, for a layout that sets its
- * own size. The size gets the inset on each side. Without an inset or a placement, the output is the same object.
+ * This function moves a packing from the corner of a free container to the inside of its inset. It is for a layout that sets
+ * its own size. The size gets the inset on each side. Without an inset or a placement, the output is the same object.
  */
 export function insideInset(input: PackInput, output: PackOutput): PackOutput {
   const inset = input.container.inset ?? 0;

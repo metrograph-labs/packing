@@ -15,17 +15,6 @@ const RECT: Ring = [
 
 const areaOf = (ring: Ring): number => regionArea({ kind: "polygon", points: ring });
 
-/** This function gives the signed area of a ring. A cell of the treemap has a positive signed area. */
-function signedArea(ring: Ring): number {
-  let twice = 0;
-  for (let i = 0; i < ring.length; i++) {
-    const [ax, ay] = ring[i]!;
-    const [bx, by] = ring[(i + 1) % ring.length]!;
-    twice += ax * by - bx * ay;
-  }
-  return twice / 2;
-}
-
 /** This function tells if each corner of a ring turns left or goes straight on. */
 function convex(ring: Ring): boolean {
   for (let i = 0; i < ring.length; i++) {
@@ -60,7 +49,7 @@ describe("treemapVoronoi (k27)", () => {
         const cells = treemapVoronoi(nodes, RECT, { seed });
         expect(cells.map((cell) => cell.id)).toEqual(nodes.map((node) => node.id));
         for (const cell of cells) {
-          expect(signedArea(cell.ring), cell.id).toBeGreaterThan(0);
+          expect(areaOf(cell.ring), cell.id).toBeGreaterThan(0);
           expect(convex(cell.ring), cell.id).toBe(true);
           for (const [x, y] of cell.ring) expect(x >= -1e-9 && x <= 2 + 1e-9 && y >= -1e-9 && y <= 1 + 1e-9, cell.id).toBe(true);
         }
