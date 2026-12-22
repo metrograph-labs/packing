@@ -173,8 +173,8 @@ export function graphOrderOf(area: readonly number[], links: readonly ItemLink[]
 }
 
 /**
- * This function gives the bin of each size for the order `area-bins`: 0 for an area above 1/4 of the largest area, 1 for an area
- * above 1/16 of it, and so on. An area of 0 has the bin `Infinity`.
+ * This function gives the bin of each size for the order `area-bins`. An area above 1/4 of the largest area has the bin 0.
+ * An area above 1/16 of it has the bin 1, and so on. An area of 0 has the bin `Infinity`.
  */
 export function areaBins(sizes: readonly BoxSize[]): number[] {
   const largest = sizes.reduce((max, s) => Math.max(max, s.w * s.h), 0);
