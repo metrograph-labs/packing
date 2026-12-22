@@ -130,18 +130,23 @@ export {
 } from "./registry.ts";
 export {
   EXACT_STRATEGY_NODE_LIMIT,
+  GRID_TEMPLATE_PAGE,
   MASONRY_METHOD_IDS,
   sideAnchorsStrategy,
   STANDALONE_MAX_ITEMS,
   standaloneStrategies,
   TREEMAP_METHOD_IDS,
   TREEMAP_PIVOT_IDS,
+  type FlexGrowStrategyOptions,
+  type GridTemplateStrategyOptions,
+  type JustifiedRowsStrategyOptions,
   type MasonryMethod,
   type MasonryStrategyOptions,
   type SideAnchorStrategyOptions,
   type TreemapMethod,
   type TreemapPivot,
   type TreemapStrategyOptions,
+  type TreemapVoronoiStrategyOptions,
 } from "./standalone-strategies.ts";
 export { allStrategies, packFrames, packWith, strategy } from "./strategy-list.ts";
 export { overflowReasons } from "./overflow-reasons.ts";
@@ -480,6 +485,7 @@ export {
 export { corpus, type Corpus, type CorpusEntry, type CorpusKnobs, type CorpusManifest, type CorpusSpec } from "./corpus.ts";
 export { NMAP_METHODS, treemapNmap, type NmapItem, type NmapMethod, type NmapOptions } from "./treemap-nmap.ts";
 export { legalizeRows, placeRow, type LegalizeOptions } from "./legalize.ts";
+export { JIGSAW_DEFAULT_MAX_SIDE, JIGSAW_MAX_SIDE, treemapJigsaw, type JigsawRegion, type TreemapJigsaw, type TreemapJigsawOptions } from "./treemap-jigsaw.ts";
 export { treemapQuantum, type QuantumCell, type QuantumItem, type QuantumLayout, type QuantumOptions } from "./treemap-quantum.ts";
 export {
   treemapHilbert,

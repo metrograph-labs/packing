@@ -311,11 +311,11 @@ An operator of `packSpace` is one mechanism at one stage. A value of a param is 
 
 - The base config of an operator is the first named config with its option, and each param of the option has its default.
 - A variant changes one param of the base config. A number param has 3 levels: its ends and its middle. A param that reads a clock gives no variant.
-- Each config packs the probes of the output fingerprints with 20 items or fewer: 91 probes.
+- Each config packs the probes of the output fingerprints with 20 items or fewer: 93 probes.
 - The verdict comes from `distinctness` of `@mark1russell7/strategy-space`, and the count comes from `distinctCount`. This package adds no verdict.
 - The gate gets only the operators that pack at least one probe that the variant packs too. For example, `hole-degree` packs only circles, so it has no output to compare with a shelf. Without this rule, the count is 65, because most placement variants read `no-read`.
 
-On 2026-12-22, 115 of 152 variants are distinct. 28 variants are the same as an operator, 8 have no read, and 1 repeats another variant. A variant that reads `same` does nothing on small probes. For example, `tabu.tenure` of 32 or 64 has no effect there.
+On 2026-12-22, 164 of 257 variants are distinct. 43 variants are the same as an operator, 48 have no read, and 2 repeat another variant. A variant that reads `same` does nothing on small probes. For example, `tabu.tenure` of 32 or 64 has no effect there.
 
 The script writes `packages/site/data/distinct-variants.json`, with the verdict of each variant. The job `rows` of `output-rows.yml` compares the file with a new read. A read takes approximately 1 minute.
 
@@ -2830,6 +2830,63 @@ A value of this table is the mean of the 100 chains of a kind. `moved` and `dist
 - The mean height over the four edits is 1.142 times the height of `fresh`. Add is the largest cost: 1.240 times `fresh`.
 
 These values are from one bench on made-up chains, and they have no interval. `pack.time.ms` is not a part of this bench.
+
+## The strategies of the zoo
+
+`bench/zoo.ts` measures the strategies of roadmap item k9 on the classes I to X of the literature, up to 100 boxes. A geometry is not a time, so any computer can start it.
+
+```bash
+node bench/zoo.ts --out <file.json> [--entries flex-wrap,steinberg] [--most 100]
+```
+
+The area is the area of the layout over the area of the boxes, so 1 is a layout with no free space. The first table has 250 strips of `pack-classes-v1`. The first three rows are known packers.
+
+| Entry | Area, mean | Area, 90 percent | Pairs in the wrong order |
+| --- | --- | --- | --- |
+| `shelf` | 1.290 | 1.395 | 0.496 |
+| `shelf-breaks` | 1.585 | 1.814 | 0.000 |
+| `maxrects-bl` | 1.145 | 1.258 | 0.498 |
+| `flex-wrap` | 1.643 | 1.902 | 0.000 |
+| `flex-grow` | 1.643 | 1.902 | 0.000 |
+| `justified-greedy` | 3.112 | 5.826 | 0.000 |
+| `ragged-breaks` | 1.647 | 1.909 | 0.000 |
+| `rows-stack` | 1.581 | 1.786 | 0.001 |
+| `shelf-harmonic` | 2.423 | 3.183 | 0.151 |
+| `shelf-lookahead` | 1.412 | 1.606 | 0.033 |
+| `rank-maxrects` | 1.161 | 1.271 | 0.468 |
+| `reverse-fit` | 1.269 | 1.364 | 0.404 |
+| `steinberg` | 1.640 | 1.955 | 0.499 |
+| `insertion` | 1.306 | 1.496 | 0.320 |
+| `grid-template` | 3.296 | 4.813 | 0.000 |
+
+- `reverse-fit` and `insertion` are near to `shelf`. `reverse-fit` is the best of the packers with a proved bound of 2.
+- `rank-maxrects` is 0.016 above `maxrects-bl`, and it has 3 points fewer pairs in the wrong order.
+- `rows-stack` is the lowest of the packers that keep the breaks of the reading order. `shelf-breaks` is second.
+- `ragged-breaks` has an even right edge as its goal, not a low height. It is no lower than `flex-wrap`.
+- `justified-greedy` and `grid-template` lose here. The boxes have no `resize`, so a row cannot fill its width, and the templates fit cards of one kind.
+- `flex-grow` gives the layout of `flex-wrap`, because no box of the classes can be wider.
+
+The second table has 500 inputs of `pack-classes-free-v1` with a free width and a free height.
+
+| Entry | Area, mean | Area, 90 percent | Pairs in the wrong order |
+| --- | --- | --- | --- |
+| `maxrects-bl` | 1.074 | 1.123 | 0.498 |
+| `masonry-shortest` | 2.102 | 2.682 | 0.057 |
+| `treemap-squarified` | 45.110 | 102.824 | 0.507 |
+| `masonry-differencing` | 1.994 | 2.572 | 0.108 |
+| `columns-css-balance` | 2.080 | 2.761 | 0.311 |
+| `css-grid-lanes` | 2.102 | 2.682 | 0.058 |
+| `css-grid-sparse` | 3.973 | 4.743 | 0.000 |
+| `treemap-shelf` | 2.468 | 3.127 | 0.510 |
+| `treemap-voronoi` | 18.438 | 32.354 | 0.498 |
+| `word-spiral` | 1.389 | 1.492 | 0.504 |
+
+- `word-spiral` is the best of the new entries. It is far above `maxrects-bl`.
+- `masonry-differencing` has less area than `masonry-shortest`, with two times the share of the pairs in the wrong order.
+- `css-grid-lanes` gives the area of `masonry-shortest`. `css-grid-sparse` keeps the order and has the most area of the column layouts.
+- The two treemaps with one cell for each box lose, because the smallest cell sets the scale of the map. `treemap-voronoi` has 0.41 times the area of `treemap-squarified`.
+
+Each layout of the two tables has 0 breaks of a hard rule. No entry refused an input. The tables have no interval.
 
 ## The physical passes
 

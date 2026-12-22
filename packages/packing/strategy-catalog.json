@@ -1541,6 +1541,168 @@
       }
     },
     {
+      "key": "flex-grow",
+      "id": "flex-grow",
+      "family": "flex",
+      "kind": "single",
+      "describe": "This strategy is flex-wrap, and the boxes that can be wider take the free width of their row.",
+      "supports": {
+        "containerSize": [
+          "freeHeight"
+        ],
+        "containerShape": [
+          "rect"
+        ],
+        "obstacleMove": [],
+        "itemShape": [
+          "rect"
+        ],
+        "rotation": [
+          "none"
+        ],
+        "order": [
+          "free",
+          "soft",
+          "hard"
+        ],
+        "groups": [
+          "none"
+        ],
+        "mode": [
+          "offline"
+        ]
+      },
+      "limits": {},
+      "deterministic": true,
+      "optIn": true,
+      "output": [
+        {
+          "property": "position-grid",
+          "class": "untested",
+          "evidence": {
+            "inputs": 24,
+            "fractionalInputs": 0,
+            "nearWholeInputs": 0,
+            "source": "whole-positions/1",
+            "optionSet": "default",
+            "catalogVersion": "0.20.0"
+          }
+        },
+        {
+          "property": "size-grid",
+          "class": "untested",
+          "evidence": {
+            "inputs": 24,
+            "fractionalInputs": 0,
+            "nearWholeInputs": 0,
+            "source": "whole-positions/1",
+            "optionSet": "default",
+            "catalogVersion": "0.20.0"
+          }
+        }
+      ],
+      "fingerprint": "c9685b7e8e570919",
+      "options": {
+        "share": {
+          "type": "enum",
+          "describe": "The share of each box in the free width of its row.",
+          "values": [
+            "equal",
+            "width"
+          ],
+          "default": "equal"
+        }
+      }
+    },
+    {
+      "key": "flex-wrap",
+      "id": "flex-wrap",
+      "family": "flex",
+      "kind": "single",
+      "describe": "This strategy puts the boxes in rows in the reading order, as a CSS flex container that wraps.",
+      "supports": {
+        "containerSize": [
+          "freeHeight"
+        ],
+        "containerShape": [
+          "rect"
+        ],
+        "obstacleMove": [],
+        "itemShape": [
+          "rect"
+        ],
+        "rotation": [
+          "none"
+        ],
+        "order": [
+          "free",
+          "soft",
+          "hard"
+        ],
+        "groups": [
+          "none"
+        ],
+        "mode": [
+          "offline"
+        ]
+      },
+      "limits": {},
+      "deterministic": true,
+      "optIn": true,
+      "output": [
+        {
+          "property": "position-grid",
+          "class": "untested",
+          "evidence": {
+            "inputs": 24,
+            "fractionalInputs": 0,
+            "nearWholeInputs": 0,
+            "source": "whole-positions/1",
+            "optionSet": "default",
+            "catalogVersion": "0.20.0"
+          }
+        },
+        {
+          "property": "size-grid",
+          "class": "untested",
+          "evidence": {
+            "inputs": 24,
+            "fractionalInputs": 0,
+            "nearWholeInputs": 0,
+            "source": "whole-positions/1",
+            "optionSet": "default",
+            "catalogVersion": "0.20.0"
+          }
+        }
+      ],
+      "fingerprint": "c9685b7e8e570919",
+      "options": {
+        "justify": {
+          "type": "enum",
+          "describe": "The rule for the space that is left in each row.",
+          "values": [
+            "start",
+            "center",
+            "end",
+            "between",
+            "around",
+            "evenly"
+          ],
+          "default": "start"
+        },
+        "align": {
+          "type": "enum",
+          "describe": "The place of each box in the height of its row.",
+          "values": [
+            "start",
+            "center",
+            "end"
+          ],
+          "default": "start"
+        }
+      }
+    },
+    {
       "key": "force",
       "id": "force",
       "family": "force",
@@ -1970,6 +2132,86 @@
       }
     },
     {
+      "key": "grid-template",
+      "id": "grid-template",
+      "family": "grid-template",
+      "kind": "single",
+      "describe": "This strategy splits the reading order into pages, and it gives each page the grid template that fits best.",
+      "supports": {
+        "containerSize": [
+          "freeHeight"
+        ],
+        "containerShape": [
+          "rect"
+        ],
+        "obstacleMove": [],
+        "itemShape": [
+          "rect"
+        ],
+        "rotation": [
+          "none"
+        ],
+        "order": [
+          "free",
+          "soft",
+          "hard"
+        ],
+        "groups": [
+          "none"
+        ],
+        "mode": [
+          "offline"
+        ]
+      },
+      "limits": {},
+      "deterministic": true,
+      "optIn": true,
+      "output": [
+        {
+          "property": "position-grid",
+          "class": "fractional",
+          "evidence": {
+            "inputs": 12,
+            "fractionalInputs": 12,
+            "nearWholeInputs": 0,
+            "source": "whole-positions/1",
+            "optionSet": "default",
+            "catalogVersion": "0.20.0"
+          }
+        },
+        {
+          "property": "size-grid",
+          "class": "fractional",
+          "evidence": {
+            "inputs": 12,
+            "fractionalInputs": 6,
+            "nearWholeInputs": 0,
+            "source": "whole-positions/1",
+            "optionSet": "default",
+            "catalogVersion": "0.20.0"
+          }
+        }
+      ],
+      "fingerprint": "40d4465544854b5f",
+      "options": {
+        "page": {
+          "type": "number",
+          "describe": "The height of a page as a share of the width of the strip.",
+          "min": 0.1,
+          "max": 10,
+          "scale": "log",
+          "default": 0.75
+        },
+        "pageCost": {
+          "type": "number",
+          "describe": "The cost of each page against the free area of the pages.",
+          "min": 0,
+          "max": 100,
+          "default": 1
+        }
+      }
+    },
+    {
       "key": "guillotine",
       "id": "guillotine",
       "family": "guillotine",
@@ -2234,6 +2476,216 @@
       }
     },
     {
+      "key": "insertion",
+      "id": "insertion",
+      "family": "insertion",
+      "kind": "single",
+      "describe": "This strategy adds the boxes to a slicing tree one at a time, at the place that adds the least height.",
+      "supports": {
+        "containerSize": [
+          "freeHeight"
+        ],
+        "containerShape": [
+          "rect"
+        ],
+        "obstacleMove": [],
+        "itemShape": [
+          "rect"
+        ],
+        "rotation": [
+          "none"
+        ],
+        "order": [
+          "free",
+          "soft"
+        ],
+        "groups": [
+          "none"
+        ],
+        "mode": [
+          "offline"
+        ]
+      },
+      "limits": {},
+      "deterministic": true,
+      "optIn": true,
+      "output": [
+        {
+          "property": "position-grid",
+          "class": "untested",
+          "evidence": {
+            "inputs": 6,
+            "fractionalInputs": 0,
+            "nearWholeInputs": 0,
+            "source": "whole-positions/1",
+            "optionSet": "default",
+            "catalogVersion": "0.20.0"
+          }
+        },
+        {
+          "property": "size-grid",
+          "class": "untested",
+          "evidence": {
+            "inputs": 6,
+            "fractionalInputs": 0,
+            "nearWholeInputs": 0,
+            "source": "whole-positions/1",
+            "optionSet": "default",
+            "catalogVersion": "0.20.0"
+          }
+        }
+      ],
+      "fingerprint": "6a8e6132b52809ed",
+      "options": {}
+    },
+    {
+      "key": "justified-rows",
+      "id": "justified-rows",
+      "family": "justified",
+      "kind": "single",
+      "describe": "This strategy makes rows of the full width, as a gallery of photos.",
+      "supports": {
+        "containerSize": [
+          "freeHeight"
+        ],
+        "containerShape": [
+          "rect"
+        ],
+        "obstacleMove": [],
+        "itemShape": [
+          "rect"
+        ],
+        "rotation": [
+          "none"
+        ],
+        "order": [
+          "free",
+          "soft",
+          "hard"
+        ],
+        "groups": [
+          "none"
+        ],
+        "mode": [
+          "offline"
+        ]
+      },
+      "limits": {},
+      "deterministic": true,
+      "optIn": true,
+      "output": [
+        {
+          "property": "position-grid",
+          "class": "untested",
+          "evidence": {
+            "inputs": 24,
+            "fractionalInputs": 0,
+            "nearWholeInputs": 0,
+            "source": "whole-positions/1",
+            "optionSet": "default",
+            "catalogVersion": "0.20.0"
+          }
+        },
+        {
+          "property": "size-grid",
+          "class": "untested",
+          "evidence": {
+            "inputs": 24,
+            "fractionalInputs": 0,
+            "nearWholeInputs": 0,
+            "source": "whole-positions/1",
+            "optionSet": "default",
+            "catalogVersion": "0.20.0"
+          }
+        },
+        {
+          "property": "position-grid",
+          "class": "untested",
+          "evidence": {
+            "inputs": 24,
+            "fractionalInputs": 0,
+            "nearWholeInputs": 0,
+            "source": "whole-positions/1",
+            "optionSet": "justified-greedy",
+            "catalogVersion": "0.20.0"
+          }
+        },
+        {
+          "property": "size-grid",
+          "class": "untested",
+          "evidence": {
+            "inputs": 24,
+            "fractionalInputs": 0,
+            "nearWholeInputs": 0,
+            "source": "whole-positions/1",
+            "optionSet": "justified-greedy",
+            "catalogVersion": "0.20.0"
+          }
+        },
+        {
+          "property": "position-grid",
+          "class": "untested",
+          "evidence": {
+            "inputs": 24,
+            "fractionalInputs": 0,
+            "nearWholeInputs": 0,
+            "source": "whole-positions/1",
+            "optionSet": "justified-line-break",
+            "catalogVersion": "0.20.0"
+          }
+        },
+        {
+          "property": "size-grid",
+          "class": "untested",
+          "evidence": {
+            "inputs": 24,
+            "fractionalInputs": 0,
+            "nearWholeInputs": 0,
+            "source": "whole-positions/1",
+            "optionSet": "justified-line-break",
+            "catalogVersion": "0.20.0"
+          }
+        },
+        {
+          "property": "position-grid",
+          "class": "untested",
+          "evidence": {
+            "inputs": 24,
+            "fractionalInputs": 0,
+            "nearWholeInputs": 0,
+            "source": "whole-positions/1",
+            "optionSet": "justified-linear-partition",
+            "catalogVersion": "0.20.0"
+          }
+        },
+        {
+          "property": "size-grid",
+          "class": "untested",
+          "evidence": {
+            "inputs": 24,
+            "fractionalInputs": 0,
+            "nearWholeInputs": 0,
+            "source": "whole-positions/1",
+            "optionSet": "justified-linear-partition",
+            "catalogVersion": "0.20.0"
+          }
+        }
+      ],
+      "fingerprint": "afe0bb0742c3eeab",
+      "options": {
+        "method": {
+          "type": "enum",
+          "describe": "The rule of the row breaks.",
+          "values": [
+            "greedy",
+            "linear-partition",
+            "line-break"
+          ],
+          "default": "greedy"
+        }
+      }
+    },
+    {
       "key": "learned-order",
       "id": "learned-order",
       "family": "learned-order",
@@ -2372,6 +2824,30 @@
             "fractionalInputs": 0,
             "nearWholeInputs": 0,
             "source": "whole-positions/1",
+            "optionSet": "columns-css-balance",
+            "catalogVersion": "0.20.0"
+          }
+        },
+        {
+          "property": "size-grid",
+          "class": "whole",
+          "evidence": {
+            "inputs": 96,
+            "fractionalInputs": 0,
+            "nearWholeInputs": 0,
+            "source": "whole-positions/1",
+            "optionSet": "columns-css-balance",
+            "catalogVersion": "0.20.0"
+          }
+        },
+        {
+          "property": "position-grid",
+          "class": "whole",
+          "evidence": {
+            "inputs": 96,
+            "fractionalInputs": 0,
+            "nearWholeInputs": 0,
+            "source": "whole-positions/1",
             "optionSet": "columns-linear-partition",
             "catalogVersion": "0.20.0"
           }
@@ -2396,6 +2872,54 @@
             "fractionalInputs": 0,
             "nearWholeInputs": 0,
             "source": "whole-positions/1",
+            "optionSet": "css-grid-lanes",
+            "catalogVersion": "0.20.0"
+          }
+        },
+        {
+          "property": "size-grid",
+          "class": "whole",
+          "evidence": {
+            "inputs": 96,
+            "fractionalInputs": 0,
+            "nearWholeInputs": 0,
+            "source": "whole-positions/1",
+            "optionSet": "css-grid-lanes",
+            "catalogVersion": "0.20.0"
+          }
+        },
+        {
+          "property": "position-grid",
+          "class": "whole",
+          "evidence": {
+            "inputs": 96,
+            "fractionalInputs": 0,
+            "nearWholeInputs": 0,
+            "source": "whole-positions/1",
+            "optionSet": "css-grid-sparse",
+            "catalogVersion": "0.20.0"
+          }
+        },
+        {
+          "property": "size-grid",
+          "class": "whole",
+          "evidence": {
+            "inputs": 96,
+            "fractionalInputs": 0,
+            "nearWholeInputs": 0,
+            "source": "whole-positions/1",
+            "optionSet": "css-grid-sparse",
+            "catalogVersion": "0.20.0"
+          }
+        },
+        {
+          "property": "position-grid",
+          "class": "whole",
+          "evidence": {
+            "inputs": 96,
+            "fractionalInputs": 0,
+            "nearWholeInputs": 0,
+            "source": "whole-positions/1",
             "optionSet": "default",
             "catalogVersion": "0.20.0"
           }
@@ -2409,6 +2933,30 @@
             "nearWholeInputs": 0,
             "source": "whole-positions/1",
             "optionSet": "default",
+            "catalogVersion": "0.20.0"
+          }
+        },
+        {
+          "property": "position-grid",
+          "class": "whole",
+          "evidence": {
+            "inputs": 96,
+            "fractionalInputs": 0,
+            "nearWholeInputs": 0,
+            "source": "whole-positions/1",
+            "optionSet": "masonry-differencing",
+            "catalogVersion": "0.20.0"
+          }
+        },
+        {
+          "property": "size-grid",
+          "class": "whole",
+          "evidence": {
+            "inputs": 96,
+            "fractionalInputs": 0,
+            "nearWholeInputs": 0,
+            "source": "whole-positions/1",
+            "optionSet": "masonry-differencing",
             "catalogVersion": "0.20.0"
           }
         },
@@ -2469,7 +3017,11 @@
           "values": [
             "shortest",
             "lpt",
-            "linear-partition"
+            "linear-partition",
+            "differencing",
+            "css-balance",
+            "grid-lanes",
+            "grid-sparse"
           ],
           "default": "shortest"
         },
@@ -3534,6 +4086,141 @@
       }
     },
     {
+      "key": "ragged-breaks",
+      "id": "ragged-breaks",
+      "family": "shelf",
+      "kind": "single",
+      "describe": "This strategy packs a strip into rows in the reading order, with the most even right edge.",
+      "supports": {
+        "containerSize": [
+          "freeHeight"
+        ],
+        "containerShape": [
+          "rect"
+        ],
+        "obstacleMove": [],
+        "itemShape": [
+          "rect"
+        ],
+        "rotation": [
+          "none"
+        ],
+        "order": [
+          "free",
+          "soft",
+          "hard"
+        ],
+        "groups": [
+          "none"
+        ],
+        "mode": [
+          "offline"
+        ]
+      },
+      "limits": {},
+      "deterministic": true,
+      "optIn": true,
+      "output": [
+        {
+          "property": "position-grid",
+          "class": "untested",
+          "evidence": {
+            "inputs": 6,
+            "fractionalInputs": 0,
+            "nearWholeInputs": 0,
+            "source": "whole-positions/1",
+            "optionSet": "default",
+            "catalogVersion": "0.20.0"
+          }
+        },
+        {
+          "property": "size-grid",
+          "class": "untested",
+          "evidence": {
+            "inputs": 6,
+            "fractionalInputs": 0,
+            "nearWholeInputs": 0,
+            "source": "whole-positions/1",
+            "optionSet": "default",
+            "catalogVersion": "0.20.0"
+          }
+        }
+      ],
+      "fingerprint": "0d75fed0d09e0028",
+      "options": {}
+    },
+    {
+      "key": "rank-maxrects",
+      "id": "rank-maxrects",
+      "family": "maxrects",
+      "kind": "single",
+      "describe": "This strategy is maxrects for a strip, with the reading order in the score of each place.",
+      "supports": {
+        "containerSize": [
+          "freeHeight"
+        ],
+        "containerShape": [
+          "rect"
+        ],
+        "obstacleMove": [],
+        "itemShape": [
+          "rect"
+        ],
+        "rotation": [
+          "none"
+        ],
+        "order": [
+          "free",
+          "soft"
+        ],
+        "groups": [
+          "none"
+        ],
+        "mode": [
+          "offline"
+        ]
+      },
+      "limits": {},
+      "deterministic": true,
+      "optIn": true,
+      "output": [
+        {
+          "property": "position-grid",
+          "class": "untested",
+          "evidence": {
+            "inputs": 6,
+            "fractionalInputs": 0,
+            "nearWholeInputs": 0,
+            "source": "whole-positions/1",
+            "optionSet": "default",
+            "catalogVersion": "0.20.0"
+          }
+        },
+        {
+          "property": "size-grid",
+          "class": "untested",
+          "evidence": {
+            "inputs": 6,
+            "fractionalInputs": 0,
+            "nearWholeInputs": 0,
+            "source": "whole-positions/1",
+            "optionSet": "default",
+            "catalogVersion": "0.20.0"
+          }
+        }
+      ],
+      "fingerprint": "158e97fc99617b83",
+      "options": {
+        "weight": {
+          "type": "number",
+          "describe": "The cost of a place in the wrong reading order, in mean heights of a box.",
+          "min": 0,
+          "max": 1000,
+          "default": 20
+        }
+      }
+    },
+    {
       "key": "raster-nofit",
       "id": "raster-nofit",
       "family": "raster-nofit",
@@ -4055,6 +4742,69 @@
       }
     },
     {
+      "key": "reverse-fit",
+      "id": "reverse-fit",
+      "family": "shelf",
+      "kind": "single",
+      "describe": "This strategy packs a strip with the algorithm of Schiermeyer, with a proved bound of 2 times the optimum.",
+      "supports": {
+        "containerSize": [
+          "freeHeight"
+        ],
+        "containerShape": [
+          "rect"
+        ],
+        "obstacleMove": [],
+        "itemShape": [
+          "rect"
+        ],
+        "rotation": [
+          "none"
+        ],
+        "order": [
+          "free",
+          "soft"
+        ],
+        "groups": [
+          "none"
+        ],
+        "mode": [
+          "offline"
+        ]
+      },
+      "limits": {},
+      "deterministic": true,
+      "optIn": true,
+      "output": [
+        {
+          "property": "position-grid",
+          "class": "untested",
+          "evidence": {
+            "inputs": 6,
+            "fractionalInputs": 0,
+            "nearWholeInputs": 0,
+            "source": "whole-positions/1",
+            "optionSet": "default",
+            "catalogVersion": "0.20.0"
+          }
+        },
+        {
+          "property": "size-grid",
+          "class": "untested",
+          "evidence": {
+            "inputs": 6,
+            "fractionalInputs": 0,
+            "nearWholeInputs": 0,
+            "source": "whole-positions/1",
+            "optionSet": "default",
+            "catalogVersion": "0.20.0"
+          }
+        }
+      ],
+      "fingerprint": "eaf5fe3552d506cc",
+      "options": {}
+    },
+    {
       "key": "rows",
       "id": "rows",
       "family": "shelf",
@@ -4160,6 +4910,70 @@
           "default": 48
         }
       }
+    },
+    {
+      "key": "rows-stack",
+      "id": "rows-stack",
+      "family": "shelf",
+      "kind": "single",
+      "describe": "This strategy packs rows in the reading order, and it stacks the next box under a low box where it fits.",
+      "supports": {
+        "containerSize": [
+          "freeHeight"
+        ],
+        "containerShape": [
+          "rect"
+        ],
+        "obstacleMove": [],
+        "itemShape": [
+          "rect"
+        ],
+        "rotation": [
+          "none"
+        ],
+        "order": [
+          "free",
+          "soft",
+          "hard"
+        ],
+        "groups": [
+          "none"
+        ],
+        "mode": [
+          "offline"
+        ]
+      },
+      "limits": {},
+      "deterministic": true,
+      "optIn": true,
+      "output": [
+        {
+          "property": "position-grid",
+          "class": "untested",
+          "evidence": {
+            "inputs": 6,
+            "fractionalInputs": 0,
+            "nearWholeInputs": 0,
+            "source": "whole-positions/1",
+            "optionSet": "default",
+            "catalogVersion": "0.20.0"
+          }
+        },
+        {
+          "property": "size-grid",
+          "class": "untested",
+          "evidence": {
+            "inputs": 6,
+            "fractionalInputs": 0,
+            "nearWholeInputs": 0,
+            "source": "whole-positions/1",
+            "optionSet": "default",
+            "catalogVersion": "0.20.0"
+          }
+        }
+      ],
+      "fingerprint": "4acac82f9f1216c6",
+      "options": {}
     },
     {
       "key": "ruin-recreate",
@@ -4798,6 +5612,84 @@
       "options": {}
     },
     {
+      "key": "shelf-harmonic",
+      "id": "shelf-harmonic",
+      "family": "shelf",
+      "kind": "single",
+      "describe": "This strategy packs a strip online, with one open shelf for each class of width and height.",
+      "supports": {
+        "containerSize": [
+          "freeHeight"
+        ],
+        "containerShape": [
+          "rect"
+        ],
+        "obstacleMove": [],
+        "itemShape": [
+          "rect"
+        ],
+        "rotation": [
+          "none"
+        ],
+        "order": [
+          "free",
+          "soft"
+        ],
+        "groups": [
+          "none"
+        ],
+        "mode": [
+          "offline"
+        ]
+      },
+      "limits": {},
+      "deterministic": true,
+      "optIn": true,
+      "output": [
+        {
+          "property": "position-grid",
+          "class": "untested",
+          "evidence": {
+            "inputs": 6,
+            "fractionalInputs": 0,
+            "nearWholeInputs": 0,
+            "source": "whole-positions/1",
+            "optionSet": "default",
+            "catalogVersion": "0.20.0"
+          }
+        },
+        {
+          "property": "size-grid",
+          "class": "untested",
+          "evidence": {
+            "inputs": 6,
+            "fractionalInputs": 0,
+            "nearWholeInputs": 0,
+            "source": "whole-positions/1",
+            "optionSet": "default",
+            "catalogVersion": "0.20.0"
+          }
+        }
+      ],
+      "fingerprint": "353fc1d9098652ef",
+      "options": {
+        "r": {
+          "type": "number",
+          "describe": "The ratio of the heights of two classes of shelves that follow each other.",
+          "min": 0.1,
+          "max": 0.9,
+          "default": 0.5
+        },
+        "classes": {
+          "type": "integer",
+          "describe": "The count of the classes of width.",
+          "min": 2,
+          "max": 64,
+          "default": 6
+        }
+      }
+    },
+    {
       "key": "shelf-knapsack",
       "id": "shelf-knapsack",
       "family": "shelf",
@@ -4860,6 +5752,84 @@
       ],
       "fingerprint": "0e884763c80b715b",
       "options": {}
+    },
+    {
+      "key": "shelf-lookahead",
+      "id": "shelf-lookahead",
+      "family": "shelf",
+      "kind": "single",
+      "describe": "This strategy fills each row from a small window of the reading order.",
+      "supports": {
+        "containerSize": [
+          "freeHeight"
+        ],
+        "containerShape": [
+          "rect"
+        ],
+        "obstacleMove": [],
+        "itemShape": [
+          "rect"
+        ],
+        "rotation": [
+          "none"
+        ],
+        "order": [
+          "free",
+          "soft"
+        ],
+        "groups": [
+          "none"
+        ],
+        "mode": [
+          "offline"
+        ]
+      },
+      "limits": {},
+      "deterministic": true,
+      "optIn": true,
+      "output": [
+        {
+          "property": "position-grid",
+          "class": "untested",
+          "evidence": {
+            "inputs": 6,
+            "fractionalInputs": 0,
+            "nearWholeInputs": 0,
+            "source": "whole-positions/1",
+            "optionSet": "default",
+            "catalogVersion": "0.20.0"
+          }
+        },
+        {
+          "property": "size-grid",
+          "class": "untested",
+          "evidence": {
+            "inputs": 6,
+            "fractionalInputs": 0,
+            "nearWholeInputs": 0,
+            "source": "whole-positions/1",
+            "optionSet": "default",
+            "catalogVersion": "0.20.0"
+          }
+        }
+      ],
+      "fingerprint": "66fe2b10742661e0",
+      "options": {
+        "k": {
+          "type": "integer",
+          "describe": "The size of the window. A row can leave at most this count less 1 boxes for a later row.",
+          "min": 1,
+          "max": 64,
+          "default": 4
+        },
+        "cost": {
+          "type": "number",
+          "describe": "The cost of each box that a row leaves for a later row.",
+          "min": 0,
+          "max": 1,
+          "default": 0.02
+        }
+      }
     },
     {
       "key": "shelf-online",
@@ -5465,6 +6435,69 @@
       "options": {}
     },
     {
+      "key": "steinberg",
+      "id": "steinberg",
+      "family": "steinberg",
+      "kind": "single",
+      "describe": "This strategy packs a strip with the algorithm of Steinberg, with a proved bound of 2 times the lower bound.",
+      "supports": {
+        "containerSize": [
+          "freeHeight"
+        ],
+        "containerShape": [
+          "rect"
+        ],
+        "obstacleMove": [],
+        "itemShape": [
+          "rect"
+        ],
+        "rotation": [
+          "none"
+        ],
+        "order": [
+          "free",
+          "soft"
+        ],
+        "groups": [
+          "none"
+        ],
+        "mode": [
+          "offline"
+        ]
+      },
+      "limits": {},
+      "deterministic": true,
+      "optIn": true,
+      "output": [
+        {
+          "property": "position-grid",
+          "class": "fractional",
+          "evidence": {
+            "inputs": 6,
+            "fractionalInputs": 5,
+            "nearWholeInputs": 0,
+            "source": "whole-positions/1",
+            "optionSet": "default",
+            "catalogVersion": "0.20.0"
+          }
+        },
+        {
+          "property": "size-grid",
+          "class": "fractional",
+          "evidence": {
+            "inputs": 6,
+            "fractionalInputs": 2,
+            "nearWholeInputs": 0,
+            "source": "whole-positions/1",
+            "optionSet": "default",
+            "catalogVersion": "0.20.0"
+          }
+        }
+      ],
+      "fingerprint": "4f87bc7b52250dd3",
+      "options": {}
+    },
+    {
       "key": "tabu",
       "id": "tabu",
       "family": "order-search",
@@ -5935,6 +6968,148 @@
       }
     },
     {
+      "key": "treemap-shelf",
+      "id": "treemap-shelf",
+      "family": "treemap",
+      "kind": "single",
+      "describe": "This strategy takes the groups of a squarified treemap, and it puts each group on shelves.",
+      "supports": {
+        "containerSize": [
+          "freeAspect",
+          "freeArea"
+        ],
+        "containerShape": [
+          "rect"
+        ],
+        "obstacleMove": [],
+        "itemShape": [
+          "rect"
+        ],
+        "rotation": [
+          "none"
+        ],
+        "order": [
+          "free",
+          "soft"
+        ],
+        "groups": [
+          "none"
+        ],
+        "mode": [
+          "offline"
+        ]
+      },
+      "limits": {},
+      "deterministic": true,
+      "optIn": true,
+      "output": [
+        {
+          "property": "position-grid",
+          "class": "untested",
+          "evidence": {
+            "inputs": 12,
+            "fractionalInputs": 0,
+            "nearWholeInputs": 0,
+            "source": "whole-positions/1",
+            "optionSet": "default",
+            "catalogVersion": "0.20.0"
+          }
+        },
+        {
+          "property": "size-grid",
+          "class": "untested",
+          "evidence": {
+            "inputs": 12,
+            "fractionalInputs": 0,
+            "nearWholeInputs": 0,
+            "source": "whole-positions/1",
+            "optionSet": "default",
+            "catalogVersion": "0.20.0"
+          }
+        }
+      ],
+      "fingerprint": "ac502eb0b5361737",
+      "options": {}
+    },
+    {
+      "key": "treemap-voronoi",
+      "id": "treemap-voronoi",
+      "family": "treemap",
+      "kind": "single",
+      "describe": "This strategy puts each box in a cell of a Voronoi treemap. The cells grow until each box fits.",
+      "supports": {
+        "containerSize": [
+          "freeAspect",
+          "freeArea"
+        ],
+        "containerShape": [
+          "rect"
+        ],
+        "obstacleMove": [],
+        "itemShape": [
+          "rect"
+        ],
+        "rotation": [
+          "none"
+        ],
+        "order": [
+          "free",
+          "soft"
+        ],
+        "groups": [
+          "none"
+        ],
+        "mode": [
+          "offline"
+        ]
+      },
+      "limits": {
+        "items": {
+          "max": 256,
+          "describe": "The strategy refuses an input with more items, because its search time grows fast."
+        }
+      },
+      "deterministic": true,
+      "optIn": true,
+      "output": [
+        {
+          "property": "position-grid",
+          "class": "fractional",
+          "evidence": {
+            "inputs": 96,
+            "fractionalInputs": 96,
+            "nearWholeInputs": 0,
+            "source": "whole-positions/1",
+            "optionSet": "default",
+            "catalogVersion": "0.20.0"
+          }
+        },
+        {
+          "property": "size-grid",
+          "class": "fractional",
+          "evidence": {
+            "inputs": 96,
+            "fractionalInputs": 96,
+            "nearWholeInputs": 0,
+            "source": "whole-positions/1",
+            "optionSet": "default",
+            "catalogVersion": "0.20.0"
+          }
+        }
+      ],
+      "fingerprint": "d50b54e68833b394",
+      "options": {
+        "maxIterations": {
+          "type": "integer",
+          "describe": "The largest count of the iterations.",
+          "min": 1,
+          "max": 1000,
+          "scale": "log",
+          "default": 300
+        }
+      }
+    },
+    {
       "key": "walk",
       "id": "walk",
       "family": "order-search",
@@ -6280,6 +7455,87 @@
           "noDefault": {
             "reason": "derived",
             "describe": "Without a seed, the strategy uses the seed of the call."
+          }
+        }
+      }
+    },
+    {
+      "key": "word-spiral",
+      "id": "word-spiral",
+      "family": "word-spiral",
+      "kind": "single",
+      "describe": "This strategy puts the boxes around a center, as the words of a word cloud.",
+      "supports": {
+        "containerSize": [
+          "freeAspect",
+          "freeArea"
+        ],
+        "containerShape": [
+          "rect"
+        ],
+        "obstacleMove": [],
+        "itemShape": [
+          "rect"
+        ],
+        "rotation": [
+          "none"
+        ],
+        "order": [
+          "free",
+          "soft"
+        ],
+        "groups": [
+          "none"
+        ],
+        "mode": [
+          "offline"
+        ]
+      },
+      "limits": {
+        "items": {
+          "max": 256,
+          "describe": "The strategy refuses an input with more items, because its search time grows fast."
+        }
+      },
+      "deterministic": true,
+      "optIn": true,
+      "output": [
+        {
+          "property": "position-grid",
+          "class": "fractional",
+          "evidence": {
+            "inputs": 24,
+            "fractionalInputs": 24,
+            "nearWholeInputs": 0,
+            "source": "whole-positions/1",
+            "optionSet": "default",
+            "catalogVersion": "0.20.0"
+          }
+        },
+        {
+          "property": "size-grid",
+          "class": "fractional",
+          "evidence": {
+            "inputs": 24,
+            "fractionalInputs": 24,
+            "nearWholeInputs": 0,
+            "source": "whole-positions/1",
+            "optionSet": "default",
+            "catalogVersion": "0.20.0"
+          }
+        }
+      ],
+      "fingerprint": "eabb0cc6945915de",
+      "options": {
+        "step": {
+          "type": "number",
+          "describe": "The space between two turns of the spiral.",
+          "min": 0.01,
+          "max": 4096,
+          "scale": "log",
+          "noDefault": {
+            "reason": "derived",
+            "describe": "Without a step, the strategy uses half of the shortest side of the items."
           }
         }
       }

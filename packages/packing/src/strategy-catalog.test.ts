@@ -44,7 +44,7 @@ const DISCS: readonly Item[] = [disc("a", 3), disc("b", 2), disc("c", 2), disc("
 
 /** The strategies that pack only circles, and the strategies that a free container gives their size. */
 const CIRCLES: readonly string[] = ["hole-degree", "circle-quasi-physical", "circle-threshold"];
-const FREE: readonly string[] = ["masonry", "treemap", "width-reduction"];
+const FREE: readonly string[] = ["masonry", "treemap", "width-reduction", "treemap-shelf", "treemap-voronoi", "word-spiral"];
 
 /** The options that keep a search short, or that a strategy needs for a call. */
 const RUN_OPTIONS: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
@@ -304,7 +304,8 @@ describe("the strategy catalog (k144)", () => {
     // Roadmap item k99 adds the strategy phi-nlp. Before k99 the count was 45.
     // Roadmap item k84 adds the strategy maxrects-evolved. Before k84 the count was 46.
     // Roadmap item k89 adds the strategy learned-order. Before k89 the count was 47.
-    expect(strategyCatalog.strategies).toHaveLength(48);
+    // Roadmap item k9 adds 15 strategies of the zoo. Before k9 the count was 48.
+    expect(strategyCatalog.strategies).toHaveLength(63);
     for (const s of allStrategies) {
       const entry = entries.get(s.id)!;
       expect({ family: entry.family, kind: entry.kind, supports: entry.supports, deterministic: entry.deterministic }, s.id).toEqual({ family: s.family, kind: s.kind, supports: s.supports, deterministic: s.deterministic });

@@ -77,10 +77,10 @@ describe("the word of a skip", () => {
     );
     const shapes = ["circle", "convex", "ellipse", "holes", "polygon"].map((shape) => `unsupported containerShape: ${shape}`);
     // Roadmap item k29 adds treemap-spiral, a treemap that has no defined result in a container that is not a rectangle.
-    // Roadmap item k27 adds treemap-pivot-middle and treemap-pivot-size, with the same skips. The entries treemap-hilbert and treemap-moore come later, with the same skips too.
+    // Roadmap item k27 adds treemap-pivot-middle and treemap-pivot-size, with the same skips. The entries treemap-hilbert, treemap-moore, treemap-shelf and treemap-voronoi come later, with the same skips too.
     const pinned = [
       ...["unsupported containerSize: freeArea", "unsupported containerSize: freeAspect"].map((reason) => `no meaning|push|${reason}`),
-      ...["treemap-hilbert", "treemap-moore", "treemap-pivot-split", "treemap-pivot-middle", "treemap-pivot-size", "treemap-slice-dice", "treemap-spiral", "treemap-squarified", "treemap-strip"].flatMap((entry) =>
+      ...["treemap-hilbert", "treemap-moore", "treemap-pivot-split", "treemap-pivot-middle", "treemap-pivot-size", "treemap-slice-dice", "treemap-spiral", "treemap-squarified", "treemap-strip", "treemap-shelf", "treemap-voronoi"].flatMap((entry) =>
         shapes.map((reason) => `other algorithm|${entry}|${reason}`),
       ),
     ];
@@ -117,6 +117,7 @@ describe("the word of a skip", () => {
     // The entries treemap-hilbert and treemap-moore (k27) add 10 skips with the word "other algorithm", so 97 pairs become 107.
     // Roadmap item k84 adds the entry maxrects-evolved. It has 2 skips, each with the word "composition", so 107 pairs become 109.
     // Roadmap item k89 adds the entry learned-order. It has 2 skips, each with the word "composition", so 109 pairs become 111.
-    expect(counts).toEqual({ pairs: 111, done: 8, composition: 56, other: 45, meaning: 2 });
+    // Roadmap item k9 adds 14 entries of strips with 2 skips each, 2 treemaps with 5 skips each and word-spiral with 5 skips, so 111 pairs become 154.
+    expect(counts).toEqual({ pairs: 154, done: 13, composition: 84, other: 55, meaning: 2 });
   });
 });

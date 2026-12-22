@@ -23,6 +23,13 @@ import type { BestFitStrategyOptions, BottomLeftStrategyOptions, GuillotineStrat
 import { BBOX_SHAPES, type BboxStrategyOptions } from "./bbox.ts";
 import { BEAM_WIDTH, type BeamOptions } from "./beam.ts";
 import type { ShelfOnlineOptions } from "./shelf-online.ts";
+import { FLEX_ALIGN, FLEX_JUSTIFY, type FlexWrapOptions } from "./flex-wrap.ts";
+import type { ShelfHarmonicOptions } from "./shelf-harmonic.ts";
+import type { ShelfLookaheadOptions } from "./shelf-lookahead.ts";
+import type { RankMaxRectsOptions } from "./rank-maxrects.ts";
+import { JUSTIFIED_METHODS } from "./justified-rows.ts";
+import { TREEMAP_VORONOI_DEFAULTS } from "./treemap-voronoi.ts";
+import type { WordSpiralOptions } from "./word-spiral.ts";
 import type { BinaryHeightOptions } from "./binary-height.ts";
 import type { CircleQuasiPhysicalOptions } from "./circle-quasi-physical.ts";
 import type { CircleThresholdOptions } from "./circle-threshold.ts";
@@ -62,7 +69,7 @@ import { RUIN_KINDS, type RuinRecreateStrategyOptions } from "./ruin-recreate.ts
 import type { SelectStrategyOptions } from "./select-core.ts";
 import { PACK_DEFAULT_TABLE, SELECT_TABLE, type SelectNode } from "./select-table.ts";
 import { SHELF_FITS } from "./shelf.ts";
-import { BINARY_HEIGHT_TRIALS, EXACT_STRATEGY_NODE_LIMIT, MASONRY_METHOD_IDS, TREEMAP_METHOD_IDS, TREEMAP_PIVOT_IDS, type MasonryStrategyOptions, type SideAnchorStrategyOptions, type TreemapStrategyOptions } from "./standalone-strategies.ts";
+import { BINARY_HEIGHT_TRIALS, EXACT_STRATEGY_NODE_LIMIT, GRID_TEMPLATE_PAGE, MASONRY_METHOD_IDS, TREEMAP_METHOD_IDS, TREEMAP_PIVOT_IDS, type FlexGrowStrategyOptions, type GridTemplateStrategyOptions, type JustifiedRowsStrategyOptions, type MasonryStrategyOptions, type SideAnchorStrategyOptions, type TreemapStrategyOptions, type TreemapVoronoiStrategyOptions } from "./standalone-strategies.ts";
 import { packWith } from "./strategy-list.ts";
 import { assertSupported, refusal, UnsupportedShape } from "./strategy.ts";
 
@@ -198,7 +205,7 @@ function walkParams(accept: (typeof WALK_ACCEPTS)[number]): readonly SpaceParam[
  * The placements of the standalone strategies of roadmap item k142. Each one goes with the order `input` and the size search `none`, because it does its own search.
  * A composite finds only a member of the registry, so `packConfig` refuses a composite with one of these members.
  */
-const STANDALONE_PLACEMENTS: readonly string[] = ["sleator", "shelf-breaks", "shelf-online", "shelf-split-fit", "shelf-floor-ceiling", "shelf-knapsack", "corner-points", "extreme-points", "skyline-score", "five-block", "width-reduction", "global-place", "maxrects-evolved", "beam", "exact-strip", "binary-height", "near-rects", "phi-nlp", "raster-nofit", "learned-order", "masonry", "treemap"];
+const STANDALONE_PLACEMENTS: readonly string[] = ["sleator", "shelf-breaks", "shelf-online", "shelf-split-fit", "shelf-floor-ceiling", "shelf-knapsack", "corner-points", "extreme-points", "skyline-score", "five-block", "width-reduction", "global-place", "maxrects-evolved", "beam", "exact-strip", "binary-height", "near-rects", "phi-nlp", "raster-nofit", "learned-order", "masonry", "treemap", "flex-wrap", "flex-grow", "justified-rows", "ragged-breaks", "rows-stack", "shelf-harmonic", "shelf-lookahead", "rank-maxrects", "reverse-fit", "steinberg", "insertion", "grid-template", "treemap-shelf", "treemap-voronoi", "word-spiral"];
 
 /** The values of the param `widths` of `width-reduction`. The largest value is the default of the strategy. */
 const WIDTH_REDUCTION_COUNTS: readonly number[] = [24, 48, WIDTH_REDUCTION_WIDTHS];
@@ -413,6 +420,21 @@ const STAGES: readonly SpaceStage[] = [
         ],
         supports: RECT_ONLY,
       },
+      { id: "flex-wrap", params: [{ name: "justify", kind: "enum", values: [...FLEX_JUSTIFY], default: "start" }, { name: "align", kind: "enum", values: [...FLEX_ALIGN], default: "start" }], supports: RECT_ONLY },
+      { id: "flex-grow", params: [{ name: "share", kind: "enum", values: ["equal", "width"], default: "equal" }], supports: RECT_ONLY },
+      { id: "justified-rows", params: [{ name: "method", kind: "enum", values: [...JUSTIFIED_METHODS], default: "greedy" }], supports: RECT_ONLY },
+      { id: "ragged-breaks", params: [], supports: RECT_ONLY },
+      { id: "rows-stack", params: [], supports: RECT_ONLY },
+      { id: "shelf-harmonic", params: [{ name: "r", kind: "real", min: 0.1, max: 0.9, default: 0.5 }, { name: "classes", kind: "int", min: 2, max: 16, default: 6 }], supports: RECT_ONLY },
+      { id: "shelf-lookahead", params: [{ name: "k", kind: "int", min: 1, max: 16, default: 4 }, { name: "cost", kind: "real", min: 0, max: 0.5, default: 0.02 }], supports: RECT_ONLY },
+      { id: "rank-maxrects", params: [{ name: "weight", kind: "real", min: 0, max: 100, default: 20 }], supports: RECT_ONLY },
+      { id: "reverse-fit", params: [], supports: RECT_ONLY },
+      { id: "steinberg", params: [], supports: RECT_ONLY },
+      { id: "insertion", params: [], supports: RECT_ONLY },
+      { id: "grid-template", params: [{ name: "page", kind: "real", min: 0.25, max: 2, default: GRID_TEMPLATE_PAGE }], supports: RECT_ONLY },
+      { id: "treemap-shelf", params: [], supports: RECT_ONLY },
+      { id: "treemap-voronoi", params: [{ name: "maxIterations", kind: "enum", values: [30, 100, TREEMAP_VORONOI_DEFAULTS.maxIterations], default: TREEMAP_VORONOI_DEFAULTS.maxIterations }], supports: RECT_ONLY },
+      { id: "word-spiral", params: [], supports: RECT_ONLY },
     ],
   },
   { name: "local-search", options: [{ id: "none", params: [], supports: PASS_THROUGH, identity: true }] },
@@ -514,6 +536,28 @@ const SINGLE: Readonly<Record<string, StrategyConfig>> = {
   "treemap-spiral": baseConfig("treemap", { method: "spiral" }),
   "treemap-hilbert": baseConfig("treemap", { method: "hilbert" }),
   "treemap-moore": baseConfig("treemap", { method: "moore" }),
+  "flex-wrap": baseConfig("flex-wrap"),
+  "flex-grow": baseConfig("flex-grow"),
+  "justified-rows": baseConfig("justified-rows"),
+  "justified-greedy": baseConfig("justified-rows", { method: "greedy" }),
+  "justified-linear-partition": baseConfig("justified-rows", { method: "linear-partition" }),
+  "justified-line-break": baseConfig("justified-rows", { method: "line-break" }),
+  "ragged-breaks": baseConfig("ragged-breaks"),
+  "rows-stack": baseConfig("rows-stack"),
+  "shelf-harmonic": baseConfig("shelf-harmonic"),
+  "shelf-lookahead": baseConfig("shelf-lookahead"),
+  "rank-maxrects": baseConfig("rank-maxrects"),
+  "reverse-fit": baseConfig("reverse-fit"),
+  steinberg: baseConfig("steinberg"),
+  insertion: baseConfig("insertion"),
+  "grid-template": baseConfig("grid-template"),
+  "treemap-shelf": baseConfig("treemap-shelf"),
+  "treemap-voronoi": baseConfig("treemap-voronoi"),
+  "word-spiral": baseConfig("word-spiral"),
+  "masonry-differencing": baseConfig("masonry", { method: "differencing" }),
+  "columns-css-balance": baseConfig("masonry", { method: "css-balance" }),
+  "css-grid-lanes": baseConfig("masonry", { method: "grid-lanes" }),
+  "css-grid-sparse": baseConfig("masonry", { method: "grid-sparse" }),
 };
 
 const single = (id: string): StrategyConfig => SINGLE[id]!;
@@ -792,6 +836,21 @@ export const PACK_SPACE_OPTIONS: Readonly<Record<string, Readonly<Record<string,
   "raster-nofit": { trials: "placement.raster-nofit.trials", cell: null, seed: null, settle: null } satisfies Places<RasterNofitOptions>,
   masonry: { method: "placement.masonry.method", columns: "placement.masonry.columns", columnWidth: null } satisfies Places<MasonryStrategyOptions>,
   treemap: { method: "placement.treemap.method", pivot: "placement.treemap.pivot" } satisfies Places<TreemapStrategyOptions>,
+  "flex-wrap": { justify: "placement.flex-wrap.justify", align: "placement.flex-wrap.align" } satisfies Places<FlexWrapOptions>,
+  "flex-grow": { share: "placement.flex-grow.share" } satisfies Places<FlexGrowStrategyOptions>,
+  "justified-rows": { method: "placement.justified-rows.method" } satisfies Places<JustifiedRowsStrategyOptions>,
+  "ragged-breaks": {},
+  "rows-stack": {},
+  "shelf-harmonic": { r: "placement.shelf-harmonic.r", classes: "placement.shelf-harmonic.classes" } satisfies Places<ShelfHarmonicOptions>,
+  "shelf-lookahead": { k: "placement.shelf-lookahead.k", cost: "placement.shelf-lookahead.cost" } satisfies Places<ShelfLookaheadOptions>,
+  "rank-maxrects": { weight: "placement.rank-maxrects.weight" } satisfies Places<RankMaxRectsOptions>,
+  "reverse-fit": {},
+  steinberg: {},
+  insertion: {},
+  "grid-template": { page: "placement.grid-template.page", pageCost: null } satisfies Places<GridTemplateStrategyOptions>,
+  "treemap-shelf": {},
+  "treemap-voronoi": { maxIterations: "placement.treemap-voronoi.maxIterations" } satisfies Places<TreemapVoronoiStrategyOptions>,
+  "word-spiral": { step: null } satisfies Places<WordSpiralOptions>,
   "side-anchors": {
     first: "combine.side-anchors.side",
     strategy: "combine.side-anchors.members",
@@ -841,6 +900,8 @@ export const PACK_SPACE_LEFT_OUT: Readonly<Record<string, string>> = Object.free
   "raster-nofit.cell": CELL_OF_INPUT,
   "raster-nofit.settle": SETTLE_LATER,
   "masonry.columnWidth": "The default is the widest box of the input. One fixed value does not fit each input.",
+  "grid-template.pageCost": "It sets the cost of a page against its free area. A param adds configs with the same kinds of page.",
+  "word-spiral.step": "It is a length, so one range does not fit each input. The default comes from the shortest side of the items.",
   "side-anchors.anchors": "It names items of one input. The option `first` gives the anchor that each input has.",
   "side-anchors.precision": "It stops the search of the length. A param adds configs with the same kind of layout.",
 });

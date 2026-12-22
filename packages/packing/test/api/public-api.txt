@@ -140,6 +140,7 @@ type FiveBlockOptions: build/index.d.ts#FiveBlockOptions
 type FiveBlockResult: build/index.d.ts#FiveBlockResult
 type FlexAlign: build/index.d.ts#FlexAlign
 type FlexGrowShare: build/index.d.ts#FlexGrowShare
+type FlexGrowStrategyOptions: build/index.d.ts#FlexGrowStrategyOptions
 type FlexJustify: build/index.d.ts#FlexJustify
 type FlexWrapGrowOptions: build/index.d.ts#FlexWrapGrowOptions
 type FlexWrapGrowResult: build/index.d.ts#FlexWrapGrowResult
@@ -160,6 +161,7 @@ GLOBAL_PLACE_STAGE: build/index.d.ts#GLOBAL_PLACE_STAGE
 GLOBAL_PLACE_WINDOW: build/index.d.ts#GLOBAL_PLACE_WINDOW
 GRAPH_ORDERS: build/order.d.ts#GRAPH_ORDERS
 GRID_TEMPLATES: build/index.d.ts#GRID_TEMPLATES
+GRID_TEMPLATE_PAGE: build/index.d.ts#GRID_TEMPLATE_PAGE
 GROUPS_STAGE: build/index.d.ts#GROUPS_STAGE
 GUILLOTINE_CHOICES: build/layout-strategy.d.ts#GUILLOTINE_CHOICES
 GUILLOTINE_SPLITS: build/layout-strategy.d.ts#GUILLOTINE_SPLITS
@@ -177,6 +179,7 @@ type GridPage: build/index.d.ts#GridPage
 type GridTemplate: build/index.d.ts#GridTemplate
 type GridTemplateOptions: build/index.d.ts#GridTemplateOptions
 type GridTemplateResult: build/index.d.ts#GridTemplateResult
+type GridTemplateStrategyOptions: build/index.d.ts#GridTemplateStrategyOptions
 type GroupFrame: build/index.d.ts#GroupFrame
 type GuillotineChoice: build/layout-strategy.d.ts#GuillotineChoice
 type GuillotineOptions: build/layout-strategy.d.ts#GuillotineOptions
@@ -204,10 +207,14 @@ type ItemAssortment: build/index.d.ts#ItemAssortment
 type ItemLawParams: build/index.d.ts#ItemLawParams
 type ItemLink: build/order.d.ts#ItemLink
 type ItemOrder: build/order.d.ts#ItemOrder
+JIGSAW_DEFAULT_MAX_SIDE: build/index.d.ts#JIGSAW_DEFAULT_MAX_SIDE
+JIGSAW_MAX_SIDE: build/index.d.ts#JIGSAW_MAX_SIDE
 JUSTIFIED_METHODS: build/index.d.ts#JUSTIFIED_METHODS
+type JigsawRegion: build/index.d.ts#JigsawRegion
 type JustifiedMethod: build/index.d.ts#JustifiedMethod
 type JustifiedRowsOptions: build/index.d.ts#JustifiedRowsOptions
 type JustifiedRowsResult: build/index.d.ts#JustifiedRowsResult
+type JustifiedRowsStrategyOptions: build/index.d.ts#JustifiedRowsStrategyOptions
 type KnownBest: build/index.d.ts#KnownBest
 LABELS_STAGE: build/index.d.ts#LABELS_STAGE
 LABEL_PLACES: build/index.d.ts#LABEL_PLACES
@@ -446,6 +453,8 @@ type TallRowParams: build/index.d.ts#TallRowParams
 type Tolerance: @mark1russell7/layout-contract#Tolerance (external)
 type TreemapCell: build/index.d.ts#TreemapCell
 type TreemapFrame: build/index.d.ts#TreemapFrame
+type TreemapJigsaw: build/index.d.ts#TreemapJigsaw
+type TreemapJigsawOptions: build/index.d.ts#TreemapJigsawOptions
 type TreemapLayout: build/index.d.ts#TreemapLayout
 type TreemapMethod: build/index.d.ts#TreemapMethod
 type TreemapNode: build/index.d.ts#TreemapNode
@@ -453,6 +462,7 @@ type TreemapPivot: build/index.d.ts#TreemapPivot
 type TreemapStrategyOptions: build/index.d.ts#TreemapStrategyOptions
 type TreemapStripOptions: build/index.d.ts#TreemapStripOptions
 type TreemapVoronoiOptions: build/index.d.ts#TreemapVoronoiOptions
+type TreemapVoronoiStrategyOptions: build/index.d.ts#TreemapVoronoiStrategyOptions
 UI_GRID_NODE_LIMIT: build/index.d.ts#UI_GRID_NODE_LIMIT
 UI_GRID_STAGE: build/index.d.ts#UI_GRID_STAGE
 type UiElement: build/index.d.ts#UiElement
@@ -784,6 +794,7 @@ tallRowFamily: build/index.d.ts#tallRowFamily
 toPackInput: build/index.d.ts#toPackInput
 toRects: build/index.d.ts#toRects
 treemapHilbert: build/index.d.ts#treemapHilbert
+treemapJigsaw: build/index.d.ts#treemapJigsaw
 treemapMoore: build/index.d.ts#treemapMoore
 treemapNmap: build/index.d.ts#treemapNmap
 treemapOrdered: build/index.d.ts#treemapOrdered
@@ -1606,6 +1617,11 @@ type FlexAlign = "start" | "center" | "end";
 ### build/index.d.ts#FlexGrowShare
 type FlexGrowShare = "equal" | "width";
 
+### build/index.d.ts#FlexGrowStrategyOptions
+interface FlexGrowStrategyOptions {
+  readonly share?: FlexGrowShare;
+}
+
 ### build/index.d.ts#FlexJustify
 type FlexJustify = "start" | "center" | "end" | "between" | "around" | "evenly";
 
@@ -1695,6 +1711,9 @@ export declare const GLOBAL_PLACE_WINDOW = 32;
 
 ### build/index.d.ts#GRID_TEMPLATES
 export declare const GRID_TEMPLATES: readonly GridTemplate[];
+
+### build/index.d.ts#GRID_TEMPLATE_PAGE
+export declare const GRID_TEMPLATE_PAGE = .75;
 
 ### build/index.d.ts#GROUPS_STAGE
 export declare const GROUPS_STAGE = "groups";
@@ -1794,6 +1813,12 @@ interface GridTemplateResult {
   readonly cost: number;
 }
 
+### build/index.d.ts#GridTemplateStrategyOptions
+interface GridTemplateStrategyOptions {
+  readonly page: number;
+  readonly pageCost?: number;
+}
+
 ### build/index.d.ts#GroupFrame
 interface GroupFrame {
   readonly id: string;
@@ -1871,8 +1896,22 @@ type ItemLawParams = {
   count: number;
 };
 
+### build/index.d.ts#JIGSAW_DEFAULT_MAX_SIDE
+export declare const JIGSAW_DEFAULT_MAX_SIDE = 256;
+
+### build/index.d.ts#JIGSAW_MAX_SIDE
+export declare const JIGSAW_MAX_SIDE = 1024;
+
 ### build/index.d.ts#JUSTIFIED_METHODS
 export declare const JUSTIFIED_METHODS: readonly JustifiedMethod[];
+
+### build/index.d.ts#JigsawRegion
+interface JigsawRegion {
+  readonly id: string;
+  readonly depth: number;
+  readonly from: number;
+  readonly to: number;
+}
 
 ### build/index.d.ts#JustifiedMethod
 type JustifiedMethod = "greedy" | "linear-partition" | "line-break";
@@ -1889,6 +1928,11 @@ interface JustifiedRowsResult {
   readonly rows: number;
   readonly heights: readonly number[];
   readonly free: readonly number[];
+}
+
+### build/index.d.ts#JustifiedRowsStrategyOptions
+interface JustifiedRowsStrategyOptions {
+  readonly method: JustifiedMethod;
 }
 
 ### build/index.d.ts#KnownBest
@@ -2057,7 +2101,7 @@ type MartelloVigoParams = {
 type MasonryLayout = (input: PackInput, options: MasonryOptions) => PackOutput;
 
 ### build/index.d.ts#MasonryMethod
-type MasonryMethod = "shortest" | "lpt" | "linear-partition";
+type MasonryMethod = "shortest" | "lpt" | "linear-partition" | "differencing" | "css-balance" | "grid-lanes" | "grid-sparse";
 
 ### build/index.d.ts#MasonryOptions
 interface MasonryOptions {
@@ -2884,7 +2928,7 @@ export declare const TREEMAP_PIVOT_IDS: readonly TreemapPivot[];
 export declare const TREEMAP_SHELF_STAGE = "treemap-shelf";
 
 ### build/index.d.ts#TREEMAP_VORONOI_DEFAULTS
-export declare const TREEMAP_VORONOI_DEFAULTS: Readonly<Required<TreemapVoronoiOptions>>;
+export declare const TREEMAP_VORONOI_DEFAULTS: Readonly<Required<Omit<TreemapVoronoiOptions, "sites">>>;
 
 ### build/index.d.ts#TabuStrategyOptions
 interface TabuStrategyOptions {
@@ -2913,6 +2957,18 @@ interface TreemapFrame {
   readonly y: number;
   readonly w: number;
   readonly h: number;
+}
+
+### build/index.d.ts#TreemapJigsaw
+interface TreemapJigsaw {
+  readonly side: number;
+  readonly cells: readonly (readonly [number, number])[];
+  readonly regions: readonly JigsawRegion[];
+}
+
+### build/index.d.ts#TreemapJigsawOptions
+interface TreemapJigsawOptions {
+  readonly side?: number;
 }
 
 ### build/index.d.ts#TreemapLayout
@@ -2951,6 +3007,12 @@ interface TreemapVoronoiOptions {
   readonly seed?: number;
   readonly maxIterations?: number;
   readonly threshold?: number;
+  readonly sites?: ReadonlyMap<string, Point>;
+}
+
+### build/index.d.ts#TreemapVoronoiStrategyOptions
+interface TreemapVoronoiStrategyOptions {
+  readonly maxIterations: number;
 }
 
 ### build/index.d.ts#UI_GRID_NODE_LIMIT
@@ -3953,6 +4015,9 @@ export declare function toRects<T>(output: PackOutput, rects: Rect<T>[], outer: 
 
 ### build/index.d.ts#treemapHilbert
 export declare function treemapHilbert(nodes: readonly TreemapNode[], frame: TreemapFrame): TreemapCell[];
+
+### build/index.d.ts#treemapJigsaw
+export declare function treemapJigsaw(nodes: readonly TreemapNode[], options?: TreemapJigsawOptions): TreemapJigsaw;
 
 ### build/index.d.ts#treemapMoore
 export declare function treemapMoore(nodes: readonly TreemapNode[], frame: TreemapFrame): TreemapCell[];

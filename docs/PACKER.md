@@ -2700,14 +2700,33 @@ The registry does not hold these strategies. `strategy`, `packWith` and `allStra
 | `phi-nlp` | `packPhi` | `phi-nlp` | `single` | `fixed`, `freeHeight` | `rect`, `polygon`, `circle`, `mixed` |
 | `raster-nofit` | `packRasterNofit` | `raster-nofit` | `single` | `fixed`, `freeHeight` | `rect`, `polygon`, `circle`, `mixed` |
 | `learned-order` | `packLearnedOrder` | `learned-order` | `single` | `fixed`, `freeHeight` | `rect` |
-| `masonry` | `masonryShortest`, `masonryLpt`, `columnsLinearPartition` | `masonry` | `single` | `freeAspect`, `freeArea` | `rect` |
+| `masonry` | `masonryShortest`, `masonryLpt`, `columnsLinearPartition`, `masonryDifferencing`, `columnsCssBalance`, `cssGridLanes`, `cssGridSparse` | `masonry` | `single` | `freeAspect`, `freeArea` | `rect` |
 | `treemap` | `treemapPack` | `treemap` | `single` | `freeAspect`, `freeArea` | `rect` |
+| `flex-wrap` | `flexWrap` | `flex` | `single` | `freeHeight` | `rect` |
+| `flex-grow` | `flexWrapGrow` | `flex` | `single` | `freeHeight` | `rect` |
+| `justified-rows` | `justifiedRows` | `justified` | `single` | `freeHeight` | `rect` |
+| `ragged-breaks` | `raggedBreaks` | `shelf` | `single` | `freeHeight` | `rect` |
+| `rows-stack` | `rowsStack` | `shelf` | `single` | `freeHeight` | `rect` |
+| `shelf-harmonic` | `shelfHarmonic` | `shelf` | `single` | `freeHeight` | `rect` |
+| `shelf-lookahead` | `shelfLookahead` | `shelf` | `single` | `freeHeight` | `rect` |
+| `rank-maxrects` | `rankMaxRects` | `maxrects` | `single` | `freeHeight` | `rect` |
+| `reverse-fit` | `reverseFit` | `shelf` | `single` | `freeHeight` | `rect` |
+| `steinberg` | `steinbergStrip` | `steinberg` | `single` | `freeHeight` | `rect` |
+| `insertion` | `insertionPack` | `insertion` | `single` | `freeHeight` | `rect` |
+| `grid-template` | `gridTemplateLayout` | `grid-template` | `single` | `freeHeight` | `rect` |
+| `treemap-shelf` | `treemapShelf` | `treemap` | `single` | `freeAspect`, `freeArea` | `rect` |
+| `treemap-voronoi` | `treemapVoronoiPack` | `treemap` | `single` | `freeAspect`, `freeArea` | `rect` |
+| `word-spiral` | `wordSpiral` | `word-spiral` | `single` | `freeAspect`, `freeArea` | `rect` |
 | `side-anchors` | `packSideAnchors` | `side-anchors` | `composite` | `fixed`, `freeHeight`, `freeWidth` | `rect` |
 
-- The option `method` of `masonry` picks one of its three functions. The option `method` of `treemap` picks one of its seven layouts. The methods `hilbert` and `moore` put the items in the input order along a curve (Tak 2013).
+- The option `method` of `masonry` picks one of its seven functions. The option `method` of `treemap` picks one of its seven layouts. The methods `hilbert` and `moore` put the items in the input order along a curve (Tak 2013).
+- Roadmap item k9 adds the strategies from `flex-wrap` to `word-spiral` and four methods of `masonry`. They wrap functions of the items k27 to k31, k52 and k56, and each one gives the layout of its function.
+- The methods `differencing`, `css-balance`, `grid-lanes` and `grid-sparse` of `masonry` take only a rectangle container. The other three methods take a container with a shape too.
+- `grid-template` has pages with the height of 0.75 times the width of the strip. A taller box makes each page as tall as the box.
+- `cssGridDense`, `masonryMultiSpan`, `spatialShelf`, `dynamicPack` and `packGroups` need data that an input alone does not have, for example a width of the columns or an old layout. Thus they stay functions. `treemapJigsaw` gives regions of unit cells, so it is not a strategy.
 - `beam` has no catalog row. The first slice is neither the filtered search of Chen 2025 nor the parallel search of Wen 2025.
 - `exact-strip` has a limit of 100,000 nodes, and `binary-height` has 32 trials. The functions have higher defaults. These strategies take less time in a bench or on a page.
-- `binary-height`, `width-reduction`, `near-rects`, `phi-nlp`, `raster-nofit` and `learned-order` refuse more than 256 items, because the time of their search grows fast with the count.
+- `binary-height`, `width-reduction`, `near-rects`, `phi-nlp`, `raster-nofit`, `learned-order`, `treemap-voronoi` and `word-spiral` refuse more than 256 items, because the time of their search grows fast with the count.
 - A refusal of a function becomes an `UnsupportedCell` with the dimension `containerSize` and the value `refused`. The taxonomy has no dimension for the reason. The message tells it.
 - The option `first` of `side-anchors` anchors the first item. An entry of the bench uses it, because an entry cannot name the items of each input. With no anchor, the strategy gives the layout of its member.
 
@@ -2754,8 +2773,23 @@ Roadmap item k142 gives each strategy of this section a point in `packSpace`. Th
 | `phi-nlp` | `placement` | `starts` | 1 to 256, log scale | 32 |
 | `raster-nofit` | `placement` | `trials` | 1 to 256, log scale | 64 |
 | `learned-order` | `placement` | `samples` | 1 to 256, log scale | 16 |
-| `masonry` | `placement` | `method`, `columns` | 3 methods, 1 to 16 | `shortest`, 4 |
+| `masonry` | `placement` | `method`, `columns` | 7 methods, 1 to 16 | `shortest`, 4 |
 | `treemap` | `placement` | `method` | 7 methods | `squarified` |
+| `flex-wrap` | `placement` | `justify`, `align` | 6 rules, 3 rules | `start`, `start` |
+| `flex-grow` | `placement` | `share` | `equal`, `width` | `equal` |
+| `justified-rows` | `placement` | `method` | 3 methods | `greedy` |
+| `ragged-breaks` | `placement` | none | |  |
+| `rows-stack` | `placement` | none | |  |
+| `shelf-harmonic` | `placement` | `r`, `classes` | 0.1 to 0.9, and 2 to 16 | 0.5 and 6 |
+| `shelf-lookahead` | `placement` | `k`, `cost` | 1 to 16, and 0 to 0.5 | 4 and 0.02 |
+| `rank-maxrects` | `placement` | `weight` | 0 to 100 | 20 |
+| `reverse-fit` | `placement` | none | |  |
+| `steinberg` | `placement` | none | |  |
+| `insertion` | `placement` | none | |  |
+| `grid-template` | `placement` | `page` | 0.25 to 2 | 0.75 |
+| `treemap-shelf` | `placement` | none | |  |
+| `treemap-voronoi` | `placement` | `maxIterations` | 30, 100, 300 | 300 |
+| `word-spiral` | `placement` | none | |  |
 | `side-anchors` | `combine` | `side`, `at` | 4 sides and `none`, 0 to 1 | `left`, 0.5 |
 
 - Constraints keep the order `input` and the size search `none` with each placement option.
