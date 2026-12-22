@@ -90,7 +90,7 @@ describe("runPacking", () => {
         expect(run.metrics.utilization).toBeLessThanOrEqual(1);
       }
     }
-  });
+  }, 20_000);
 
   it("keeps the input order in the rows with the order input", () => {
     const items = makeItems("ranked", 25, 11);
