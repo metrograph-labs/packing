@@ -632,14 +632,15 @@ export function trendChart(trend: readonly CoveragePoint[], measures: readonly s
   return { series, ticks: dates.map((date) => ({ x: x(date), date })) };
 }
 
-/** This function gives the words of a segment of the trend: its corpus, its count of strategies, its method and its dates. */
+/** This function gives the words of a segment of the trend: its corpus, its count of strategies, its method, its family set and its dates. */
 const segmentText = (segment: readonly CoveragePoint[]): string => {
   const first = segment[0]!;
   const count = first.strategies === undefined ? "a list that the point does not record" : `${first.strategies.length} strategies`;
   const method = first.method === undefined ? "" : ` (${esc(first.method)})`;
+  const families = first.families === undefined ? "" : `, family set <code>${esc(first.families)}</code>`;
   const counts = [...new Set(segment.flatMap((p) => (p.records === undefined ? [] : [p.records])))];
   const pairs = counts.length < 2 ? "" : ` The measured records differ: ${counts.join(", ")}. A slow pair that loses its row can move a share, so read the step with its common pairs.`;
-  return `<li><code>${esc(first.corpus)}</code> on ${count}${method}: ${segment.map((p) => esc(p.date + commonText(p)) + triggerText(p)).join(", ")}.${pairs}</li>`;
+  return `<li><code>${esc(first.corpus)}</code> on ${count}${method}${families}: ${segment.map((p) => esc(p.date + commonText(p)) + triggerText(p)).join(", ")}.${pairs}</li>`;
 };
 
 /** This function gives the words of the reasons of an entry with no measured record. A censored reason gives its lower bound on the time. */
@@ -709,7 +710,7 @@ const stepNote = (trend: readonly CoveragePoint[]): string => {
 /** This function gives the HTML of the note of the trend. The note tells why the lines are separate, which entry lost its row, and if a point has an older `pack.gap`. */
 export function trendNote(trend: readonly CoveragePoint[]): string {
   const older = oldGapNote(trend.map((p) => p.run));
-  return `<p class="hint">A line joins only points with one corpus and one method. A later point with a new strategy continues the line over the strategies common to both points, and the new strategy starts its own line. The trend has these lines:</p><ul class="hint">${trendSegments(trend).map(segmentText).join("")}</ul>${stepNote(trend)}${lostNote(trend)}${older === "" ? "" : `<p class="hint">${older}</p>`}`;
+  return `<p class="hint">A line joins only points with one corpus, one method and one family set. A new family of inputs or a new corpus changes the draws, so it starts a new line. A later point with a new strategy continues the line over the strategies common to both points, and the new strategy starts its own line. The trend has these lines:</p><ul class="hint">${trendSegments(trend).map(segmentText).join("")}</ul>${stepNote(trend)}${lostNote(trend)}${older === "" ? "" : `<p class="hint">${older}</p>`}`;
 }
 
 /** This function gives the HTML of the count of the entries with a measured record, with the reason of each other entry. */

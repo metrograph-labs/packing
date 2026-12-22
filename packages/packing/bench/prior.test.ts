@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { corpusFamilies } from "@mark1russell7/packing";
 import { priorShare } from "./coverage.ts";
-import { basisLines, BESIDE_PRIOR, corporaPrior, DEFAULT_PRIOR, familyKey, PRIOR_ALIASES, PRIOR_KINDS, PRIOR_STRATA, priorBasis, priorWeights, readCorpora, SAMPLER_FAMILIES, samplerFamilyOf, unionPrior, type PriorManifest } from "./prior.ts";
+import { basisLines, BESIDE_PRIOR, corporaPrior, DEFAULT_PRIOR, familyKey, familySet, PRIOR_ALIASES, PRIOR_KINDS, PRIOR_STRATA, priorBasis, priorWeights, readCorpora, SAMPLER_FAMILIES, samplerFamilyOf, unionPrior, type PriorManifest } from "./prior.ts";
 
 /** Three small corpora. The corpora `b` and `c` share one input of `x@1`. The family `q@1` is not in the sampler. */
 const A: PriorManifest = { corpus: "a", specs: [{ generator: "x", version: 1, params: { n: 1 }, seeds: [1, 2, 3] }] };
@@ -20,6 +20,30 @@ const C: PriorManifest = {
   ],
 };
 const SAMPLER = ["x@1", "y@2", "z@1"];
+
+describe("the hash of the family set", () => {
+  const hash = (manifests: readonly PriorManifest[], sampler: readonly string[] = SAMPLER): string => familySet(priorBasis(manifests, "family-flat", sampler));
+
+  it("changes with a new family and with a new corpus", () => {
+    expect(hash([A, B])).toMatch(/^[0-9a-f]{12}$/);
+    expect(hash([A, B], [...SAMPLER, "w@1"])).not.toBe(hash([A, B]));
+    expect(hash([A, B, C])).not.toBe(hash([A, B]));
+    // A new version of a family has other draws
+    expect(hash([A, B], ["x@2", "y@2", "z@1"])).not.toBe(hash([A, B]));
+  });
+
+  it("does not change with the order, and reads the families without inputs", () => {
+    expect(hash([B, A], ["z@1", "y@2", "x@1"])).toBe(hash([A, B]));
+    // The prior `union` puts a family without inputs in `absent`, and the set is the same
+    expect(familySet(priorBasis([A, B], "union", SAMPLER))).toBe(hash([A, B]));
+  });
+
+  it("reads each sampler family and each committed corpus", () => {
+    const set = familySet(corporaPrior(DEFAULT_PRIOR));
+    expect(set).toBe(familySet(unionPrior()));
+    expect(set).not.toBe(familySet(priorBasis(readCorpora().slice(1), DEFAULT_PRIOR)));
+  });
+});
 
 describe("the family prior of k119", () => {
   it("counts the distinct inputs of the union, and gives the weight 0 to a sampler family without inputs", () => {

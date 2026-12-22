@@ -707,6 +707,7 @@ describe("the space coverage of k105", () => {
       ]);
       expect(series.points[2]!.date).toBe("2026-11-09 (1 common of 2)");
       expect(trendNote([first, second])).toContain(`<code>c</code> on 1 strategies (${m}): 2026-11-02, 2026-11-09 (1 common of 2)`);
+      expect(trendNote([{ ...first, families: "0a1b" }])).toContain(`<code>c</code> on 1 strategies (${m}), family set <code>0a1b</code>: 2026-11-02`);
     });
 
     it("names a lost entry with its reason and its lower bound, and ends the line of its list", () => {

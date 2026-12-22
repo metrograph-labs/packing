@@ -394,6 +394,11 @@ describe("the coverage snapshot (k105)", () => {
     expect(() => triggerOf("")).toThrow(/schedule, workflow_dispatch or push/);
   });
 
+  it("records the family set of the point", () => {
+    expect(coverageSnapshot(summary("2026-10-28", 0.6), origin, undefined, undefined, undefined, { families: "0a1b2c3d4e5f" }).trend[0]).toMatchObject({ families: "0a1b2c3d4e5f" });
+    expect(coverageSnapshot(summary("2026-10-28", 0.6), origin).trend[0]).not.toHaveProperty("families");
+  });
+
   it("names the method of a run, and a budget changes it", () => {
     expect(coverageMethod({ repeats: 5, warmup: 2 })).toBe("repeats 5, warmup 2");
     expect(coverageMethod({ repeats: 5, warmup: 2, budget: {} })).toBe("repeats 5, warmup 2, budget");
@@ -422,6 +427,14 @@ describe("the coverage snapshot (k105)", () => {
       const old = { date: "2026-10-28", run: 1, corpus: "c", commit: "a", strategies: ["a"], shares: {} };
       expect(earlierLists([old], "c", m, ["a", "b"])).toEqual([]);
       expect(earlierLists([p(["a"])], "c", undefined, ["a", "b"])).toEqual([]);
+    });
+
+    it("takes only a list with the same family set", () => {
+      const f = { ...p(["a"]), families: "one" };
+      expect(earlierLists([f], "c", m, ["a", "b"], "one")).toEqual([["a"]]);
+      expect(earlierLists([f], "c", m, ["a", "b"], "two")).toEqual([]);
+      // A point from before the field does not join a point with a hash
+      expect(earlierLists([p(["a"])], "c", m, ["a", "b"], "one")).toEqual([]);
     });
 
     it("does not take the same list, a list with an entry that the point lost, or a point with no list", () => {
@@ -590,6 +603,10 @@ describe("the coverage snapshot (k105)", () => {
       expect(runOf([point(null, list)])).toBeUndefined();
       expect(runOf([point(2, undefined)])).toBeUndefined();
       expect(runOf([])).toBeUndefined();
+      // A new family set ends the line
+      expect(stepFrom([{ ...point(2, list), families: "one" }], "c", M, list, 9, "one")?.run).toBe(2);
+      expect(stepFrom([{ ...point(2, list), families: "one" }], "c", M, list, 9, "two")).toBeUndefined();
+      expect(stepFrom([point(2, list)], "c", M, list, 9, "one")).toBeUndefined();
       // Another corpus has no line here, and a second snapshot of one run reads the point before that run
       expect(runOf([point(2, list, M, "other")])).toBeUndefined();
       expect(runOf([point(1, list), point(2, list), point(3, list)], M, 2)).toBe(1);

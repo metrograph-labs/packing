@@ -315,6 +315,7 @@ const point = fields<CoveragePoint>({
   trigger: optional(oneOf("schedule", "dispatch", "push")),
   strategies: optional(texts),
   method: optional(text),
+  families: optional(text),
   over: optional(list(fields<NonNullable<CoveragePoint["over"]>[number]>({ strategies: texts, shares: numbers, records: optional(num) }))),
   records: optional(num),
   step: optional(step),

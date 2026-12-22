@@ -57,7 +57,7 @@ import { NOT_RUN_JOB, NOT_RUN_SIZE, OVER_BUDGET } from "./budget.ts";
 import { NOT_RUN_BASE } from "./run.ts";
 import { ENTRIES } from "./entries.ts";
 import { SLOW_SET, type PairedRecord, type PairedSummary } from "./paired.ts";
-import type { PriorKind } from "./prior.ts";
+import { familySet, type PriorKind } from "./prior.ts";
 
 /** The schema of each snapshot file */
 export const SNAPSHOT_SCHEMA = "packing-site-snapshot/1";
@@ -1091,6 +1091,11 @@ export interface CoveragePoint {
   strategies?: string[];
   /** The method of the run, from `coverageMethod`. A point of a run before this field has no method, so it joins no other point. */
   method?: string;
+  /**
+   * The hash of the family set of the run, from `familySet`: the families of the sampler and the corpora of the prior.
+   * A line joins only points with one hash. A point of a run before this field has no hash, so it joins only the points before the field.
+   */
+  families?: string;
   /** The start of the run. A point of a run before this field has no start. The start does not change the line of a point. */
   trigger?: CoverageTrigger;
   /** The shares of this point over each earlier list that it contains, with one method. Each one continues the line of that list. */
@@ -1115,15 +1120,15 @@ export const coverageMethod = (run: { readonly repeats?: number; readonly warmup
   run.repeats === undefined || run.warmup === undefined ? undefined : `repeats ${run.repeats}, warmup ${run.warmup}${run.budget === undefined ? "" : ", budget"}`;
 
 /**
- * This function gives each earlier list of the trend that a new point continues. The list has one corpus, one method, and each strategy in the new list.
+ * This function gives each earlier list of the trend that a new point continues. The list has one corpus, one method, one family set, and each strategy in the new list.
  * A list with a strategy that the new point does not have gives nothing. Dropping a hard entry can raise a share, so a lost entry ends the line, and `lostEntries` names it.
  */
-export function earlierLists(trend: readonly CoveragePoint[], corpus: string, method: string | undefined, strategies: readonly string[]): string[][] {
+export function earlierLists(trend: readonly CoveragePoint[], corpus: string, method: string | undefined, strategies: readonly string[], families?: string): string[][] {
   if (method === undefined) return [];
   const current = new Set(strategies);
   const lists = new Map<string, string[]>();
   for (const p of trend) {
-    if (p.corpus !== corpus || p.method !== method || p.strategies === undefined) continue;
+    if (p.corpus !== corpus || p.method !== method || p.families !== families || p.strategies === undefined) continue;
     if (p.strategies.length < current.size && p.strategies.every((s) => current.has(s))) lists.set(p.strategies.join(","), p.strategies);
   }
   return [...lists.values()];
@@ -1143,7 +1148,8 @@ export type CoverageStep =
 
 /**
  * This function gives the earlier point of a step. It is the last point of the corpus before the run `run`, when the new point continues its line.
- * The point must have a run, the same method and a list that the new list contains. A change of the method and a lost entry end a line, so they give no step.
+ * The point must have a run, the same method, the same family set and a list that the new list contains.
+ * A change of the method, a new family set and a lost entry end a line, so they give no step.
  */
 export function stepFrom(
   trend: readonly CoveragePoint[],
@@ -1151,11 +1157,12 @@ export function stepFrom(
   method: string | undefined,
   strategies: readonly string[],
   run: number | undefined,
+  families?: string,
 ): (CoveragePoint & { run: number }) | undefined {
   const all = trend.filter((p) => p.corpus === corpus);
   const at = all.findIndex((p) => p.run === run);
   const last = (at === -1 ? all : all.slice(0, at)).at(-1);
-  if (last === undefined || last.run === null || method === undefined || last.method !== method || last.strategies === undefined) return undefined;
+  if (last === undefined || last.run === null || method === undefined || last.method !== method || last.families !== families || last.strategies === undefined) return undefined;
   const current = new Set(strategies);
   return last.strategies.every((s) => current.has(s)) ? (last as CoveragePoint & { run: number }) : undefined;
 }
@@ -1347,6 +1354,7 @@ export function coverageSnapshot(
   entries?: CoverageEntries,
   line?: {
     readonly method?: string;
+    readonly families?: string;
     readonly trigger?: CoverageTrigger;
     readonly over?: readonly CoverageOver[];
     readonly lost?: readonly CoverageOtherEntry[];
@@ -1363,6 +1371,7 @@ export function coverageSnapshot(
     commit: origin.commit,
     strategies: [...summary.strategies].sort(),
     ...(line?.method === undefined ? {} : { method: line.method }),
+    ...(line?.families === undefined ? {} : { families: line.families }),
     ...(line?.trigger === undefined ? {} : { trigger: line.trigger }),
     ...(line?.over === undefined || line.over.length === 0 ? {} : { over: [...line.over] }),
     records: summary.records,
@@ -1484,6 +1493,7 @@ function readStep(
   now: {
     readonly corpus: string;
     readonly method: string | undefined;
+    readonly families: string;
     readonly strategies: readonly string[];
     readonly run: number | undefined;
     readonly records: readonly CoverageRecord[];
@@ -1492,7 +1502,7 @@ function readStep(
     readonly folder?: string;
   },
 ): CoverageStep | undefined {
-  const from = stepFrom(trend, now.corpus, now.method, now.strategies, now.run);
+  const from = stepFrom(trend, now.corpus, now.method, now.strategies, now.run, now.families);
   if (from === undefined) return undefined;
   if (now.folder === undefined || !existsSync(join(now.folder, "records.jsonl"))) return { from: from.run, noRead: STEP_RECORDS_GONE };
   const before = readRecords(readFileSync(join(now.folder, "records.jsonl"), "utf8"));
@@ -1876,7 +1886,8 @@ export function snapshotMain(argv: readonly string[]): void {
     const records = readRecords(readFileSync(join(folder, "records.jsonl"), "utf8"));
     const strategies = [...new Set(records.filter((r) => r.skipped === undefined).map((r) => r.strategy))];
     const trend = (JSON.parse(readFileSync(file, "utf8")) as CoverageSnapshot).trend;
-    const from = stepFrom(trend, run.corpus, coverageMethod(run), strategies, Number(optionOf(argv, "--run")));
+    const manifest = JSON.parse(readFileSync(join(folder, "corpus.json"), "utf8")) as CoverageManifest;
+    const from = stepFrom(trend, run.corpus, coverageMethod(run), strategies, Number(optionOf(argv, "--run")), familySet(priorOf(manifest, coverageOptions(argv))));
     if (from !== undefined) console.log(String(from.run));
     return;
   }
@@ -1915,9 +1926,11 @@ export function snapshotMain(argv: readonly string[]): void {
     const entries = othersWithWords(coverageEntries(records, ENTRIES.map((e) => e.id), noRowOf(optionOf(argv, "--no-row")), run.errors ?? []));
     // A new entry does not restart a line: the same fit over an earlier list gives the next point of that line.
     const method = coverageMethod(run);
+    // A new family or corpus starts a new line: the points before it have another prior and other draws.
+    const families = familySet(priorOf(manifest, options));
     const event = optionOf(argv, "--event");
     const trigger = event === undefined ? undefined : triggerOf(event);
-    const over = earlierLists(earlier?.trend ?? [], run.corpus, method, grid.strategies).map((list) => {
+    const over = earlierLists(earlier?.trend ?? [], run.corpus, method, grid.strategies, families).map((list) => {
       const kept = new Set(list);
       const fit = coverage(records.filter((r) => kept.has(r.strategy)), manifest, { ...options, by: "spec" });
       return { strategies: list, shares: Object.fromEntries(fit.measures.map((m) => [m.id, m.share])), records: fit.records };
@@ -1926,9 +1939,9 @@ export function snapshotMain(argv: readonly string[]): void {
     const lost = lostEntries(earlier?.trend ?? [], run.corpus, options.run, grid.strategies, entries.others);
     for (const l of lost) console.log(`::warning::${l.entry} lost its row on ${run.corpus}: ${l.reasons.map((r) => r.because).join(", ")}`);
     const earlierFolder = optionOf(argv, "--earlier");
-    const step = readStep(earlier?.trend ?? [], { corpus: run.corpus, method, strategies: grid.strategies, run: options.run ?? undefined, records, manifest, options, ...(earlierFolder === undefined ? {} : { folder: earlierFolder }) });
+    const step = readStep(earlier?.trend ?? [], { corpus: run.corpus, method, families, strategies: grid.strategies, run: options.run ?? undefined, records, manifest, options, ...(earlierFolder === undefined ? {} : { folder: earlierFolder }) });
     if (step !== undefined) console.log(`The step from run ${step.from}: ${"noRead" in step ? `no read: ${step.noRead}` : `${step.common} common of ${step.of} pairs`}`);
-    writeSnapshot(file, coverageSnapshot(bySpec, origin, earlier, byInput, entries, { ...(method === undefined ? {} : { method }), ...(trigger === undefined ? {} : { trigger }), over, lost, ...(step === undefined ? {} : { step }) }));
+    writeSnapshot(file, coverageSnapshot(bySpec, origin, earlier, byInput, entries, { ...(method === undefined ? {} : { method }), families, ...(trigger === undefined ? {} : { trigger }), over, lost, ...(step === undefined ? {} : { step }) }));
     return;
   }
   if (kind === "paired" && folder !== undefined) {

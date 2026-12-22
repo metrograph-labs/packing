@@ -2783,6 +2783,17 @@ The hypothesis: with `draw` `active`, the share of the sample after the last rou
 - The test: the share "sample after" of the last round is above the share of the grid only, and the gap does not shrink over 4 weeks.
 - A share after the rounds that stays at the start tells that the model features do not separate the region. Then the features change, not the draw.
 
+#### The points of one line
+
+A line of the trend joins only points with one corpus, one method and one family set. `familySet` of `bench/prior.ts` gives the hash of the set.
+
+- The set is the families of the sampler with their versions, and the ids of the committed corpora.
+- A new family or a new corpus changes the prior and the draws of a point. Thus it changes the hash, and the next point starts a new line.
+- The counts and the weights are not in the hash. The ids of the corpora have a version, so new inputs mean a new id.
+- A point from before the field `families` has no hash. It joins only the other points without a hash.
+- The first point of a new line has no earlier point. Thus `coverage-shown` is 0 until the second weekly run with the same set.
+- The page shows the hash of each line under the chart.
+
 #### The first CI run
 
 The run 40810883047 (2026-10-29) used `pack-classes-v1`, `sample` 400, `draw` `active` and `features` `input`.

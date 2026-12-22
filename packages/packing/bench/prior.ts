@@ -8,6 +8,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { corpusFamilies } from "@mark1russell7/packing";
+import { canonicalHash } from "@mark1russell7/rigor-generators";
 
 /**
  * The kinds of the family prior.
@@ -179,6 +180,16 @@ export function priorWeights(basis: PriorBasis): FamilyPrior {
   const raw = basis.families.map((f) => rawWeight(basis.kind, f.inputs, basis.power ?? DEFAULT_TEMPER));
   const scale = raw.reduce((sum, w) => sum + w, 0);
   return new Map(basis.families.map((f, i) => [f.family, scale === 0 ? 0 : raw[i]! / scale]));
+}
+
+/**
+ * This function gives the hash of the family set of a basis: the keys of its sampler families, and the ids of its corpora.
+ * The order of the families and of the corpora does not change it. The counts and the weights are not in it.
+ * A new family or a new corpus changes the prior and the draws of a coverage run. Thus two points with different hashes do not compare.
+ */
+export function familySet(basis: PriorBasis): string {
+  const families = [...basis.families.map((f) => f.family), ...basis.absent].sort();
+  return canonicalHash({ families, corpora: [...basis.corpora].sort() }).slice(0, 12);
 }
 
 /** This function gives the corpora of a folder: each `.json` file, in the order of the file names. */
