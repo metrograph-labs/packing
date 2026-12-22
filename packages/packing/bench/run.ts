@@ -6,6 +6,7 @@ import {
   anchorStep,
   outputHash,
   boundMeasures,
+  partMeasures,
   BOUND_KINDS,
   checkHard,
   corpus,
@@ -605,6 +606,8 @@ export function pairValues(input: PackInput, first: PackOutput, searchMs: readon
   values[OUTSIDE_EXACT] = checkHard(input, first, DEFAULT_TOLERANCE, { exactContainer: true })["in-container"];
   // The bound of the cell and the distance of the result to it (roadmap item k51)
   Object.assign(values, boundMeasures(input, first));
+  // The measures of pack-around, only for an input with an obstacle or a locked item (roadmap item k44)
+  if ((input.obstacles ?? []).length > 0 || input.items.some((i) => i.locked === true)) Object.assign(values, partMeasures(input, first)?.measures);
   // The fill against the best fill of the placed items (k116), from 0 to 1. No placed item gives no value.
   const toBound = gapToBound(input, first, values["pack.fill"] ?? 0, values["pack.area"] ?? 0);
   if (toBound !== undefined) values[GAP_TO_BOUND] = toBound;

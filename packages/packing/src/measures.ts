@@ -26,7 +26,10 @@ export type { Direction } from "@mark1russell7/layout-contract";
 export type MeasureFamily = "density" | "aspect" | "order" | "raggedness" | "overflow" | "stability" | "determinism" | "speed" | "bound" | "balance";
 
 /** The id of a measure of the packer. The ids are those of `docs/FORMAT.md`, and `highways` uses the same ids. */
-export type MeasureId = "pack.area" | "pack.fill" | "pack.shapeFill" | "pack.whitespace" | "pack.aspect" | "pack.aspectError" | "pack.order.inversions" | "pack.order.breaks" | "pack.raggedness" | "pack.overflow" | "pack.overflow.rate" | "pack.overflow.area" | "pack.overflow.forced" | "pack.overflow.forcedArea" | "pack.overflow.excess" | "pack.overflow.forcedAreaMin" | "pack.overflow.excessArea" | "pack.stability.moved" | "pack.stability.mean" | "pack.stability.q95" | "pack.deterministic" | "pack.search.widths" | "pack.search.ms" | "pack.gap" | "pack.gapToOpt" | PackBalanceId;
+export type MeasureId = "pack.area" | "pack.fill" | "pack.shapeFill" | "pack.whitespace" | "pack.aspect" | "pack.aspectError" | "pack.order.inversions" | "pack.order.breaks" | "pack.raggedness" | "pack.overflow" | "pack.overflow.rate" | "pack.overflow.area" | "pack.overflow.forced" | "pack.overflow.forcedArea" | "pack.overflow.excess" | "pack.overflow.forcedAreaMin" | "pack.overflow.excessArea" | "pack.stability.moved" | "pack.stability.mean" | "pack.stability.q95" | "pack.deterministic" | "pack.search.widths" | "pack.search.ms" | "pack.gap" | "pack.gapToOpt" | PartMeasureId | PackBalanceId;
+
+/** The id of a measure of pack-around (roadmap item k44). `partMeasures` gives these measures. */
+export type PartMeasureId = "pack.part.fill" | "pack.slivers" | "pack.order.partBreaks";
 
 /** The id of a balance or stability measure of roadmap item k123: a suffix of `BALANCE_MEASURE_SUFFIXES` of the contract with the prefix `pack`. */
 export type PackBalanceId = `pack.${BalanceMeasureSuffix}`;
@@ -189,6 +192,10 @@ export const MEASURE_SPECS: Readonly<Record<MeasureId, MeasureSpec>> = Object.fr
   // Since k118 it is the share `boundShare`, from 0 to 1.
   "pack.gap": spec("pack.gap", "bound", "share", "lower", 0, 1, 0.005),
   "pack.gapToOpt": spec("pack.gapToOpt", "density", "ratio", "lower", 0, Infinity, 0.005),
+  // The measures of pack-around (roadmap item k44). `partMeasures` of `src/part-measures.ts` gives them, not `measure`.
+  "pack.part.fill": spec("pack.part.fill", "density", "share", "higher", 0, 1, 0.005),
+  "pack.slivers": spec("pack.slivers", "density", "share", "lower", 0, 1, 0.005),
+  "pack.order.partBreaks": anyShape(spec("pack.order.partBreaks", "order", "count", "lower", 0, Infinity, 0)),
   // The balance and stability measures of roadmap item k123. The contract gives the specs, so the joint bench has the same ones.
   ...(Object.fromEntries(balanceMeasureSpecs("pack").map((s) => [s.id, s])) as Record<PackBalanceId, MeasureSpec>),
 });
@@ -272,19 +279,31 @@ function boxView(input: PackInput, output: PackOutput): { input: PackInput; outp
  * The box of an item with a shape is the bounding box of the shape at its place (k113). It is the box that `bbox` packs.
  */
 export function boxesOf(input: PackInput, output: PackOutput): Box[] {
+  return itemBoxesOf(input, output).map(({ x, y, w, h, rank }) => ({ x, y, w, h, rank }));
+}
+
+/** A placed box with its item. */
+export interface ItemBox extends Box {
+  readonly item: Item;
+  /** The value `true` tells that the packer turned the item by 90 degrees. */
+  readonly turned: boolean;
+}
+
+/** This function gives the boxes of `boxesOf`, each with its item. The package root does not export it. */
+export function itemBoxesOf(input: PackInput, output: PackOutput): ItemBox[] {
   return rectBoxesOf(boxView(input, output));
 }
 
 /** This function gives the placed boxes of a layout of the box view: each box has the size of its item after the turn. */
-function rectBoxesOf({ input, output }: { input: PackInput; output: PackOutput }): Box[] {
+function rectBoxesOf({ input, output }: { input: PackInput; output: PackOutput }): ItemBox[] {
   const placements = new Map<string, PackOutput["placements"][number]>();
   for (const p of output.placements) if (!placements.has(p.id)) placements.set(p.id, p);
-  const boxes: Box[] = [];
+  const boxes: ItemBox[] = [];
   for (const [index, item] of input.items.entries()) {
     const p = placements.get(item.id);
     if (p === undefined || !(item.w > 0 && item.h > 0)) continue;
     const turned = p.turn === 90;
-    boxes.push({ x: p.x, y: p.y, w: turned ? item.h : item.w, h: turned ? item.w : item.h, rank: item.rank ?? index });
+    boxes.push({ x: p.x, y: p.y, w: turned ? item.h : item.w, h: turned ? item.w : item.h, rank: item.rank ?? index, item, turned });
   }
   return boxes;
 }

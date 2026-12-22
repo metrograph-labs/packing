@@ -24,6 +24,7 @@ The functions:
 | `measureChange(baseInput, baseOutput, changeInput, changeOutput)` | The stability measures of a change pair. The items match by id. |
 | `isDeterministic(first, second)` | The measure `pack.deterministic` of two runs. |
 | `gapToOpt(input, output, known)` | The measure `pack.gapToOpt`: the distance from the known best value of the input. |
+| `partMeasures(input, output)` | The measures of pack-around, and the fill of each part of the free space. |
 | `anchorStability(input, strategy, id, step, options?)` | The measures `pack.anchor.*`: how far the other items move when one anchor moves. |
 | `MEASURE_SPECS` | The family, the unit, the direction, the range and the minimum effect of each id. Each guard also has its `floor` and its `tol`. |
 
@@ -453,6 +454,39 @@ The rules:
 - `anchorStep` gives the step of the bench: 1% of the container width along the wall of the anchor. The section "Stability when an anchor moves" of `docs/BENCH.md` tells it.
 - The cost is `k + 1` packs for each anchor. A composite strategy multiplies it with the packs of its members.
 
+## Pack-around
+
+Since roadmap item k44, `partMeasures` of `src/part-measures.ts` gives the measures of a layout around obstacles. The function `measure` does not give them. The bench adds them to a record only for an input with an obstacle or a locked item.
+
+| Id | Unit | Direction | Range |
+|---|---|---|---|
+| `pack.part.fill` | share | higher | 0 to 1 |
+| `pack.slivers` | share | lower | 0 to 1 |
+| `pack.order.partBreaks` | count | lower | 0 or more |
+
+- **A part** is a free span of the split `obstacle-cuts`: a rectangle between the edges of the obstacles and the locked items.
+- **The place** of an item is its box with its margin, grown by half the gap on each side. Thus an exact tiling with a gap has no waste.
+- **The free area** `F` is the area of the parts, cut at the lower edge of the lowest place. The space below the last box is not waste.
+- A locked item is not a place, because the packer did not choose its position.
+
+**`pack.part.fill`** is the area of the places in the parts, divided by `F`. A place that goes across 2 parts counts in each part with its own area there. The list `parts` gives the same share for each part.
+
+**`pack.slivers`** is the empty area that is too narrow to use, divided by `F`.
+
+- Let `s` be the smallest side of the places. A point of the empty space is open when a square of the side `s` covers it and stays in the empty space.
+- A sliver is an empty point that is not open. No place of the layout has room there.
+- The empty share is `1 - pack.part.fill`. Thus `pack.slivers` is never more than that share, and the difference is the open space.
+
+**`pack.order.partBreaks`** counts the steps back between the parts.
+
+- The part of a box is the part with the largest area of its place. The first part wins a tie.
+- Take the boxes in the order of their rank. Each step to an earlier part counts as 1.
+- A reader who reads one part after the other then finds the boxes in order when the value is 0.
+
+`partMeasures` gives `undefined` in these cases: a shaped container, a free width, no fixed side, an obstacle that moves, an obstacle that is not a rectangle, and a layout with no box.
+
+The stability when an obstacle moves is `pack.anchor.*`, in the section "Stability when an anchor moves".
+
 ## Determinism
 
 | Id | Unit | Direction | Range |
@@ -621,6 +655,9 @@ Since 0.2.2, each measure of `MEASURE_SPECS` has the field `minEffect` of `Measu
 | `pack.search.ms` | none | A time. The times of CI change from run to run, and the time test of PROMOTION has its own rule. |
 | `pack.gap` | 0.005 | A share of a bound. A change of 0.005 counts. |
 | `pack.gapToOpt` | 0.005 | Half of 1 percent of the known best value. |
+| `pack.part.fill` | 0.005 | A share of an area from 0 to 1. |
+| `pack.slivers` | 0.005 | A share of an area from 0 to 1. |
+| `pack.order.partBreaks` | 0 | A count. |
 
 - A measure with no `minEffect` uses `RECORD_EPS` in `compareMeasure`.
 - The test `src/overflow.test.ts` pins this table, and it compares values with `compareMeasure` of the contract.

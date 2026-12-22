@@ -30,6 +30,7 @@ export {
   type LayoutMeasures,
   type MeasureFamily,
   type MeasureId,
+  type PartMeasureId,
   type MeasureOptions,
   type MeasureSpec,
   type PackBalanceId,
@@ -215,6 +216,7 @@ export {
   type BoundOptions,
   type ObjectiveBound,
 } from "./bounds.ts";
+export { partMeasures, type PartFill, type PartMeasures } from "./part-measures.ts";
 export { shelfBreaks, shelfBreaksRefusal, type ShelfBreaksResult } from "./shelf-breaks.ts";
 export { shelfOnline, shelfOnlineRefusal, type ShelfOnlineFit, type ShelfOnlineOptions, type ShelfOnlineResult } from "./shelf-online.ts";
 export { SHELF_KNAPSACK_STATES, shelfFloorCeiling, shelfKnapsack, shelfLevelsRefusal, shelfSplitFit, type ShelfLevelsResult } from "./shelf-levels.ts";

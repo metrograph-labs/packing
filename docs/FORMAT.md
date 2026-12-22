@@ -314,6 +314,9 @@ The names are lowercase, with a dot after the stage. This table is the short lis
 | `pack.overflow.excess` | count | lower | The overflow less the forced overflow. |
 | `pack.overflow.forcedAreaMin` | 0 to 1 | lower | A deprecated alias of `pack.overflow.forcedArea`, with the same value. It stays until the next minor version. |
 | `pack.overflow.excessArea` | 0 to 1 | lower | `pack.overflow.area` less `pack.overflow.forcedArea`: the overflow area that a better packer can perhaps place. |
+| `pack.part.fill` | 0 to 1 | higher | The area of the items in the free parts around the obstacles, divided by the area of the parts. |
+| `pack.slivers` | 0 to 1 | lower | The part of the free area that is empty and too narrow for each placed item. |
+| `pack.order.partBreaks` | count | lower | The steps of the rank order that go back to an earlier part. |
 | `pack.gapToOpt` | ratio | lower | The distance from the known best value of the input. Only an input with the field `known` has it. |
 | `pack.stability.moved` | 0 to 1 | lower | The part of the boxes that moved, against the run on the base input. |
 | `pack.stability.mean` | 0 or more | lower | The mean movement of a box against the base run, divided by the width of the container. |

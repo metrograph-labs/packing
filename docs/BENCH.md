@@ -379,6 +379,7 @@ For each strategy and each input of the corpus, the runner does these steps:
 4. It examines the output of the first packing with `checkHard`, and it gets the measures with `measure`.
 5. It adds the count of the move of the strategy from the trace, and `pack.outsideExact`. The section "The screen guards" tells these measures.
    It also adds `pack.bound`, `pack.bound.kind` and `pack.gap` of `boundMeasures`. `docs/MEASURES.md` tells them in the section "Bounds".
+   An input with an obstacle or a locked item also gets `pack.part.fill`, `pack.slivers` and `pack.order.partBreaks` of `partMeasures`.
    The measures of `measure` include `pack.shapeFill`, the shape area over the hull. Each corpus has only `rect` items, so it is equal to `pack.fill` there.
 6. It writes one `layout-record/1` line with the measures rounded by `roundMeasures`.
 
