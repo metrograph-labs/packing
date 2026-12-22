@@ -1527,7 +1527,7 @@ The default options give the outputs of `skyline` before k22. The hash tests `be
 
 - The locked items, the obstacles and the holes of each container shape stay as in `skyline`. The pair gaps of the frame stay too.
 - The bench entries are `skyline-mw`, `skyline-bl-waste` and `skyline-mw-waste`. Their base is `skyline`.
-- The cost for `n` boxes is `O(n W)` for a width of `W` cells. The waste map adds `O(F)` for each box, with `F` free rectangles.
+- The cost for one box is `O(R)` for `R` runs of equal height, and `R` is at most 2 for each box. In a space that is not plain, it is `O(W)` for a width of `W` cells. The waste map adds `O(F)` for each box, with `F` free rectangles.
 
 ## The MaxRects family
 
