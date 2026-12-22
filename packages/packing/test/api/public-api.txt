@@ -212,6 +212,8 @@ LADDER_RUNGS: build/index.d.ts#LADDER_RUNGS
 LADDER_SIDE: build/index.d.ts#LADDER_SIDE
 LADDER_WIDTH: build/index.d.ts#LADDER_WIDTH
 LAW_TYPES: build/index.d.ts#LAW_TYPES
+LEARNED_ORDER_SAMPLES: build/index.d.ts#LEARNED_ORDER_SAMPLES
+LEARNED_ORDER_STAGE: build/index.d.ts#LEARNED_ORDER_STAGE
 LEVEL_COUNTS: build/index.d.ts#LEVEL_COUNTS
 type LabelOptions: build/index.d.ts#LabelOptions
 type LabelPlace: build/index.d.ts#LabelPlace
@@ -226,6 +228,7 @@ type LayoutInput: @mark1russell7/layout-contract#LayoutInput (external)
 type LayoutMeasures: build/index.d.ts#LayoutMeasures
 type LayoutStrategyOptions: build/layout-strategy.d.ts#LayoutStrategyOptions
 type LayoutTree: build/index.d.ts#LayoutTree
+type LearnedOrderOptions: build/index.d.ts#LearnedOrderOptions
 type LegalizeOptions: build/index.d.ts#LegalizeOptions
 type LockWall: build/index.d.ts#LockWall
 MARTELLO_VIGO_BIN: build/index.d.ts#MARTELLO_VIGO_BIN
@@ -1900,6 +1903,12 @@ export declare const LADDER_WIDTH = 1024;
 ### build/index.d.ts#LAW_TYPES
 export declare const LAW_TYPES = 16;
 
+### build/index.d.ts#LEARNED_ORDER_SAMPLES
+export declare const LEARNED_ORDER_SAMPLES = 16;
+
+### build/index.d.ts#LEARNED_ORDER_STAGE
+export declare const LEARNED_ORDER_STAGE = "learned-order";
+
 ### build/index.d.ts#LEVEL_COUNTS
 export declare const LEVEL_COUNTS: readonly number[];
 
@@ -1987,6 +1996,12 @@ type LayoutTree = {
   readonly w: number;
   readonly h: number;
 };
+
+### build/index.d.ts#LearnedOrderOptions
+interface LearnedOrderOptions {
+  samples?: number;
+  seed?: number;
+}
 
 ### build/index.d.ts#LegalizeOptions
 interface LegalizeOptions {
@@ -2094,7 +2109,6 @@ interface NearRectsOptions {
   cell?: number;
   rounds?: number;
   seed?: number;
-  keep?: "last" | "best";
   settle?: boolean;
   keep?: "last" | "best";
 }
@@ -3608,6 +3622,9 @@ export declare function packGroups(input: PackInput, options?: PackGroupsOptions
 
 ### build/index.d.ts#packGroupsRefusal
 export declare function packGroupsRefusal(input: PackInput, options?: PackGroupsOptions): string | null;
+
+### build/index.d.ts#packLearnedOrder
+export declare function packLearnedOrder(input: PackInput, options?: LearnedOrderOptions): PackOutput;
 
 ### build/index.d.ts#packMaxRectsEvolved
 export declare function packMaxRectsEvolved(input: PackInput, options?: MaxRectsEvolvedOptions, context?: PackContext): PackOutput;

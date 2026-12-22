@@ -258,6 +258,7 @@ const STRIP_ONLY: ReadonlySet<string> = new Set([
   "force-rows",
   "force-skyline-bl-waste",
   "global-place",
+  "learned-order",
   "maxrects-evolved",
   "near-rects",
   "overlap-min-maxrects-bl-k8192",
