@@ -573,6 +573,7 @@ cards: build/index.d.ts#cards
 cardsFamily: build/index.d.ts#cardsFamily
 cellKey: build/index.d.ts#cellKey
 cellOf: build/strategy.d.ts#cellOf
+cellOfSpec: build/index.d.ts#cellOfSpec
 changeFrames: build/index.d.ts#changeFrames
 changeGenerators: build/index.d.ts#changeGenerators
 changeWalk: build/index.d.ts#changeWalk
@@ -1527,6 +1528,7 @@ interface CorpusManifest {
     version: number;
     params: GeneratorParams;
     knobs?: CorpusKnobs;
+    mode?: "online";
     seeds: number[];
   }[];
   inputs: CorpusEntry[];
@@ -1538,6 +1540,7 @@ interface CorpusSpec {
   version?: number;
   params?: GeneratorParams;
   knobs?: CorpusKnobs;
+  mode?: "offline" | "online";
   seeds: readonly number[];
 }
 
@@ -3495,6 +3498,9 @@ export declare const cardsFamily: CorpusFamily<GeneratedInput>;
 
 ### build/index.d.ts#cellKey
 export declare function cellKey(cell: PortfolioCell): string;
+
+### build/index.d.ts#cellOfSpec
+export declare function cellOfSpec(spec: Pick<CorpusSpec, "generator" | "version" | "params" | "mode">): CorpusCell;
 
 ### build/index.d.ts#changeFrames
 export declare function changeFrames(baseInput: PackInput, baseOutput: PackOutput, changeInput: PackInput, changeOutput: PackOutput, options?: ChangeFramesOptions): LayoutFrame[];
