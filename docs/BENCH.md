@@ -478,7 +478,7 @@ Time is the measure. The partner is the output. It is `outputHash` of each of th
 
 The control is the arm `coarse-cells`. It packs in a fixed count of cells, with each box width rounded up to a whole cell. So it gets a flat time from a worse pack, and its row sits in the same table with its fill. A claim on the slope must also hold the fill.
 
-The sweep of `packFreeWith` (`src/free-width.ts`) has its own read: the column of the tried widths, at each scale. The sweep costs up to approximately 73 packs, and a change of scale can change the count of distinct widths. The time of the sweep is not part of the claim on the engine.
+The sweep of `packFreeWith` (`src/free-width.ts`) has its own read: the column of the tried widths, at each scale. The sweep costs up to 73 packs. For whole sizes, two widths with the same floor need one pack, so a change of scale can change the count of packs. The time of the sweep is not part of the claim on the engine.
 
 ### The gate on the slope
 

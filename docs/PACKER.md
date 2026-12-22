@@ -1412,6 +1412,8 @@ The code of 0.1.3 builds these adapters. This document gives the contract, and t
 
 The option `samples` of the size search `log-sweep` is the count of the widths of the first pass. It is a whole number from 2 to 512, and the default is 48. Each strategy with this search throws a `RangeError` for another value. The second pass adds up to half of that count.
 
+The search does not round a width of an input with sizes that are not whole. Thus the input times a factor gives the same widths times that factor. When each size is a whole number, a pack uses the floor of the width, so the positions stay whole. `skyline` packs in cells of one unit, so its result still depends on the unit.
+
 `fromRects(rects, outer)` makes a `PackInput` from the `Rect` objects of 0.1, and `toRects(output, rects, outer)` writes the output back.
 
 ## The container layer
