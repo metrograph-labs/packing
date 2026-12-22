@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { aspectError, pack, packFree, Rect } from "@mark1russell7/packing";
+import { aspectError, pack, packFree, packWith, Rect, type PackInput } from "@mark1russell7/packing";
 
 /** This helper makes a Rect with a given size. */
 const rect = (w: number, h: number): Rect => {
@@ -101,6 +101,19 @@ describe("packFree", () => {
       const [a, b] = [ranked[i - 1]!, ranked[i]!];
       expect(b.position.y > a.position.y || (b.position.y === a.position.y && b.position.x >= a.right())).toBe(true);
     }
+  });
+
+  it.each([Infinity, -Infinity, NaN, 1e300, 513, 1, 0, -4, 12.5])("throws a RangeError for %s samples", (samples) => {
+    // With Infinity, the first pass did not end. With NaN, the search packed nothing and gave no error.
+    expect(() => packFree([rect(10, 10)], new Rect(), { samples })).toThrow(RangeError);
+    const input: PackInput = { container: { fixed: "none" }, items: [{ id: "a", w: 10, h: 10 }] };
+    for (const id of ["rows", "skyline", "shelf", "maxrects", "guillotine", "bottom-left", "best-fit"]) expect(() => packWith(id, input, { samples }), id).toThrow(/"samples" is a whole number from 2 to 512/);
+  });
+
+  it("takes the two ends of the range of samples", () => {
+    const make = () => Array.from({ length: 30 }, (_, i) => rect(5 + ((i * 13) % 31), 5 + ((i * 7) % 23)));
+    expect(packFree(make(), new Rect(), { samples: 2 }).tried).toHaveLength(2);
+    expect(packFree(make(), new Rect(), { samples: 512 }).tried.length).toBeLessThanOrEqual(768);
   });
 
   it("gives an empty result for no rects", () => {

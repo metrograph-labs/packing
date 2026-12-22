@@ -1279,6 +1279,8 @@ The code of 0.1.3 builds these adapters. This document gives the contract, and t
 | `packGuillotine` | `guillotine` | Each container size and shape. Obstacles: `fixed`. Order: `free`, `soft`. Rotation: `none`, `quarter`. New with roadmap item k23. |
 | `packFree` | the size search `log-sweep` | It wraps `rows`, `skyline`, `shelf`, `maxrects` and `guillotine`. `push` moves the items from their start positions, so a size search does not fit it. |
 
+The option `samples` of the size search `log-sweep` is the count of the widths of the first pass. It is a whole number from 2 to 512, and the default is 48. Each strategy with this search throws a `RangeError` for another value. The second pass adds up to half of that count.
+
 `fromRects(rects, outer)` makes a `PackInput` from the `Rect` objects of 0.1, and `toRects(output, rects, outer)` writes the output back.
 
 ## The container layer

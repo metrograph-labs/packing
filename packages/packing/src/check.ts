@@ -70,11 +70,11 @@ export function circleBoxes(input: PackInput, placements: readonly Placement[]):
  *   A free side goes from the origin of the container to `output.size`, with a tolerance of `RECORD_EPS` or more.
  *   Each side of `output.size` that is not finite, or that differs from a fixed side of the input, is one more break.
  * - `locked-kept`: each locked item that moved by more than `RECORD_EPS`, that turned, or that has no placement.
- *   Each item that turned with no `turnable` is a break. An obstacle that moved with no `move` is a
- *   break. An obstacle that moved out of the container is a break too. An obstacle that starts outside can stay there.
+ *   Each item that turned with no `turnable` is a break.
+ *   An obstacle that moved with no `move` is a break. An obstacle that moved out of the container is a break too. An obstacle that starts outside can stay there.
  * - `complete`: each item with no placement that is not in the overflow. A locked item breaks `locked-kept` in its place.
  *
- * A placement with an `x` or a `y` that is not finite is a break of `in-container`, and the item has no box for the other rules.
+ * A placement with an `x` or a `y` that is not finite is a break of `in-container`. The item then has no box for the other rules.
  * For a locked item, it is also a break of `locked-kept`, and the item stays at its input position. An entry of `moved`
  * that is not finite is a break of `locked-kept`, and the obstacle stays at its input position.
  *

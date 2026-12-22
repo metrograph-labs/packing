@@ -13,8 +13,23 @@ export interface FreeWidthOptions extends PackLayoutOptions {
    * The default is 1. With 0, only the area counts.
    */
   aspectWeight?: number;
-  /** The number of widths that the first pass tries. The default is 48. */
+  /** The number of widths that the first pass tries: a whole number from 2 to 512. The default is 48. */
   samples?: number;
+}
+
+/** The smallest value of the option `samples`: the width of the widest rectangle and the width of one row. */
+const MIN_SAMPLES = 2;
+
+/** The largest value of the option `samples`. The search does up to one and a half times that count of packs. */
+const MAX_SAMPLES = 512;
+
+/** This function gives the option `samples`, or its default 48. It throws a `RangeError` for a value out of the range. */
+function samplesOf(value: number | undefined): number {
+  const samples = value ?? 48;
+  if (!Number.isInteger(samples) || samples < MIN_SAMPLES || samples > MAX_SAMPLES) {
+    throw new RangeError(`The option "samples" is a whole number from ${MIN_SAMPLES} to ${MAX_SAMPLES}, not ${String(value)}.`);
+  }
+  return samples;
 }
 
 /** One width that `packFree` tried, and its result */
@@ -60,7 +75,7 @@ export function aspectError(width: number, height: number, target = 1): number {
 export function packFreeWith<T>(rects: Rect<T>[], outer: Rect<T>, options: FreeWidthOptions, place: Placer): FreeWidthResult<T> {
   const target = options.aspect ?? 1;
   const weight = options.aspectWeight ?? 1;
-  const samples = Math.max(2, Math.floor(options.samples ?? 48));
+  const samples = samplesOf(options.samples);
   const ox = outer.position.x;
   const oy = outer.position.y;
 
