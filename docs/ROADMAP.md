@@ -231,6 +231,7 @@ Status: done, done, waiting, next, done.
 | k225 | Packing in 3D: boxes in a room or a container, with rules. It comes far later: first the 2D rectangles are solved, then the other 2D shapes (k39) | strategies | later | k39 |
 | k226 | The weekly coverage run is green again. The timeout of 40 minutes stopped the arm `control` of seed 1 on 11-23 and on 11-30, so only 4 of 5 cells stayed. The timeout is 60 minutes, from the speeds of the runners (docs/BENCH.md "The nightly control"). The runs of 2026-12-07, 2026-12-14 and 2026-12-21 are green, each with 5 of 5 cells | measure | done | k120 |
 | k227 | The first pack of a slow candidate stops at its cap of 60 seconds. A worker makes the pack, and the draw stops the worker at the cap, so each arm has a time with an upper bound. The gate: a test with a pack that does not end gives the reason `slow` within the cap | measure | done | k226 |
+| k221 | One unit word for each measure spec: `share` for each value from 0 to 1, and `W` for the stability distances. The registry check of the contract refuses the other words | core | in progress |  |
 
 ## The queue
 
