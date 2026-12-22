@@ -1,9 +1,10 @@
-// The treemaps of `docs/research/CATALOG.md` (roadmap item k27): slice and dice, squarified, strip, spiral, the pivots by split size, by middle and by size, and the Hilbert and Moore curves.
+// The treemaps of `docs/research/CATALOG.md` (roadmap item k27): slice and dice, squarified, strip, spiral, the pivots by split size, by middle and by size, the Hilbert and Moore curves, and split.
 // A treemap cuts a rectangle into cells. The area of each cell is in proportion to the weight of its item. The functions
 // of this file are standalone. They are not in the registry or in a default. `treemapPack` is the
 // comparison of the catalog: each box goes to the center of its cell, and the cells scale up until each box fits.
 
 import { marginOf, type PackInput, type PackOutput } from "./contract.ts";
+import { insideInset } from "./frame.ts";
 
 /**
  * The rectangle of a treemap. It has the fields of `Rect` of the contract. A public signature with that name renames the class `Rect` of this package in the built types.
@@ -37,18 +38,18 @@ export interface TreemapStripOptions {
   readonly lookahead?: boolean;
 }
 
-/** A node with its weight, as the methods read it. */
-interface Sized {
+/** A node with its weight, as the methods read it. The module of the Voronoi treemap uses it too. */
+export interface Sized {
   readonly id: string;
   readonly weight: number;
   readonly kids?: readonly Sized[];
 }
 
-/** The method of one level: it gives one rectangle for each weight, in the order of the weights. */
-type LevelLayout = (weights: readonly number[], frame: TreemapFrame, depth: number) => TreemapFrame[];
+/** The method of one level: it gives one rectangle for each weight, in the order of the weights. The index does not export it. */
+export type LevelLayout = (weights: readonly number[], frame: TreemapFrame, depth: number) => TreemapFrame[];
 
 /** This function gives a node with the weights of its subtree. A weight that is not positive and finite is a `RangeError`. */
-function sizedOf(node: TreemapNode): Sized {
+export function sizedOf(node: TreemapNode): Sized {
   if (node.children === undefined) {
     if (!(node.weight > 0) || !Number.isFinite(node.weight)) throw new RangeError(`The weight of "${node.id}" must be positive and finite.`);
     return { id: node.id, weight: node.weight };
@@ -58,8 +59,8 @@ function sizedOf(node: TreemapNode): Sized {
   return { id: node.id, weight: sumOf(kids.map((kid) => kid.weight)), kids };
 }
 
-/** This function gives the sum of a list. */
-function sumOf(values: readonly number[]): number {
+/** This function gives the sum of a list. The index does not export it. */
+export function sumOf(values: readonly number[]): number {
   let sum = 0;
   for (const value of values) sum += value;
   return sum;
@@ -70,9 +71,17 @@ function aspectOf(w: number, h: number): number {
   return w > h ? w / h : h / w;
 }
 
-/** This function gives the leaf cells of a tree. It applies `level` to the children of each node, from the root down. */
-function layoutTree(nodes: readonly TreemapNode[], frame: TreemapFrame, level: LevelLayout): TreemapCell[] {
+/** This function gives a `RangeError` for a frame with no positive, finite width and height. The index does not export it. */
+export function checkFrame(frame: TreemapFrame): void {
   if (!(frame.w > 0) || !(frame.h > 0) || !Number.isFinite(frame.w) || !Number.isFinite(frame.h)) throw new RangeError("A treemap frame needs a positive, finite width and height.");
+}
+
+/**
+ * This function gives the leaf cells of a tree. It applies `level` to the children of each node, from the root down. The
+ * index does not export it.
+ */
+export function layoutTree(nodes: readonly TreemapNode[], frame: TreemapFrame, level: LevelLayout): TreemapCell[] {
+  checkFrame(frame);
   const cells: TreemapCell[] = [];
   const visit = (group: readonly Sized[], area: TreemapFrame, depth: number): void => {
     const rects = level(group.map((node) => node.weight), area, depth);
@@ -86,8 +95,11 @@ function layoutTree(nodes: readonly TreemapNode[], frame: TreemapFrame, level: L
   return cells;
 }
 
-/** This function cuts a frame into parallel strips in the order of the weights. With `alongX` the strips stand side by side. */
-function slice(weights: readonly number[], frame: TreemapFrame, alongX: boolean): TreemapFrame[] {
+/**
+ * This function cuts a frame into parallel strips in the order of the weights. With `alongX` the strips stand side by
+ * side. The index does not export it.
+ */
+export function slice(weights: readonly number[], frame: TreemapFrame, alongX: boolean): TreemapFrame[] {
   const total = sumOf(weights);
   let before = 0;
   return weights.map((weight) => {
@@ -110,16 +122,23 @@ export function treemapSliceDice(nodes: readonly TreemapNode[], frame: TreemapFr
 
 /**
  * This function gives the highest aspect of a row along a side, the function `worst` of Bruls 2000. The values are the
- * sum, the largest and the smallest area of the row.
+ * sum, the largest and the smallest area of the row. The index does not export it.
  */
-function worstAspect(sum: number, largest: number, smallest: number, side: number): number {
+export function worstAspect(sum: number, largest: number, smallest: number, side: number): number {
   const square = side * side;
   const total = sum * sum;
   return Math.max((square * largest) / total, total / (square * smallest));
 }
 
-/** This function gives the squarified cells of one level: a row grows along the short side of the free space. */
-function squarify(weights: readonly number[], frame: TreemapFrame): TreemapFrame[] {
+/** One row of a squarified treemap: its members in their order, its frame, and `true` for a row that stands as a column. */
+export interface SquarifiedRow {
+  readonly members: readonly number[];
+  readonly frame: TreemapFrame;
+  readonly column: boolean;
+}
+
+/** This function gives the squarified cells of one level: a row grows along the short side of the free space. `rows` gets each row, from the first. The package root does not export it. */
+export function squarify(weights: readonly number[], frame: TreemapFrame, rows?: SquarifiedRow[]): TreemapFrame[] {
   const scale = (frame.w * frame.h) / sumOf(weights);
   const order = weights.map((_, index) => index).sort((a, b) => weights[b]! - weights[a]! || a - b);
   const rects: TreemapFrame[] = new Array<TreemapFrame>(weights.length);
@@ -143,6 +162,7 @@ function squarify(weights: readonly number[], frame: TreemapFrame): TreemapFrame
     const column = free.w >= free.h;
     const row = column ? { x: free.x, y: free.y, w: depth, h: free.h } : { x: free.x, y: free.y, w: free.w, h: depth };
     const members = order.slice(start, end);
+    rows?.push({ members, frame: row, column });
     const parts = slice(members.map((index) => weights[index]!), row, !column);
     for (const [index, member] of members.entries()) rects[member] = parts[index]!;
     free = column ? { x: free.x + depth, y: free.y, w: free.w - depth, h: free.h } : { x: free.x, y: free.y + depth, w: free.w, h: free.h - depth };
@@ -547,20 +567,24 @@ export function treemapPivotSize(nodes: readonly TreemapNode[], frame: TreemapFr
   return layoutTree(nodes, frame, (weights, area) => pivots(weights, area, "size"));
 }
 
+/** The box of an item in a treemap packer, and the offset of the item in its box. */
+export interface TreemapBox {
+  readonly id: string;
+  readonly w: number;
+  readonly h: number;
+  readonly left: number;
+  readonly top: number;
+}
+
 /**
- * This function packs boxes with a treemap method, as the catalog compares a treemap with a packer. The weight of each
- * box is its area with its margin and the gap. Each box goes to the center of its cell and keeps its size. The cells
- * scale up until each box fits, so the boxes do not overlap.
- *
- * - The frame has the area of the boxes and the aspect of the container.
- * - The container must be free, because the scale sets the size. An obstacle is a `RangeError`.
- * - The result has no turns, no overflow and no moved obstacles. Read it with `measure`.
+ * This function gives the box of each item for a treemap packer. A box is the item with its margin and the gap. It has the
+ * offset of the item in the box. A container that is not free and an obstacle are a `RangeError` with the name of the packer.
  */
-export function treemapPack(input: PackInput, layout: TreemapLayout): PackOutput {
-  if (input.container.fixed !== "none") throw new RangeError('treemapPack needs a container with fixed "none", because the scale sets the size.');
-  if ((input.obstacles?.length ?? 0) > 0) throw new RangeError("treemapPack does not take obstacles.");
+export function treemapBoxes(input: PackInput, name: string): TreemapBox[] {
+  if (input.container.fixed !== "none") throw new RangeError(`${name} needs a container with fixed "none", because the scale sets the size.`);
+  if ((input.obstacles?.length ?? 0) > 0) throw new RangeError(`${name} does not take obstacles.`);
   const gap = input.gap ?? 0;
-  const boxes = input.items.map((item) => {
+  return input.items.map((item) => {
     const margin = marginOf(item);
     return {
       id: item.id,
@@ -570,6 +594,79 @@ export function treemapPack(input: PackInput, layout: TreemapLayout): PackOutput
       top: margin.top + gap / 2,
     };
   });
+}
+
+/**
+ * This function gives the cells of one level of the split treemap. Each step cuts the items `from` up to `to` into two
+ * parts in the order, with the most equal weights. The area gets a cut across its longer side. A tie goes to the first cut.
+ */
+function splits(weights: readonly number[], frame: TreemapFrame): TreemapFrame[] {
+  const prefix = prefixOf(weights);
+  const cells: TreemapFrame[] = [];
+  // A stack in place of recursion: a list of falling weights can make a chain of cuts as long as the list.
+  const stack: { readonly from: number; readonly to: number; readonly area: TreemapFrame }[] = [];
+  if (weights.length > 0) stack.push({ from: 0, to: weights.length, area: frame });
+  while (stack.length > 0) {
+    const { from, to, area } = stack.pop()!;
+    if (to - from === 1) {
+      cells.push(area);
+      continue;
+    }
+    const total = prefix[to]! - prefix[from]!;
+    const gapAt = (cut: number): number => Math.abs(2 * (prefix[cut]! - prefix[from]!) - total);
+    // The binary search finds the first cut with at least half of the weight before it.
+    let low = from + 1;
+    let high = to - 1;
+    while (low < high) {
+      const middle = (low + high) >> 1;
+      if (2 * (prefix[middle]! - prefix[from]!) >= total) high = middle;
+      else low = middle + 1;
+    }
+    const cut = low > from + 1 && gapAt(low - 1) <= gapAt(low) ? low - 1 : low;
+    const share = (prefix[cut]! - prefix[from]!) / total;
+    let first: TreemapFrame;
+    let second: TreemapFrame;
+    if (area.w >= area.h) {
+      const w = area.w * share;
+      first = { x: area.x, y: area.y, w, h: area.h };
+      second = { x: area.x + w, y: area.y, w: area.w - w, h: area.h };
+    } else {
+      const h = area.h * share;
+      first = { x: area.x, y: area.y, w: area.w, h };
+      second = { x: area.x, y: area.y + h, w: area.w, h: area.h - h };
+    }
+    // The second part goes on the stack first, so the cells come in the order of the items.
+    stack.push({ from: cut, to, area: second });
+    stack.push({ from, to: cut, area: first });
+  }
+  return cells;
+}
+
+/**
+ * This function gives the split treemap. Each step cuts the ordered items into two parts with the most equal weights.
+ * The frame gets a cut across its longer side, and each part repeats the step. The first part goes to the left or to
+ * the top.
+ *
+ * - The cells keep the input order: each cut puts the items before it to the left of or above the items after it.
+ * - The catalog row names Engdahl 2005 as the source, but this project did not find that text. The rule of this
+ *   function comes from the catalog row.
+ * - Each step makes one cut with a binary search over the sums of the weights. Thus the cost is `O(n log n)`.
+ */
+export function treemapSplit(nodes: readonly TreemapNode[], frame: TreemapFrame): TreemapCell[] {
+  return layoutTree(nodes, frame, (weights, area) => splits(weights, area));
+}
+
+/**
+ * This function packs boxes with a treemap method, as the catalog compares a treemap with a packer. The weight of each
+ * box is its area with its margin and the gap. Each box goes to the center of its cell and keeps its size. The cells
+ * scale up until each box fits, so the boxes do not overlap.
+ *
+ * - The frame has the area of the boxes and the aspect of the container. The inset of the container goes around the frame.
+ * - The container must be free, because the scale sets the size. An obstacle is a `RangeError`.
+ * - The result has no turns, no overflow and no moved obstacles. Read it with `measure`.
+ */
+export function treemapPack(input: PackInput, layout: TreemapLayout): PackOutput {
+  const boxes = treemapBoxes(input, "treemapPack");
   if (boxes.length === 0) return { placements: [], overflow: [], size: { w: 0, h: 0 }, moved: [] };
   const area = sumOf(boxes.map((box) => box.w * box.h));
   const aspect = input.container.aspect ?? 1;
@@ -584,5 +681,5 @@ export function treemapPack(input: PackInput, layout: TreemapLayout): PackOutput
     const cell = cells[index]!;
     return { id: box.id, x: (cell.x + cell.w / 2) * scale - box.w / 2 + box.left, y: (cell.y + cell.h / 2) * scale - box.h / 2 + box.top };
   });
-  return { placements, overflow: [], size: { w: frame.w * scale, h: frame.h * scale }, moved: [] };
+  return insideInset(input, { placements, overflow: [], size: { w: frame.w * scale, h: frame.h * scale }, moved: [] });
 }

@@ -3,7 +3,7 @@
 //
 //   node bench/snapshot.ts strategies <run folder> --run <id> [--baseline rows] [--release <version>] [--date YYYY-MM-DD] [--out <file>]
 //   node bench/snapshot.ts paired <run folder> --run <id> --commit <sha> --release <version> --arm-a <ref> --arm-b <ref> [--out <file>]
-//   node bench/snapshot.ts select --train <run folder>=<id> [...] --test <run folder>=<id> [...] [--out <file>]
+//   node bench/snapshot.ts select --train <run folder>=<id> [...] --test <run folder>=<id> [...] [--date YYYY-MM-DD] [--out <file>]
 //   node bench/snapshot.ts releases [--out <file>]
 //   node bench/snapshot.ts gaps <run folder> --run <id> --measure pack.gap|pack.gapToOpt [--release <version>] [--date YYYY-MM-DD] [--strategies <a,b>] [--out <file>] (the margins of data/solved-rule.json decide the count at the margin)
 //   node bench/snapshot.ts coverage <run folder> --run <id> --date YYYY-MM-DD [--release <version>] [--out <file>] [--sample <dir>] [--active <dir>] [--features family|input]
@@ -30,6 +30,7 @@ import {
   toPackInput,
   type CorpusSpec,
   type MeasureId,
+  type SelectFeatures,
   type SelectNode,
 } from "@mark1russell7/packing";
 import { verdict, type VerdictLabel, type VerdictRecord } from "@mark1russell7/layout-contract";
@@ -595,11 +596,12 @@ export function tableLeaves(table: SelectNode): TableLeaf[] {
 }
 
 /**
- * The wins of `maxrects-bl` against `rows` in each leaf of `SELECT_TABLE`. They come from the training records of k66,
- * of the CI ids 40675490363 (`pack-screen-v1`) and 40685309195 (`pack-free-v1`). A win is a fill ratio of 1.05 or more with no added hard break.
+ * The wins of `maxrects-bl` against `rows` in each leaf of `SELECT_TABLE`. `bench/select-train.ts` writes them from the training
+ * records of `pack-screen-v1` and `pack-free-v1`. A win is a fill ratio of 1.05 or more with no added hard break.
  * The comments of `SELECT_TABLE` and the table of `docs/PACKER.md` give the same counts. A test checks that the leaf ids are the ids of the table.
  */
 export const SELECT_LEAF_WINS: readonly { readonly leaf: number; readonly wins: number; readonly of: number }[] = Object.freeze([
+  // select-train:begin wins
   { leaf: 0, wins: 0, of: 15 },
   { leaf: 1, wins: 635, of: 850 },
   { leaf: 2, wins: 10, of: 210 },
@@ -607,6 +609,7 @@ export const SELECT_LEAF_WINS: readonly { readonly leaf: number; readonly wins: 
   { leaf: 4, wins: 49, of: 490 },
   { leaf: 5, wins: 7, of: 50 },
   { leaf: 6, wins: 172, of: 200 },
+  // select-train:end wins
 ]);
 
 /** The fill ratio of a win of `maxrects-bl` against `rows` in the fit of `SELECT_TABLE` */
@@ -615,14 +618,22 @@ export const SELECT_WIN_RATIO = 1.05;
 /** The count of the inputs of each leaf and the wins of the member 1 against the member 0 in each leaf */
 export type LeafWins = Map<number, { wins: number; of: number }>;
 
+/** One input with a record of both members: its wins and its two fills */
+export interface PairWin {
+  input: string;
+  win: boolean;
+  /** The fill of the member `a` and of the member `b` */
+  fills: readonly [number, number];
+}
+
 /**
- * This function counts the wins of the member `b` against the member `a` in each leaf. A win is a fill ratio `b / a` of
- * `SELECT_WIN_RATIO` or more with no added hard break. When both fills are 0, the ratio is 1. `leafOf` gives the leaf of an input id.
+ * This function gives each input with a measured record of the members `a` and `b`. A win is a fill ratio `b / a` of
+ * `SELECT_WIN_RATIO` or more with no added hard break. When both fills are 0, the ratio is 1.
  */
-export function leafWins(records: readonly SnapshotRecord[], a: string, b: string, leafOf: (input: string) => number): LeafWins {
+export function pairWins(records: readonly SnapshotRecord[], a: string, b: string): PairWin[] {
   const as = new Map<string, SnapshotRecord>();
   for (const r of records) if (r.strategy === a && r.skipped === undefined) as.set(`${r.input}#${r.seed}`, r);
-  const out: LeafWins = new Map();
+  const out: PairWin[] = [];
   for (const rb of records) {
     if (rb.strategy !== b || rb.skipped !== undefined) continue;
     const ra = as.get(`${rb.input}#${rb.seed}`);
@@ -630,8 +641,16 @@ export function leafWins(records: readonly SnapshotRecord[], a: string, b: strin
     const fb = rb.measures["pack.fill"];
     if (ra === undefined || fa === undefined || fb === undefined) continue;
     const ratio = fa === 0 ? (fb === 0 ? 1 : Infinity) : fb / fa;
-    const win = ratio >= SELECT_WIN_RATIO && breaksOf(rb) <= breaksOf(ra);
-    const leaf = leafOf(rb.input);
+    out.push({ input: rb.input, win: ratio >= SELECT_WIN_RATIO && breaksOf(rb) <= breaksOf(ra), fills: [fa, fb] });
+  }
+  return out;
+}
+
+/** This function counts the wins of `pairWins` in each leaf. `leafOf` gives the leaf of an input id. */
+export function leafWins(records: readonly SnapshotRecord[], a: string, b: string, leafOf: (input: string) => number): LeafWins {
+  const out: LeafWins = new Map();
+  for (const { input, win } of pairWins(records, a, b)) {
+    const leaf = leafOf(input);
     const t = out.get(leaf) ?? { wins: 0, of: 0 };
     t.of++;
     if (win) t.wins++;
@@ -1501,6 +1520,11 @@ function releaseOf(commit: string): string | undefined {
   return tags[0]?.slice(1);
 }
 
+/** This function gives the version in the `package.json` of a commit: the latest release at that commit. A commit after the last release tag has no other release. */
+function versionAt(commit: string): string {
+  return (JSON.parse(git("show", `${commit}:packages/packing/package.json`)) as { version: string }).version;
+}
+
 /** This function gives the origin of the code of the latest release: the release tag at or before `HEAD`, its commit and its date. */
 function releaseOrigin(source: string): SnapshotOrigin {
   const tag = git("describe", "--tags", "--abbrev=0", "--match", "v*", "HEAD");
@@ -1509,12 +1533,11 @@ function releaseOrigin(source: string): SnapshotOrigin {
 }
 
 /**
- * This function gives the origin of the data of a commit and a run. A commit outside the tags needs the release from the command line.
+ * This function gives the origin of the data of a commit and a run. A commit that no release tag contains gets the version of its `package.json`.
  * The date is the date of the commit, or `date` for a run that started later than its commit. The age of the data counts from that date.
  */
-function originOf(commit: string, run: number | null, source: string, release?: string, date?: string): SnapshotOrigin {
-  const found = release ?? releaseOf(commit);
-  if (found === undefined) throw new Error(`No release tag contains the commit ${commit}. Give the release with --release.`);
+export function originOf(commit: string, run: number | null, source: string, release?: string, date?: string): SnapshotOrigin {
+  const found = release ?? releaseOf(commit) ?? versionAt(commit);
   return { release: found, commit: git("rev-parse", "--short=7", commit), date: date ?? git("show", "-s", "--format=%cs", commit), run, source };
 }
 
@@ -1732,7 +1755,7 @@ export function writeSnapshot(file: string | URL, value: unknown): void {
 }
 
 /** This function reads the folder of one artifact of `bench.yml`. */
-function readRun(folder: string): {
+export function readRun(folder: string): {
   records: SnapshotRecord[];
   run: { corpus: string; commit: string; skipped?: unknown[]; budget?: RunBudget };
   specs: CorpusSpec[];
@@ -1744,22 +1767,28 @@ function readRun(folder: string): {
   return { records, run, specs: manifest.specs, inputs: manifest.inputs ?? [] };
 }
 
-/** This function gives the leaf of `SELECT_TABLE` for each input of a corpus. It throws when a record has another input hash. */
-function leavesOfRun(name: string, specs: readonly CorpusSpec[], records: readonly SnapshotRecord[]): (input: string) => number {
-  const leaves = new Map<string, number>();
+/** This function gives the features of `select` for each input of a corpus. It throws when a record has another input hash. */
+export function featuresOfRun(name: string, specs: readonly CorpusSpec[], records: readonly SnapshotRecord[]): (input: string) => SelectFeatures {
+  const features = new Map<string, SelectFeatures>();
   const hashes = new Map<string, string>();
   for (const file of corpus(name, specs).inputs) {
-    leaves.set(file.id, selectLeaf(selectFeatures(toPackInput(file))).leaf);
+    features.set(file.id, selectFeatures(toPackInput(file)));
     hashes.set(file.id, file.hash);
   }
   for (const r of records) {
     if (r.inputHash !== undefined && hashes.get(r.input) !== r.inputHash) throw new Error(`The input ${r.input} of the records has another hash than the generated input.`);
   }
   return (input) => {
-    const leaf = leaves.get(input);
-    if (leaf === undefined) throw new Error(`The corpus ${name} has no input ${input}.`);
-    return leaf;
+    const found = features.get(input);
+    if (found === undefined) throw new Error(`The corpus ${name} has no input ${input}.`);
+    return found;
   };
+}
+
+/** This function gives the leaf of `SELECT_TABLE` for each input of a corpus. It throws when a record has another input hash. */
+function leavesOfRun(name: string, specs: readonly CorpusSpec[], records: readonly SnapshotRecord[]): (input: string) => number {
+  const features = featuresOfRun(name, specs, records);
+  return (input) => selectLeaf(features(input)).leaf;
 }
 
 /**
@@ -1922,6 +1951,7 @@ export function snapshotMain(argv: readonly string[]): void {
       const at = spec.lastIndexOf("=");
       return { folder: spec.slice(0, at), run: Number(spec.slice(at + 1)) };
     };
+    const date = optionOf(argv, "--date");
     const origin: SnapshotOrigin[] = [releaseOrigin("packages/packing/src/select-table.ts, SELECT_TABLE")];
     const train: LeafWins = new Map();
     for (const spec of optionsOf(argv, "--train").map(parse)) {
@@ -1931,13 +1961,13 @@ export function snapshotMain(argv: readonly string[]): void {
         const t = train.get(leaf) ?? { wins: 0, of: 0 };
         train.set(leaf, { wins: t.wins + w.wins, of: t.of + w.of });
       }
-      origin.push(originOf(data.run.commit, spec.run, `bench.yml, the artifact bench-${data.run.corpus} (training)`));
+      origin.push(originOf(data.run.commit, spec.run, `bench.yml, the artifact bench-${data.run.corpus} (training)`, undefined, date));
     }
     const tests: { corpus: string; wins: LeafWins }[] = [];
     for (const spec of optionsOf(argv, "--test").map(parse)) {
       const data = readRun(spec.folder);
       tests.push({ corpus: data.run.corpus, wins: leafWins(data.records, "rows", "maxrects-bl", leavesOfRun(data.run.corpus, data.specs, data.records)) });
-      origin.push(originOf(data.run.commit, spec.run, `bench.yml, the artifact bench-${data.run.corpus} (test)`));
+      origin.push(originOf(data.run.commit, spec.run, `bench.yml, the artifact bench-${data.run.corpus} (test)`, undefined, date));
     }
     writeSnapshot(out ?? new URL("select-table.json", SNAPSHOT_DIR), selectSnapshot(train, tests, origin));
     return;

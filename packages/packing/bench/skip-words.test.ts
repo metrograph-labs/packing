@@ -1,6 +1,6 @@
 import { unsupportedOf, type Dimension, type Supports } from "@mark1russell7/packing";
 import { describe, expect, it } from "vitest";
-import { ENTRIES } from "./entries.ts";
+import { ENTRIES, FREE_FORM_ENTRIES } from "./entries.ts";
 import { benchStrategy } from "./controls.ts";
 import { skipReason } from "./run.ts";
 import { LEFT_OUT_WORDS, SKIP_ROWS, cellOfReason, leftOutWord, skipRead, staleRows, type SkipRow } from "./skip-words.ts";
@@ -47,6 +47,12 @@ describe("the word of a skip", () => {
     for (const row of SKIP_ROWS) expect(skipRead(row.entries[0]!, row.reasons[0]!).why).toBe(row.why);
   });
 
+  it("has a named free form for each entry with the word composition", () => {
+    const words = SKIP_ROWS.filter((row) => row.word === "composition").flatMap((row) => row.entries);
+    expect(FREE_FORM_ENTRIES.map((e) => e.base).sort()).toEqual([...words].sort());
+    for (const e of FREE_FORM_ENTRIES) expect(e).toMatchObject({ id: `aspect-fit-${e.base}`, strategy: "aspect-fit" });
+  });
+
   it("has no pair in two rows, because the first row would hide the second", () => {
     const pairs = SKIP_ROWS.flatMap((row) => row.entries.flatMap((entry) => row.reasons.map((reason) => `${entry}|${reason}`)));
     expect(new Set(pairs).size).toBe(pairs.length);
@@ -71,10 +77,10 @@ describe("the word of a skip", () => {
     );
     const shapes = ["circle", "convex", "ellipse", "holes", "polygon"].map((shape) => `unsupported containerShape: ${shape}`);
     // Roadmap item k29 adds treemap-spiral, a treemap that has no defined result in a container that is not a rectangle.
-    // Roadmap item k27 adds treemap-pivot-middle and treemap-pivot-size, with the same skips.
+    // Roadmap item k27 adds treemap-pivot-middle and treemap-pivot-size, with the same skips. The entries treemap-hilbert and treemap-moore come later, with the same skips too.
     const pinned = [
       ...["unsupported containerSize: freeArea", "unsupported containerSize: freeAspect"].map((reason) => `no meaning|push|${reason}`),
-      ...["treemap-pivot-split", "treemap-pivot-middle", "treemap-pivot-size", "treemap-slice-dice", "treemap-spiral", "treemap-squarified", "treemap-strip", "columns-linear-partition"].flatMap((entry) =>
+      ...["treemap-hilbert", "treemap-moore", "treemap-pivot-split", "treemap-pivot-middle", "treemap-pivot-size", "treemap-slice-dice", "treemap-spiral", "treemap-squarified", "treemap-strip"].flatMap((entry) =>
         shapes.map((reason) => `other algorithm|${entry}|${reason}`),
       ),
     ];
@@ -102,6 +108,15 @@ describe("the word of a skip", () => {
     // Roadmap item k29 adds the entry treemap-spiral. It has 5 skips, each with the word "other algorithm", so 99 pairs become 104.
     // Roadmap item k27 adds the entries treemap-pivot-middle and treemap-pivot-size: 10 skips with the word "other algorithm", so 104 pairs become 114.
     // Roadmap item k211 adds 3 level packers. Each one has 2 skips of the free forms, each with the word "composition", so 114 pairs become 120.
-    expect(counts).toEqual({ pairs: 120, done: 38, composition: 40, other: 40, meaning: 2 });
+    // The 3 packers of the corner places (k211) have the same 2 skips each, so 120 pairs become 126.
+    // Roadmap item k169 lifts the 5 shapes of bottom-left (2 entries), best-fit (3) and masonry (3): 40 pairs go, so 126 pairs become 86.
+    // Roadmap item k88 adds the entry five-block. It has 2 skips of the free forms, each with the word "composition", so 86 pairs become 88.
+    // Roadmap item k87 adds the entry width-reduction. It has 5 skips, each with the word "not done", so 88 pairs become 93.
+    // Roadmap item k86 adds the entry global-place. It has 2 skips, each with the word "composition", so 93 pairs become 95.
+    // Roadmap item k99 adds the entry phi-nlp. It has the same 2 skips, so 95 pairs become 97.
+    // The entries treemap-hilbert and treemap-moore (k27) add 10 skips with the word "other algorithm", so 97 pairs become 107.
+    // Roadmap item k84 adds the entry maxrects-evolved. It has 2 skips, each with the word "composition", so 107 pairs become 109.
+    // Roadmap item k89 adds the entry learned-order. It has 2 skips, each with the word "composition", so 109 pairs become 111.
+    expect(counts).toEqual({ pairs: 111, done: 8, composition: 56, other: 45, meaning: 2 });
   });
 });

@@ -3,7 +3,8 @@
 // It writes a full-page screenshot of each page and view, and `report.json`, to the output folder.
 //
 // A page and view fails on: a console error, a page error, a failed request or a 4xx/5xx response from the
-// site's own origin, a missing or empty `main`, and a horizontal scroll at the phone width.
+// site's own origin, a missing or empty `main`, a horizontal scroll at the phone width, and a part that does not load.
+// The check scrolls through the page first, so each part with a later load (`src/deferred.ts`) is in the screenshot.
 // A request to another origin (the fonts) is not a failure. The report shows it as a warning.
 //
 //   SITE_BASE=/packing pnpm --filter @packing/site build
@@ -16,7 +17,7 @@ import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { extname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { Browser } from "playwright";
+import type { Browser, Page as PlaywrightPage } from "playwright";
 
 interface View {
   readonly name: string;
@@ -165,6 +166,32 @@ function parseArgs(argv: readonly string[]): { out: string; list: boolean } {
   return { out, list };
 }
 
+/** The longest time for a part that loads near the view. */
+const DEFERRED_LIMIT_MS = 15_000;
+
+/** This function scrolls to each part that loads near the view and waits for it. It gives a failure for each part that does not load. */
+async function loadDeferred(tab: PlaywrightPage): Promise<string[]> {
+  const failures: string[] = [];
+  const parts = await tab.locator("[data-deferred]").evaluateAll((els) => els.map((el) => el.id));
+  for (const id of parts) {
+    const part = tab.locator(`#${id}`);
+    await part.scrollIntoViewIfNeeded();
+    try {
+      await tab.waitForFunction((name) => document.getElementById(name)?.dataset["deferred"] !== "waiting", id, { timeout: DEFERRED_LIMIT_MS });
+    } catch {
+      failures.push(`the part "${id}" did not load in ${DEFERRED_LIMIT_MS} ms`);
+      continue;
+    }
+    const state = await part.getAttribute("data-deferred");
+    if (state !== "ready") failures.push(`the part "${id}" has the state "${state ?? "none"}"`);
+  }
+  if (parts.length > 0) {
+    await tab.waitForLoadState("networkidle");
+    await tab.evaluate(() => window.scrollTo(0, 0));
+  }
+  return failures;
+}
+
 async function checkView(
   browser: Browser,
   origin: string,
@@ -236,6 +263,7 @@ async function checkView(
   let screenshot: string | null = null;
   try {
     await tab.goto(url, { waitUntil: "networkidle", timeout: 45_000 });
+    failures.push(...(await loadDeferred(tab)));
     const measured = await tab.evaluate(() => {
       const main = document.querySelector("main");
       return {

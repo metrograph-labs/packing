@@ -12,6 +12,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { corpus, packWith, strategy, toPackInput, unsupportedOf } from "@mark1russell7/packing";
 import { caseProgress, DEFAULT_OVERRUNS, startSupervisedProcess, superviseCases, type SupervisedCase, type SupervisedChild, type SupervisedEnd } from "@mark1russell7/rigor-bench/supervise";
+import type { BaselineArm } from "./baseline.ts";
 import { entry } from "./entries.ts";
 import { budgetSkips, checkDeclared, parseCorpus, runOfPairs, runPairs, type BenchEnv, type BenchOptions, type BenchPair, type BenchResult, type BudgetControl, type PairResults } from "./run.ts";
 
@@ -66,16 +67,23 @@ function risingChains(inputs: readonly SizedInput[]): SizedInput[] {
  * This function gives the cases of a run: for each entry, its inputs in rising order of their size, with each chain whole.
  *
  * The group of a case is its entry and its rank is its count of items. So 2 overruns at one size stop the entry at that size and above.
+ * `arms` is the count of the arms of a pair. A run with a baseline has 2 arms, so each pair has 2 times the budget.
  */
-export function budgetCases(strategies: readonly string[], inputs: readonly SizedInput[]): SupervisedCase[] {
+export function budgetCases(strategies: readonly string[], inputs: readonly SizedInput[], arms = 1): SupervisedCase[] {
   const rising = risingChains(inputs);
-  return strategies.flatMap((id) => rising.map((input) => ({ id: caseId(id, input.id), budgetMs: pairBudgetMs(input.nodes), groups: { "": id }, rank: input.nodes })));
+  return strategies.flatMap((id) => rising.map((input) => ({ id: caseId(id, input.id), budgetMs: arms * pairBudgetMs(input.nodes), groups: { "": id }, rank: input.nodes })));
 }
 
 /** This function gives the reason, the facts and the pair of the end of a case. */
 export function endFacts(end: SupervisedEnd): { reason: string; facts: { budgetMs: number; msAtLeast?: number; because?: string[] } } {
   if (end.kind === "over-budget") return { reason: OVER_BUDGET, facts: { budgetMs: end.budgetMs, msAtLeast: end.budgetMs } };
   return { reason: NOT_RUN_SIZE, facts: { budgetMs: end.budgetMs, because: [...end.because] } };
+}
+
+/** The baseline of a run with a budget: the folder of its checkout, and the first 7 characters of its commit. */
+export interface BaselineFolder {
+  dir: string;
+  commit: string;
 }
 
 /** The file of a job: the options of a child. */
@@ -88,6 +96,9 @@ interface JobFile {
   env: BenchEnv;
   commit?: string;
   slowPackMs: number;
+  heap?: true;
+  /** The folder of the checkout of the baseline, and its commit. The child loads the packer of the folder. */
+  baseline?: BaselineFolder;
   entryOptions?: BenchOptions["entryOptions"];
   progress: string;
   results: string;
@@ -103,9 +114,15 @@ function benchOptions(job: Omit<JobFile, "progress" | "results">, strategies?: r
     ...(job.repeats === undefined ? {} : { repeats: job.repeats }),
     ...(job.warmup === undefined ? {} : { warmup: job.warmup }),
     ...(job.commit === undefined ? {} : { commit: job.commit }),
+    ...(job.heap === undefined ? {} : { heap: job.heap }),
     ...(job.entryOptions === undefined ? {} : { entryOptions: job.entryOptions }),
     ...(strategies === undefined ? {} : { strategies }),
   };
+}
+
+/** This function gives the folder of the baseline of a job file, or `undefined` for a job without a baseline. */
+export function baselineOfJob(jobFile: string): BaselineFolder | undefined {
+  return (JSON.parse(readFileSync(jobFile, "utf8")) as JobFile).baseline;
 }
 
 /** One line of the results of a child. */
@@ -116,13 +133,14 @@ interface PairLine extends PairResults {
 /**
  * This function is the child of a run with a budget. It packs the pairs of a file in their order. It writes the results of each pair to the disk
  * before it tells the end of the pair. Thus the supervisor can stop it at each moment and keep each finished pair.
+ * `baseline` is the loaded arm of the field `baseline` of the job. The caller loads it, because an import of a folder is asynchronous.
  */
-export function runCases(jobFile: string, pairsFile: string): void {
+export function runCases(jobFile: string, pairsFile: string, baseline?: BaselineArm): void {
   const job = JSON.parse(readFileSync(jobFile, "utf8")) as JobFile;
   const pairs = JSON.parse(readFileSync(pairsFile, "utf8")) as BenchPair[];
   const progress = caseProgress(job.progress);
   runPairs(
-    benchOptions(job),
+    { ...benchOptions(job), ...(baseline === undefined ? {} : { baseline }) },
     pairs,
     (pair) => progress.start(caseId(pair.strategy, pair.input), ""),
     (pair, results) => {
@@ -179,6 +197,10 @@ export interface BudgetedOptions {
   commit?: string;
   /** The time limit of the pairs of the job, in minutes. The pairs that did not start get the reason `NOT_RUN_JOB`. */
   deadlineMinutes?: number;
+  /** The value `true` gives `allocBytes` to each measured record, as the option `heap` of `runBench` does. */
+  heap?: true;
+  /** The baseline arm. Each child loads the packer of its folder, and each pair has 2 times the budget. */
+  baseline?: BaselineFolder;
   /** The options over the options of an entry. A test uses it. */
   entryOptions?: BenchOptions["entryOptions"];
   /** This function starts a child. The default is a process of `main.ts`. A test gives its own. */
@@ -214,6 +236,8 @@ export async function runBudgeted(o: BudgetedOptions): Promise<BenchResult> {
     ...(o.repeats === undefined ? {} : { repeats: o.repeats }),
     ...(o.warmup === undefined ? {} : { warmup: o.warmup }),
     ...(o.commit === undefined ? {} : { commit: o.commit }),
+    ...(o.heap === undefined ? {} : { heap: o.heap }),
+    ...(o.baseline === undefined ? {} : { baseline: o.baseline }),
     ...(o.entryOptions === undefined ? {} : { entryOptions: o.entryOptions }),
   };
   const options = benchOptions(shared, o.strategies);
@@ -222,7 +246,8 @@ export async function runBudgeted(o: BudgetedOptions): Promise<BenchResult> {
   checkDeclared(options.corpus, inputs.map(toPackInput));
 
   const sized = inputs.map((file) => ({ id: file.id, nodes: file.boxes.length + (file.obstacles?.length ?? 0), ...(file.base === undefined ? {} : { base: file.base }) }));
-  const cases = budgetCases(o.strategies, sized);
+  const arms = o.baseline === undefined ? 1 : 2;
+  const cases = budgetCases(o.strategies, sized, arms);
   const pairOf = new Map(o.strategies.flatMap((strategyId) => inputs.map((file) => [caseId(strategyId, file.id), { strategy: strategyId, input: file.id }] as const)));
   const control = controlTimes(options);
 
@@ -314,10 +339,11 @@ export async function runBudgeted(o: BudgetedOptions): Promise<BenchResult> {
     merged.errors.sort(order);
 
     const result = runOfPairs(options, merged);
+    if (o.baseline !== undefined) result.run.baseline = o.baseline.commit;
     result.run.budget = {
-      smallPairMs: SMALL_PAIR_MS,
+      smallPairMs: arms * SMALL_PAIR_MS,
       smallItems: SMALL_ITEMS,
-      pairMs: PAIR_MS,
+      pairMs: arms * PAIR_MS,
       slowPackMs: SLOW_PACK_MS,
       overruns: DEFAULT_OVERRUNS,
       ...(o.deadlineMinutes === undefined ? {} : { deadlineMinutes: o.deadlineMinutes }),

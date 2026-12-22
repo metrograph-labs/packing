@@ -321,7 +321,6 @@ describe("the strategy bottom-left", () => {
   it("throws UnsupportedCell for each input kind out of its contract", () => {
     const container = { fixed: "size", w: 50, h: 50 } as const;
     const bad: [PackInput, string][] = [
-      [{ container: { ...container, shape: { kind: "circle", cx: 25, cy: 25, r: 25 } }, items: [{ id: "a", w: 1, h: 1 }] }, "containerShape"],
       [{ container, items: [{ id: "a", w: 1, h: 1, turnable: true }] }, "rotation"],
       [{ container, items: [{ id: "a", w: 1, h: 1, group: "g" }] }, "groups"],
       [{ container, items: [{ id: "a", w: 2, h: 2, shape: { kind: "circle", cx: 1, cy: 1, r: 1 } }] }, "itemShape"],

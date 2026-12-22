@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { breaksOf, circleInput, circlesOf, leastClearance, packCase, parseTable, smallestSquare, summarize, summaryText, type BaselineRecord, type CircleRecord } from "./circles.ts";
+import { breaksOf, CIRCLE_STRATEGIES, circleInput, circlesOf, leastClearance, packCase, parseTable, smallestSquare, summarize, summaryText, type BaselineRecord, type CircleRecord } from "./circles.ts";
 import { packWith } from "../src/index.ts";
 
-// Roadmap item k94: the comparison with the literature. The tests use made-up tables and a fake clock. The workflow circles.yml reads the true tables.
+// Roadmap items k94 and k100: the comparison with the literature. The tests use made-up tables and a fake clock. The workflow circles.yml reads the true tables.
 
 /** This function gives a clock that steps 1 millisecond at each read. */
 function fakeClock(): () => number {
@@ -31,8 +31,10 @@ describe("the families", () => {
 });
 
 describe("one case", () => {
-  it("gives the gap, the density and the exact checks", () => {
-    const r = packCase("equal", 7, 1, 64, TABLE, fakeClock());
+  it.each(CIRCLE_STRATEGIES)("gives the gap, the density and the exact checks of %s", (id) => {
+    const r = packCase(id, "equal", 7, 1, 64, TABLE, fakeClock());
+    expect(r.strategy).toBe(id);
+    expect(r.repeats > 0).toBe(id === "circle-threshold");
     expect(r.reference).toBe(3);
     expect(r.gapPercent!).toBeCloseTo(0, 4);
     expect(r.density).toBeCloseTo(7 / 9, 4);
@@ -44,7 +46,7 @@ describe("one case", () => {
   });
 
   it("gives no gap without a row of the table", () => {
-    const r = packCase("unit", 3, 1, 0, new Map(), fakeClock());
+    const r = packCase("circle-quasi-physical", "unit", 3, 1, 0, new Map(), fakeClock());
     expect([r.reference, r.gapPercent, r.msPerMove]).toEqual([null, null, 0]);
   });
 
@@ -68,6 +70,7 @@ describe("the baseline", () => {
 
 describe("the summary", () => {
   const record = (seed: number, gapPercent: number | null, more: Partial<CircleRecord> = {}): CircleRecord => ({
+    strategy: "circle-threshold",
     family: "equal",
     n: 7,
     seed,
@@ -79,7 +82,8 @@ describe("the summary", () => {
     ms: 8,
     msPerMove: seed,
     kept: 0,
-    evals: 0,
+    evals: 100 * seed,
+    repeats: 0,
     clearance: 0,
     overlaps: 0,
     outside: 0,
@@ -90,14 +94,19 @@ describe("the summary", () => {
   it("gives the best, the median and the worst gap of a case, with the baseline", () => {
     const baseline: BaselineRecord = { family: "equal", n: 7, side: 6, density: 0.6, ms: 1 };
     const [line] = summarize([record(1, 0.3), record(2, 0.1), record(3, 0.2)], [baseline]);
-    expect(line).toEqual({ family: "equal", n: 7, reference: 3, bestGap: 0.1, medianGap: 0.2, worstGap: 0.3, bestDensity: 0.73, baselineDensity: 0.6, msPerMove: 3 });
-    expect(summaryText([line!], 8, 3)).toContain("| equal | 7 | 3.0000000 | 0.1000 | 0.2000 | 0.3000 | 0.7300 | 0.6000 | true | 3.00 |");
+    expect(line).toEqual({ strategy: "circle-threshold", family: "equal", n: 7, reference: 3, bestGap: 0.1, medianGap: 0.2, worstGap: 0.3, bestDensity: 0.73, baselineDensity: 0.6, evals: 200, msPerMove: 3 });
+    expect(summaryText([line!], 8, 3)).toContain("| circle-threshold | equal | 7 | 3.0000000 | 0.1000 | 0.2000 | 0.3000 | 0.7300 | 0.6000 | true | 200 | 3.00 |");
   });
 
   it("gives a dash for a value that the run does not have", () => {
     const [line] = summarize([record(1, null)], []);
     expect([line!.bestGap, line!.baselineDensity]).toEqual([null, null]);
-    expect(summaryText([line!], 8, 1)).toContain("| equal | 7 | - | - | - | - | 0.7100 | - | - | 1.00 |");
+    expect(summaryText([line!], 8, 1)).toContain("| circle-threshold | equal | 7 | - | - | - | - | 0.7100 | - | - | 100 | 1.00 |");
+  });
+
+  it("gives one line to each strategy of a case", () => {
+    const lines = summarize([record(1, 0.3), record(1, 0.1, { strategy: "circle-quasi-physical" })], []);
+    expect(lines.map((l) => [l.strategy, l.bestGap])).toEqual([["circle-threshold", 0.3], ["circle-quasi-physical", 0.1]]);
   });
 
   it("lists each overlap, each circle outside and each change of the bytes", () => {

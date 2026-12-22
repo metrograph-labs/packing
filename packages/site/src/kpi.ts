@@ -21,6 +21,24 @@ const TREND_MIN_WEEKS = 2;
 
 const DAY_MS = 86_400_000;
 
+/** One planned value of a measure, with the date for it as YYYY-MM-DD. */
+export interface SiteTarget {
+  readonly value: number;
+  readonly by: string;
+}
+
+/** The targets of the count of the operators. A target only rises, so a missed date stays in the list. */
+export const OPERATOR_TARGETS: readonly SiteTarget[] = [
+  { value: 120, by: "2026-11-15" },
+  { value: 250, by: "2026-11-22" },
+];
+
+/** The targets of the count of the screened strategies. */
+export const SCREENED_TARGETS: readonly SiteTarget[] = [
+  { value: 1000, by: "2026-11-15" },
+  { value: 5000, by: "2026-11-22" },
+];
+
 /** One measure of the file. */
 export interface SiteMeasure {
   readonly id: string;
@@ -29,6 +47,74 @@ export interface SiteMeasure {
   readonly at: string;
   /** The text that states what the count leaves out, for a count that reads only a part of the site. */
   readonly notCounted?: string;
+  /** The planned values, in the order of their dates. */
+  targets?: SiteTarget[];
+}
+
+/** The facts of the space of strategies: its operators, its reads and its views. Each time `at` is in UTC. */
+export interface SpaceFacts {
+  /** The count of the operators of each stage, from `countOperators`. */
+  readonly byStage: Readonly<Record<string, number>>;
+  /** The count of the configs that the grammar gives with no composite, from `spaceSize`, and the levels of each number param. */
+  readonly grammar: { readonly configs: number; readonly levels: number };
+  /** The counts of `data/distinct-variants.json`. */
+  readonly variants: { readonly distinct: number; readonly examined: number; readonly probes: number; readonly at: string };
+  /** The strategies with a measured record on each input of the screen corpus. */
+  readonly screened: { readonly count: number; readonly of: number; readonly corpus: string; readonly at: string };
+  /** The entries of the bench with a measured record for each record that they owe. */
+  readonly full: { readonly count: number; readonly of: number; readonly at: string };
+  /** The shares of `pack.fill` that the fitted model predicts: over the measured records, and over a sample of the space. */
+  readonly model: { readonly records: number; readonly space: number | null; readonly tolerance: number; readonly at: string };
+  /** The counts of the measures and the dimensions of the response record. Each pair is a view of the explorer. */
+  readonly views: { readonly measures: number; readonly dimensions: number; readonly at: string };
+  /** The count of the solved regions and of the regions with a read. */
+  readonly regions: { readonly solved: number; readonly read: number; readonly at: string };
+}
+
+/** This function gives a share with 4 decimals, as the data files hold it. */
+const share4 = (value: number): number => Math.round(value * 10_000) / 10_000;
+
+/**
+ * This function gives the entries with each owed record measured, and the entries with a record. A record with a word of
+ * `LEFT_OUT_WORDS` is not owed. An entry that a budget stopped is not fully measured.
+ */
+export function fullEntries(rows: readonly { readonly entries: readonly { readonly entry: string; readonly measured: number; readonly records: number; readonly stopped: number; readonly leftOut?: Partial<Record<LeftOutWord, number>> }[] }[]): { count: number; of: number } {
+  const full = new Map<string, boolean>();
+  for (const e of rows.flatMap((row) => row.entries)) {
+    const leftOut = LEFT_OUT_WORDS.reduce((sum, word) => sum + (e.leftOut?.[word] ?? 0), 0);
+    full.set(e.entry, (full.get(e.entry) ?? true) && e.stopped === 0 && e.measured > 0 && e.measured === e.records - leftOut);
+  }
+  return { count: [...full.values()].filter(Boolean).length, of: full.size };
+}
+
+/** This function gives the measures of the space of strategies. Only a measure with a plan has targets. */
+export function spaceMeasures(facts: SpaceFacts, commitAt: string): SiteMeasure[] {
+  const { grammar, variants, screened, full, model, views, regions } = facts;
+  return [
+    ...Object.entries(facts.byStage).map(([stage, value]) => ({ id: `operators-${stage}`, value, unit: "operators", at: commitAt })),
+    {
+      id: "distinct-variants",
+      value: variants.distinct,
+      unit: `of ${variants.examined} variants with one changed param, on ${variants.probes} probes`,
+      at: variants.at,
+      notCounted: "The count reads one param at a time, at 3 levels of each number param. It leaves out the params that read a clock.",
+    },
+    {
+      id: "grammar-strategies",
+      value: grammar.configs,
+      unit: `configs with no composite, at ${grammar.levels} levels of each number param`,
+      at: commitAt,
+      notCounted: "The count leaves out each config with a composite, because their count has no useful limit.",
+    },
+    { id: "screened-strategies", value: screened.count, unit: `of ${screened.of} strategies, with a record on each input of ${screened.corpus}`, at: screened.at, targets: [...SCREENED_TARGETS] },
+    { id: "fully-measured-strategies", value: full.count, unit: `of ${full.of} entries with a record, each owed record measured`, at: full.at },
+    { id: "fitted-model-share", value: share4(model.records), unit: `of the measured records, with pack.fill within ${model.tolerance} of the held-out prediction`, at: model.at },
+    // The records are a small part of the space, so the share over the space has its own measure.
+    ...(model.space === null ? [] : [{ id: "fitted-model-share-space", value: share4(model.space), unit: `of a stratified sample of the space, with pack.fill within ${model.tolerance}`, at: model.at }]),
+    { id: "generated-views", value: views.measures * views.dimensions, unit: `views of ${views.measures} measures against ${views.dimensions} dimensions in the explorer`, at: views.at },
+    // With no region that reads, a share has no value. So the measure is not in the file.
+    ...(regions.read === 0 ? [] : [{ id: "solved-share", value: share4(regions.solved / regions.read), unit: `share: ${regions.solved} of ${regions.read} regions with a read`, at: regions.at }]),
+  ];
 }
 
 /** The data of the file, for the writer of the file. The time `at` is the time of the oldest measure. */
@@ -122,6 +208,8 @@ export interface KpiFacts {
   readonly skipsAt?: string;
   /** The value `true` when the site has the page of the response explorer. */
   readonly explorer: boolean;
+  /** The facts of the space of strategies. */
+  readonly space?: SpaceFacts;
   /** The time of the commit of the build, in UTC. */
   readonly commitAt: string;
   /** The time of the last commit of `data/law-cover.json`, in UTC. */
@@ -216,7 +304,8 @@ export function kpiInput(facts: KpiFacts, now: number): SiteKpi {
   const releases = releaseReading(facts.shownReleases, { changelog: facts.changelogReleases, current: facts.release, tags: facts.tags, versionAt: facts.versionAt }, now);
   const measures: SiteMeasure[] = [
     { id: "picker-strategies", value: facts.picker, unit: "strategies", at: facts.commitAt },
-    { id: "operators", value: facts.operators, unit: "operators", at: facts.commitAt, notCounted: OPERATORS_NOT_COUNTED },
+    { id: "operators", value: facts.operators, unit: "operators", at: facts.commitAt, notCounted: OPERATORS_NOT_COUNTED, targets: [...OPERATOR_TARGETS] },
+    ...(facts.space === undefined ? [] : spaceMeasures(facts.space, facts.commitAt)),
     { id: "stale-text", value: staleText(facts.pages, facts.strategies) + releases.gaps.length, unit: "places", at: facts.commitAt, notCounted: STALE_TEXT_NOT_COUNTED },
     { id: "release-in-flight", value: releases.inFlight === undefined ? 0 : 1, unit: releases.inFlight === undefined ? "versions" : `version ${releases.inFlight}`, at: facts.commitAt },
     // The measure counts the cells of the area and aspect laws, not the generators. The cells come from the law-cover file, so they have its time.

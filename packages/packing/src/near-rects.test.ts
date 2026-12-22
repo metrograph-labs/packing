@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { boundsOf } from "@mark1russell7/layout-contract";
 import { crossingPairs, rasterFamily } from "../bench/raster-nofit.ts";
-import { NEAR_RECTS_STAGE, packNearRects, packWith, rasterCover, turnItem, type Item, type PackInput, type PackOutput } from "./index.ts";
+import { NEAR_RECTS_RULES, NEAR_RECTS_STAGE, packNearRects, packWith, rasterCover, turnItem, type Item, type PackInput, type PackOutput } from "./index.ts";
 import { outlineOf } from "./raster-nofit.ts";
 
 /** This function gives an L shape in a box of `side` by `side`, with a square notch of half the side at the top right. */
@@ -125,9 +125,57 @@ describe("packNearRects", () => {
     expect(output.placements.map((p) => p.id)).toEqual(["b"]);
   });
 
+  it("gives a layout with keep best that is never longer than bbox, the last round or the best rule of the plain boxes", () => {
+    let shorter = 0;
+    for (let seed = 1; seed <= 8; seed++) {
+      const input = rasterFamily(seed, 24);
+      const best = packNearRects(input, { seed, keep: "best" });
+      const last = packNearRects(input, { seed });
+      const others = [last, packWith("bbox", input, {}, seed), packNearRects(input, { seed, rounds: 0, keep: "best" }), packNearRects(input, { seed, rounds: 1 })];
+      for (const other of others) expect(best.size.h).toBeLessThanOrEqual(other.size.h);
+      if (best.size.h < last.size.h) shorter++;
+      expect(best.overflow).toEqual([]);
+      expect(crossingPairs(input, best)).toBe(0);
+      expect(best.trace?.[0]?.measures?.["near.packs"]).toBeGreaterThanOrEqual(2 * NEAR_RECTS_RULES.length);
+    }
+    // A search that keeps the last round gives 0 here.
+    expect(shorter).toBeGreaterThan(0);
+  });
+
+  it("keeps the most shapes first in a container of fixed size", () => {
+    for (let seed = 1; seed <= 6; seed++) {
+      const strip = rasterFamily(seed, 24);
+      const w = strip.container.w!;
+      const input: PackInput = { ...strip, container: { w, h: w * 0.8, fixed: "size" } };
+      const last = packNearRects(input, { seed });
+      const best = packNearRects(input, { seed, keep: "best" });
+      expect(best.overflow.length).toBeLessThanOrEqual(last.overflow.length);
+      expect(best.placements.length + best.overflow.length).toBe(24);
+    }
+  });
+
+  it("settles the layout that keep best gives, and no layout gets longer", () => {
+    for (let seed = 0; seed < 6; seed++) {
+      const input = rasterFamily(seed, 14);
+      const best = packNearRects(input, { seed, keep: "best" });
+      const settled = packNearRects(input, { seed, keep: "best", settle: true });
+      expect(settled.size.h).toBeLessThanOrEqual(best.size.h);
+      expect(crossingPairs(input, settled)).toBe(0);
+      const measures = settled.trace![0]!.measures;
+      expect(measures).toMatchObject(best.trace![0]!.measures!);
+      expect(measures).toHaveProperty(["settle.moves"]);
+    }
+  });
+
+  it("gives the default layout with keep last", () => {
+    const input = rasterFamily(5, 24);
+    expect(JSON.stringify(packNearRects(input, { keep: "last" }))).toBe(JSON.stringify(packNearRects(input)));
+  });
+
   it("refuses each field that this slice does not read", () => {
     const item: Item = { id: "a", w: 2, h: 2 };
     expect(() => packNearRects(stripOf([item], 8), { rounds: -1 })).toThrow(RangeError);
+    expect(() => packNearRects(stripOf([item], 8), { keep: "first" as "last" })).toThrow(RangeError);
     expect(() => packNearRects({ container: { fixed: "none" }, items: [item] })).toThrow(RangeError);
     expect(() => packNearRects({ ...stripOf([item], 8), gap: 1 })).toThrow(RangeError);
     expect(() => packNearRects({ container: { w: 8, fixed: "width", inset: 1 }, items: [item] })).toThrow(RangeError);

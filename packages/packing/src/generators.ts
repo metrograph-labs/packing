@@ -16,6 +16,7 @@ import {
 } from "@mark1russell7/layout-contract";
 import { checkHard } from "./check.ts";
 import { DEFAULT_TOLERANCE, type Item, type LayoutContainer, type Obstacle, type PackOutput, type Region } from "./contract.ts";
+import { statedSize } from "./frame.ts";
 import {
   countCell,
   fnv1a32,
@@ -54,8 +55,8 @@ export interface CorpusGenerator<P extends GeneratorParams = GeneratorParams> {
   generate(seed: number, params?: Partial<P>, set?: string): GeneratedInput;
 }
 
-/** The edit of a step of a chain: its kind, and the family of the step before it. */
-type PartChange = { readonly kind: NonNullable<GeneratedInput["change"]>; readonly baseFamily: string };
+/** The edit of a step of a chain: its kind, and the family of the step before it. A kind that the contract does not name is not in the file. */
+type PartChange = { readonly kind?: NonNullable<GeneratedInput["change"]>; readonly baseFamily: string };
 
 /** The parts of a file that a generator makes. A generator of known-best inputs also gives the known best value. A step of a chain gives its edit. */
 type Parts = Pick<GeneratedInput, "container" | "boxes"> & { obstacles: Obstacle[]; known?: KnownBest; change?: PartChange };
@@ -1636,10 +1637,204 @@ export const changeWalk: CorpusGenerator<ChangeWalkParams> = defineGenerator<Cha
   },
 });
 
+/** The parameters of `obstacle-walk`. */
+export type ObstacleWalkParams = { obstacles: number; step: number; count: number };
+
+/** This function gives the family of one step of a chain of `obstacle-walk`. */
+const obstacleFamily = (p: ObstacleWalkParams, step: number): string => `obstacle-walk.o${p.obstacles}.n${p.count}.step${step}`;
+
+/**
+ * The generator `obstacle-walk`, version 1: a chain of moves of an obstacle on a strip with a free height (roadmap item k48).
+ *
+ * - The width is 300 to 600. The items are 20 to 60 wide and 15 to 50 high, with the ids `b0` and on.
+ * - The obstacles are rectangles of 30 to 70 by 20 to 50, with the ids `o0` and on. Each one has its own band of the width, so two of them do not overlap.
+ * - The reference height is the item area over 55% of the width. Each obstacle is in the reference height.
+ * - Step 0 has no base. Each later step is the step before it with one obstacle at a new place of its band. The items do not change.
+ * - The file of a step has a `base` and no `change`, because the contract has no name for a moved obstacle.
+ * - It is not in `corpusFamilies`, so the sampler does not draw it.
+ */
+export const obstacleWalk: CorpusGenerator<ObstacleWalkParams> = defineGenerator<ObstacleWalkParams>({
+  name: "obstacle-walk",
+  version: 1,
+  set: "change-v1",
+  defaults: { obstacles: 2, step: 0, count: 40 },
+  values: {},
+  ranges: { obstacles: [1, 4], step: [0, CHANGE_WALK_STEPS] },
+  family: (p) => obstacleFamily(p, p.step),
+  cell: (p) => cellWith("freeHeight", "rect", "scattered", "uniform", p.count),
+  build(seed, p) {
+    const w = int(stepRandom(seed, "container"), 300, 600);
+    const r = stepRandom(seed, "boxes");
+    const boxes: Item[] = Array.from({ length: p.count }, (_, i) => ({ id: `b${i}`, ...walkBox(r) }));
+    const area = boxes.reduce((s, b) => s + b.w * b.h, 0);
+    const height = Math.max(WALL_LOCKS_MIN_HEIGHT, Math.ceil(area / (0.55 * w)));
+    const band = Math.floor(w / p.obstacles);
+    const o = stepRandom(seed, "obstacles");
+    const places = Array.from({ length: p.obstacles }, (_, i) => {
+      const ow = int(o, 30, 70);
+      const oh = int(o, 20, 50);
+      return { x: i * band + int(o, 0, band - ow), y: int(o, 0, height - oh), w: ow, h: oh };
+    });
+    for (let step = 1; step <= p.step; step++) {
+      const s = stepRandom(seed, `step${step}`);
+      const at = int(s, 0, p.obstacles - 1);
+      const from = places[at]!;
+      const rows = height - from.h + 1;
+      // The new row is another row, so a move is never empty
+      places[at] = { ...from, x: at * band + int(s, 0, band - from.w), y: (from.y + int(s, 1, rows - 1)) % rows };
+    }
+    return {
+      container: { fixed: "width", w },
+      obstacles: places.map((region, i) => ({ id: `o${i}`, region: { kind: "rect", ...region } })),
+      boxes,
+      ...(p.step === 0 ? {} : { change: { baseFamily: obstacleFamily(p, p.step - 1) } }),
+    };
+  },
+});
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The generator of the item laws (roadmap item k190): one area law, one aspect law and one assortment for each input.
+
+/** The area laws of an item. `bench/law-cover.ts` reads the same names from the items. */
+export const ITEM_AREA_LAWS: readonly ["identical", "narrow", "uniform", "normal", "exponential", "log-normal", "pareto", "bimodal", "multimodal"] = Object.freeze(["identical", "narrow", "uniform", "normal", "exponential", "log-normal", "pareto", "bimodal", "multimodal"]) as readonly ["identical", "narrow", "uniform", "normal", "exponential", "log-normal", "pareto", "bimodal", "multimodal"];
+
+/** The aspect laws of an item: the law of the ratio of the width to the height. */
+export const ITEM_ASPECT_LAWS: readonly ["fixed", "narrow", "wide", "extreme-mixed", "discrete"] = Object.freeze(["fixed", "narrow", "wide", "extreme-mixed", "discrete"]) as readonly ["fixed", "narrow", "wide", "extreme-mixed", "discrete"];
+
+/** The assortments that `item-law` makes. A cut of a box fixes the laws of the pieces, so `item-law` does not make it. */
+export const ITEM_ASSORTMENTS: readonly ["all-differ", "few-types"] = Object.freeze(["all-differ", "few-types"]) as readonly ["all-differ", "few-types"];
+
+/** An area law of an item. */
+export type ItemAreaLaw = (typeof ITEM_AREA_LAWS)[number];
+
+/** An aspect law of an item. */
+export type ItemAspectLaw = (typeof ITEM_ASPECT_LAWS)[number];
+
+/** An assortment of `item-law`. */
+export type ItemAssortment = (typeof ITEM_ASSORTMENTS)[number];
+
+/** The parameters of `item-law`. */
+export type ItemLawParams = { areaLaw: ItemAreaLaw; aspectLaw: ItemAspectLaw; assortment: ItemAssortment; count: number };
+
+/** The median item area of `item-law`. A side of approximately 200 units keeps the rounding error of a side under 0.5 %. */
+const LAW_AREA = 40_000;
+
+/** The count of the types of an input of `item-law` with the assortment `few-types`. */
+export const LAW_TYPES = 16;
+
+/** The count of the draws in each stratum of the types. A stratum gives one type, at a random rank of its draws. */
+const LAW_STRATUM_DRAWS = 25;
+
+/** The fixed ratio of the width to the height of the aspect law `fixed`. */
+const LAW_FIXED_RATIO = 1.5;
+
+/** The ratios of the aspect law `discrete`, as whole numbers of the width and the height. */
+const LAW_RATIOS: readonly (readonly [number, number])[] = Object.freeze([[1, 1], [2, 1], [1, 2], [3, 1], [1, 3]]);
+
+/** This function gives a draw of the standard normal law, by the method of Box and Muller. */
+const standardNormal = (r: () => number): number => Math.sqrt(-2 * Math.log(1 - r())) * Math.cos(2 * Math.PI * r());
+
+/** This function gives one item area of an area law. The median area is near `LAW_AREA`. */
+function lawArea(r: () => number, law: ItemAreaLaw): number {
+  switch (law) {
+    case "identical":
+      return LAW_AREA;
+    case "narrow":
+      return LAW_AREA * Math.exp(-0.15 + 0.3 * r());
+    case "uniform":
+      return LAW_AREA * (0.1 + 1.9 * r());
+    case "normal":
+      return LAW_AREA * Math.max(0.2, 1 + 0.2 * standardNormal(r));
+    case "exponential":
+      return LAW_AREA * (0.1 - Math.log(1 - r()));
+    case "log-normal":
+      return LAW_AREA * Math.exp(0.6 * standardNormal(r));
+    case "pareto":
+      return 0.4 * LAW_AREA * (1 - r()) ** -0.5;
+    case "bimodal":
+      return LAW_AREA * Math.exp((r() < 0.5 ? -1.1 : 1.1) + 0.08 * standardNormal(r));
+    case "multimodal":
+      return LAW_AREA * Math.exp([-1.4, 0, 1.4][Math.floor(r() * 3)]! + 0.08 * standardNormal(r));
+  }
+}
+
+/** This function gives the whole sides of an area with an exact ratio of whole numbers. */
+function sidesOfRatio(area: number, [k, j]: readonly [number, number]): [number, number] {
+  const m = Math.max(1, Math.round(Math.sqrt(area / (k * j))));
+  return [k * m, j * m];
+}
+
+/** This function gives the whole sides of an item of an area and an aspect law. A `ratio` index picks the ratio of the law `discrete`. */
+function lawSides(r: () => number, area: number, law: ItemAspectLaw, ratio?: number): [number, number] {
+  if (law === "discrete") return sidesOfRatio(area, LAW_RATIOS[ratio ?? Math.floor(r() * LAW_RATIOS.length)]!);
+  if (law === "fixed") {
+    const w = Math.max(1, Math.round(Math.sqrt(area * LAW_FIXED_RATIO)));
+    return [w, Math.max(1, Math.round(w / LAW_FIXED_RATIO))];
+  }
+  const logRatio = law === "narrow" ? -0.25 + 0.5 * r() : law === "wide" ? -1.2 + 2.4 * r() : (r() < 0.5 ? -1 : 1) * (1.3 + 0.7 * r());
+  const w = Math.max(1, Math.round(Math.sqrt(area * Math.exp(logRatio))));
+  return [w, Math.max(1, Math.round(area / w))];
+}
+
+/** This function gives `n` areas of a law, one in each of `n` strata of equal probability, in a random order. */
+function strataAreas(r: () => number, law: ItemAreaLaw, n: number): number[] {
+  const draws = Array.from({ length: n * LAW_STRATUM_DRAWS }, () => lawArea(r, law)).sort((a, b) => a - b);
+  const out = Array.from({ length: n }, (_, g) => draws[g * LAW_STRATUM_DRAWS + Math.floor(r() * LAW_STRATUM_DRAWS)]!);
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(r() * (i + 1));
+    [out[i], out[j]] = [out[j]!, out[i]!];
+  }
+  return out;
+}
+
+/** This function gives the size label of the cell of an area law and an aspect law. */
+function lawSizes(area: ItemAreaLaw, aspect: ItemAspectLaw): SizeDistribution {
+  if (aspect === "extreme-mixed") return "extremeAspect";
+  if (area === "identical" || area === "bimodal") return area;
+  if (area === "narrow") return "nearIdentical";
+  if (area === "multimodal") return "bimodal";
+  return area === "uniform" || area === "normal" ? "uniform" : "heavyTail";
+}
+
+/**
+ * The generator `item-law`, version 1: each input has one area law, one aspect law and one assortment (roadmap item k190).
+ * The container is a strip. Its width is the larger of the widest item and the root of the item area.
+ *
+ * - With `all-differ`, each item has its own draw of the area law and the aspect law.
+ * - With `few-types`, the input has `LAW_TYPES` types, one in each stratum of the area law, and each type has the same count of items.
+ *   Thus the means of the inputs stay near each other, and the pooled areas keep the shape of the law.
+ * - The laws `fixed` and `discrete` give exact ratios of whole numbers. With the area law `identical`, the items then have 1 to 5 types.
+ * - The width of the strip is not a divisor of the item area. Thus the items do not claim a cut of a box.
+ */
+export const itemLaw: CorpusGenerator<ItemLawParams> = defineGenerator<ItemLawParams>({
+  name: "item-law",
+  version: 1,
+  set: "laws-v1",
+  defaults: { areaLaw: "log-normal", aspectLaw: "wide", assortment: "all-differ", count: 80 },
+  values: { areaLaw: ITEM_AREA_LAWS, aspectLaw: ITEM_ASPECT_LAWS, assortment: ITEM_ASSORTMENTS },
+  family: (p) => `item-law.${p.areaLaw}.${p.aspectLaw}.${p.assortment}.n${p.count}`,
+  cell: (p) => cellWith("freeHeight", "rect", "none", lawSizes(p.areaLaw, p.aspectLaw), p.count),
+  build(seed, p) {
+    const r = stepRandom(seed, "boxes");
+    let sizes: [number, number][];
+    if (p.assortment === "few-types") {
+      const types = strataAreas(r, p.areaLaw, LAW_TYPES).map((a, i) => lawSides(r, a, p.aspectLaw, i % LAW_RATIOS.length));
+      sizes = Array.from({ length: p.count }, (_, i) => types[i % LAW_TYPES]!);
+    } else {
+      sizes = Array.from({ length: p.count }, () => lawSides(r, lawArea(r, p.areaLaw), p.aspectLaw));
+    }
+    const total = sizes.reduce((sum, [w, h]) => sum + w * h, 0);
+    const widest = sizes.reduce((max, [w]) => Math.max(max, w), 1);
+    let width = Math.max(widest, Math.round(Math.sqrt(total)));
+    if (total % width === 0) width++;
+    return { container: containerOf("freeHeight", width, 0), obstacles: [], boxes: itemsOf(sizes) };
+  },
+});
+
 // ---------------------------------------------------------------------------------------------------------------------
 
 /** Each generator of the package. */
-export const generators: readonly CorpusGenerator[] = Object.freeze([rectScattered, rectGrid, rectGridV2, gallery, dashboard, cards, wordCloud, edgeCases, perfectCut, consecutiveSquares, berkeyWang, martelloVigo, tallRow, skylineGap, blTrap, halfWide, ladder,hopperTurton, burkeKendallWhitwell, beasleyGcut, wallLocks, changeWalk] as CorpusGenerator[]);
+export const generators: readonly CorpusGenerator[] = Object.freeze([rectScattered, rectGrid, rectGridV2, gallery, dashboard, cards, wordCloud, edgeCases, perfectCut, consecutiveSquares, berkeyWang, martelloVigo, tallRow, skylineGap, blTrap, halfWide, ladder,hopperTurton, burkeKendallWhitwell, beasleyGcut, wallLocks, changeWalk, obstacleWalk, itemLaw] as CorpusGenerator[]);
 
 /** The generators of the classes of the literature (roadmap item k106). */
 export const classGenerators: readonly CorpusGenerator[] = Object.freeze([berkeyWang, martelloVigo] as CorpusGenerator[]);
@@ -1648,10 +1843,13 @@ export const classGenerators: readonly CorpusGenerator[] = Object.freeze([berkey
 export const anchorGenerators: readonly CorpusGenerator[] = Object.freeze([wallLocks] as CorpusGenerator[]);
 
 /** The generators of the chains of changes (roadmap item k48). They have no corpus family, so the sampler does not draw them. */
-export const changeGenerators: readonly CorpusGenerator[] = Object.freeze([changeWalk] as CorpusGenerator[]);
+export const changeGenerators: readonly CorpusGenerator[] = Object.freeze([changeWalk, obstacleWalk] as CorpusGenerator[]);
 
 /** The generators of the inputs for the worst case (roadmap item k107). */
 export const worstGenerators: readonly CorpusGenerator[] = Object.freeze([tallRow, skylineGap, blTrap, halfWide, ladder] as CorpusGenerator[]);
+
+/** The generators of the item laws (roadmap item k190). */
+export const lawGenerators: readonly CorpusGenerator[] = Object.freeze([itemLaw] as CorpusGenerator[]);
 
 /** The generators of the published sets of strip packing (roadmap item k46). */
 export const stripGenerators: readonly CorpusGenerator[] = Object.freeze([hopperTurton, burkeKendallWhitwell, beasleyGcut] as CorpusGenerator[]);
@@ -1711,10 +1909,11 @@ const numberOf = (dims: DimensionValues, name: string): number => {
   return v;
 };
 
-/** This function tells if a locked box at its input position stays clear of each obstacle and in the container, by the rules of `checkHard`. */
+/** This function tells if a locked box at its input position stays clear of each obstacle and in the container, by the rules of `checkHard`. The near side of a free axis counts too. */
 function lockedClear(box: Item, file: Pick<GeneratedInput, "container" | "obstacles">): boolean {
   const input = toPackInput({ container: file.container, boxes: [box], ...(file.obstacles === undefined ? {} : { obstacles: file.obstacles }) });
-  const output: PackOutput = { placements: [{ id: box.id, x: box.x ?? 0, y: box.y ?? 0 }], overflow: [], size: { w: 0, h: 0 }, moved: [] };
+  const placements = [{ id: box.id, x: box.x ?? 0, y: box.y ?? 0 }];
+  const output: PackOutput = { placements, overflow: [], size: statedSize(input, placements), moved: [] };
   const hard = checkHard(input, output, DEFAULT_TOLERANCE, { exactContainer: false });
   return hard["no-overlap"] === 0 && hard["in-container"] === 0;
 }
@@ -1742,6 +1941,20 @@ function withKnobs(file: GeneratedInput, dims: DimensionValues): GeneratedInput 
     ...(gap === 0 ? {} : { gap }),
   };
   return { ...body, hash: hashInput(body) };
+}
+
+/**
+ * This function gives an input with a margin and a gap over it, for a spec of a corpus file (roadmap item k65).
+ * With no value above 0, it gives the same input. A margin or a gap makes a known best value wrong, so the function
+ * removes `known`, as the registry does. It throws a `RangeError` for a value below 0 or a value that is not finite.
+ */
+export function withMarginAndGap(file: GeneratedInput, knobs: { margin?: number; gap?: number } = {}): GeneratedInput {
+  const { margin = 0, gap = 0, ...other } = knobs;
+  if (Object.keys(other).length > 0) throw new RangeError(`A spec has the knobs margin and gap, not ${Object.keys(other).join(", ")}.`);
+  for (const [name, value] of Object.entries({ margin, gap })) if (!Number.isFinite(value) || value < 0) throw new RangeError(`The knob "${name}" is a number of 0 or more, not ${String(value)}.`);
+  if (round3(margin) === 0 && round3(gap) === 0) return file;
+  const { known: _known, ...rest } = file;
+  return withKnobs(rest, { margin, gap });
 }
 
 /** The data of a family, after its generator. */
@@ -2023,6 +2236,19 @@ export const beasleyGcutFamily: CorpusFamily<GeneratedInput> = familyOf(beasleyG
   seeding: "stepRandom(seed, boxes) gives the sides of the pieces. The side gives the container, so the container takes no random numbers.",
 });
 
+/** The family of `itemLaw`: one area law, one aspect law and one assortment for each input (roadmap item k190). */
+export const itemLawFamily: CorpusFamily<GeneratedInput> = familyOf(itemLaw, {
+  meaning: "Items of one area law, one aspect law and one assortment, in a strip. bench/law-cover.ts reads the laws back from the items.",
+  dimensions: [
+    ownerDimension("areaLaw", { kind: "enum", values: ITEM_AREA_LAWS, default: "log-normal", meaning: "The law of the item areas.", engines: ["packing"] }),
+    ownerDimension("aspectLaw", { kind: "enum", values: ITEM_ASPECT_LAWS, default: "wide", meaning: "The law of the ratio of the width to the height of an item.", engines: ["packing"] }),
+    ownerDimension("assortment", { kind: "enum", values: ITEM_ASSORTMENTS, default: "all-differ", meaning: "Each item with its own draw, or 16 types with the same count of items.", engines: ["packing"] }),
+    countDimension(80),
+  ],
+  crossEngine: "libm-dependent",
+  seeding: "stepRandom(seed, boxes) gives the sizes. The rule gives the width of the strip.",
+});
+
 /** The family of `wallLocks`: 1 to 4 locked items on the walls of a box (roadmap item k111). */
 export const wallLocksFamily: CorpusFamily<GeneratedInput> = familyOf(wallLocks, {
   meaning: "Locked items on the walls of a box, and free items. The measure anchorStability moves one locked item along its wall.",
@@ -2063,4 +2289,5 @@ export const corpusFamilies: readonly CorpusFamily<GeneratedInput>[] = Object.fr
   burkeKendallWhitwellFamily,
   beasleyGcutFamily,
   wallLocksFamily,
+  itemLawFamily,
 ]);

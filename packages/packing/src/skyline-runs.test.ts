@@ -1,8 +1,7 @@
-import { mulberry32 } from "@mark1russell7/rigor-generators";
+import { mulberry32, sha256Hex } from "@mark1russell7/rigor-generators";
 import { describe, expect, it } from "vitest";
 import { clearMoves, moveCount, MOVES } from "./moves.ts";
 import { Rect } from "./rect.ts";
-import { sha256Hex } from "./sha256.ts";
 import { lowestWindow, packSkyline, type SkylineOptions, type SkylineRule } from "./skyline.ts";
 import { SkylineRuns } from "./skyline-runs.ts";
 

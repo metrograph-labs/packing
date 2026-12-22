@@ -134,6 +134,14 @@ export const RESTARTS_ENTRIES: readonly BenchEntry[] = Object.freeze([
 ]);
 
 /**
+ * The composite entry of roadmap item k213. It is not in the pool of the oracle. It packs with its base, then it moves each
+ * free box up until the box touches a box or a wall.
+ */
+export const COMPACT_ENTRIES: readonly BenchEntry[] = Object.freeze([
+  { id: "compact-maxrects-bl", strategy: "compact", options: { strategy: "maxrects", options: { rule: "bl" } }, base: "maxrects-bl" },
+]);
+
+/**
  * The composite entries of roadmap item k91. They are not in the pool of the oracle. Each one packs the bounding box of each shape with its member.
  * On an input with only `rect` items, each one gives the output of its base.
  */
@@ -161,14 +169,18 @@ export const OVERLAP_MIN_ENTRIES: readonly BenchEntry[] = Object.freeze([
 ]);
 
 /**
- * The composite entries of roadmap item k26: the searches over orders. They are not in the pool of the oracle. Each one has 16 packs of its member.
- * The base is that member. The moves are `move.anneal`, `move.genetic` and `move.tabu`.
+ * The composite entries of roadmap items k26 and k212: the searches over orders. They are not in the pool of the oracle. Each one has 16 packs of its member.
+ * The base is that member. The moves are `move.anneal`, `move.genetic`, `move.tabu` and `move.walk`. Each walk entry has one acceptance rule.
  */
 export const ORDER_SEARCH_ENTRIES: readonly BenchEntry[] = Object.freeze([
   { id: "anneal-maxrects-bl-k16", strategy: "anneal", options: { member: { id: "maxrects-bl", strategy: "maxrects", options: { rule: "bl" } }, iterations: 16 }, base: "maxrects-bl" },
   { id: "anneal-skyline-k16", strategy: "anneal", options: { member: "skyline", iterations: 16 }, base: "skyline" },
   { id: "genetic-maxrects-bl-k16", strategy: "genetic", options: { member: { id: "maxrects-bl", strategy: "maxrects", options: { rule: "bl" } }, iterations: 16, population: 4 }, base: "maxrects-bl" },
   { id: "tabu-maxrects-bl-k16", strategy: "tabu", options: { member: { id: "maxrects-bl", strategy: "maxrects", options: { rule: "bl" } }, iterations: 16, neighbors: 4 }, base: "maxrects-bl" },
+  { id: "climb-maxrects-bl-k16", strategy: "walk", options: { member: { id: "maxrects-bl", strategy: "maxrects", options: { rule: "bl" } }, iterations: 16, accept: "climb" }, base: "maxrects-bl" },
+  { id: "threshold-maxrects-bl-k16", strategy: "walk", options: { member: { id: "maxrects-bl", strategy: "maxrects", options: { rule: "bl" } }, iterations: 16, accept: "threshold" }, base: "maxrects-bl" },
+  { id: "record-maxrects-bl-k16", strategy: "walk", options: { member: { id: "maxrects-bl", strategy: "maxrects", options: { rule: "bl" } }, iterations: 16, accept: "record" }, base: "maxrects-bl" },
+  { id: "late-maxrects-bl-k16", strategy: "walk", options: { member: { id: "maxrects-bl", strategy: "maxrects", options: { rule: "bl" } }, iterations: 16, accept: "late" }, base: "maxrects-bl" },
 ]);
 
 /**
@@ -191,14 +203,6 @@ export const FORCE_ENTRIES: readonly BenchEntry[] = Object.freeze([
   { id: "force-skyline-bl-waste", strategy: "force", options: { member: { id: "skyline-bl-waste", strategy: "skyline", options: { wasteMap: true } } }, base: "skyline-bl-waste" },
 ]);
 
-/** The ids of the composite entries. Each one packs an input with other entries. */
-export const COMPOSITE_IDS: ReadonlySet<string> = new Set([...PORTFOLIO_ENTRIES, ...ASPECT_FIT_ENTRIES, ...SELECT_ENTRIES, ...RESTARTS_ENTRIES, ...BBOX_ENTRIES, ...RUIN_RECREATE_ENTRIES, ...OVERLAP_MIN_ENTRIES, ...ORDER_SEARCH_ENTRIES, ...RELAX_ENTRIES, ...FORCE_ENTRIES].map((e) => e.id));
-
-/** This function tells if an entry id is a composite entry. */
-export function isComposite(id: string): boolean {
-  return COMPOSITE_IDS.has(id);
-}
-
 /**
  * The entries of the standalone strategies of roadmap item k141: one for each method. They are not members of the single entries of
  * the adversary or of the sets of a portfolio. Thus the results of those tools do not change.
@@ -210,10 +214,19 @@ export const STANDALONE_ENTRIES: readonly BenchEntry[] = Object.freeze([
   { id: "shelf-split-fit", strategy: "shelf-split-fit", options: {} },
   { id: "shelf-floor-ceiling", strategy: "shelf-floor-ceiling", options: {} },
   { id: "shelf-knapsack", strategy: "shelf-knapsack", options: {} },
+  { id: "corner-points", strategy: "corner-points", options: {} },
+  { id: "extreme-points", strategy: "extreme-points", options: {} },
+  { id: "skyline-score", strategy: "skyline-score", options: {} },
+  { id: "five-block", strategy: "five-block", options: {} },
+  { id: "width-reduction", strategy: "width-reduction", options: {} },
+  { id: "global-place", strategy: "global-place", options: {} },
+  { id: "maxrects-evolved", strategy: "maxrects-evolved", options: {} },
   { id: "beam", strategy: "beam", options: {} },
   { id: "exact-strip", strategy: "exact-strip", options: {} },
   { id: "binary-height", strategy: "binary-height", options: {} },
   { id: "near-rects", strategy: "near-rects", options: {} },
+  { id: "learned-order", strategy: "learned-order", options: {} },
+  { id: "phi-nlp", strategy: "phi-nlp", options: {} },
   { id: "raster-nofit", strategy: "raster-nofit", options: {} },
   { id: "masonry-shortest", strategy: "masonry", options: { method: "shortest" } },
   { id: "masonry-lpt", strategy: "masonry", options: { method: "lpt" } },
@@ -225,11 +238,64 @@ export const STANDALONE_ENTRIES: readonly BenchEntry[] = Object.freeze([
   { id: "treemap-pivot-middle", strategy: "treemap", options: { method: "pivot-split", pivot: "middle" } },
   { id: "treemap-pivot-size", strategy: "treemap", options: { method: "pivot-split", pivot: "size" } },
   { id: "treemap-spiral", strategy: "treemap", options: { method: "spiral" } },
+  { id: "treemap-hilbert", strategy: "treemap", options: { method: "hilbert" } },
+  { id: "treemap-moore", strategy: "treemap", options: { method: "moore" } },
   { id: "side-anchors-first-left", strategy: "side-anchors", options: { first: { side: "left", at: 0.5 } } },
 ]);
 
 /** The ids of `STANDALONE_ENTRIES`. */
 export const STANDALONE_IDS: ReadonlySet<string> = new Set(STANDALONE_ENTRIES.map((e) => e.id));
+
+/** The entries that pack only a strip. Each one refuses a container with a free area or a free aspect. */
+const STRIP_ONLY: ReadonlySet<string> = new Set([
+  "beam",
+  "binary-height",
+  "corner-points",
+  "exact-strip",
+  "extreme-points",
+  "five-block",
+  "force-maxrects-bl",
+  "force-rows",
+  "force-skyline-bl-waste",
+  "global-place",
+  "learned-order",
+  "maxrects-evolved",
+  "near-rects",
+  "overlap-min-maxrects-bl-k8192",
+  "overlap-min-skyline-k8192",
+  "phi-nlp",
+  "raster-nofit",
+  "relax-maxrects-bl",
+  "relax-rows",
+  "relax-skyline-bl-waste",
+  "shelf-breaks",
+  "shelf-floor-ceiling",
+  "shelf-knapsack",
+  "shelf-online",
+  "shelf-split-fit",
+  "side-anchors-first-left",
+  "skyline-score",
+  "sleator",
+]);
+
+/**
+ * The free forms by composition: one entry `aspect-fit-<entry>` for each entry that packs only a strip. The width search of `aspect-fit`
+ * gives that entry a container with a free area or a free aspect. The name shows the wrapper, and the base is the wrapped entry.
+ * The list is not in `ENTRIES`, because on each other cell the output is the output of the base. The word `free-forms` of `--strategies` names it.
+ */
+export const FREE_FORM_ENTRIES: readonly BenchEntry[] = Object.freeze(
+  [...OVERLAP_MIN_ENTRIES, ...RELAX_ENTRIES, ...FORCE_ENTRIES, ...COMPACT_ENTRIES, ...STANDALONE_ENTRIES]
+    .filter((e) => STRIP_ONLY.has(e.id))
+    .map((e) => ({ id: `aspect-fit-${e.id}`, strategy: "aspect-fit", options: { strategy: e.strategy, options: e.options }, base: e.id })),
+);
+
+/** The ids of the composite entries. Each one packs an input with other entries. */
+export const COMPOSITE_IDS: ReadonlySet<string> = new Set([...PORTFOLIO_ENTRIES, ...ASPECT_FIT_ENTRIES, ...SELECT_ENTRIES, ...RESTARTS_ENTRIES, ...BBOX_ENTRIES, ...RUIN_RECREATE_ENTRIES, ...OVERLAP_MIN_ENTRIES, ...ORDER_SEARCH_ENTRIES, ...RELAX_ENTRIES, ...FORCE_ENTRIES, ...COMPACT_ENTRIES, ...FREE_FORM_ENTRIES].map((e) => e.id));
+
+/** This function tells if an entry id is a composite entry. */
+export function isComposite(id: string): boolean {
+  return COMPOSITE_IDS.has(id);
+}
 
 /** The strategies of the registry with no entry of their own. The variants of each rule replace them. */
 const VARIANTS_ONLY: ReadonlySet<string> = new Set(["maxrects", "guillotine"]);
@@ -252,12 +318,13 @@ export const ENTRIES: readonly BenchEntry[] = Object.freeze([
   ...ORDER_SEARCH_ENTRIES,
   ...RELAX_ENTRIES,
   ...FORCE_ENTRIES,
+  ...COMPACT_ENTRIES,
   ...STANDALONE_ENTRIES,
 ]);
 
-/** This function gives the entry of an id. It throws a `RangeError` for an id that is not an entry. */
+/** This function gives the entry of an id, also of a free form. It throws a `RangeError` for an id that is not an entry. */
 export function entry(id: string): BenchEntry {
-  const found = ENTRIES.find((e) => e.id === id);
+  const found = ENTRIES.find((e) => e.id === id) ?? FREE_FORM_ENTRIES.find((e) => e.id === id);
   if (found === undefined) throw new RangeError(`"${id}" is not an entry of the benchmark: ${ENTRIES.map((e) => e.id).join(", ")}.`);
   strategy(found.strategy);
   return found;
@@ -265,5 +332,5 @@ export function entry(id: string): BenchEntry {
 
 /** This function gives the base of each entry with a base, by entry id. */
 export function basesOf(): Record<string, string> {
-  return Object.fromEntries(ENTRIES.flatMap((e) => (e.base === undefined ? [] : [[e.id, e.base]])));
+  return Object.fromEntries([...ENTRIES, ...FREE_FORM_ENTRIES].flatMap((e) => (e.base === undefined ? [] : [[e.id, e.base]])));
 }

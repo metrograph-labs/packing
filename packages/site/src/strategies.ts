@@ -26,10 +26,9 @@ import { mountChrome } from "./chrome.ts";
 import { CORPUS_LABELS, MEASURE_LABELS } from "./data.ts";
 import { strategySnapshots } from "./strategy-snapshots.ts";
 import { LABEL_LOOK } from "./format.ts";
-import surveyJson from "../../../docs/research/survey.json?raw";
-import { mountSurvey } from "./survey-section.ts";
-import { parseSurvey } from "./survey-model.ts";
+import { whenNear } from "./deferred.ts";
 import "./style.css";
+import "./chrome.css";
 import "./pages.css";
 import "./cards.css";
 
@@ -261,13 +260,7 @@ function follow(): void {
 }
 
 apply();
-mountSurvey(parseSurvey(surveyJson), {
-  lead: $("sv-lead"),
-  tiles: $("sv-tiles"),
-  classes: $("sv-classes"),
-  statuses: $("sv-statuses"),
-  count: $("sv-count"),
-  rows: $("sv-rows"),
-});
+// The survey is below the cards, so its code and its data load when it comes near the view
+whenNear($("survey"), () => import("./survey-page.ts"));
 window.addEventListener("hashchange", follow);
 follow();

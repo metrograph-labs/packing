@@ -276,6 +276,24 @@ function sizeOf(input: PackInput, frame: Frame, placements: Placement[], moved: 
   };
 }
 
+/**
+ * This function moves a packing from the corner of a free container to the inside of its inset. It is for a layout that sets
+ * its own size. The size gets the inset on each side. Without an inset or a placement, the output is the same object.
+ */
+export function insideInset(input: PackInput, output: PackOutput): PackOutput {
+  const inset = input.container.inset ?? 0;
+  if (inset === 0 || output.placements.length === 0) return output;
+  const placements = output.placements.map((placement) => ({ ...placement, x: placement.x + inset, y: placement.y + inset }));
+  return { ...output, placements, size: { w: output.size.w + 2 * inset, h: output.size.h + 2 * inset } };
+}
+
+/** This function gives the size of the container for placements in the axes of the input, with no moved obstacle. It has the rule of `sizeOf`. */
+export function statedSize(input: PackInput, placements: readonly Placement[]): { w: number; h: number } {
+  const bounds = containerBounds(input);
+  const { right, bottom } = extentOf(input, placements, [], bounds, input.container.inset ?? 0, turnItem);
+  return { w: Number.isFinite(bounds.w) ? bounds.w : right, h: Number.isFinite(bounds.h) ? bounds.h : bottom };
+}
+
 /** This function gives a region with the axes changed: x for y, and w for h. */
 export function transposeRegion(region: Region): Region {
   switch (region.kind) {

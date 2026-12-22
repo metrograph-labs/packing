@@ -1,9 +1,8 @@
 // The page of the fixed studies: the paired speed test of k67 and the select table. Both come from CI runs of 2026-10-28.
 // The page reads only the snapshot files of `packages/site/data/`. It has no data stamp until a scheduled workflow writes the table of select again.
 
-import { marked } from "marked";
-import speedText from "../content/results-speed.md?raw";
-import selectText from "../content/results-select.md?raw";
+import speedHtml from "../content/results-speed.md?html";
+import selectHtml from "../content/results-select.md?html";
 import pairedJson from "../data/paired-k67.json?raw";
 import selectJson from "../data/select-table.json?raw";
 import { mountChrome } from "./chrome.ts";
@@ -11,6 +10,7 @@ import { CORPUS_LABELS, parseSnapshot } from "./data.ts";
 import { esc, msText, originHtml } from "./format.ts";
 import { pickHolds, ratioAt, stepText } from "./results-model.ts";
 import "./style.css";
+import "./chrome.css";
 import "./pages.css";
 
 const $ = <T extends HTMLElement>(id: string): T => {
@@ -27,7 +27,7 @@ mountChrome($("links"), "results");
 // ---- The paired speed test of k67 ----
 
 function mountSpeed(): void {
-  $("speed-text").innerHTML = marked.parse(speedText, { async: false });
+  $("speed-text").innerHTML = speedHtml;
   $("speed-origin").innerHTML = originHtml(paired.origin);
   const s = paired.slow;
   $("speed-tiles").innerHTML = `
@@ -57,7 +57,7 @@ function mountSpeed(): void {
 // ---- The select table ----
 
 function mountSelect(): void {
-  $("select-text").innerHTML = marked.parse(selectText, { async: false });
+  $("select-text").innerHTML = selectHtml;
   $("select-origin").innerHTML = originHtml(select.origin);
   const label = (corpus: string): string => CORPUS_LABELS[corpus]?.label ?? corpus;
   $("leaves").innerHTML = select.leaves

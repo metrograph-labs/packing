@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { changelogFaults, changelogVersions } from "@mark1russell7/site-pages";
-import { emittedCells, kpiInput, segmentOf, staleText, trendLines, trendSegments, weeklyTrend, type KpiFacts, type SegmentedPoint } from "./kpi.ts";
+import { changelogFaults, changelogVersions, kpiProblems } from "@mark1russell7/site-pages";
+import { emittedCells, fullEntries, kpiInput, OPERATOR_TARGETS, SCREENED_TARGETS, segmentOf, staleText, trendLines, trendSegments, weeklyTrend, type KpiFacts, type SegmentedPoint, type SpaceFacts } from "./kpi.ts";
 
 const at = (date: string): number => Date.parse(`${date}T12:00:00Z`);
 
@@ -198,6 +198,62 @@ describe("the input families", () => {
 
   it("does not join two laws whose names join to the same text", () => {
     expect(emittedCells([{ area: "a|b", aspect: "c" }, { area: "a", aspect: "b|c" }])).toBe(2);
+  });
+});
+
+describe("the measures of the space of strategies", () => {
+  const time = "2026-11-03T00:00:00Z";
+  const space: SpaceFacts = {
+    byStage: { order: 11, placement: 23 },
+    grammar: { configs: 7641, levels: 3 },
+    variants: { distinct: 115, examined: 152, probes: 91, at: time },
+    screened: { count: 14, of: 31, corpus: "pack-screen-v1", at: time },
+    full: { count: 49, of: 58, at: time },
+    model: { records: 0.36171, space: 0.0395, tolerance: 0.02, at: time },
+    views: { measures: 4, dimensions: 4, at: time },
+    regions: { solved: 3, read: 8, at: time },
+  };
+  const measures = (facts: Partial<SpaceFacts> = {}) => kpiInput({ ...FACTS, space: { ...space, ...facts } }, 0).measures;
+  const value = (id: string, facts?: Partial<SpaceFacts>): number | undefined => measures(facts).find((m) => m.id === id)?.value;
+
+  it("gives each measure of the plan, with the operators of each stage", () => {
+    const ids = ["operators-order", "operators-placement", "distinct-variants", "grammar-strategies", "screened-strategies", "fully-measured-strategies", "fitted-model-share", "fitted-model-share-space", "generated-views", "solved-share"];
+    expect(ids.map((id) => value(id))).toEqual([11, 23, 115, 7641, 14, 49, 0.3617, 0.0395, 16, 0.375]);
+    expect(measures().find((m) => m.id === "solved-share")?.unit).toBe("share: 3 of 8 regions with a read");
+    expect(measures().find((m) => m.id === "distinct-variants")?.at).toBe(time);
+  });
+
+  it("has a target with a date on the operators and on the screened strategies, and on no other measure", () => {
+    const targets = Object.fromEntries(measures().filter((m) => m.targets !== undefined).map((m) => [m.id, m.targets]));
+    expect(targets).toEqual({ operators: [...OPERATOR_TARGETS], "screened-strategies": [...SCREENED_TARGETS] });
+    // A target only rises
+    for (const list of [OPERATOR_TARGETS, SCREENED_TARGETS]) {
+      expect(list.map((t) => t.value)).toEqual(list.map((t) => t.value).sort((a, b) => a - b));
+      expect(list.map((t) => t.by)).toEqual(list.map((t) => t.by).sort());
+    }
+    expect(OPERATOR_TARGETS.at(-1)!.value).toBeGreaterThanOrEqual(250);
+    expect(SCREENED_TARGETS.at(-1)!.value).toBeGreaterThanOrEqual(5000);
+  });
+
+  it("gives no share with no read, in place of a 0", () => {
+    expect(value("solved-share", { regions: { solved: 0, read: 0, at: time } })).toBeUndefined();
+    expect(value("fitted-model-share-space", { model: { ...space.model, space: null } })).toBeUndefined();
+    expect(kpiInput(FACTS, 0).measures.some((m) => m.id === "distinct-variants")).toBe(false);
+  });
+
+  it("gives a file that the format kpi/1 accepts", () => {
+    const file = kpiInput({ ...FACTS, space }, 0);
+    expect(kpiProblems({ format: "kpi/1", commit: "0".repeat(40), ...file })).toEqual([]);
+  });
+
+  it("counts an entry as fully measured only with each owed record in each row", () => {
+    const row = (entry: string, measured: number, records: number, more = {}) => ({ entry, measured, records, stopped: 0, ...more });
+    const rows = [
+      { entries: [row("whole", 5, 5), row("half", 2, 5), row("left-out", 3, 5, { leftOut: { "no meaning": 2 } }), row("stopped", 5, 5, { stopped: 1 }), row("none", 0, 0)] },
+      { entries: [row("whole", 7, 7), row("later", 7, 7)] },
+      { entries: [row("later", 6, 7)] },
+    ];
+    expect(fullEntries(rows)).toEqual({ count: 2, of: 6 });
   });
 });
 

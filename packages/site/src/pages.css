@@ -1,90 +1,4 @@
-/* The header links of each page, and the pages of results and news. The colors come from style.css. */
-
-.links a[aria-current="page"] {
-  color: var(--ink);
-  text-decoration: none;
-  border-bottom: 2px solid var(--accent);
-}
-
-.page {
-  width: 100%;
-  max-width: 1080px;
-  margin: 0 auto;
-  padding: 8px 16px 32px;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
-}
-
-.toc {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  padding: 3px;
-  background: var(--well);
-  border-radius: 10px;
-  justify-self: start;
-}
-
-.toc a {
-  padding: 4px 12px;
-  border-radius: 8px;
-  color: var(--ink);
-  font-weight: 500;
-  text-decoration: none;
-}
-
-.toc a:hover {
-  background: var(--surface);
-}
-
-.panel {
-  background: var(--surface);
-  border: 1px solid var(--rule);
-  border-radius: 14px;
-  box-shadow: var(--shadow);
-  padding: 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  min-width: 0;
-  scroll-margin-top: 12px;
-}
-
-.panel h3,
-.panel h4 {
-  margin: 8px 0 0;
-  font-size: 1rem;
-}
-
-.prose h2 {
-  font-size: 1.35rem;
-  letter-spacing: -0.01em;
-  margin: 0 0 6px;
-}
-
-.prose p {
-  margin: 0 0 8px;
-  max-width: 72ch;
-}
-
-.prose ul {
-  margin: 0;
-  padding-left: 1.2em;
-  max-width: 72ch;
-  color: var(--muted);
-}
-
-.prose li {
-  margin: 3px 0;
-}
-
-.controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-}
+/* The parts of the measured pages: the results, the strategies, the compare page, the explorer and the news. The home page does not load this file. */
 
 /* The tiles of a headline: one number each */
 .tiles {
@@ -998,6 +912,21 @@
   gap: 4px;
 }
 
+.crank {
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--accent) 16%, transparent);
+  color: var(--accent);
+}
+
+.tile .tid {
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 1rem;
+  overflow-wrap: anywhere;
+}
+
 .cbest {
   font-size: 0.75rem;
   font-weight: 600;
@@ -1039,10 +968,6 @@
   outline: 2px solid var(--accent);
   outline-offset: 2px;
   border-radius: 8px;
-}
-
-.hint code {
-  overflow-wrap: anywhere;
 }
 
 /* The space coverage of k105: a meter in each tile, the error bars, the index bars and the trend chart */

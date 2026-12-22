@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { NO_BREAKS, readHard } from "../bench/hard-read.ts";
 import {
+  allStrategies,
+  cellOf,
   checkHard,
   createContext,
   fromRects,
@@ -9,7 +12,9 @@ import {
   pack,
   Rect,
   strategy,
+  supportsCell,
   toRects,
+  UnsupportedCell,
   type LayoutContainer,
   type Item,
   type Obstacle,
@@ -28,6 +33,8 @@ interface Shape {
   locked: boolean;
   movable?: boolean;
   starts?: boolean;
+  /** With `true`, an input has a circle, an ellipse and a polygon obstacle, so its space is not plain. */
+  curves?: boolean;
 }
 
 /** This helper gives a whole number from lo to hi. */
@@ -58,6 +65,19 @@ function randomInput(seed: number, shape: Shape): PackInput {
       obstacles.push(obstacle);
       taken.push(box);
     }
+  }
+
+  if (shape.curves) {
+    const at = (size: number): { x: number; y: number } => ({ x: origin.x + int(r, 0, W - size), y: origin.y + int(r, 0, H - size) });
+    const c = at(60);
+    const e = at(70);
+    const p = at(60);
+    const curved: Obstacle[] = [
+      { id: "circle", region: { kind: "circle", cx: c.x + 30, cy: c.y + 30, r: int(r, 5, 30) } },
+      { id: "ellipse", region: { kind: "ellipse", cx: e.x + 35, cy: e.y + 35, rx: int(r, 5, 35), ry: int(r, 5, 35) } },
+      { id: "polygon", region: { kind: "polygon", points: [[p.x, p.y], [p.x + 60, p.y + 20], [p.x + 25, p.y + 60]] } },
+    ];
+    obstacles.push(...curved);
   }
 
   const items: Draft<Item>[] = [];
@@ -160,7 +180,30 @@ const SHAPES: Record<string, Shape[]> = {
   push: (["size", "width", "height"] as const).map((fixed) => ({ fixed, obstacles: true, locked: true, movable: true, starts: true })),
 };
 
+/** The strategies of the inputs with curved obstacles, and the strategies for a rectangle with no obstacle. */
+const FREE_SIZE: readonly { id: string; curves: boolean; options?: Record<string, unknown> }[] = [
+  { id: "rows", curves: true },
+  { id: "shelf", curves: true },
+  { id: "skyline", curves: true },
+  { id: "skyline", curves: true, options: { rule: "mw", wasteMap: true } },
+  { id: "bottom-left", curves: false },
+  { id: "best-fit", curves: false },
+];
+
 const SEEDS = 120;
+
+describe.each(FREE_SIZE)("the strategy $id with the curves $curves and the options $options", ({ id, curves, options }) => {
+  it("places each item in a container with a free side", () => {
+    for (const fixed of ["width", "height", "none"] as const) {
+      for (let seed = 1; seed <= SEEDS / 2; seed++) {
+        const made = randomInput(seed * 7919 + fixed.length, { fixed, obstacles: false, locked: false, curves });
+        // `best-fit` refuses the ranks
+        const input = supportsCell(strategy(id).supports, cellOf(made)) ? made : { ...made, items: made.items.map(({ rank: _rank, ...item }) => item) };
+        expect(readHard(input, packWith(id, input, options, seed)), `${id} ${fixed} seed ${seed}`).toEqual(NO_BREAKS);
+      }
+    }
+  });
+});
 
 describe.each(Object.keys(SHAPES))("the strategy %s", (id) => {
   for (const shape of SHAPES[id]!) {
@@ -224,6 +267,28 @@ describe("the adapters", () => {
     expect(xs).toEqual({ b: 0, c: 10, a: 20 });
   });
 
+  it("refuse an item with no area, with one error for each strategy", () => {
+    const ids = allStrategies.map((s) => s.id);
+    expect(ids.length).toBeGreaterThan(30);
+    for (const id of ids) {
+      // A size of 0 is a legal number of an item with no area. A size below 0 and a NaN size are not legal numbers, so they give a `RangeError` with the field.
+      for (const [size, error] of [[{ w: 0, h: 2 }, UnsupportedCell], [{ w: 2, h: 0 }, UnsupportedCell], [{ w: 0, h: 0 }, UnsupportedCell], [{ w: -1, h: 2 }, RangeError], [{ w: Number.NaN, h: 2 }, RangeError]] as const) {
+        for (const gap of [0, 1]) {
+          for (const fixed of ["width", "size", "none"] as const) {
+            const input: PackInput = { container: { fixed, ...(fixed === "none" ? {} : { w: 10 }), ...(fixed === "size" ? { h: 10 } : {}) }, items: [{ id: "a", w: 4, h: 2 }, { id: "z", ...size }], gap };
+            // `aspect-fit` has no default for its member and its target, and `compact` has none for its member
+            const options = id === "aspect-fit" ? { strategy: "rows", targetAspect: 1 } : id === "compact" ? { strategy: "rows" } : {};
+            expect(() => packWith(id, input, options), `${id} ${JSON.stringify(input)}`).toThrow(error);
+          }
+        }
+      }
+    }
+    const strip: PackInput = { container: { fixed: "width", w: 10 }, items: [{ id: "a", w: 4, h: 2 }, { id: "z", w: 0, h: 2 }] };
+    for (const id of ["rows", "shelf", "skyline", "bottom-left", "best-fit", "sleator"]) {
+      expect(() => packWith(id, strip), id).toThrow("The strategy refuses the input: item z needs positive finite sizes.");
+    }
+  });
+
   it("turn the axes for a fixed height", () => {
     const input: PackInput = { container: { h: 30, fixed: "height" }, items: [10, 10, 10, 10].map((s, i) => ({ id: `i${i}`, w: s * 2, h: s })) };
     const output = packWith("shelf", input, { sortOrder: "input" });
@@ -245,6 +310,43 @@ describe("the adapters", () => {
     const output = packWith("skyline", { container: { w: 50, fixed: "width" }, items: [{ id: "wide", w: 60, h: 5 }, { id: "ok", w: 5, h: 5 }] });
     expect(output.overflow).toEqual(["wide"]);
     expect(output.placements.map((p) => p.id)).toEqual(["ok"]);
+  });
+
+  it("put the items whose widths have the width of the container as their sum in one row", () => {
+    // 1 - 0.9 is less than 0.1, and 0.1 + 0.2 is more than 0.3: each float sum has a rounding error
+    const cases: [number, number[]][] = [[1, [0.9, 0.1]], [0.3, [0.2, 0.1]], [0.3, [0.1, 0.2]], [0.7, [0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1]]];
+    const round: PackInput["obstacles"] = [{ id: "o", region: { kind: "circle", cx: 0.1, cy: 5, r: 0.05 } }];
+    for (const [w, widths] of cases) {
+      const items: Item[] = widths.map((x, i) => ({ id: `i${i}`, w: x, h: 1 }));
+      for (const [id, options] of [["rows", {}], ["shelf", {}], ["shelf", { fit: "next" }], ["shelf", { fit: "first" }], ["shelf", { fit: "best" }]] as const) {
+        for (const obstacles of [[], round]) {
+          const label = `${id} ${JSON.stringify(options)} ${w} ${obstacles.length}`;
+          const strip: PackInput = { container: { w, fixed: "width" }, items, obstacles };
+          expect(new Set(packWith(id, strip, options).placements.map((p) => p.y)), label).toEqual(new Set([0]));
+          const box: PackInput = { container: { w, h: obstacles.length > 0 ? 6 : 1, fixed: "size" }, items, obstacles };
+          const output = packWith(id, box, options);
+          expect(output.overflow, label).toEqual([]);
+          expect(checkHard(box, output), label).toEqual(ZERO);
+        }
+      }
+    }
+  });
+
+  it("keep the open row of a fixed size for a later item when an item finds no place", () => {
+    const items: Item[] = [{ id: "a", w: 6, h: 6 }, { id: "b", w: 6, h: 5 }, { id: "c", w: 4, h: 5 }];
+    const input: PackInput = { container: { w: 10, h: 10, fixed: "size" }, items };
+    // The circle is under the items, and it makes the space of the container not plain
+    const round: PackInput = { container: { w: 10, h: 12, fixed: "size" }, items: items.map((i) => ({ ...i, h: i.h + 1 })), obstacles: [{ id: "o", region: { kind: "circle", cx: 9, cy: 11, r: 0.5 } }] };
+    for (const id of ["shelf", "rows"]) {
+      for (const file of [input, round]) {
+        const output = packWith(id, file, { sortOrder: "input" });
+        expect(output.overflow, id).toEqual(["b"]);
+        expect(output.placements, id).toEqual([{ id: "a", x: 0, y: 0 }, { id: "c", x: 6, y: 0 }]);
+        expect(checkHard(file, output), id).toEqual(ZERO);
+      }
+    }
+    expect(packWith("shelf", input).overflow).toEqual(["b"]);
+    expect(packWith("shelf", round).overflow).toEqual(["b"]);
   });
 
   it("give the same result as pack of 0.1 through fromRects and toRects", () => {

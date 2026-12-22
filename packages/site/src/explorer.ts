@@ -9,6 +9,7 @@ import { coverageLine, explorerFacts, RECORD_ORIGIN, type ExplorerFacts } from "
 import { oldGapNote } from "./gap-definition.ts";
 import { esc, originHtml } from "./format.ts";
 import "./style.css";
+import "./chrome.css";
 import "./pages.css";
 
 const $ = <T extends HTMLElement>(id: string): T => {

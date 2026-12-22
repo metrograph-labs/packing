@@ -4,7 +4,7 @@
 import type { SolvedRule } from "./atlas-model.ts";
 import type { LawCoverCount } from "./corpus-cover-model.ts";
 import { DataFileError, faultsOf, readShape, type DataFault, type Shape } from "./data-shape.ts";
-import { LAW_COVER_SHAPE, SNAPSHOT_SHAPES, SOLVED_RULE_SHAPE, STRATEGY_FILE_SHAPE } from "./data-shapes.ts";
+import { LAW_COVER_SHAPE, SNAPSHOT_SHAPES, SOLVED_RULE_SHAPE, STRATEGY_FILE_SHAPE, VARIANTS_SHAPE } from "./data-shapes.ts";
 import { marginFaults } from "./gap-definition.ts";
 
 /** The schema of each snapshot file */
@@ -694,6 +694,31 @@ export function strategySnapshotOf(file: StrategyFile): StrategySnapshot {
 /** This function reads the text of `data/law-cover.json`. It throws a `DataFileError` for a file with a fault. */
 export const parseLawCover = (text: string): LawCoverCount => readShape(text, LAW_COVER_SHAPE);
 
+/** One variant of `data/distinct-variants.json`, with its verdict of the distinctness gate */
+export interface VariantRow {
+  readonly id: string;
+  readonly stage: string;
+  readonly verdict: "distinct" | "same" | "no-read";
+  /** The id of the first variant with the same outputs. It is the id of the row when no variant before it has them. */
+  readonly canonical: string;
+  /** The operators with the same outputs */
+  readonly sameAs: readonly string[];
+}
+
+/** The counts and the rows of `data/distinct-variants.json`. */
+export interface VariantCounts {
+  readonly schema: "packing-distinct-variants/1";
+  readonly levels: number;
+  readonly probes: number;
+  readonly operators: number;
+  readonly examined: number;
+  readonly distinct: number;
+  readonly rows: readonly VariantRow[];
+}
+
+/** This function reads the text of `data/distinct-variants.json`. It throws a `DataFileError` for a file with a fault. */
+export const parseVariants = (text: string): VariantCounts => readShape(text, VARIANTS_SHAPE);
+
 /** This function reads the text of `data/solved-rule.json`. It throws a `DataFileError` for a file with a fault. */
 export const parseSolvedRule = (text: string): SolvedRule => readShape(text, SOLVED_RULE_SHAPE);
 
@@ -1004,7 +1029,7 @@ const RIGHT_STRIP: FillClaim = {
   partner: "pack.balance.side.right",
   note:
     "A packer can raise the fill and leave the right strip of the container empty. Thus a fill win counts only when the right strip is not worse. " +
-    "This pair does not guard the order of the input. At this count of inputs, the order measure does not find a small rise of inversions.",
+    "This pair does not guard the order of the input. A paired read needs 771 inputs with an order to find a rise of 0.01, and this corpus has fewer.",
 };
 
 /** The fill claim of each corpus of the strategy snapshots. `fillClaimOf` gives the claim of a corpus that is not in this list. */
@@ -1026,6 +1051,7 @@ export const fillClaimOf = (corpus: string): FillClaim =>
 export const COMPARE_LABELS: Record<string, { label: string; note: string; share: boolean }> = {
   ...MEASURE_LABELS,
   "pack.balance.sideRange": { label: "Side skew", note: "The emptiest side strip less the fullest side strip. A pack in one corner has a high skew. Less is better.", share: true },
+  "pack.balance.gapCv": { label: "Gap spread", note: "The spread of the gap of each box to its nearest box, divided by the mean gap. Less is better: the gaps are even.", share: false },
 };
 
 /** The names and the notes of the measures of the coverage snapshot */

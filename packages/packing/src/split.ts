@@ -3,8 +3,8 @@
 // placement strategy. Thus a strategy that packs one rectangle packs around the obstacles through any split.
 
 import { turnItem, type Item, type LayoutContainer, type PackInput, type PackOutput, type Placement } from "./contract.ts";
-import { buildFrame, extentOf } from "./frame.ts";
-import { spaceOf, spaceParts } from "./space.ts";
+import { buildFrame, extentOf, type Frame } from "./frame.ts";
+import { spaceOf, spaceParts, type FreeSpace, type SpaceRect } from "./space.ts";
 import { cellOf, UnsupportedCell, type PackContext, type Strategy } from "./strategy.ts";
 
 /**
@@ -38,6 +38,43 @@ export const oneRegion: Split = {
   },
 };
 
+/** A free rectangle of a band, in the coordinates of the frame of `buildFrame`. The last band of a free height has the height `Infinity`. */
+export interface FreeBand extends SpaceRect {
+  /** The index of the band, from the top. */
+  readonly band: number;
+}
+
+/**
+ * This function cuts the free space of an input into bands. The cuts are the top edges and the bottom edges of the rectangle
+ * obstacles and the locked items. It gives each free x-span of each band, in reading order. `obstacleCuts` and `partMeasures` read it.
+ *
+ * It throws `UnsupportedCell` for a shaped container, a free width, a container with no fixed side and an obstacle that moves.
+ */
+export function freeBands(input: PackInput): { frame: Frame; space: FreeSpace; bands: FreeBand[] } {
+  const cell = cellOf(input);
+  if (cell.containerShape !== "rect") throw new UnsupportedCell("containerShape", cell.containerShape);
+  if (cell.containerSize !== "fixed" && cell.containerSize !== "freeHeight") throw new UnsupportedCell("containerSize", cell.containerSize);
+  if (cell.obstacleMove !== undefined && cell.obstacleMove !== "fixed") throw new UnsupportedCell("obstacleMove", cell.obstacleMove);
+  const frame = buildFrame(input);
+  const space = spaceOf(input, frame);
+  const end = space.h;
+  const edges = new Set<number>([0]);
+  for (const r of spaceParts(space)?.holes ?? []) for (const y of [r.y, r.y + r.h]) if (y > 0 && y < end) edges.add(y);
+  const ys = [...edges].sort((a, b) => a - b);
+  ys.push(end);
+  const bands: FreeBand[] = [];
+  for (let i = 0; i + 1 < ys.length; i++) {
+    const y = ys[i]!;
+    const h = ys[i + 1]! - y;
+    for (const span of space.band(y, ys[i + 1]!)) {
+      const x = Math.max(0, span.start);
+      const w = Math.min(space.w, span.end) - x;
+      if (w > 0 && h > 0) bands.push({ band: i, x, y, w, h });
+    }
+  }
+  return { frame, space, bands };
+}
+
 /**
  * The split `obstacle-cuts` cuts the free space into bands at each top edge and each bottom edge of each rectangle
  * obstacle and locked item. Each free x-span of a band is a part.
@@ -50,32 +87,15 @@ export const oneRegion: Split = {
 export const obstacleCuts: Split = {
   id: "obstacle-cuts",
   split(input) {
-    const cell = cellOf(input);
-    if (cell.containerShape !== "rect") throw new UnsupportedCell("containerShape", cell.containerShape);
-    if (cell.containerSize !== "fixed" && cell.containerSize !== "freeHeight") throw new UnsupportedCell("containerSize", cell.containerSize);
-    if (cell.obstacleMove !== undefined && cell.obstacleMove !== "fixed") throw new UnsupportedCell("obstacleMove", cell.obstacleMove);
-    const frame = buildFrame(input);
-    const space = spaceOf(input, frame);
-    const holes = spaceParts(space)?.holes ?? [];
+    const { frame, bands } = freeBands(input);
     const g = input.gap ?? 0;
     const half = g / 2;
-    const end = space.h;
-    const edges = new Set<number>([0]);
-    for (const r of holes) for (const y of [r.y, r.y + r.h]) if (y > 0 && y < end) edges.add(y);
-    const ys = [...edges].sort((a, b) => a - b);
-    ys.push(end);
     const parts: Part[] = [];
-    for (let i = 0; i + 1 < ys.length; i++) {
-      const y0 = ys[i]!;
-      const y1 = ys[i + 1]!;
-      for (const span of space.band(y0, y1)) {
-        const x0 = Math.max(0, span.start);
-        const x1 = Math.min(space.w, span.end);
-        const w = x1 - x0 - g;
-        const h = y1 - y0 - g;
-        if (!(w > 0) || !(h > 0)) continue;
-        parts.push({ id: `band${i}.${parts.length}`, x: x0 + half + frame.ox, y: y0 + half + frame.oy, w, h });
-      }
+    for (const b of bands) {
+      const w = b.w - g;
+      const h = b.h - g;
+      if (!(w > 0) || !(h > 0)) continue;
+      parts.push({ id: `band${b.band}.${parts.length}`, x: b.x + half + frame.ox, y: b.y + half + frame.oy, w, h });
     }
     return parts;
   },

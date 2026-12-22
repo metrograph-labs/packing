@@ -60,8 +60,23 @@ export const STRATEGY_OUTPUT: OutputTable = {
   "circle-quasi-physical": [
     {"optionSet":"default","inputs":0,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
   ],
+  "circle-threshold": [
+    {"optionSet":"default","inputs":0,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
+  ],
+  "compact": [
+    {"optionSet":"compact-maxrects-bl","inputs":240,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
+  ],
+  "corner-points": [
+    {"optionSet":"default","inputs":6,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
+  ],
   "exact-strip": [
     {"optionSet":"default","inputs":2,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
+  ],
+  "extreme-points": [
+    {"optionSet":"default","inputs":6,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
+  ],
+  "five-block": [
+    {"optionSet":"default","inputs":0,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
   ],
   "force": [
     {"optionSet":"default","inputs":144,"position":{"fractional":144,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
@@ -73,6 +88,9 @@ export const STRATEGY_OUTPUT: OutputTable = {
     {"optionSet":"default","inputs":240,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
     {"optionSet":"genetic-maxrects-bl-k16","inputs":240,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
   ],
+  "global-place": [
+    {"optionSet":"default","inputs":6,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
+  ],
   "guillotine": [
     {"optionSet":"default","inputs":240,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
     {"optionSet":"guillotine-baf-sas","inputs":240,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
@@ -80,6 +98,9 @@ export const STRATEGY_OUTPUT: OutputTable = {
   ],
   "hole-degree": [
     {"optionSet":"default","inputs":0,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
+  ],
+  "learned-order": [
+    {"optionSet":"default","inputs":96,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
   ],
   "masonry": [
     {"optionSet":"columns-linear-partition","inputs":96,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
@@ -95,6 +116,9 @@ export const STRATEGY_OUTPUT: OutputTable = {
     {"optionSet":"maxrects-bssf","inputs":240,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
     {"optionSet":"maxrects-cp","inputs":240,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
   ],
+  "maxrects-evolved": [
+    {"optionSet":"default","inputs":48,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
+  ],
   "near-rects": [
     {"optionSet":"default","inputs":12,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
   ],
@@ -102,6 +126,9 @@ export const STRATEGY_OUTPUT: OutputTable = {
     {"optionSet":"default","inputs":96,"position":{"fractional":52,"nearWhole":0},"size":{"fractional":52,"nearWhole":0}},
     {"optionSet":"overlap-min-maxrects-bl-k8192","inputs":96,"position":{"fractional":52,"nearWhole":0},"size":{"fractional":52,"nearWhole":0}},
     {"optionSet":"overlap-min-skyline-k8192","inputs":96,"position":{"fractional":54,"nearWhole":0},"size":{"fractional":54,"nearWhole":0}},
+  ],
+  "phi-nlp": [
+    {"optionSet":"default","inputs":48,"position":{"fractional":2,"nearWhole":0},"size":{"fractional":2,"nearWhole":0}},
   ],
   "portfolio": [
     {"optionSet":"default","inputs":240,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
@@ -171,6 +198,9 @@ export const STRATEGY_OUTPUT: OutputTable = {
     {"optionSet":"skyline-mw","inputs":240,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
     {"optionSet":"skyline-mw-waste","inputs":240,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
   ],
+  "skyline-score": [
+    {"optionSet":"default","inputs":6,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
+  ],
   "sleator": [
     {"optionSet":"default","inputs":6,"position":{"fractional":6,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
   ],
@@ -180,6 +210,8 @@ export const STRATEGY_OUTPUT: OutputTable = {
   ],
   "treemap": [
     {"optionSet":"default","inputs":96,"position":{"fractional":96,"nearWhole":0},"size":{"fractional":96,"nearWhole":0}},
+    {"optionSet":"treemap-hilbert","inputs":96,"position":{"fractional":96,"nearWhole":0},"size":{"fractional":96,"nearWhole":0}},
+    {"optionSet":"treemap-moore","inputs":96,"position":{"fractional":96,"nearWhole":0},"size":{"fractional":96,"nearWhole":0}},
     {"optionSet":"treemap-pivot-middle","inputs":96,"position":{"fractional":96,"nearWhole":0},"size":{"fractional":96,"nearWhole":0}},
     {"optionSet":"treemap-pivot-size","inputs":96,"position":{"fractional":96,"nearWhole":0},"size":{"fractional":88,"nearWhole":8}},
     {"optionSet":"treemap-pivot-split","inputs":96,"position":{"fractional":96,"nearWhole":0},"size":{"fractional":96,"nearWhole":0}},
@@ -187,5 +219,15 @@ export const STRATEGY_OUTPUT: OutputTable = {
     {"optionSet":"treemap-spiral","inputs":96,"position":{"fractional":96,"nearWhole":0},"size":{"fractional":92,"nearWhole":0}},
     {"optionSet":"treemap-squarified","inputs":96,"position":{"fractional":96,"nearWhole":0},"size":{"fractional":96,"nearWhole":0}},
     {"optionSet":"treemap-strip","inputs":96,"position":{"fractional":96,"nearWhole":0},"size":{"fractional":76,"nearWhole":0}},
+  ],
+  "walk": [
+    {"optionSet":"climb-maxrects-bl-k16","inputs":240,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
+    {"optionSet":"default","inputs":240,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
+    {"optionSet":"late-maxrects-bl-k16","inputs":240,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
+    {"optionSet":"record-maxrects-bl-k16","inputs":240,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
+    {"optionSet":"threshold-maxrects-bl-k16","inputs":240,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
+  ],
+  "width-reduction": [
+    {"optionSet":"default","inputs":12,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
   ],
 };

@@ -85,6 +85,9 @@ describe("the types of packing and of the contract", () => {
     const [major, minor, patch] = generators.slice(1).split(".").map(Number) as [number, number, number];
     expect(major > 0 || minor > 1 || (minor === 1 && patch >= 6)).toBe(true);
     expect(pkg.devDependencies?.["@mark1russell7/rigor-generators"]).toBeUndefined();
+    // The median of justifiedRows comes from its home at run time, so the package is a dependency, not a dev dependency.
+    expect(pkg.dependencies?.["@mark1russell7/rigor-statistics"]).toMatch(/^\^\d+\.\d+\.\d+$/);
+    expect(pkg.devDependencies?.["@mark1russell7/rigor-statistics"]).toBeUndefined();
   });
 
   it("gap 1 is closed: the arrays and the fields of packing are readonly, as in the contract", () => {
@@ -164,12 +167,12 @@ describe("the types of packing and of the contract", () => {
     expectTypeOf<Alias<P.Supports>>().toEqualTypeOf<P.Supports>();
   });
 
-  it("a record of the benchmark runner, measured or skipped, fits the record of the contract with no difference of fields", () => {
+  it("a record of the benchmark runner, measured or skipped, fits the record of the contract. The optional fields of the last line wait for a release of the contract", () => {
     expectTypeOf<B.MeasuredRecord>().toExtend<C.LayoutRecord>();
     expectTypeOf<B.SkippedRecord>().toExtend<C.LayoutRecord>();
     expectTypeOf<B.BenchRecord>().toExtend<C.LayoutRecord>();
     expectTypeOf<Exclude<keyof C.LayoutRecord, keyof B.MeasuredRecord>>().toEqualTypeOf<never>();
-    expectTypeOf<Exclude<keyof B.MeasuredRecord, keyof C.LayoutRecord>>().toEqualTypeOf<never>();
+    expectTypeOf<Exclude<keyof B.MeasuredRecord, keyof C.LayoutRecord>>().toEqualTypeOf<"allocBytes" | "baseline" | "choice">();
     expectTypeOf<Exclude<keyof B.SkippedRecord, keyof C.LayoutRecord>>().toEqualTypeOf<never>();
     expectTypeOf<B.SkippedRecord["skipped"]>().toEqualTypeOf<NonNullable<C.LayoutRecord["skipped"]>>();
     expectTypeOf<B.BenchEnv>().toExtend<C.RunEnv>();
@@ -445,7 +448,7 @@ describe("the hard rules of packing and of the contract", () => {
     });
 
     it("count two near circles, and read their margins and a pair gap", () => {
-      const out = output([{ id: "a", x: 0, y: 0 }, { id: "b", x: near + 1e-6, y: near + 1e-6 }]);
+      const out = output([{ id: "a", x: 1, y: 1 }, { id: "b", x: 1 + near + 1e-6, y: 1 + near + 1e-6 }]);
       const margins = open([disc("a", 5, 1), disc("b", 5)]);
       const gaps = { ...open([disc("a", 5, 1), disc("b", 5)]), pairGaps: [{ a: "a", b: "b", gap: 0 }] };
       expect(P.checkHard(margins, out)["no-overlap"]).toBe(1);

@@ -101,6 +101,7 @@ An entry is a strategy of the registry with some options. `packages/packing/benc
 - A composite entry is not in the pool of the portfolio report: not in the oracle, the greedy sets, the sole wins and the losers. The ranking has it.
 - The 4 composite entries of roadmap item k62 are `ASPECT_FIT_ENTRIES`. An entry `aspect-fit-<entry>` wraps that entry with `aspectFit`. `docs/PACKER.md` ("The aspect fit") tells it.
 - On a container of fixed size, an entry `aspect-fit-<entry>` gives the output of its base. On a free size, its move is `move.aspectPick`.
+- `FREE_FORM_ENTRIES` has 20 more entries `aspect-fit-<entry>`, one for each entry that packs only a strip. "The free forms by composition" tells them.
 - The entry `portfolio-area-rows-bl` has the 2 members `rows` and `maxrects-bl`. Its key `AREA_KEY` puts `pack.area` before `pack.overflow.excessArea` and `pack.fill`. Its move is `move.pick`.
 - The entry `select-rows-bl` of roadmap item k66 is in `SELECT_ENTRIES`. It packs with one member, from the features of the input. Its move is `move.select`. `docs/PACKER.md` ("The feature select") tells it.
 - The entry `portfolio-fill-rows-bl` of roadmap item k127 is in `SELECT_ENTRIES`. It is the fill oracle of the members of `select`. Its key computes the fill alone. Its move is `move.pick`.
@@ -112,6 +113,26 @@ An entry is a strategy of the registry with some options. `packages/packing/benc
 - `docs/PACKER.md` ("The overlap minimization") tells the entries of k80.
 - The 4 entries of roadmap item k26 are `ORDER_SEARCH_ENTRIES`. Each one packs 16 orders with its member, and keeps the best output.
 - Their moves are `move.anneal`, `move.genetic` and `move.tabu`. `docs/PACKER.md` ("The searches over orders") tells them.
+
+## The free forms by composition
+
+20 entries pack only a strip, so they skip each input with a free area or a free aspect. `aspectFit` over an entry gives it these forms.
+
+- `bench/entries.ts` holds the compositions in `FREE_FORM_ENTRIES`. The id `aspect-fit-<entry>` shows the wrapper. Its figures do not merge with the figures of the base.
+- The value `all` of `--strategies` does not include them, because on each other cell the output is the output of the base.
+- The word `free-forms` names each one. This command packs them with a baseline: `--corpus pack-free-v1 --strategies rows,free-forms`.
+- The prediction `p-2026-12-22-free-forms` is for that run. No run has measured them yet.
+
+This table names each refusal before the first run. The counts come from one pack of each of the 360 inputs with 10 items.
+
+| Entries | Inputs with an output | The refusal that stays |
+| --- | --- | --- |
+| `aspect-fit-overlap-min-maxrects-bl-k8192`, `aspect-fit-overlap-min-skyline-k8192` | 360 of 360 | none |
+| `aspect-fit-exact-strip` | 0 of 360 | It takes 16 items or fewer, each with a whole width and height. The corpus has other sizes, and it has shapes. |
+| the 17 other entries | 60 of 360, each `rect` | `unsupported containerShape` for `convex`, `polygon`, `circle`, `ellipse` and `holes`. The base refuses these shapes also on a strip. |
+
+- Each of these outputs has 0 hard breaks and no overflow.
+- The inputs with 100 items have the same cells. `aspect-fit-beam` and `aspect-fit-raster-nofit` are slow there, so use a run with a budget.
 
 ## The controls of a measure
 
@@ -136,11 +157,11 @@ The tricks obey the hard rules, and `fill-trick` drops no more items than its be
 - A pair that a budget stopped gives a censored row. A refused pair gives no row.
 - The read only reports. No gate reads its result at this time.
 
-`main.ts fill-widths --out <file> [--runs <corpus>=<run id>,...] <run dir>...` replays the width that `fill-trick` chose on each input. A record does not hold this width.
+`main.ts fill-widths --out <file> [--runs <corpus>=<run id>,...] <run dir>...` replays the width that `fill-trick` chose on each input. A measured record of `fill-trick` holds the same choice in the field `choice`: the member, and the tried width or `null`. A record of a run before 2026-12-22 does not have the field.
 
-- The command packs the control again on each input of each run. It stops when `pack.area` or `outputHash` differs from the record.
+- The command packs the control again on each input of each run. It stops when `pack.area`, `outputHash` or `choice` differs from the record.
 - `bench/fixtures/fill-trick-widths.json` holds the replay of the runs 42074008497 (`pack-free-v1`) and 42074060697 (`pack-classes-v1`), at commit `aed4626`. All 1220 inputs agree with their records.
-- On a fixed width, the output keeps the width of the container. Thus `pack.area` does not show the tried width, and only the file shows it.
+- On a fixed width, the output keeps the width of the container. Thus `pack.area` does not show the tried width, and only `choice` and the file show it.
 - The test of the file packs each input again in CI. A different member, width or output fails it, so each change of the control shows.
 - On `pack-free-v1`, the control kept a tried width on 56 of 720 inputs. On `pack-classes-v1`, it kept one on 155 of 500.
 
@@ -183,6 +204,32 @@ The strategy `push` has only the mode `incremental`, and each input of `smoke-v1
 
 The check reads no time. The times of this job are not a gate. Only the runs of `Bench` give times that compare.
 
+## The fuzzer
+
+The fuzzer (`packages/packing/bench/fuzz.ts`, roadmap item k49) packs random inputs with each entry and tests the output. A failure shrinks to a small input.
+
+```sh
+node bench/fuzz.ts --strategies all --runs 600 --seed 77
+node bench/fuzz.ts --strategies side-anchors-first-left --seed 1 --path 3:0:0:0
+```
+
+| Property | It breaks when |
+| --- | --- |
+| `no-overlap`, `in-container`, `locked-kept`, `complete` | `checkHard` counts a break of the hard rule of `docs/FORMAT.md` |
+| `one-place` | An item has 2 places, or a place and an overflow entry, or the output names an unknown item |
+| `obstacles-kept` | The output moves an obstacle that has no `move` |
+| `deterministic` | A second pack with the same seed gives other placements, another overflow or another size |
+| `input-kept` | The pack changes its input |
+| `no-error` | The pack throws an error that is not `UnsupportedCell` |
+
+- The inputs come from `fast-check`. They have from 0 to 12 items, with sizes in whole numbers or in tenths.
+- An entry gets only the cells of its `supports`. An input can have a gap, an inset, margins, ranks, obstacles, locked items or a shape.
+- An entry can refuse an input. A refusal is not a failure, and it does not count as one of the `--runs` inputs.
+- The test `bench/fuzz.test.ts` runs 40 inputs for each entry. It also gives the fuzzer 8 faulty packs, one for each property that a small change can break.
+- A failure prints the smallest input, its seed and its path. With `--seed` and `--path`, the run starts at that input.
+
+The first run found one fault. `side-anchors` locked an item that was taller than the container, so a part of the item was out of it. Such an item goes to the overflow. A run of 600 inputs for each entry with the seed 77 found no other fault.
+
 ## The size gate
 
 The job `size-gate` of each pull request and of each push to `main` (k132) bundles a small consumer of each published code export. The consumer imports one name.
@@ -201,6 +248,21 @@ The budgets are a committed record. Thus the size goes only down by default:
 - A bundle more than 5 % under its measured bytes fails the gate (outcome `below`). That pull request also lowers the budget with `--derive`.
 
 - The module `bench/size-gate.ts` has no packing logic, so it can move to the planned home of gates (rigor-gates).
+
+## The page weight gate
+
+The job of `site-check.yml` weighs each page of the built site with `bench/page-weight.ts`. The measure is the gzip bytes at level 9, from the Vite manifest of the build.
+
+- The first load is the HTML of the page, and each script and style that it imports at once. The full load adds the parts that the page imports later.
+- Each page has two targets and two limits in `bench/gates/page-weight.json`. The gate fails when a load is above its limit, or when a page has no entry.
+- The first load of the home page has a target of 10,369 bytes: its HTML, its styles and its page script on 2026-11-05. Its full load has a target of 128,935 bytes.
+- The targets of the explorer and the results page are their weights on the same day: 34,062 and 85,756 bytes.
+- A limit is the measured bytes plus 5 %, rounded up to a whole KiB. The target is the largest limit.
+- A page more than 5 % under its record also fails. Then the same change lowers the limit with `--derive <commit>`.
+- The report names each data file that a page fetches. Those files are not in the two loads. The fonts of another host are also not in them.
+- The flip test `gate-flip.ts pages` grows the page script, puts the demo in the first load, and adds a page with no entry. Each fault goes red.
+
+To make the record again, build the site with `SITE_BASE=/packing`. Then start `node bench/page-weight.ts --dist ../site/dist --derive <commit>` in `packages/packing`.
 
 ## The output rows
 
@@ -242,6 +304,62 @@ The file `src/strategy-fingerprint.ts` holds the table. The script `bench/finger
 node --no-warnings bench/fingerprints.ts --write          # After a strategy changes its output on purpose
 node --no-warnings bench/fingerprints.ts --check          # The check of the job
 ```
+
+## The distinct variants
+
+An operator of `packSpace` is one mechanism at one stage. A value of a param is a variant, not an operator. `bench/variants.ts` counts the variants that give another layout.
+
+- The base config of an operator is the first named config with its option, and each param of the option has its default.
+- A variant changes one param of the base config. A number param has 3 levels: its ends and its middle. A param that reads a clock gives no variant.
+- Each config packs the probes of the output fingerprints with 20 items or fewer: 91 probes.
+- The verdict comes from `distinctness` of `@mark1russell7/strategy-space`, and the count comes from `distinctCount`. This package adds no verdict.
+- The gate gets only the operators that pack at least one probe that the variant packs too. For example, `hole-degree` packs only circles, so it has no output to compare with a shelf. Without this rule, the count is 65, because most placement variants read `no-read`.
+
+On 2026-12-22, 115 of 152 variants are distinct. 28 variants are the same as an operator, 8 have no read, and 1 repeats another variant. A variant that reads `same` does nothing on small probes. For example, `tabu.tenure` of 32 or 64 has no effect there.
+
+The script writes `packages/site/data/distinct-variants.json`, with the verdict of each variant. The job `rows` of `output-rows.yml` compares the file with a new read. A read takes approximately 1 minute.
+
+```sh
+node --no-warnings bench/variants.ts            # Writes the file
+node --no-warnings bench/variants.ts --check    # The check of the job
+```
+
+## The measures of the space
+
+The file `kpi.json` of the site has these measures of the space of strategies. The build reads each value from the package or from a data file.
+
+| Measure | What it counts | Targets |
+|---|---|---|
+| `operators` and `operators-<stage>` | The operators of `packOperators`, in total and by stage | 120 by 2026-11-15 and 250 by 2026-11-22 |
+| `distinct-variants` | The variants that the gate reads as distinct | none |
+| `grammar-strategies` | The configs with no composite, at 3 levels of each number param | none |
+| `screened-strategies` | The strategies with a record on each input of `pack-screen-v1` | 1000 by 2026-11-15 and 5000 by 2026-11-22 |
+| `fully-measured-strategies` | The entries of the bench with each owed record measured and no stop by a budget | none |
+| `input-families` | The pairs of an area law and an aspect law that the corpora have | none |
+| `fitted-model-share` | The share of the measured records with `pack.fill` within 0.02 of the held-out prediction | none |
+| `fitted-model-share-space` | The same share over a stratified sample of the space | none |
+| `generated-views` | The pairs of a measure and a dimension that the explorer draws | none |
+| `solved-share` | The solved regions, as a share of the regions with a read | none |
+
+A target only rises. The two dates passed with no result at the target, and the file keeps them, so the gap stays in view.
+
+## The home functions
+
+A scan of the code gave 18 functions that look like functions of a shared package. Each one got a compare with that package on 2026-12-22. `bench/home-moves.test.ts` holds the result.
+
+| Function | Result |
+|---|---|
+| `canonicalJson` | Moved: it rounds each number, then it calls `canonicalJson` of `@mark1russell7/rigor-generators` |
+| `quantile` | Stays: the home gives the same values, but its one entry adds 7 KB (gzip) to the home page. It can move when the home has a small entry |
+| `wilson` | Stays: the home gives the same values for whole counts, but it refuses the effective count of a weighted share |
+| `regionBounds` of the site | Moved to `boundsOf` of `@mark1russell7/layout-contract` |
+| `bootstrapMedian` | Stays: a run with the median `Infinity` counts here, and the home leaves it out |
+| `corpus`, `anchorCorpusText`, `generateInput` of `bench/sample-space.ts` and of the site | Stay: the home `rigor-generators` has no corpus. They use the manifest and the family registry of `@mark1russell7/layout-contract` |
+| `strataOf` | Stays: no home function. The area that fits is `@mark1russell7/strategy-space` |
+| `coverage` | Stays: the home has no regression tree |
+| `randomTree`, `nodeAt`, `inputOf` of `bench/gp-score.ts` | Stay: they read the trees and the generators of this package |
+| `moved`, `seedsOf`, `inputOf` of the site | Stay: no home function |
+| `annotateDiff` | Stays: it is a file of the repository template, so a change goes to the template |
 
 ## The tie moves
 
@@ -285,6 +403,7 @@ A gate that has not gone red on a known fault is not known to work. `packages/pa
 | Smoke check | One copy for each kind of failure of `smokeCheck`. The output must name that kind. |
 | `Promotion OK` | Fixed pairs on fixed records give their stated verdicts, by `--expect`. The records of that pair have 2 CPU models, so `maxrects-bl` over `rows` gives `no-read` at each floor, and `rows` over `maxrects-bl` gives a fail on its gain. |
 | Equality of the runs of `skyline` | A break rule with no breaks of the limit, a break rule with no falling breaks, and a search that takes the last of equal windows. See "The width of `skyline`". |
+| Slope of `skyline` | The search reads each cell of the width again. The output does not change. Each cell of the read must go over its limit. |
 | Output rows | Half a position in each output of a strategy with whole rows, and half a size. The output must name the property. The table does not change. |
 | Data files of the site | The old `gaps-pack-known-v1.json` of the branch `site-data` must fail, name that file and `atMargin`, and print the order of a new field. A file with no reader must fail with its name. A clean copy must pass. |
 | Tie moves | A move of 100 on each change of a strategy. The output must name the arm. The table does not change. |
@@ -361,7 +480,16 @@ The control is the arm `coarse-cells`. It packs in a fixed count of cells, with 
 
 The sweep of `packFreeWith` (`src/free-width.ts`) has its own read: the column of the tried widths, at each scale. The sweep costs up to approximately 73 packs, and a change of scale can change the count of distinct widths. The time of the sweep is not part of the claim on the engine.
 
-The workflow reports. A gate on the slope waits for 5 CI runs of the read, with a flip test that restores the O(width) path.
+### The gate on the slope
+
+`bench/gates/skyline-width.json` has a limit for the median slope of the arm `skyline` in each of the 12 cells of the read. The job `read` fails when a slope is over its limit, or when a cell has no line to scale 64. `bench/skyline-gate.ts` applies the gate.
+
+- The limits come from 14 CI runs from 2026-12-06 to 2026-12-20, and the record has their addresses and their values. The engine did not change between these runs.
+- The limit of a cell is the worst slope of its runs plus their spread, plus 0.01 for the two decimals of the values. A flat time has the slope 0, so a worst slope below 0 counts as 0. The limits go from 0.05 to 0.43.
+- A test computes each limit again from its values, so a limit cannot rise by hand. A new limit needs new runs in the record.
+- The arm `skyline-mw` reads each cell of the width. Its lowest slope over the same runs is 0.54, so each limit is below the slope of the old path.
+- The flip test `gate-flip.ts width` restores the search over each cell of the width, with the same outputs. At 100 items, the 4 cells must go over their limits. The read with no fault must pass.
+- With other values in the input `counts`, the gate reads only its own counts. A read with none of them fails.
 
 ## The runner
 
@@ -379,6 +507,7 @@ For each strategy and each input of the corpus, the runner does these steps:
 4. It examines the output of the first packing with `checkHard`, and it gets the measures with `measure`.
 5. It adds the count of the move of the strategy from the trace, and `pack.outsideExact`. The section "The screen guards" tells these measures.
    It also adds `pack.bound`, `pack.bound.kind` and `pack.gap` of `boundMeasures`. `docs/MEASURES.md` tells them in the section "Bounds".
+   An input with an obstacle or a locked item also gets `pack.part.fill`, `pack.slivers` and `pack.order.partBreaks` of `partMeasures`.
    The measures of `measure` include `pack.shapeFill`, the shape area over the hull. Each corpus has only `rect` items, so it is equal to `pack.fill` there.
 6. It writes one `layout-record/1` line with the measures rounded by `roundMeasures`.
 
@@ -395,7 +524,7 @@ A strategy that refuses a cell leaves a skip record. A reader of the results nee
 | Word | Meaning |
 |---|---|
 | `not done` | A limit of the code of the entry. Small work on the entry lifts it, and the row names the item. |
-| `composition` | A named composition of the entry lifts it, for example `aspectFit` over the entry. The entry keeps its refusal, and the row names the item. |
+| `composition` | A named composition of the entry lifts it, for example `aspectFit` over the entry. The entry keeps its refusal, and the row names the composition. |
 | `other algorithm` | This form needs another algorithm. A person reads each row before it gets this word. |
 | `no meaning` | The input has no meaning for the strategy, for example an offline input for `push`. |
 | `not read` | Nobody has read the pair. A pair outside the table reads this word, and no pair gets another word by default. |
@@ -407,6 +536,8 @@ A strategy that refuses a cell leaves a skip record. A reader of the results nee
 - A test fails on a row whose strategy takes the cell of the row. So a lift removes its row in the same change.
 
 The table holds each skip of `pack-free-v1` in run 41975155011: 99 pairs, with 38 `not done`, 34 `composition`, 25 `other algorithm` and 2 `no meaning`. The same refusal has the same word on another corpus. A new pair on another corpus reads `not read` until a person reads it.
+
+Roadmap item k169 lifts 8 entries to each shape: the 2 of `bottom-left`, the 3 of `best-fit` and the 3 of `masonry`. Thus 40 pairs leave the table. Of the 38 pairs with the word `not done`, 3 stay: the rank of `best-fit`.
 
 ## The budget of a pair
 
@@ -444,18 +575,55 @@ A chain corpus goes with `--budget`. The rules for an input with a `base` are th
 - A strategy that does not read `previous` keeps its pack at such a step, and it has no stability value at that step.
 - The job deadline ends a chain run as it ends each other run: the finished records stay, and each other pair has the reason `not run: job budget`.
 
-`--interleave` and `--anchor` do not go with `--budget`.
+`--interleave` and `--anchor` do not go with `--budget`. The passes of `--heap` count in the budget of the pair.
 
-The estimate of the first run comes from a power law over the times of workflows `41897623562` and `41942254149`. Each has at most 100 items, so the estimate is not a measurement:
+With `--baseline`, each pair has 2 arms, so each wall budget is 2 times the value of the table. `run.json` states the values that the run used.
 
-| Corpus | Estimate of the job minutes |
-|---|---:|
-| `pack-classes-v1` | 125 |
-| `pack-free-v1` | 160 |
-| `pack-screen-v1` | 672 |
-| `pack-select-v1` | 832 |
-| `pack-select-v2` | 832 |
-| `pack-known-v1` | 56 |
+### The cost of a run
+
+`main.ts cost` gives the job minutes of a run before it starts (roadmap item k207). It uses `runCost` of `@mark1russell7/rigor-bench`. A document, a prediction or a pull request that states the cost of a run takes the number from this command.
+
+```
+node bench/main.ts cost --corpus pack-screen-v1 --strategies all --budget --overhead 1.4 <run dir>...
+```
+
+- A folder holds the `records.jsonl` of an earlier run. Each measured record is a probe: the time of one pack at the size of its input, on the CPU model of its runner.
+- The command counts only the pairs that the run measures. It takes out each cell that an entry does not support, and each pair that an entry refused in the records.
+- A pair has 3 packs, the warm-up passes and the timed passes. With `--budget`, a slow pair has 4 packs, a pair costs at most its wall budget, and 2 overruns stop an entry.
+- `--baseline-arm` adds the packs of the arm of `--baseline`.
+- `--overhead` is the minutes of the bench step for each minute of packs, from an earlier run. `--job-minutes` is the fixed time of each job, for example the installation.
+- The result has one row for each CPU model, because the time of one pack changes with the model. The range over the models is the cost.
+- Use the records of the same corpus when they exist. The command names each entry whose time comes from outside the sizes of its probes.
+
+The first estimate of the job minutes for `all` came from a power law, before this command. It used the times of workflows `41897623562` and `41942254149`, with at most 100 items in each input. The pairs are a count of the 72 entries on 2026-12-22.
+
+| Corpus | Pairs that a run of `all` measures | First estimate of the job minutes |
+|---|---:|---:|
+| `pack-classes-v1` | 27750 | 125 |
+| `pack-free-v1` | 27540 | 160 |
+| `pack-screen-v1` | 49845 | 672 |
+| `pack-select-v1` | 77385 | 832 |
+| `pack-select-v2` | 77385 | 832 |
+| `pack-known-v1` | 15696 | 56 |
+
+The first estimate had fewer entries than the count of the pairs. Thus do not divide one column by the other. Before the next run of `all`, get a new cost with the command from the records of the last run.
+
+## The baseline arm
+
+The times of two runs compare only on the same kind of computer, and a shared runner drifts in one job too. The flag `--baseline <dir>` of `run` names a checkout of another commit, with its dependencies. The runner loads the packer of that folder in the same process.
+
+```
+node bench/main.ts run --corpus pack-screen-v1 --prediction <id> --strategies skyline --baseline ../base
+```
+
+- For each pair, the runner does the warm-up passes of the two arms. Then the timed passes alternate in ABBA order, so a drift of the computer cancels in the ratio.
+- The record gets `baseline`: `commit`, `ms`, `msRuns`, `ratio` and `sameOutput`. The ratio is the median over the repeats of the time of this commit over the time of the baseline.
+- `sameOutput` tells if the two arms give the same placements. Read the ratio of the pairs with the same output, because another output is other work.
+- The other fields of the record do not change. The section `Baseline` of the summary gives the median ratio of each strategy.
+- A pair has no `baseline` when the baseline refuses the input, and when the entry is a control. A step of a chain that reads the output of its base has none too.
+- `--baseline` goes with `--budget` and with `--heap`. It does not go with `--interleave`.
+
+The flag needs no change of the promotion rules. The workflow `paired.yml` stays the test for one strategy on two refs, and it has the classes of the inputs.
 
 ## The corpora
 
@@ -475,9 +643,14 @@ Each corpus is a `layout-corpus/1` manifest with its `specs` and no `inputs`. Th
 | `pack-worst-v1` | 342 | The adversarial families and the scaling ladder of roadmap item k107. Write its prediction first. |
 | `pack-adversary-v1` | 6 | The worst input of each pair of the adversarial search of roadmap item k47. The file holds the inputs, not specs. Free forms not searched by version 1. |
 | `pack-adversary-v2` | 102 | The worst input of each cell of each pair of version 2 of the search, roadmap item k164. The file holds the inputs, not specs. |
+| `pack-adversary-v3` | 17 | The worst input of each cell of `select-rows-bl` to `best`, with 40 entries in the pool of `best`. The file holds the inputs, not specs. |
 | `pack-strip-v1` | 528 | The published sets of strip packing of roadmap item k46, by their rules. Write its prediction first. |
+| `pack-laws-v1` | 396 | The inputs of one area law, one aspect law and one assortment of roadmap item k190. Write its prediction first. |
 | `pack-anchor-v1` | 51 | The inputs with locked items on the walls of roadmap item k111. Use it with the option `--anchor`. |
 | `pack-change-v1` | 480 | The chains of one edit of roadmap item k48. They give the stability measures. |
+| `pack-obstacle-v1` | 240 | The chains of a moved obstacle of roadmap item k48. [The moved obstacle](#the-moved-obstacle) tells the rules. Write its prediction first. |
+| `pack-order-v1` | 1200 | The inputs with a rank on each item of roadmap item k181. [The power of the order read](#the-power-of-the-order-read) tells the count. Write its prediction first. |
+| `pack-knobs-v1` | 396 | The margins 0, 8 and 24 with the gaps 0, 8 and 24 on 11 kinds of inputs, of roadmap item k65. The points of the two axes have the same boxes, so they are pairs. Write its prediction first. |
 
 A corpus file can have the field `heldOut`: a seed, or `all`. It sets the held-out split of the portfolio report. The default is the seed 3.
 
@@ -519,7 +692,7 @@ The corpus `pack-classes-v1` has 100 specs, each with the seeds 1 to 5. It has n
 
 The corpus `pack-classes-free-v1` has 120 specs of the same classes, each with the seeds 1 to 5. It holds the 9 entries that refuse each input of `pack-classes-v1`.
 
-- 500 inputs have `freeAspect` or `freeArea` at the counts 20, 40, 60, 80 and 100. The 8 entries of masonry, treemap and columns accept only these forms.
+- 500 inputs have `freeAspect` or `freeArea` at the counts 20, 40, 60, 80 and 100. The entries of masonry, treemap and columns accept these forms.
 - 100 inputs have `freeHeight` at the counts 8 and 16. The entry `exact-strip` takes at most 16 items.
 - The container takes no random numbers, so each form of a class, a count and a seed has the same items. A test pins the bytes of each input of `pack-classes-v1`.
 
@@ -665,14 +838,14 @@ Version 1 takes each draw of a pair from one stream, and a draw reads the length
 
 A test adds, removes and moves cells, and the rows of the other cells stay byte-equal. With one stream for all the cells, that test fails.
 
-The pool of `best` is the list `POOL_V2`: 32 single entries. The list `POOL_OUT` names each entry that is not in the pool, with its reason:
+The pool of `best` is the list `POOL_V2`: 32 single entries. The list `POOL_OUT` names each entry that no version has in its pool, with its reason:
 
 - `push` packs only a change of an earlier layout.
 - `beam`, `near-rects` and `raster-nofit` took more than 50 ms for one pack of 60 items of `berkey-wang` class `III`.
 - `exact-strip` is an exact search that refuses 60 items.
 - The composite entries are not in the pool, because each one packs with other entries.
 
-A test fails when an entry of the benchmark is in neither list. Thus a new entry needs a choice, and a change of the pool is a change of the stored rows.
+A test fails when an entry of the benchmark is neither in the pool of the last version nor in `POOL_OUT`. Thus a new entry needs a choice, and a change of the pool needs a new version of the search.
 
 The file has one row for each cell of each pair, in the field `found`: 102 rows. A loss of `fill` and a loss of `gap` are not on one scale, so the console gives the worst row of each measure. A row with a loss of 0 or less tells that A does not lose in that cell. Each search has the seed 1, the budget 400 for each cell and the cap of 60 items.
 
@@ -693,7 +866,22 @@ The file has one row for each cell of each pair, in the field `found`: 102 rows.
 
 Version 1 does not search the forms `freeAspect` and `freeArea`. In each of their 4 cells, `skyline` loses to `maxrects-bl`, with a gap loss from 0.072 to 0.176. The worst row of each pair has a larger loss than the row of version 1. Version 2 has more evaluations for each pair: 17 cells of 400, not 2000.
 
-The same two checks of version 1 hold the corpus. The test of `--rows` reads the hash `ADVERSARY_V2_SHA256`. The job `search-v2` of `adversary.yml` starts `--check` or `--report` with the same rules as the job of version 1. On 2026-11-06, one search of the 6 pairs took 5 minutes and 6 seconds on a development computer, with approximately one core.
+The same two checks of version 1 hold the corpus. The test of `--rows` reads the hash `sha256` of `SEARCH_V2`. The job `search-v2` of `adversary.yml` starts `--check` or `--report` with the same rules as the job of version 1. On 2026-11-06, one search of the 6 pairs took 5 minutes and 6 seconds on a development computer, with approximately one core.
+
+A change of a strategy can move a row for a good reason. The list `kept` of a version records each such row, with the date, the reason and the hash of the new line. `--check` accepts only that line, so a change of the draws still fails.
+
+On 2026-12-22, three rows of `select-rows-bl` to `best` have a record: `tall-row.fixed`, `berkey-wang.fixed` and `martello-vigo.fixed`. A box with no place in a fixed size does not close the open row any more. With the old code of `rows.ts` and `shelf.ts`, the search finds the stored rows again. The loss of `berkey-wang.fixed` goes from 0.477 to 0.607, on another input. The other two losses stay.
+
+### The adversarial search, version 3
+
+Version 3 is the search of version 2 with a larger pool of `best`. The pool `POOL_V3` has 40 single entries: the 32 of version 2 and 8 entries that came after its rows. These entries are `shelf-breaks`, `shelf-online`, `shelf-split-fit`, `shelf-floor-ceiling`, `shelf-knapsack`, `treemap-pivot-middle`, `treemap-pivot-size` and `treemap-spiral`. Each one packs 60 items of `berkey-wang` class `III` in less than 1 ms.
+
+- Only a pair against `best` reads the pool, so the corpus `pack-adversary-v3` has one pair: `select-rows-bl` to `best`. It has 17 rows.
+- The cells take the streams of version 2, so a row differs only when the pool or a strategy changed.
+- `node bench/adversary-v2.ts --version 3` writes the file. The options `--rows`, `--check`, `--report` and `--pair` take the version too.
+- The job `search-v2` of `adversary.yml` runs the two versions.
+
+The result: the 8 entries win no row. Each of the 17 losses is the loss that version 2 finds with the same code. So the larger pool does not make the worst inputs of `select-rows-bl` worse. The worst rows stay `skyline-gap.fixed` with a fill loss of 0.949, and `bl-trap.freeHeight` with a gap loss of 0.706.
 
 The draw of an input of the sample space has a version 2 too: the option `drawVersion` of `drawInput`. The default is 1, so each stored sample stays the same.
 
@@ -774,9 +962,9 @@ The generator `change-walk` makes inputs with a `base` and a `change`. The runne
 The corpus `pack-change-v1` of roadmap item k48 gives the stability measures to a run for the first time. The prediction is `packing-k48-change-walk`.
 
 ```bash
-node bench/change.ts                                 # writes the corpus file
-node bench/change.ts --check                         # compares the file with the builder
-node bench/change.ts --report [--strategies a,b]     # writes the table below
+node bench/change.ts                                 # writes the two corpus files
+node bench/change.ts --check                         # compares the files with the builder
+node bench/change.ts --report [--strategies a,b]     # writes the tables below
 ```
 
 - The corpus has the 4 kinds `add`, `remove`, `resize` and `reorder`. It has the counts 20 and 60, the steps 0 to 5 and the seeds 1 to 10.
@@ -785,7 +973,7 @@ node bench/change.ts --report [--strategies a,b]     # writes the table below
 - The container is a strip with a free height. The width is 300 to 600. The items are 20 to 60 wide and 15 to 50 high.
 - A `reorder` swaps two boxes of the input order. A `resize` keeps the id, so the box stays in the measure.
 - The generator has no corpus family, so the sampler does not draw it. The prior gives it no weight, and the other weights do not change.
-- The contract has no kind of change for a moved obstacle. Thus this corpus has 4 of the 5 kinds of the roadmap row.
+- The fifth kind of the roadmap row is a moved obstacle. It has its own corpus, [`pack-obstacle-v1`](#the-moved-obstacle).
 
 The report reads no time, so any computer can start it. The columns of the kinds are the mean of `pack.stability.moved` over the 100 records of the kind. The last column is the mean of `pack.stability.mean` in widths of the container.
 
@@ -801,6 +989,28 @@ The report reads no time, so any computer can start it. The columns of the kinds
 - The share `moved` does not separate these 4 strategies: their means have a spread of 0.025. The prediction asked for 0.10. The mean distance has a larger spread, from 0.049 to 0.074.
 
 The script `bench/pin.ts` makes its own pairs, so its values are not in these records.
+
+### The moved obstacle
+
+The corpus `pack-obstacle-v1` has 240 inputs, and 200 of them have a base. Each step moves one obstacle, and the items do not change.
+
+- The generator is `obstacle-walk`, version 1. It has 1 or 3 obstacles, the counts 20 and 60, the steps 0 to 5 and the seeds 1 to 10.
+- An obstacle is a rectangle of 30 to 70 by 20 to 50. Each obstacle has its own band of the width, so two obstacles do not overlap.
+- A step file has a `base` and no `change`, because the contract has no name for this kind. The name of the generator tells the kind.
+
+| Strategy | Records | Moved | Mean distance | Mean fill |
+|---|---|---|---|---|
+| `rows` | 200 | 0.398 | 0.101 | 0.722 |
+| `shelf` | 200 | 0.398 | 0.101 | |
+| `skyline` | 200 | 0.799 | 0.181 | |
+| `maxrects-bl` | 200 | 0.384 | 0.098 | 0.826 |
+| `push` | 200 | 0.042 | 0.014 | 0.626 |
+| `keep-shelf` | 200 | 0 | 0 | 0.578 |
+
+- `push` gets its output at the base, and it moves 0.11 of the share of `maxrects-bl`. It pays 0.200 of fill.
+- `skyline` moves 0.799 of the items. It starts at the bottom edge of an obstacle, so an obstacle moves each item below it.
+- `keep-shelf` is the control. It moves no item and has the smallest fill.
+- These values are from a local run and have no interval.
 
 ### The read by step
 
@@ -947,6 +1157,8 @@ A corpus file can have the claim `claims.declared`: the count of its inputs for 
 | `aspect` | the container has `aspect` |
 | `free-size` | the cell `containerSize` is not `fixed` |
 | `shaped` | the container has a shape that is not a rectangle |
+| `margin` | an item has a margin above 0. Only a claim of a corpus with margins has this id. |
+| `gap` | the input has a gap above 0. Only a claim of a corpus with gaps has this id. |
 
 - The claim has `minCount`, the list `thin` and `counts`. Each id is in `counts`, with the count of the generated inputs.
 - An id with a count below `minCount` is in `thin`. Thus a thin property is a known fact of the corpus, not a surprise.
@@ -1060,6 +1272,15 @@ The table `Overflow` gives the mean of `pack.overflow`, `pack.overflow.rate`, `p
 The count bound `pack.overflow.forced` is weak on mixed sizes. Thus judge a strategy by `pack.overflow.excessArea`, the overflow area above its bound.
 
 The measure `pack.outsideExact` counts the boxes out of the true outline of the container. It is `in-container` of `checkHard` with `exactContainer` set to `true`. For a circle, an ellipse or a polygon, this test uses the shape, not only its bounding box. Lower is better, and the floor is 0. The smoke check fails when it is above 0.
+
+Some code checks its own output with the bounding box only (k163). The test `src/true-outline.test.ts` holds the read of each one:
+
+| Code | Read on shaped containers |
+|---|---|
+| `force`, `relax` | They support a rectangle container only. |
+| `packSideAnchors` | It refuses a shaped container. |
+| `overlap-min` | It supports only a free side and no circle item. The true outline adds no test there. 240 packs gave 0 boxes out of the outline. |
+| The locked items of the generators | No generator locks an item in a shaped container. |
 
 ### Distinct outputs
 
@@ -1299,11 +1520,14 @@ node bench/main.ts predicates --corpus smoke-v1 --strategies all --out bench-out
 
 The workflow `Predicates` (`.github/workflows/predicates.yml`) dumps a full corpus in CI, with one job for each entry. Its default corpus is `pack-select-v2`. The artifact `predicates-<corpus>` has `predicates.jsonl` and `summary.json`.
 
-A slow entry needs shards. `ruin-recreate-skyline-k64` on `pack-select-v2` needs more than the 240 minutes of one job.
+A slow entry needs shards. `ruin-recreate-skyline-k64` on `pack-select-v2` needs more than the 240 minutes of one job. So it has 8 shards by default (`SLOW_DUMP_SHARDS` of `bench/predicates.ts`).
 
-- The option `--shard <index>/<count>` packs one contiguous block of the inputs, from index 0. The file `run.json` records the shard.
-- The input `shards` of the workflow (1 to 32, default 1) gives each entry that count of jobs.
-- The job `merge` joins the parts in the order of a dump without shards. Thus the joined file is byte-equal to one dump.
+- The option `--shard <index>/<count>` packs each `count`-th input, from the index of the shard. The file `run.json` records the shard.
+- The corpus goes from small to large inputs, so each shard gets inputs of all sizes. Before, a shard was one block, and the last block had most of the work.
+- The input `shards` of the workflow (1 to 32) gives each entry that count of jobs. An empty input gives each entry its own default.
+- One dump can have 256 jobs at most, the matrix limit of GitHub Actions. The command `predicates-cells` refuses more jobs.
+- The job `merge` joins the parts with `predicates-join`, in the order of a dump without shards. Thus the joined file is byte-equal to one dump.
+- A missing part fails the job and names the part. The joined file keeps the other entries.
 - The job `merge` fails when a part is missing, and it keeps the artifact.
 
 The command packs each input one time with each entry, and then examines the output with `checkHard`. The probe of `src/probe.ts` sees these predicates in the pack and in the check:
@@ -1347,6 +1571,32 @@ node bench/raster-nofit.ts --out out.json --instances <dir> --seeds 30 --trials 
 - Each row has its `published` values and the label `turns`. Only a row with `same` compares the same problem. `docs/PACKER.md` tells the limits.
 - `crossings` is a float audit that does not read a grid. Each row must have 0. It looks for an edge crossing or a probe point inside the other shape.
 - The density does not depend on the machine. `ms` does, so read it only from a CI run.
+
+The family gives these densities with 30 seeds, 30 items and 64 trials. No row has a crossing or an overflow.
+
+| Cell, as a part of the mean box side | Median density | Mean density | Area of the shapes over the area of their cells | Median gain of the finest cell |
+| --- | --- | --- | --- | --- |
+| 1/8 | 67.11 % | 67.29 % | 0.798 | 11.92 % |
+| 1/16 | 71.97 % | 71.91 % | 0.888 | 4.42 % |
+| 1/32 | 75.15 % | 75.11 % | 0.940 | 0 |
+
+- A coarse cell costs density, because each shape blocks each cell that it touches.
+- The rows of the 12 instances come only from the workflow, because it fetches the files.
+
+## The nesting sets
+
+`bench/nesting-sets.ts` imports the published nesting sets of ESICUP (CC0): polygon pieces in a strip of a fixed width. The reference is the table of Sparrow in `docs/research/SURVEY.md`.
+
+```sh
+node bench/nesting-sets.ts --in <dir with the set files> --out <dir>
+```
+
+- The workflow `Raster no-fit` fetches 12 of the 13 sets at a pinned commit and starts the program. This repository does not hold the files.
+- `inputs/` has one `layout-input/1` file for each set. `manifest.json` has the SHA-256 of each source file and the names of the missing sets.
+- `report.md` has the density of `bbox`, `near-rects` and `raster-nofit`, next to the mean and the best density of Sparrow.
+- The packer has only the turn of 90 degrees. A set with other turns has the label `fewer`. Its row has no value in the column `Below the mean`.
+- The program refuses a file with an open ring, a ring with no area or a shape with holes. It exits with 1 when two pieces of a layout overlap.
+- No input file has the table in `known`. A best density of a search is not an optimum and not a bound.
 
 ## A paired time test
 
@@ -1490,6 +1740,10 @@ The gate `k130-time` is the cost of the portfolio `portfolio-fill-rows-bl` again
 - The portfolio arm fails the warm rule at 5000 untimed passes (`outside` 0.30 to 0.46). The steady inputs (101 to 151 of 250 per job) give a second number, a report.
 - On the steady inputs, the 5 jobs give 1.2914 to 1.3777. The band that picks these inputs comes from the data of each run, so this number does not gate.
 - On all the inputs, the portfolio costs 1.35 times the sum of its members (the mean of the 5 jobs).
+- The 5 jobs of the limit used the old order of the arms. Ten later runs (50290275764 to 50806516991) used the mirrored order of `armOrder` with the turn by the input.
+- Those 10 runs give 1.3227 to 1.3904, and each one passes the limit 1.4546. Their A/A noise is 0.017 to 0.041.
+- Their order effect is -0.0184 to 0.0077: 4 values above 0 and 6 below. Thus the order of the arms gives no lean, and the limit holds.
+- The 5 newest runs give a worst value of 1.3846 and a spread of 0.0478. A limit from them is approximately 1.4324. A new limit needs the exact values of the reports.
 
 ### The time budget of a promotion
 
@@ -1499,7 +1753,7 @@ The time budget (`bench/time-budget.ts`, schema `packing-time-budget/3`, roadmap
 - The settings are in `BUDGET_POLICY`, and the settings table of `docs/PROMOTION.md` gives them.
 - Each CI job of mode `fresh` with the A/A arm gives one job of the pooled verdict. The candidate pair is (default, candidate), and the A/A pair is (default, `<default>~aa`).
 - Each input and each round of a report give one record of each pair. The two pairs share the time of the default of the round.
-- The first arm of a record comes from the order of `armOrder`. That order rotates the arms of the report by the round.
+- The first arm of a record comes from the order of `armOrder`. Each odd round of that order is the reverse of the round before it, and each even round turns the arms by one more place.
 - Each time gate prints the counts per order of its pair, and the order size from `orderSize` of `@mark1russell7/rigor-bench`. The size is a guide: it holds for a mean, and the verdict reads a median. If a future margin of a limit falls under approximately 3 times the size, even counts come back.
 - The job `j` uses the rounds from `j` times the rounds of a job. Thus the merged records have one record of each case and round.
 - With 3 arms, the rotation does not turn each pair in each round. In 5 rounds, the candidate pair starts with the default 3 times, and the A/A pair 2 times.
@@ -1621,17 +1875,24 @@ The main results:
 
 ### The memory
 
-The records of `bench.yml` have no memory field. A report of mode `fresh` has `peakRss`, the highest memory peak of a child.
+The flag `--heap` of `run` gives `allocBytes` to each measured record: the bytes that one pass allocates on the heap. It goes with `--budget`. Without the flag, the records do not change.
+
+- `bench/heap.ts` reads the counter `total_allocated_bytes` of `node:v8` around a window of passes, after the timed passes. So a time does not change.
+- A window starts with 1 pass. The count doubles until the window has 8 MiB, 64 passes or 500 ms of passes. A pass over 500 ms gets 1 pass.
+- The value counts each allocated byte, also a byte that the garbage collector takes back. It is not the peak of the live heap.
+- `bench/scaling.ts --records` fits the growth of `allocBytes` with the count of the items when the records have it. No CI run has the flag yet, so this document has no table of it.
+
+A report of mode `fresh` has `peakRss`, the highest memory peak of a child.
 
 - A peak holds the memory of Node.js. In run 41716853739 (`pack-select-v2`, arm `rows`), the median peak is 110.4 MB at n = 10 and 118.5 MB at n = 1000.
 - Thus the fit takes the excess over the median peak of the smallest rung. A rung stays only when its median excess is above the spread of the smallest rung.
 - No paired run has the ladder yet, so this document has no memory table. Give `paired-time.yml` the inputs `corpus=pack-worst-v1` and `only=ladder.count.` to make one.
 
-A peak of a process is a coarse measure of a small heap. A better measure is the heap of one pass in each record. That needs a change to `bench/run.ts`, which is the next part of k13.
+A peak of a process is a coarse measure of a small heap. So read `allocBytes` for a small input.
 
 ## The gap to a proved optimum
 
-The workflow `Exact` (`.github/workflows/exact.yml`) compares each named entry with the proved optimum of `exactStrip` (roadmap item k10, `docs/PACKER.md`, "The exact strip"). It uses small made-up strips from 9 families. The script is `packages/packing/bench/exact.ts`, and it is not a command of `bench/main.ts`.
+The workflow `Exact` (`.github/workflows/exact.yml`) compares each named entry with a proved optimum (roadmap item k10, `docs/PACKER.md`, "The exact strip"). Two searches solve each input: `exactStripTwoStep` and `exactStrip`. It uses small made-up strips from 9 families. The script is `packages/packing/bench/exact.ts`, and it is not a command of `bench/main.ts`.
 
 Start it with the GitHub CLI:
 
@@ -1641,7 +1902,7 @@ gh workflow run exact.yml -f sizes=6,8,10,12 -f seeds=5 -f nodes=5000000 -f entr
 
 These values are the defaults. The artifact `exact-<sha>` has `records.jsonl`, `summary.json` and `summary.md`. The job summary shows `summary.md`:
 
-- For each count of items: the proved inputs, the best entry and its mean gap.
+- For each count of items: the proved inputs, the inputs that each search proved, the best entry and its mean gap.
 - The costs: the nodes, the nodes in each second and the peak memory.
 - For each family and count of items: the proved inputs.
 - For each entry: the mean gap, the worst gap, the inputs at the optimum and the Wilson interval of that share.
@@ -1650,7 +1911,8 @@ A gap is `height / optimum - 1`, with the height of the hull. Only an input with
 
 The job fails only on a break of a proof:
 
-- Two searches of one input give different bytes.
+- One search gives different bytes on a second start.
+- The two searches disagree: the lower bound of one is above the height of the other.
 - An exact layout breaks a hard rule.
 - The lower bound is under the k51 bound, or the k51 bound is above a proved optimum.
 - A layout with no overlap is below a proved optimum.
@@ -1738,6 +2000,10 @@ The file `bench/treemap-literature.ts` compares the treemaps of `src/treemap.ts`
 - The tables do not tell if the strip row has the lookahead of section 2.2.1. Thus the arms `strip` and `strip-no-lookahead` read the same row.
 - The text of the paper gives a variance of 0.05 for the log of each step. The Change column is near a standard deviation of 0.05. Thus the report has a row for each reading of the walk.
 - Shneiderman 2001 has the pivot by middle and the pivot by size, but not the pivot by split size. Bruls 2000 has no table of means. Its worked example is a unit test in `src/treemap.test.ts`. Shneiderman 1992 has no measured value.
+- Figures 13 and 14 of Bederson 2002 compare the quantum strip treemap with the strip treemap. The section "Quantum strip against strip" has 100 groups in each trial, with uniform counts in five ranges. The figures give no number in the text, thus the section has no published row.
+- Wood and Dykes 2008 give Tables 1 to 3 for the ordered squarified treemap and the spatial treemap. The file `bench/treemap-spatial.ts` repeats them, and the report of `treemap-literature.ts` includes its section. The option `--spatial-trials` sets the count of its trials, with the default 1,000 of the paper. With 1,000 trials in a square of side 100, the 27 published values are in the bands.
+- The section "Voronoi in the setting of Figure 7 of Nocaj 2012" gives the area error of `treemapVoronoi`. Each instance has 50 weights from a Pareto law with the shape 1.5, in a rectangle of 2 by 1. The paper does not give the exponent, and the figure has only box plots. Thus the section has no published value. The flag `--voronoi-instances` sets the count of instances (100 by default).
+- On 100 instances, the median error was 0.0213 after 100 iterations and 0.0150 after 300 iterations. The maximum was 0.0658 after 300 iterations, and 500 iterations did not make it smaller. The radius of a site stops at the distance to its nearest site, as in Figure 3b of the paper. Thus a large weight next to small weights keeps a part of its error.
 - Tu and Shen 2007 give no table in the form of Bederson 2002. Thus the arm `spiral` has no published row. The section "Spiral against strip" divides the aspect and the change of `spiral` by those of `strip` on the same trials. It also gives the readability of `spiral` minus that of `strip`.
 
 ## The snapshots of the site
@@ -1773,6 +2039,28 @@ A file `strategies-*` has a verdict for each measure of `SNAPSHOT_MEASURES`. `pa
 | `coverage.json` | `node bench/snapshot.ts coverage <folder of 40783923164> --run 40783923164 --date 2026-10-28 --release 0.2.17` | The space coverage of 5 strategies on `pack-select-v2` (k105). Each new run adds a point to the trend. The folder `sample` of a run adds the whole space (k112). |
 | `measured-entries.json` | `node bench/snapshot.ts measured <folder of 42050010460> --run 42050010460 --date 2026-11-05 --release 0.9.1` | One row for each corpus: its run, its date, and how far the records of each entry reach (k159). |
 
+### The training of the table of select
+
+The script `bench/select-train.ts` fits `SELECT_TABLE` from the records of `rows` and `maxrects-bl` on `pack-screen-v1` and `pack-free-v1`:
+
+```sh
+cd packages/packing
+node bench/select-train.ts --train <folder>=<run id> --train <folder>=<run id> --test <folder>=<run id> --test <folder>=<run id> --write
+```
+
+- The fit takes the table with the most right picks, over all tables of its tests. A tie takes the table with fewer leaves.
+- The first test is always `fixed`, because `pack` without a strategy reads that branch. A path has 3 tests or fewer, and a leaf has 10 inputs or more.
+- Each threshold is a value that other code uses: the ends of the bands of `countCell`, and `SPREAD_THRESHOLDS`.
+- The test corpora `pack-select-v1` and `pack-select-v2` only score the table: the right picks and the mean fill of the pick.
+- With `--write`, the script writes the parts between the marks `select-train:begin` and `select-train:end`, the fixture of the training inputs and a changeset.
+- A new table is a MINOR version, because the layouts of `pack` can change. New wins with the same table are a PATCH version.
+- `bench/select-train.test.ts` trains on the fixture. It fails when the committed table is not the result of the training.
+- After a new table, write the fingerprints again with `node bench/fingerprints.ts --write`. `src/select.test.ts` pins an input for each leaf, so a person adapts it.
+
+The page `/results/studies/` has no data stamp yet. A limit of 30 days needs the link of a public ruling, because it is over 14 days. `Site data` writes `select-table.json` each week while the wins of the new records are the committed wins. When a release changes these wins, the file stays old until a training writes the new wins.
+
+### The count of the measured entries
+
 The file `measured-entries.json` gives the count of the entries over the corpora:
 
 - An entry counts when it is planned and one row measures it. A refusal does not count, and a control does not count.
@@ -1790,7 +2078,7 @@ The file `measured-entries.json` gives the count of the entries over the corpora
 The workflow `site-data.yml` starts these commands in CI from finished runs on `main`. Its input `runs` has the form `pack-free-v1=<id> pack-classes-v1=<id>`.
 A completed run of `coverage-nightly.yml` on `main` also starts this workflow, with its grid as the run of `pack-classes-v1`. So each Monday gives a point of the coverage trend with no dispatch.
 
-A run that a person starts gives a point too, because a point is a measure, but a cancelled run gives no point.
+A run that a person starts gives a point too, because a point is a measure. A cancelled run gives no point, with one exception. A job at its time limit gives the run of `Coverage nightly` the end `cancelled`. That run gives its point when the job `grid / merge` passed.
 Each point records the start of its run: `schedule`, `dispatch` or `push`. The trend shows it with the link of the run. The start does not change the line of a point.
 `bench/site-data-trigger.test.ts` holds the condition of the job. Before this change, a filter on the event lost the point of run 41993720877, which measured for 8 hours.
 
@@ -1807,6 +2095,7 @@ The workflow `site-rerun.yml` reruns the other six corpora of the site each Wedn
 - An entry that loses its row breaks the line of a list that has it. The earlier run has no share without that entry in the file.
 - The job `snapshot` writes the files, starts the tests of the site on them and builds the site. It has no write permission.
 - The job `publish` pushes the files to the branch `site-data`, and it starts `pages.yml`. It does not push to `main`.
+- Both jobs start only on `main`. `bench/site-data-trigger.test.ts` reads their conditions on `main` and on another ref, and it goes red when a limit goes.
 - The script `check:data` of the site reads each data file through the reader of the page. A fault stops it, with the file and the field. The shape of each file comes from its TypeScript type.
 - Three workflows start that script. `site-data.yml` starts it before a push to the branch. `pages.yml` starts it before each build, each day and after each run of `Site data`.
 - `site-check.yml` starts it over the files of the branch on each push to `main`, and on a pull request that changes the reader. Other pull requests cannot change the result, so they do not wait for a queued run.
@@ -1825,7 +2114,9 @@ The workflow `site-rerun.yml` reruns the other six corpora of the site each Wedn
 - The build in `pages.yml` compares the time in the `origin` of each file. It takes a file of the branch only if that time is later than on `main`. The time is the date of the latest run, then the run id for two runs of one day. A tie goes to `main`.
 - A file with no readable time stops the build with the file name, on either side. Each build prints the source of each file of the branch. A build without the branch uses the files of `main`.
 - A later file of the branch can still lack a new field, so this rule does not replace a read of each file.
-- A file on `main` that is later than `coverage.json` of the branch hides the points of the trend that are only on the branch.
+- The overlay joins the trend of both sides. The later file gives each other field, and it gets the points that only the other side has. So a file that lost points gets them back.
+- `overlay.ts --fetch <data folder>` reads the branch itself, in up to 4 tries. Only an answer of the remote gives "no branch". A refused fetch stops the job, and no build then starts from the older files of `main`.
+- On 2026-12-14, run 49379131855 got the HTTP code 403 from one fetch. The job read that as "no branch", and the trend went from 13 points to 5. The 9 lost points are in the file of `main` again.
 - The table of the gaps has one column for each strategy, so the job keeps 6 strategies with `--strategies`.
 - `--date` gives the start date of the run. The age of the data counts from that date, and not from the date of the commit.
 
@@ -1884,7 +2175,7 @@ Read these limits:
 - The product counts cells that no input can be. So `cellShare` is a lower limit, not a target.
 - The dimensions are `containerSize`, `containerShape`, `obstacles`, `itemShape`, `rotation`, `sizes`, `count`, `order`, `groups` and `mode`. `obstacleMove` is not a dimension here, because only a cell with obstacles has it. A cell has no `objective`.
 - A cell is the statement of the generator. The script does not compare it with the generated input.
-- `pack-adversary-v1` and `pack-adversary-v2` have no specs, so the script lists them in `skipped`.
+- `pack-adversary-v1`, `pack-adversary-v2` and `pack-adversary-v3` have no specs, so the script lists them in `skipped`.
 - A value outside `COVER_DIMENSIONS` stops the script with a `RangeError`.
 
 ## The space coverage
@@ -2029,7 +2320,7 @@ node bench/sample-space.ts merge --out <folder>/sample <folder>/s0 <folder>/s1 <
 ```
 
 - The option `--shard j/S` measures one contiguous block of the pairs 0 to `n - 1`. It does not go with `--pairs`.
-- The blocks come from `shardInputs` of `bench/shard.ts`, the same blocks as the shards of a predicate dump.
+- The blocks come from `shardInputs` of `bench/shard.ts`.
 - Each pair reads its own random stream. Thus the joined shards of a uniform draw are equal to the sample without shards.
 - A stratified draw closes a stratum after its misses, so its shards can differ from one sample.
 - The command `merge` fails on a missing shard, a shard that is present two times, a shard that the time limit stopped, or other options.
@@ -2078,7 +2369,7 @@ The test `bench/shuffle.test.ts` packs each bench entry and 24 sampled configs o
 A uniform draw gives almost only portfolios with 5 members. Thus its share tells little about the other families (k115).
 A stratum is a strategy family with one size. `strataOf` and `stratumOf` of `bench/sample-space.ts` make the strata from the config.
 
-- A base config has the family of its option of the stage `placement`, and the size 1. The 10 base families are `rows`, `skyline`, `shelf`, `maxrects`, `guillotine`, `push`, `bottom-left`, `best-fit`, `hole-degree` and `circle-quasi-physical`.
+- A base config has the family of its option of the stage `placement`, and the size 1. The 11 base families of the registry are `rows`, `skyline`, `shelf`, `maxrects`, `guillotine`, `push`, `bottom-left`, `best-fit`, `hole-degree`, `circle-quasi-physical` and `circle-threshold`.
 - A meta option of the stage `combine` is its own family. Its size is its count of members.
 - `portfolio` has 2 to 5 members. Each count is one stratum, from `portfolio:2` to `portfolio:5`.
 - `cell-portfolio` has a pool. Each value of its param `k` is one stratum: `cell-portfolio:cell`, `cell-portfolio:2` and `cell-portfolio:3`.
@@ -2101,7 +2392,7 @@ The stratified draw:
 6. One miss closes the stratum (`MAX_STRATUM_MISSES` is 1). The later pairs of a closed stratum draw nothing and count as missed.
 
 The cap keeps the cost of a stratum that no sampled input accepts to 200 inputs and 4000 configs.
-For example, `hole-degree` and `circle-quasi-physical` pack only circles, and no corpus family gives circles. Thus `hole-degree:1` and `circle-quasi-physical:1` get no pairs.
+For example, `hole-degree`, `circle-quasi-physical` and `circle-threshold` pack only circles, and no corpus family gives circles. Thus `hole-degree:1`, `circle-quasi-physical:1` and `circle-threshold:1` get no pairs.
 A stratum that some inputs accept gets a miss only when 200 inputs in a sequence refuse it.
 
 `sample.json` of a stratified sample has `draw: "stratified"` and the field `strata`.
@@ -2231,7 +2522,7 @@ The prior `union` uses all the committed corpora of `bench/corpora`.
 - The order of the corpora does not change the weights.
 - A sampler family without inputs in the corpora gets the weight 0. The field `absent` of the basis lists it.
 - A corpus family that the sampler does not draw gives no weight. The field `unmapped` of the basis lists it.
-- The inputs of `pack-adversary-v1` and `pack-adversary-v2` are searched worst cases, not draws of their origin family. Thus `adversary@1` and `adversary@2` are unmapped.
+- The inputs of `pack-adversary-v1`, `pack-adversary-v2` and `pack-adversary-v3` are searched worst cases, not draws of their origin family. Thus `adversary@1`, `adversary@2` and `adversary@3` are unmapped.
 
 The field `prior` of `coverage.json` keeps the basis: its kind, its corpora, its inputs and the weight of each family. The job summary shows it too.
 
@@ -2340,6 +2631,7 @@ Run [41769257557](https://github.com/metrograph-labs/packing/actions/runs/417692
 - All 5 seeds of `pack.gap` are positive, but only 1 seed has a Holm change.
 - Do not read this as a general gain of the active draw. The 4 other measures show no gain.
 - The Monday run repeats the test with the same seeds and new code.
+- The gain did not repeat. The runs 47817843229, 49355146542 and 50773584591 of December each have 5 of 5 valid cells and read `noise` on all 5 measures. Their mean(d) of `pack.gap` is from -0.0138 to -0.0077.
 
 - A push does not start the workflow. The grid takes approximately 3 hours, and a start from a merge does not pass the check of the free CI slots.
 - Thus a change of `src`, or of a file of the draw or the verdict, shows in the next Monday run, not at once. To read it earlier, start the workflow by hand.
@@ -2357,8 +2649,11 @@ Run [41769257557](https://github.com/metrograph-labs/packing/actions/runs/417692
 - Thus the arm needs approximately 33.0 x 1.3 = 43 minutes on the slowest runners. The timeout is 60 minutes, a margin of 1.4 times. The job limit is 80 minutes.
 - In run [45102865389](https://github.com/metrograph-labs/packing/actions/runs/45102865389), with older code on an AMD EPYC 7763, the timeout stopped the same arm at 243 of 400 pairs. The cause of that slow run is not known. A run as slow as that run fails also with 60 minutes.
 - The records of that arm hold approximately 1.5 minutes of timed packs, and each pair packs 4 times. Thus most of the time of the arm is not in its timed packs.
-- The first pack of a slow candidate continues to its end, and then the clock sends the candidate back. One such pack can take many minutes. k227 stops that pack at its cap.
-- Each pair packs 4 times: the first pack, the determinism pack, the timed pack and the pack of the next seed.
+- A slow first pack stops at its cap. A worker thread makes that pack first, and the draw stops the worker at `--max-pair-seconds` (`bench/pack-guard.ts`). Before, the pack went to its end, and one pack could take many minutes.
+- The main thread then makes its own first pack, so the timed passes have the same warm code. Thus a guarded pair packs one time more.
+- The active draw also stops the worker at the end of `--max-minutes`, and it reads the clock in the scores of a round. Then `stopped` is `time`, and the arm keeps its records.
+- Each pair writes one line to the log: its time, its input, its config and its result. Thus a stopped job names its slow pairs.
+- Without the worker, each pair packs 4 times: the first pack, the determinism pack, the timed pack and the pack of the next seed.
 - In run [42553495678](https://github.com/metrograph-labs/packing/actions/runs/42553495678), the job limit of 60 minutes stopped 4 arms, and the arm `control` of seed 4 stopped at 390 of 400 pairs. Only 1 of 5 cells stayed.
 - The 2 finished arms that show the cause are `control` of seeds 2 and 4. In each, one `raster-nofit` config with 163 trials on 179 boxes had a first pack of 600 and 751 seconds. All the arms read the same pool, so each arm can meet that candidate. The stopped arms wrote no records.
 - Thus the active draw sends a candidate back as `slow` when its first pack takes more than 60 seconds (`--max-pair-seconds`). The next slowest first pack of that run was 22 seconds. A slow candidate costs 1 pack, and the reason count `slow` of `sample.json` shows it.
@@ -2626,13 +2921,121 @@ The plain band is shorter on 12 seeds, but each of those 12 layouts has an overl
 
 The workflow `Near rects` measures `packNearRects` of roadmap item `k97`. It has the inputs `seeds` (default 30) and `count` (default 40). The artifact `near-rects` has `near-rects.json`.
 
-- The made-up family is `raster-k92`. Each input has stars, boxes and circles. The arms are `bbox`, `near-rects` and `raster-nofit` at 64 trials.
-- The public instances are the 12 sets of the workflow `Raster no-fit`. The arms are `bbox` and `near-rects`.
+- The made-up family is `raster-k92`. Each input has stars, boxes and circles.
+- The arms are `bbox`, `bbox-best`, `near-rects`, `near-rects-best` and `raster-nofit` at 64 trials.
+- The arms with `best` have the option `keep: "best"`. `bbox-best` has no join round, so it shows the gain of the rules alone.
+- The public instances are the 12 sets of the workflow `Raster no-fit`. Each arm but `raster-nofit` packs them.
 - The cell is the finest cell of the bench of `k92`: the mean box side over 32, and the strip width over 160.
 - The density is `densityOf`, and `crossingPairs` audits each output with no grid.
 - The time of the pair search is the median over 5 inputs of 100 items, in one CI process.
 
 The file holds a paired comparison for each pair of arms, with a two-sided sign test. The prediction is `packing-k97-near-rects`.
+
+The densities do not depend on the machine. These values are from a run of 2026-12-22 on the family, with 30 seeds of 40 items and a two-sided sign test:
+
+| Arm | Against | Mean density | Points | Wins and losses | p |
+|---|---|---|---|---|---|
+| `near-rects` | `bbox` | 69.90 % against 67.81 % | +2.09 | 26 and 4 | 0.00006 |
+| `near-rects-best` | `near-rects` | 70.61 % against 69.90 % | +0.70 | 8 and 0 | 0.008 |
+| `near-rects-best` | `bbox-best` | 70.61 % against 67.94 % | +2.67 | 28 and 0 | below 0.00001 |
+| `bbox-best` | `bbox` | 67.94 % against 67.81 % | +0.12 | 3 and 0 | 0.25 |
+| `near-rects-best` | `raster-nofit` | 70.61 % against 75.42 % | -4.81 | 0 and 30 | below 0.00001 |
+
+- The groups give the gain, and not the rules: the rules alone do not separate from `bbox`.
+- The raster no-fit is denser on each input. The groups are the cheaper method, because their time has no search over orders.
+- `crossings` was 0 for each output. The rows of the public instances need a CI run, because the workflow fetches the files.
+
+## Phi-functions
+
+`bench/phi-nlp.ts` compares `packPhi` of roadmap item `k99` with the baselines for nesting and for circles. The densities do not depend on the machine, so any computer can start it. The times need a CI run.
+
+```bash
+node bench/phi-nlp.ts --out <file.json> [--seeds 30] [--count 30] [--starts 32] [--trials 64]
+```
+
+- The set `nest` is the family `raster-k92`: stars, boxes and circles on a strip.
+- The set `circles` is the circle family of `shapes-k91`: circles of many sizes on a strip.
+- The density is `densityOf`, and `crossingPairs` audits each output with no phi-function.
+- `near-rects` has `keep: "best"`, and `raster-nofit` has cells of 1/32 of the mean box side.
+
+These values are from a run of 2026-12-22, with 30 seeds of 30 items, 32 starts, 64 trials and a two-sided sign test:
+
+| Set | Against | Mean density | Points | Wins and losses | p |
+|---|---|---|---|---|---|
+| `nest` | `bbox` | 75.75 % against 67.09 % | +8.66 | 30 and 0 | below 0.00001 |
+| `nest` | `near-rects` | 75.75 % against 69.68 % | +6.08 | 30 and 0 | below 0.00001 |
+| `nest` | `raster-nofit` | 75.75 % against 75.11 % | +0.64 | 18 and 12 | 0.36 |
+| `circles` | `bbox` | 79.52 % against 68.05 % | +11.47 | 30 and 0 | below 0.00001 |
+| `circles` | `raster-nofit` | 79.52 % against 75.98 % | +3.54 | 30 and 0 | below 0.00001 |
+| `circles` | `hole-degree` | 79.52 % against 81.44 % | -1.92 | 3 and 27 | 0.00001 |
+
+- `crossings` was 0 for each output.
+- On the nesting set, `phi-nlp` does not separate from the raster no-fit.
+- On circles, the special method `hole-degree` stays denser. The phi-functions are the general method, and they have no rule for circles.
+
+With 256 starts, the search takes near 10 times as long:
+
+| Set | Against | Mean density | Points | Wins and losses | p |
+|---|---|---|---|---|---|
+| `nest` | `raster-nofit` at 64 trials | 78.63 % against 75.11 % | +3.52 | 30 and 0 | below 0.00001 |
+| `circles` | `hole-degree` | 80.96 % against 81.44 % | -0.48 | 11 and 19 | 0.20 |
+
+The raster no-fit had 64 trials in both runs, so the row with 256 starts does not compare at an equal time.
+
+## The learned order
+
+`bench/pointer-train.ts` trains the pointer network of `packLearnedOrder` (roadmap item `k89`) and reads it. The weights and the heights do not depend on the clock. The program has no gate and no workflow.
+
+```bash
+node bench/pointer-train.ts --out <file.json> --steps 6000 --batch 16 --samples 16 --rate 0.001 --max-items 200 --gain best [--write]
+node bench/pointer-train.ts --out <file.json> --read [--fresh 300]
+```
+
+- The strips come from the free-height specs of `pack-strip-v1`. The training, the choice of the weights and the read with `--fresh` each have their own seeds.
+- Each step draws 16 orders of 16 strips. The rule `best` raises the chance of the lowest order of each strip (REINFORCE, with Adam).
+- 160 validation strips choose the weights: the lowest mean height with 16 orders. The option `--write` writes them to `src/pointer-weights.ts`.
+- `start` is the control: the network before its training, with the same decoder and the same draws. Its first order is near `height-desc`.
+- `sorts` is the best of the 11 sort orders of that run. The program reads each order of `SORT_ORDERS`, so a new run also reads the 3 orders with two keys (roadmap item `k210`).
+- `restarts` has 16 iterations. Each method packs with the rule `bl`, but `restarts` has its own rules.
+
+These values are from a run of 2026-12-22, over 300 strips that no training and no choice read. A value is the mean height over the objective bound:
+
+| Method | Packs | All 300 strips | 182 strips to 60 items | 118 strips above 60 items |
+|---|---|---|---|---|
+| `height-desc` | 1 | 1.1226 | 1.1565 | 1.0703 |
+| `learned`, one order | 1 | 1.1208 | 1.1393 | 1.0922 |
+| `start`, 16 orders | 16 | 1.0962 | 1.1109 | 1.0736 |
+| `restarts` | 16 | 1.1011 | 1.1276 | 1.0602 |
+| `sorts` | 11 | 1.0919 | 1.1072 | 1.0682 |
+| `learned`, 16 orders | 16 | 1.0925 | 1.1006 | 1.0800 |
+
+The sign tests are two-sided. The wins are strips where the learned order is lower:
+
+| Strips | Against | Wins and losses | p |
+|---|---|---|---|
+| All | `start`, 16 orders | 135 and 99 | 0.022 |
+| All | `sorts` | 103 and 130 | 0.088 |
+| All | `restarts` | 108 and 127 | 0.24 |
+| To 60 items | `start`, 16 orders | 98 and 32 | below 0.00001 |
+| To 60 items | `sorts` | 78 and 54 | 0.045 |
+| To 60 items | `restarts` | 98 and 29 | below 0.00001 |
+| Above 60 items | `sorts` | 25 and 76 | below 0.00001 |
+| Above 60 items | `restarts` | 10 and 98 | below 0.00001 |
+
+- Over all strips, the learned order does not separate from the best of the sort orders, and it packs 16 times against 11.
+- To 60 items it is the lowest method of the table. Above 60 items it loses to each other method with more than one pack.
+- On the 264 strips of the corpus it loses to `sorts`: 1.0977 against 1.0894, with 63 wins and 131 losses.
+- A read of the corpus with earlier weights showed the limit of 60 items first. Those weights came from strips of 60 items or fewer. The new strips confirm the limit, also with weights from strips to 200 items.
+- A network of width 32 was 0.5 % lower on the validation strips to 60 items. It has near 3.7 times the parameters, so the package has the width 16.
+
+The cost of the network does not depend on the machine. The time needs a CI run:
+
+| Items | Parameters | Multiplications of one order |
+|---|---|---|
+| 20 | 1,222 | 22,476 |
+| 50 | 1,222 | 72,306 |
+| 100 | 1,222 | 199,356 |
+| 200 | 1,222 | 618,456 |
 
 ## The evolved place score
 
@@ -2646,7 +3049,44 @@ The workflow `GP score` (`.github/workflows/gp-score.yml`, roadmap item k83) sea
 
 The report gives the mean height over the objective bound, the gain over the best fixed rule, and a two-sided sign test. The numbers are in the artifact `gp-score`.
 
-The score tree stays in `bench/gp-score.ts`, and `packMaxRects` reads only a function. No strategy gives the option `score`, and no default uses it.
+The score tree stays in `bench/gp-score.ts`, and `packMaxRects` reads only a function. The strategy `maxrects-evolved` gives the best tree as plain code, and no default uses it.
+
+Two local searches gave these numbers. Each search had 200 trees and 60 generations. A gain is the mean height against `bl`, the best fixed rule on these strips.
+
+| Training strips | Validation strips | Runs | Best tree | Gain on `pack-strip-v1` | Sign test |
+| --- | --- | --- | --- | --- | --- |
+| 40 | 60 | 8 | 31 nodes | -0.10 % | 67 wins, 81 losses, p = 0.29 |
+| 160 | 600 | 4 | `min(bw, 6 * lw)` | 0.10 % | 67 wins, 56 losses, p = 0.37 |
+
+- With few strips, the search learned the strips, and its tree is not better than `bl`. The defaults of the bench are thus 160 and 600 strips.
+- The program read `pack-strip-v1` one time for each of the two trees. The next section has a second comparison on 1,000 strips with fresh seeds.
+
+## The score that a language model writes
+
+`bench/llm-score.ts` is a loop where a language model writes the place score of `maxrects`, after the idea of Romera-Paredes 2024. It has no gate.
+
+```
+node bench/llm-score.ts --replies bench/fixtures/llm-score.json --out report.json --held-out --fresh 1000
+```
+
+1. The archive starts with four fixed rules as programs.
+2. Each round shows the four best programs to the model, with their mean ratio of the height to the bound. The model replies with up to 16 new programs.
+3. The bench scores each new program on 600 training strips. The archive keeps each program one time.
+4. The 8 best programs of the search go to 600 validation strips, and the best one there wins.
+
+- A program is text in a small language: numbers, the seven values of a place, four operations, `min`, `max`, names and one form of choice. The parser makes a tree with at most 200 nodes. No text runs as code, and there is no loop, so each program ends.
+- The bench calls no model. The file `bench/fixtures/llm-score.json` has the recorded replies, and the bench plays them back with the same result each time. With `--ask prompt.txt`, it writes the prompt of the next round for a new reply.
+- The recorded loop has 8 rounds and 110 programs. The published loops have many thousands, so this loop is a small one.
+
+The table compares the two evolved scores with `bl`. The strips of the second and the third row have seeds that no search and no choice read.
+
+| Score | Strips | Gain | Sign test |
+| --- | --- | --- | --- |
+| `program` | 264 of `pack-strip-v1` | 0.26 % | 86 wins, 61 losses, p = 0.047 |
+| `program` | 1,000 fresh | 0.29 % | 295 wins, 265 losses, p = 0.22 |
+| `tree` | 1,000 fresh | 0.21 % | 283 wins, 178 losses, p below 0.001 |
+
+The score `program` has the lower mean height, and its wins are larger than its losses. The score `tree` wins more often against `bl`, with a smaller gain.
 
 ## The binary search on the height
 
@@ -2661,7 +3101,7 @@ The inputs are `seeds` and `trials`. The numbers are in the artifact `binary-hei
 
 ## Circles in a circle against the literature
 
-Roadmap item k94 compares the strategy `circle-quasi-physical` with the best-known packings. The comparison has its own script and its own workflow, because the corpora of the benchmark have only rectangles.
+Roadmap item k94 compares the strategy `circle-quasi-physical` with the best-known packings, and roadmap item k100 adds `circle-threshold`. The tables of Packomania are the reference (roadmap item k103). The comparison has its own script and its own workflow, because the corpora of the benchmark have only rectangles.
 
 ```sh
 gh workflow run circles.yml -R metrograph-labs/packing --ref main -f sizes=10,20,30,50,100 -f seeds=5 -f iterations=2000
@@ -2670,7 +3110,7 @@ gh workflow run circles.yml -R metrograph-labs/packing --ref main -f sizes=10,20
 The workflow `circles.yml` does these steps:
 
 1. It fetches the two tables of Packomania. The repository and the package do not keep them, because the site states no license.
-2. It starts `bench/circles.ts`, which packs each case with seeds 1 to `seeds`, two times for each seed.
+2. It starts `bench/circles.ts`, which packs each case with both strategies and with seeds 1 to `seeds`, two times for each seed.
 3. It writes the table of the gaps and the hash of each table to the job summary.
 4. It keeps `records.json` and `summary.md` as the artifact `circles-<sha>`.
 
@@ -2679,7 +3119,7 @@ The workflow `circles.yml` does these steps:
 | `equal` | `r_i = 1` | <https://www.packomania.com/cci/txt/ratio.txt> |
 | `unit` | `r_i = i` | <https://www.packomania.com/ccin/txt/ratio.txt> |
 
-A record has the radius, the gap to the table in percent, the density, the time, the counts of the moves and the exact checks. The checks read the geometry of the input at the tolerance `1e-9`.
+A record has the strategy, the radius, the gap to the table in percent, the density and the time. It also has the counts of the moves, the energy evaluations and the repeats, and the exact checks. The checks read the geometry of the input at the tolerance `1e-9`.
 The job fails only on an exact break: an overlap, a circle outside or two different outputs of one seed. A gap does not fail the job.
 
 The values of the tables on 2026-11-03, for the default cases, are:
@@ -2692,12 +3132,50 @@ The values of the tables on 2026-11-03, for the default cases, are:
 | 50 | 7.9475152747835 | 220.5654002624 |
 | 100 | 11.0821497243104 | 615.8160668874 |
 
+The strategy gives these gaps to the values above, with 5 seeds and 2000 moves for each seed. A gap is the radius over the best-known radius, in percent. No layout has an overlap or a circle outside, and each seed gives the same bytes two times.
+
+| Family | `n` | Best gap | Median gap | Worst gap | Density | Density of `hole-degree` in a square |
+| --- | --- | --- | --- | --- | --- | --- |
+| `equal` | 10 | 0.000 % | 0.000 % | 0.000 % | 0.6878 | - |
+| `equal` | 20 | 0.000 % | 0.000 % | 0.000 % | 0.7622 | 0.6634 |
+| `equal` | 30 | 0.000 % | 0.000 % | 0.000 % | 0.7810 | 0.6847 |
+| `equal` | 50 | 0.000 % | 0.000 % | 0.000 % | 0.7916 | 0.6611 |
+| `equal` | 100 | 0.005 % | 0.006 % | 0.006 % | 0.8142 | 0.7854 |
+| `unit` | 10 | 0.000 % | 0.000 % | 2.267 % | 0.7954 | - |
+| `unit` | 20 | 0.268 % | 0.582 % | 0.903 % | 0.8370 | 0.8186 |
+| `unit` | 30 | 1.372 % | 1.447 % | 1.797 % | 0.8419 | 0.8290 |
+| `unit` | 50 | 1.123 % | 1.587 % | 1.863 % | 0.8629 | 0.8408 |
+| `unit` | 100 | 1.258 % | 1.445 % | 1.600 % | 0.8702 | 0.8473 |
+
+- Equal circles meet the best-known radius to 50 circles. At 100 circles the gap is 0.005 %.
+- Unequal circles meet it at 10 circles. From 20 to 100 circles, the best gap is 0.3 % to 1.4 %.
+- The gaps do not depend on the machine. A CI run also checks the newest table.
+- The sign `-` tells that the script does not start the baseline at 10 circles.
 - The tables change when a better packing arrives. Thus the job reads the current table, and the hash in the summary tells which one it was.
 - The table of Grosso 2010 is not here. The paper is behind a paywall, so its values are not verified. The table of Packomania has the later records.
 - The baseline is `hole-degree` in its smallest square, from a search by halving. Its container is a square and the other one is a circle, so only the density compares them.
 - The front chain of Wang 2006 (roadmap item k93) is not built. Thus the comparison has no row for it.
+- The two strategies get the same count of moves. One move of `circle-threshold` does fewer energy evaluations, and the summary gives the median of the evaluations.
 - The constants of the moves came from short local packs of the same two families, seeds 1 to 3. Thus a gap of these families is not a held-out measure.
+- The constants of `circle-threshold` came from the same two families, seeds 101 to 124. The job starts at seed 1, so its seeds are new, and its families are not.
 - The time of a move is a CI measure. A local time is not a record.
+
+This table compares the mean radius of the two strategies, with no table of the literature. A local run gives it, because a radius is not a time.
+Each `circle-threshold` pack has 800 moves for `unit` and 300 for `equal`. The other strategy gets moves until it has at least as many energy evaluations.
+
+| Family | `n` | Seeds | Mean radius, change | `circle-threshold` smaller | `circle-threshold` larger |
+|---|---|---|---|---|---|
+| `unit` | 10 | 1 to 20 | -1.13 % | 13 | 0 |
+| `unit` | 12 | 1 to 20 | -0.21 % | 11 | 4 |
+| `unit` | 14 | 21 to 50 | -0.25 % | 19 | 6 |
+| `unit` | 16 | 1 to 20 | -0.24 % | 14 | 3 |
+| `unit` | 20 | 1 to 20 | +0.05 % | 7 | 12 |
+| `unit` | 20 | 21 to 50 | +0.03 % | 14 | 16 |
+| `unit` | 30 | 21 to 50 | -0.13 % | 21 | 9 |
+| `equal` | 20, 31, 50, 61 | 1 to 12 | 0.00 % | 1 | 2 |
+
+- The gain is clear for 10 to 16 circles with unequal radii. At 20 circles there is no gain, and at 30 it is small.
+- For equal circles, the two strategies give the same radius.
 
 ## The standalone strategies
 
@@ -2707,6 +3185,30 @@ Roadmap item k141 adds 14 entries to `ENTRIES`: `STANDALONE_ENTRIES` of `bench/e
 - The entries are in `packSpace` since roadmap item k142. Each entry has a named config. `bench/pack-space.test.ts` compares its output with the entry on inputs that it accepts.
 - Roadmap item k142 adds 9 strata to the sampler, 38 in all. The strata `exact-strip:1` and `treemap:1` accept few inputs, so a short sample misses them.
 - The entries are not members of the adversary or of the portfolio tools, because they do not support each cell.
+
+## The global placement
+
+`bench/global-place.ts` packs large strips with `packGlobalPlace` and with three fast strategies. The sides of the boxes are 4 to 31, and the strip is as wide as the side of a full square. Each row is the mean of 5 seeds.
+
+```
+node bench/global-place.ts --out report.json --sizes 1000,10000 --seeds 5
+```
+
+- The links have three families. In `grid`, each box has links to its neighbors on a hidden grid. In `clusters`, the links stay in small groups. In `none`, there is no link.
+- The column "height" is the height divided by the area bound. The column "wire" is the mean Manhattan distance between the centers of a link.
+
+| Links | Boxes | Strategy | Height | Wire |
+| --- | --- | --- | --- | --- |
+| `grid` | 10,000 | `global-place` | 1.143 | 64.9 |
+| `grid` | 10,000 | `maxrects`, rule `wire` | 1.018 | 857.6 |
+| `grid` | 10,000 | `maxrects`, rule `bl` | 1.002 | 1,167.7 |
+| `clusters` | 10,000 | `global-place` | 1.132 | 65.4 |
+| `clusters` | 10,000 | `maxrects`, rule `wire` | 1.019 | 834.0 |
+| `clusters` | 10,000 | `maxrects`, rule `bl` | 1.002 | 1,170.5 |
+| `none` | 10,000 | `global-place` | 1.144 | - |
+| `none` | 10,000 | `maxrects`, rule `bl` | 1.002 | - |
+
+The heights and the wires do not change with the computer. One local run took 0.7 to 2.0 seconds for 10,000 boxes with `global-place`, and less than 0.1 seconds with `maxrects`. The workflow `global-place.yml` gives the times of a CI runner.
 
 ## The split of the free space
 
@@ -2722,6 +3224,69 @@ Roadmap item k141 adds 14 entries to `ENTRIES`: `STANDALONE_ENTRIES` of `bench/e
 - The prediction told a lower fill for `skyline` through the split. The fill is higher, so this outcome is a miss.
 - Through the split, `rows` and `shelf` have a lower fill and fewer overflow items. The fill reads only the placed items, so a placement with more items in the overflow can have a higher fill.
 - `maxrects` packs around the obstacles by itself, and has more overflow items through the split. Thus a split helps a placement that packs one rectangle, and not a placement that packs around obstacles.
+
+## The new ideas
+
+`bench/ideas.ts` compares six ideas of roadmap item k31 with the method that each prediction names. It measures layouts and no time, so any computer can start it.
+
+```bash
+node --no-warnings bench/ideas.ts [seeds]
+```
+
+The inputs are 40 made-up inputs of 60 items for each family. The width is 800, or free for `new-treemap-shelf`. The family `mixed` has many sizes, `cards` has 12 sizes, and `wide` has some boxes of a width up to 400. A lower value is better in each row.
+
+| Idea | Against | Family | Measure | Idea | Other |
+| --- | --- | --- | --- | --- | --- |
+| `new-rank-maxrects` | `maxrects-bl` | mixed | `pack.whitespace` | 0.125 | 0.091 |
+| `new-rank-maxrects` | `maxrects-bl` | mixed | `pack.order.inversions` | 0.424 | 0.504 |
+| `new-rank-maxrects` | `maxrects-bl` | cards | `pack.whitespace` | 0.047 | 0.041 |
+| `new-rank-maxrects` | `maxrects-bl` | cards | `pack.order.inversions` | 0.305 | 0.344 |
+| `new-rank-maxrects` | `maxrects-bl` | wide | `pack.whitespace` | 0.115 | 0.096 |
+| `new-rank-maxrects` | `maxrects-bl` | wide | `pack.order.inversions` | 0.446 | 0.498 |
+| `new-shelf-lookahead` | `shelf-nf` | mixed | `pack.whitespace` | 0.375 | 0.337 |
+| `new-shelf-lookahead` | `shelf-nf` | mixed | `pack.order.inversions` | 0.037 | 0.016 |
+| `new-shelf-lookahead` | `shelf-nf` | cards | `pack.whitespace` | 0.261 | 0.211 |
+| `new-shelf-lookahead` | `shelf-nf` | cards | `pack.order.inversions` | 0.034 | 0.016 |
+| `new-shelf-lookahead` | `shelf-nf` | wide | `pack.whitespace` | 0.308 | 0.388 |
+| `new-shelf-lookahead` | `shelf-nf` | wide | `pack.order.inversions` | 0.037 | 0.007 |
+| `new-shelf-lookahead` | the same with `k = 1` | mixed | `pack.whitespace` | 0.375 | 0.442 |
+| `new-shelf-lookahead` | the same with `k = 1` | mixed | `pack.order.inversions` | 0.037 | 0.000 |
+| `new-shelf-lookahead` | the same with `k = 1` | cards | `pack.whitespace` | 0.261 | 0.382 |
+| `new-shelf-lookahead` | the same with `k = 1` | cards | `pack.order.inversions` | 0.034 | 0.000 |
+| `new-shelf-lookahead` | the same with `k = 1` | wide | `pack.whitespace` | 0.308 | 0.424 |
+| `new-shelf-lookahead` | the same with `k = 1` | wide | `pack.order.inversions` | 0.037 | 0.000 |
+| `new-treemap-shelf` | `shelf-nfdh` | mixed | `pack.whitespace` | 0.513 | 0.137 |
+| `new-treemap-shelf` | `shelf-nfdh` | mixed | `pack.aspect` | 1.107 | 1.017 |
+| `new-treemap-shelf` | `shelf-nfdh` | cards | `pack.whitespace` | 0.372 | 0.095 |
+| `new-treemap-shelf` | `shelf-nfdh` | cards | `pack.aspect` | 1.087 | 1.035 |
+| `new-treemap-shelf` | `shelf-nfdh` | wide | `pack.whitespace` | 0.563 | 0.159 |
+| `new-treemap-shelf` | `shelf-nfdh` | wide | `pack.aspect` | 1.099 | 1.020 |
+| `new-kp-rows-fill` | `rows-gap-fill` | mixed | `pack.whitespace` | 0.397 | 0.120 |
+| `new-kp-rows-fill` | `rows-gap-fill` | mixed | `pack.raggedness` | 0.766 | 0.433 |
+| `new-kp-rows-fill` | `rows-gap-fill` | mixed | `pack.order.breaks` | 0.000 | 29.450 |
+| `new-kp-rows-fill` | `rows-gap-fill` | cards | `pack.whitespace` | 0.322 | 0.048 |
+| `new-kp-rows-fill` | `rows-gap-fill` | cards | `pack.raggedness` | 0.500 | 0.317 |
+| `new-kp-rows-fill` | `rows-gap-fill` | cards | `pack.order.breaks` | 0.000 | 22.150 |
+| `new-kp-rows-fill` | `rows-gap-fill` | wide | `pack.whitespace` | 0.397 | 0.094 |
+| `new-kp-rows-fill` | `rows-gap-fill` | wide | `pack.raggedness` | 0.726 | 0.361 |
+| `new-kp-rows-fill` | `rows-gap-fill` | wide | `pack.order.breaks` | 0.000 | 29.700 |
+| `new-group-recursive` | `maxrects-bl` | mixed | `pack.area` | 793707 | 527467 |
+| `new-group-recursive` | `maxrects-bl` | mixed | `pack.groups.area` | 609649 | 3226017 |
+| `new-group-recursive` | `maxrects-bl` | cards | `pack.area` | 754410 | 525720 |
+| `new-group-recursive` | `maxrects-bl` | cards | `pack.groups.area` | 585150 | 2774370 |
+| `new-group-recursive` | `maxrects-bl` | wide | `pack.area` | 1069148 | 803845 |
+| `new-group-recursive` | `maxrects-bl` | wide | `pack.groups.area` | 918645 | 5099231 |
+| `new-port-aware` | `maxrects-bl` | mixed | `pack.whitespace` | 0.117 | 0.091 |
+| `new-port-aware` | `maxrects-bl` | mixed | `pack.links.length` | 21616 | 29164 |
+| `new-port-aware` | `maxrects-bl` | cards | `pack.whitespace` | 0.072 | 0.041 |
+| `new-port-aware` | `maxrects-bl` | cards | `pack.links.length` | 22197 | 27976 |
+| `new-port-aware` | `maxrects-bl` | wide | `pack.whitespace` | 0.111 | 0.096 |
+| `new-port-aware` | `maxrects-bl` | wide | `pack.links.length` | 29433 | 37284 |
+
+- `pack.groups.area` is the sum of the areas of the group hulls. `pack.links.length` is the distance between the centers of the linked boxes, on the two axes. The bench calculates the two.
+- The rule `wire` holds its prediction on each family. The look-ahead shelf holds its prediction on the family `wide` only.
+- `rowsStack` has no order break, but its last row is short, and `pack.raggedness` counts that row.
+- The other three predictions failed. The catalog of the methods gives the result of each one.
 
 ## The rank window
 
@@ -2750,6 +3315,28 @@ The inputs are made-up strips of width 200 with 100 items and 30 seeds. The rank
 - The mean height falls at each listed window. The hard rules have 0 breaks.
 - Window 1 has inversions of 0.177, because `maxrects` can put a box above an earlier box.
 - The count of 100 items sets the scale of the windows. This run does not measure a window as a share of the count.
+
+## The power of the order read
+
+`bench/order-power.ts` reads the count of inputs at which a paired test finds a rise of 0.01 of `pack.order.inversions` (k181). It packs each input with `maxrects-bl` and with the shuffle control `restarts-maxrects-bl-shuffle-k16`. The measure is not a time, so any computer can start it.
+
+```bash
+node bench/order-power.ts [--corpus pack-order-v1] [--base <entry>] [--candidate <entry>] [--delta 0.01] [--tests 1,5]
+```
+
+| Corpus | Inputs with an order | Mean difference | Standard deviation | Rises, falls, ties | Inputs for 1 test | Inputs for 5 tests |
+|---|---|---|---|---|---|---|
+| `pack-free-v1` | 360 | +0.0086 | 0.0742 | 26, 25, 309 | 434 | 645 |
+| `pack-order-v1` | 1200 | -0.0012 | 0.0990 | 224, 219, 757 | 771 | 1147 |
+
+- The counts come from `optionFloor` of `rigor-statistics`, with the power 0.8 and the two-sided level 0.05 of the family.
+- On `pack-order-v1`, the 95% interval of the mean is -0.0068 to +0.0044. Thus the control has no rise of 0.01 on the containers with a fixed width.
+- On `pack-free-v1`, the interval is +0.0010 to +0.0163, which is too wide for a claim on a rise of 0.01. Its containers have no fixed width, so the two reads have different cells.
+- The sign test cannot replace the test of the mean. The rises and the falls have equal counts, so the sign test finds nothing at any count.
+- At 100 items, the 16 tries of the control find no better layout, and each difference is 0. Thus `pack-order-v1` has only 10 and 30 items.
+- The screen corpora and the holdout corpus have no input with an order. More inputs of their cells do not help the order read.
+
+`node bench/order.ts` writes the corpus, and `--check` compares the file with the builder.
 
 ## Repack and match
 
@@ -2962,11 +3549,24 @@ The test `bench/law-cover.test.ts` holds each of the 14 levels at 90 of 100 or m
 
 ### The first reading
 
-The corpus covers 31 of the 87 pairs. The read gives laws for 544 specs and refuses 321. Of the refused specs, 156 are `rect-grid` specs with 150 or 170 items. `packages/site/data/law-cover.json` holds the cells and the missing pairs, and a test compares it with the read. The manifest `pack-adversary-v1` holds its inputs with no specs, so the read leaves it out.
+The corpus covers 81 of the 87 pairs. The read gives laws for 678 specs and refuses 361. Of the refused specs, 156 are `rect-grid` specs with 150 or 170 items. Before `pack-laws-v1` (roadmap item k190), the corpus covered 31 pairs with 624 specs. `packages/site/data/law-cover.json` holds the cells and the missing pairs, and a test compares it with the read. The manifest `pack-adversary-v1` holds its inputs with no specs, so the read leaves it out.
 
-Two gaps are real. No spec over the floor gives a narrow area law or an extreme mixed aspect law. The generator `rect-grid` has `nearIdentical` and `extremeAspect` sizes, and no committed spec uses them. A spec with those sizes adds pairs.
+The 6 missing pairs all have the assortment `cut-from-box`. A cut of a box fixes the laws of its pieces, so `item-law` does not make a cut. The cuts of the corpus give no narrow, exponential, log-normal or pareto area law, and no narrow or extreme mixed aspect law.
 
 A refused spec adds no pair, and a misread spec can add a false pair, so the number is not a bound in either direction.
+
+### The corpus of the item laws
+
+The corpus `pack-laws-v1` (roadmap item k190) holds a spec for each cell of the law pairs. The generator `item-law` gives one area law, one aspect law and one assortment for each input.
+
+- It has 54 specs and 396 inputs of 80 items each, in a strip. The width of the strip is not a divisor of the item area, so no input claims a cut of a box.
+- 45 specs have the assortment `all-differ`, one for each area law and each aspect law, with the seeds 1 to 4.
+- 9 specs have the assortment `few-types`, one for each area law with the aspect laws in turn, with the seeds 1 to 24. An input has 16 types, one in each stratum of the area law.
+- Identical areas with the aspect law `fixed` or `discrete` give at most 5 types. The read gives them the assortment `few-types`.
+- The builder `bench/laws.ts` writes the file. `node bench/laws.ts --check` and a test compare the file with the builder.
+- The test `bench/laws.test.ts` reads the laws of each spec back with `lawOf`. A spec that gives another cell fails the test.
+
+The specs were read again over other sets of seeds. With 4 seeds, the `all-differ` cells gave 0 misses of 360. With 24 seeds, the `few-types` cells gave 0 misses of 270. With 8 seeds, the 90 cells gave 10 misses of 450, all in `few-types` cells, because a pool has too few distinct areas.
 
 ### The second reading
 
@@ -2979,3 +3579,7 @@ A third review found that the count changed under a flip of the axis. So neighbo
 The number stays 31 of 87, and the 56 missing pairs do not change. Of the 544 specs, 4 change their area law. 2 `bl-trap` specs go from bimodal to multimodal, and 2 `burke-kendall-whitwell` specs go from uniform to normal. One cell of 16 goes, and its pairs have other cells.
 
 Each of the 31 pairs has a spec with 300 items or more, or a spec with an area law that is not smooth. Under 300 items the choice of a smooth law is weak. 8 pairs have only one generator. At half and at three times its size, each spec with few distinct areas keeps its class of 1, 2 or more modes. 14 specs with 40 or more distinct areas change that class, because a kernel reads them. No pair of an area law rests only on their generators. The number stays an estimate: at 300 items the read gives the normal law for 85 percent of normal samples, and at 1,000 items for 97 percent.
+
+### The third reading
+
+The corpus covers 35 of the 87 pairs. The read gives laws for 668 specs and refuses 368. The corpora with an order, a margin, a gap and a moved obstacle add 44 of the 668 specs. 8 of the new `rect-grid` specs give the 4 new pairs. They have a narrow or an extreme mixed aspect law, where the second reading had none over the floor with items that all differ.

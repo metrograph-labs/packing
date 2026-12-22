@@ -1,12 +1,15 @@
 import { bestFit, bottomLeft, guillotine, maxrects, push, rows, shelf, skyline } from "./adapters.ts";
 import { aspectFit } from "./aspect-fit.ts";
 import { circleQuasiPhysical } from "./circle-quasi-physical.ts";
+import { circleThreshold } from "./circle-threshold.ts";
+import { compactWith, type CompactDirection } from "./compact.ts";
 import { holeDegree } from "./hole-degree.ts";
 import type { PackInput, PackOutput } from "./contract.ts";
+import type { ItemOrder } from "./order.ts";
 import { packRun, type PackRun } from "./pack-run.ts";
 import { createBbox, type BboxStrategyOptions } from "./bbox.ts";
 import { createForce, type ForceStrategyOptions } from "./force.ts";
-import { createAnneal, createGenetic, createTabu, type AnnealStrategyOptions, type GeneticStrategyOptions, type TabuStrategyOptions } from "./order-search.ts";
+import { createAnneal, createGenetic, createTabu, createWalk, type AnnealStrategyOptions, type GeneticStrategyOptions, type TabuStrategyOptions, type WalkStrategyOptions } from "./order-search.ts";
 import { createOverlapMin, type OverlapMinStrategyOptions } from "./overlap-min.ts";
 import { createPortfolioStrategy, type PortfolioStrategyOptions } from "./portfolio-strategy.ts";
 import type { Registry } from "./registry-access.ts";
@@ -14,7 +17,7 @@ import { createRelax, type RelaxStrategyOptions } from "./relax.ts";
 import { createRestarts, type RestartsStrategyOptions } from "./restarts.ts";
 import { createRuinRecreate, type RuinRecreateStrategyOptions } from "./ruin-recreate.ts";
 import { createSelect, type SelectStrategyOptions } from "./select-core.ts";
-import { createContext, type PackContext, type Strategy, type Supports } from "./strategy.ts";
+import { assertSupported, createContext, type PackContext, type Strategy, type Supports } from "./strategy.ts";
 
 /**
  * Each single strategy of the package. The benchmark starts each one on each input of the corpus.
@@ -24,9 +27,10 @@ export const strategies: readonly Strategy[] = Object.freeze([rows, skyline, she
 
 /**
  * The single strategies of one shape kind that is not `rect`. Roadmap item k90 adds `hole-degree` for circles, and roadmap item k94 adds `circle-quasi-physical`.
+ * Roadmap item k100 adds `circle-threshold`.
  * Each corpus of the benchmark has only `rect` items. Thus these strategies are not in `strategies`, and the benchmark does not start them.
  */
-export const shapeStrategies: readonly Strategy[] = Object.freeze([holeDegree, circleQuasiPhysical] as Strategy[]);
+export const shapeStrategies: readonly Strategy[] = Object.freeze([holeDegree, circleQuasiPhysical, circleThreshold] as Strategy[]);
 
 /** The options of the strategy `aspect-fit` */
 export interface AspectFitStrategyOptions {
@@ -50,25 +54,33 @@ function unionOf(list: readonly Strategy[]): Supports {
   return out as unknown as Supports;
 }
 
+/** The supports of `aspect-fit` and of `compact`. Each strategy of `createAspectFit` has this one object, so the list of the strategies and `strategy` agree. */
+const SINGLE_SUPPORTS: Supports = /* @__PURE__ */ unionOf(strategies);
+
 /**
- * The strategy `aspect-fit`: `aspectFit` of roadmap item k62 around the strategy of the option `strategy`. Its supports are
- * the union of the supports of the single strategies. A cell that the wrapped strategy does not support throws its error.
- * The strategy throws a `RangeError` without the option `strategy`.
+ * This function makes the strategy `aspect-fit` with a lookup of its inner strategy: `aspectFit` of roadmap item k62 around the
+ * strategy of the option `strategy`. Its supports are the union of the supports of the single strategies. A cell that the wrapped
+ * strategy does not support throws its error. The strategy throws a `RangeError` without the option `strategy`.
  */
-export const aspectFitStrategy: Strategy<AspectFitStrategyOptions> = {
-  id: "aspect-fit",
-  family: "aspect-fit",
-  catalog: [],
-  supports: unionOf(strategies),
-  defaults: {},
-  deterministic: true,
-  pack(input: PackInput, options: AspectFitStrategyOptions, context: PackContext): PackOutput {
-    if (options.strategy === undefined) throw new RangeError("The strategy aspect-fit needs the option strategy.");
-    const inner = strategy(options.strategy);
-    const merged: unknown = { ...(inner.defaults as object), ...(options.options as object | undefined) };
-    return aspectFit(inner, options.targetAspect === undefined ? {} : { targetAspect: options.targetAspect }).pack(input, merged, context);
-  },
-};
+export function createAspectFit(lookup: (id: string) => Strategy): Strategy<AspectFitStrategyOptions> {
+  return {
+    id: "aspect-fit",
+    family: "aspect-fit",
+    catalog: [],
+    supports: SINGLE_SUPPORTS,
+    defaults: {},
+    deterministic: true,
+    pack(input: PackInput, options: AspectFitStrategyOptions, context: PackContext): PackOutput {
+      if (options.strategy === undefined) throw new RangeError("The strategy aspect-fit needs the option strategy.");
+      const inner = lookup(options.strategy);
+      const merged: unknown = { ...(inner.defaults as object), ...(options.options as object | undefined) };
+      return aspectFit(inner, options.targetAspect === undefined ? {} : { targetAspect: options.targetAspect }).pack(input, merged, context);
+    },
+  };
+}
+
+/** The strategy `aspect-fit` around a strategy of the registry. `packWith` of the package also takes a standalone strategy inside it. */
+export const aspectFitStrategy: Strategy<AspectFitStrategyOptions> = createAspectFit((id) => strategy(id));
 
 /** The registry that each composite strategy gets. The two functions read the lists of this module at the time of a call. */
 const REGISTRY: Registry = { strategy, packWith };
@@ -199,6 +211,22 @@ export const geneticStrategy: Strategy<GeneticStrategyOptions> = /* @__PURE__ */
 export const tabuStrategy: Strategy<TabuStrategyOptions> = /* @__PURE__ */ createTabu(REGISTRY);
 
 /**
+ * The strategy `walk`: one walk over the orders of the items, with a move and an acceptance rule (roadmap item k212).
+ * `docs/PACKER.md` tells the method and the choices of this project.
+ *
+ * - The start is the member output. Each step changes the current genome with the move, or turns an item when the member turns items.
+ * - The member packs the new order with the sort order `input`. The compare is the key of `restarts`, with `selectBest`.
+ * - `climb` is the naive evolution of Hopper 2001: a better candidate or a tie replaces the current genome.
+ * - `threshold` is threshold accepting (Dueck 1990). The band falls linearly from `band` to 0 over the packs.
+ * - `record` is the record-to-record travel (Dueck 1993). The band is a distance to the best genome.
+ * - `late` is the late acceptance hill climbing (Burke 2017). The history holds the current genome of each of the last `history` steps.
+ * - The loss of a worse candidate is its loss on its first worse level of the key. No rule takes a candidate with more hard breaks.
+ * - Step `t` gets the random numbers `stepRandom(seed, "walk:<t>")` of the contract. The strategy reads no clock.
+ * - The output gets the trace stage `walk` with `move.walk`, `walk.packs`, `walk.bestAt`, `walk.accepted` and `walk.uphill`.
+ */
+export const walkStrategy: Strategy<WalkStrategyOptions> = /* @__PURE__ */ createWalk(REGISTRY);
+
+/**
  * The composite strategy `relax` of roadmap item k124. The member packs the input. Then the pass moves the boxes on
  * each fixed side, so that the slack is even. The placed set and the size do not change. A free side does not move.
  *
@@ -226,15 +254,53 @@ export const relaxStrategy: Strategy<RelaxStrategyOptions> = /* @__PURE__ */ cre
  */
 export const forceStrategy: Strategy<ForceStrategyOptions> = /* @__PURE__ */ createForce(REGISTRY);
 
+/** The options of the strategy `compact` (roadmap item k213). */
+export interface CompactStrategyOptions {
+  /** The id of the wrapped strategy of the registry. The option is necessary. */
+  strategy?: string;
+  /** The options of the wrapped strategy over its defaults */
+  options?: unknown;
+  /** The direction of the compaction. The default is `up`. */
+  direction?: CompactDirection;
+  /**
+   * The order of the inner strategy, over its options. A search over orders (`restarts`, `ruin-recreate`, `anneal`,
+   * `genetic`, `tabu`) sets it on its member. Without it, the inner strategy uses its own order.
+   */
+  sortOrder?: ItemOrder | undefined;
+}
+
+/**
+ * The strategy `compact` of roadmap item k213: `compactWith` on the output of the strategy of the option `strategy`.
+ * A member of a composite with the stage `compact` of `packSpace` packs with it. Its supports are the union of the
+ * supports of the single strategies. It refuses pair gaps and an item with a parent.
+ * The strategy throws a `RangeError` without the option `strategy`.
+ */
+export const compactStrategy: Strategy<CompactStrategyOptions> = {
+  id: "compact",
+  family: "compact",
+  catalog: [],
+  supports: SINGLE_SUPPORTS,
+  defaults: { direction: "up", sortOrder: undefined },
+  deterministic: true,
+  pack(input: PackInput, options: CompactStrategyOptions, context: PackContext): PackOutput {
+    if (options.strategy === undefined) throw new RangeError("The strategy compact needs the option strategy.");
+    assertSupported(SINGLE_SUPPORTS, input);
+    const inner = strategy(options.strategy);
+    const order = options.sortOrder === undefined ? {} : { sortOrder: options.sortOrder };
+    const merged: unknown = { ...(inner.defaults as object), ...(options.options as object | undefined), ...order };
+    return compactWith(input, inner.pack(input, merged, context), options.direction ?? "up");
+  },
+};
+
 /**
  * The composite strategies of the registry: each one packs an input with other strategies. They are not in `strategies`.
  * Since 0.2.7, the list has `portfolio` of roadmap item k20. Roadmap item k62 adds `aspect-fit`, and roadmap item k66 adds `select`.
  * Roadmap item k78 adds `restarts`, roadmap item k91 adds `bbox`, and roadmap item k79 adds `ruin-recreate`.
  * Roadmap item k80 adds `overlap-min`, and roadmap item k26 adds `anneal`, `genetic` and `tabu`.
  *
- * Roadmap item k124 adds `relax`, and roadmap item k125 adds `force`.
+ * Roadmap item k124 adds `relax`, and roadmap item k125 adds `force`. Roadmap item k212 adds `walk`. Roadmap item k213 adds `compact`.
  */
-export const composites: readonly Strategy[] = Object.freeze([portfolioStrategy, aspectFitStrategy, selectStrategy, restartsStrategy, bboxStrategy, ruinRecreateStrategy, overlapMinStrategy, annealStrategy, geneticStrategy, tabuStrategy, relaxStrategy, forceStrategy] as Strategy[]);
+export const composites: readonly Strategy[] = Object.freeze([portfolioStrategy, aspectFitStrategy, selectStrategy, restartsStrategy, bboxStrategy, ruinRecreateStrategy, overlapMinStrategy, annealStrategy, geneticStrategy, tabuStrategy, walkStrategy, relaxStrategy, forceStrategy, compactStrategy] as Strategy[]);
 
 /** The kind of a strategy: `single` packs alone, `shape` packs one shape kind that is not `rect`, and `composite` packs with other strategies. */
 export type StrategyKind = "single" | "shape" | "composite";

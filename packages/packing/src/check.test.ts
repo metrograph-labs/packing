@@ -41,7 +41,8 @@ describe("checkHard", () => {
     const result = checkHard(input, out([{ id: "a", x: 1, y: 2 }, { id: "b", x: 95, y: 0 }, { id: "pin", x: 50, y: 50 }], ["c"]));
     expect(result["in-container"]).toBe(2);
     const free: PackInput = { ...input, container: { w: 100, fixed: "width" } };
-    expect(checkHard(free, out([{ id: "a", x: 2, y: 200 }, { id: "b", x: 20, y: 0 }, { id: "pin", x: 50, y: 50 }], ["c"]))["in-container"]).toBe(0);
+    const tall = { ...out([{ id: "a", x: 2, y: 200 }, { id: "b", x: 20, y: 0 }, { id: "pin", x: 50, y: 50 }], ["c"]), size: { w: 100, h: 212 } };
+    expect(checkHard(free, tall)["in-container"]).toBe(0);
   });
 
   it("makes each fixed side of the container smaller by the inset", () => {
@@ -54,9 +55,10 @@ describe("checkHard", () => {
     expect(checkHard(inset, out([{ id: "a", x: 83, y: 83 }]))["in-container"]).toBe(0);
     expect(checkHard(inset, out([{ id: "a", x: 6.9995, y: 83.0005 }]))["in-container"]).toBe(0);
     expect(checkHard(inset, out([{ id: "a", x: 6.9995, y: 50 }]), { overlap: 0 })["in-container"]).toBe(1);
-    // A free side has no edge, thus the inset on that side does not count.
+    // The inset counts on a free side too.
     const free: PackInput = { ...inset, container: { w: 100, fixed: "width", inset: 5 } };
-    expect(checkHard(free, out([{ id: "a", x: 50, y: 0 }]))["in-container"]).toBe(0);
+    expect(checkHard(free, out([{ id: "a", x: 50, y: 7 }]))["in-container"]).toBe(0);
+    expect(checkHard(free, out([{ id: "a", x: 50, y: 0 }]))["in-container"]).toBe(1);
     expect(checkHard(free, out([{ id: "a", x: 0, y: 50 }]))["in-container"]).toBe(1);
   });
 
@@ -65,10 +67,11 @@ describe("checkHard", () => {
       container: { fixed: "size", shape: { kind: "rect", x: 20, y: 10, w: 50, h: 50 }, inset: 4 },
       items: [{ id: "a", w: 10, h: 10 }],
     };
-    expect(checkHard(shaped, out([{ id: "a", x: 24, y: 14 }]))["in-container"]).toBe(0);
-    expect(checkHard(shaped, out([{ id: "a", x: 56, y: 46 }]))["in-container"]).toBe(0);
-    expect(checkHard(shaped, out([{ id: "a", x: 23, y: 14 }]))["in-container"]).toBe(1);
-    expect(checkHard(shaped, out([{ id: "a", x: 56, y: 47 }]))["in-container"]).toBe(1);
+    const inShape = (x: number, y: number): PackOutput => ({ ...out([{ id: "a", x, y }]), size: { w: 50, h: 50 } });
+    expect(checkHard(shaped, inShape(24, 14))["in-container"]).toBe(0);
+    expect(checkHard(shaped, inShape(56, 46))["in-container"]).toBe(0);
+    expect(checkHard(shaped, inShape(23, 14))["in-container"]).toBe(1);
+    expect(checkHard(shaped, inShape(56, 47))["in-container"]).toBe(1);
   });
 
   it("reads a shaped item as the bounding box of its shape, at the position of the item", () => {
@@ -139,6 +142,89 @@ describe("checkHard", () => {
     // The input position of the locked item overlaps the obstacle o, also when the item is in the overflow.
     const onObstacle: PackInput = { ...input, items: [{ id: "pin", w: 10, h: 10, locked: true, x: 85, y: 5 }] };
     expect(checkHard(onObstacle, out([], ["pin"]))).toEqual({ "no-overlap": 1, "in-container": 0, "locked-kept": 1, complete: 0 });
+  });
+
+  describe("refuses a number that is not finite", () => {
+    const good = { a: { id: "a", x: 2, y: 2 }, b: { id: "b", x: 14, y: 0 }, pin: { id: "pin", x: 50, y: 50 } };
+
+    for (const bad of [NaN, Infinity, -Infinity]) {
+      it(`counts ${bad} in a placement, in the size and in a moved obstacle`, () => {
+        // Each item at the bad number is a break of in-container. The locked item is also a break of locked-kept.
+        const all = checkHard(input, out([{ id: "a", x: bad, y: bad }, { id: "b", x: bad, y: 0 }, { id: "pin", x: bad, y: 50 }], ["c"]));
+        expect(all).toEqual({ "no-overlap": 0, "in-container": 3, "locked-kept": 1, complete: 0 });
+        const free: PackInput = { ...input, container: { fixed: "none" } };
+        expect(checkHard(free, out([good.a, { id: "b", x: 14, y: bad }, good.pin], ["c"]))["in-container"]).toBe(1);
+        for (const size of [{ w: bad, h: 100 }, { w: 100, h: bad }]) {
+          expect(checkHard(input, { ...out([good.a, good.b, good.pin], ["c"]), size })["in-container"]).toBe(1);
+          expect(checkHard(free, { ...out([good.a, good.b, good.pin], ["c"]), size })["in-container"]).toBe(1);
+        }
+        const movable: PackInput = { ...input, obstacles: input.obstacles!.map((o) => ({ ...o, move: { cost: 0 } })) };
+        const result = checkHard(movable, out([good.a, { id: "b", x: 85, y: 5 }, good.pin], ["c"], [{ id: "o", x: bad, y: 0 }]));
+        // The obstacle stays at its input position, thus the item b overlaps it.
+        expect(result).toEqual({ "no-overlap": 1, "in-container": 0, "locked-kept": 1, complete: 0 });
+      });
+    }
+  });
+
+  describe("reads the permission of a move and of a turn", () => {
+    const region: Region = { kind: "rect", x: 0, y: 0, w: 50, h: 50 };
+
+    it("counts an obstacle that moved with no move", () => {
+      const fixed: PackInput = { container: { w: 100, h: 100, fixed: "size" }, items: [{ id: "a", w: 100, h: 100 }], obstacles: [{ id: "o", region }] };
+      const place = [{ id: "a", x: 0, y: 0 }];
+      expect(checkHard(fixed, out(place, [], [{ id: "o", x: 1000, y: 1000 }]))["locked-kept"]).toBe(1);
+      expect(checkHard(fixed, out([], ["a"], [{ id: "o", x: 50, y: 50 }]))["locked-kept"]).toBe(1);
+      // An entry that keeps the obstacle at its place is no move.
+      expect(checkHard(fixed, out([], ["a"], [{ id: "o", x: 0, y: 0 }]))["locked-kept"]).toBe(0);
+    });
+
+    it("counts an obstacle with move that goes out of the container, and not an obstacle that starts outside", () => {
+      const movable: PackInput = { container: { w: 100, h: 100, fixed: "size" }, items: [], obstacles: [{ id: "o", region, move: { cost: 0 } }] };
+      const at = (x: number, y: number, given = movable): number => checkHard(given, out([], [], [{ id: "o", x, y }]))["locked-kept"];
+      expect(at(50, 50)).toBe(0);
+      expect(at(51, 0)).toBe(1);
+      expect(at(0, -1)).toBe(1);
+      expect(at(1000, 1000)).toBe(1);
+      const outside: PackInput = { ...movable, obstacles: [{ id: "o", region: { ...region, x: -20 }, move: { cost: 0 } }] };
+      expect(at(-20, 40, outside)).toBe(0);
+      expect(at(-10, 0, outside)).toBe(0);
+      expect(at(-30, 0, outside)).toBe(1);
+    });
+
+    it("counts a turned item with no turnable, and a turned locked item", () => {
+      const tall = { w: 10, h: 30 };
+      const box: PackInput = { container: { ...tall, fixed: "size" }, items: [{ id: "a", w: 30, h: 10 }] };
+      const turned: PackOutput = { ...out([{ id: "a", x: 0, y: 0, turn: 90 }]), size: tall };
+      expect(checkHard(box, turned)).toEqual({ "no-overlap": 0, "in-container": 0, "locked-kept": 1, complete: 0 });
+      expect(checkHard({ ...box, items: [{ id: "a", w: 30, h: 10, turnable: true }] }, turned)["locked-kept"]).toBe(0);
+      const locked: PackInput = { ...box, items: [{ id: "a", w: 30, h: 10, turnable: true, locked: true, x: 0, y: 0 }] };
+      expect(checkHard(locked, turned)["locked-kept"]).toBe(1);
+    });
+  });
+
+  describe("reads a free side from the stated size", () => {
+    const items = [{ id: "a", w: 10, h: 10 }, { id: "b", w: 10, h: 10 }];
+    const strip: PackInput = { container: { w: 100, fixed: "width", inset: 8 }, items };
+    const outside = (input: PackInput, size: PackOutput["size"], ...at: [number, number][]): number =>
+      checkHard(input, { ...out(at.map(([x, y], i) => ({ id: items[i]!.id, x, y }))), size })["in-container"];
+
+    it("counts a box above the origin, a box below the stated height, and a box in the inset", () => {
+      expect(outside(strip, { w: 100, h: 20 }, [8, -500], [8, 900])).toBe(2);
+      expect(outside(strip, { w: 100, h: 36 }, [8, 8], [8, 18])).toBe(0);
+      expect(outside(strip, { w: 100, h: 35 }, [8, 8], [8, 18])).toBe(1);
+      expect(outside(strip, { w: 100, h: 36 }, [8, 7], [8, 18])).toBe(1);
+      const column: PackInput = { container: { h: 100, fixed: "height" }, items };
+      expect(outside(column, { w: 20, h: 100 }, [0, 0], [10, 0])).toBe(0);
+      expect(outside(column, { w: 20, h: 100 }, [-1, 0], [11, 0])).toBe(2);
+      expect(outside({ container: { fixed: "none" }, items }, { w: 20, h: 9 }, [0, 0], [10, 0])).toBe(2);
+    });
+
+    it("counts a stated size that differs from a fixed side", () => {
+      expect(outside(strip, { w: 90, h: 36 }, [8, 8], [8, 18])).toBe(1);
+      const both: PackInput = { container: { w: 100, h: 50, fixed: "size" }, items };
+      expect(outside(both, { w: 100, h: 50 }, [0, 0], [10, 0])).toBe(0);
+      expect(outside(both, { w: 99, h: 51 }, [0, 0], [10, 0])).toBe(2);
+    });
   });
 
   describe("reads the exact shape of an obstacle", () => {

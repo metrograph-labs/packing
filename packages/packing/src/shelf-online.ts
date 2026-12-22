@@ -35,15 +35,23 @@ interface Shelf {
   used: number;
 }
 
+/** The most steps of the correction in `classOf`. The logarithm gives a value at most one step from the class for each usual `r`. */
+const CLASS_STEPS = 64;
+
 /**
  * This function gives the class `k` of a height `h`, with `r^(k+1) < h <= r^k`. The power `r^k` is the height of a shelf of the class.
- * The logarithm gives a first value, and the two loops correct a float error at a power of `r`.
+ * The logarithm gives a first value, and the loop corrects a float error at a power of `r`.
+ * It throws a `RangeError` when `k` is not a safe whole number, when `r^k` is not finite, or when the loop does not settle.
  */
-function classOf(h: number, r: number): number {
+export function classOf(h: number, r: number): number {
   let k = Math.floor(Math.log(h) / Math.log(r));
-  while (r ** k < h) k -= 1;
-  while (r ** (k + 1) >= h) k += 1;
-  return k;
+  for (let step = 0; step <= CLASS_STEPS && Number.isSafeInteger(k - 1) && Number.isSafeInteger(k + 1); step++) {
+    if (r ** k < h) k -= 1;
+    else if (r ** (k + 1) >= h) k += 1;
+    else if (Number.isFinite(r ** k)) return k;
+    else break;
+  }
+  throw new RangeError(`shelfOnline: r = ${r} gives no class to the height ${h}`);
 }
 
 /**
@@ -59,6 +67,7 @@ export function shelfOnlineRefusal(input: PackInput): string | null {
  * This function packs a strip with the online shelf of Baker 1983. Each item takes a place in the reading order of `byRank`,
  * and only the items before it change its place. Thus a prefix of the input gives the same places to its items.
  * It throws a `RangeError` for an input that `shelfOnlineRefusal` refuses, or for a value of `r` out of range.
+ * It also throws a `RangeError` for a value of `r` so near 0 or 1 that the floats give no class to a height.
  *
  * 1. An item of height `h` has the class `k` with `r^(k+1) < h <= r^k`. A shelf of class `k` has the height `r^k`.
  * 2. With `fit: "next"`, the item goes on the last shelf of its class if the width fits. With `fit: "first"`, it goes on the first such shelf.

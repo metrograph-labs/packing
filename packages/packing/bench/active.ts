@@ -37,6 +37,7 @@ import {
   envOf,
   capMoves,
   firstPackWithin,
+  printPair,
   SLOW_PAIR,
   generateInput,
   MAX_CONFIG_TRIES,
@@ -56,6 +57,7 @@ import {
   type SampleRecord,
   type SampleSummary,
 } from "./sample-space.ts";
+import { PackGuard } from "./pack-guard.ts";
 
 /** The default count of the rounds of the active draw. */
 export const DEFAULT_ROUNDS = 4;
@@ -302,6 +304,7 @@ export function nextPick<T extends { readonly c: Candidate }>(order: readonly T[
  *
  * The score reads no time, so the same seed and the same grid give the same pairs. Only `maxMinutes` can cut a sample short.
  * Only `maxPairSeconds` reads the time of a pack: a first pack longer than it sends its candidate back with the reason `slow`.
+ * With a `guard`, the first pack stops at that time, or at the end of `maxMinutes` when that comes first. Then the sample stops with its records.
  */
 export function activeSample(options: ActiveOptions): { records: ActiveRecord[]; summary: ActiveSummary } {
   const n = options.n ?? DEFAULT_PAIRS;
@@ -356,7 +359,17 @@ export function activeSample(options: ActiveOptions): { records: ActiveRecord[];
   for (let k = 1; k <= rounds && stopped === undefined; k++) {
     const quota = Math.floor((n * k) / rounds) - Math.floor((n * (k - 1)) / rounds);
     const scorer = foldScorer(grid, records, { ...coverage, inputs, ...(foldSeed === undefined ? {} : { seed: foldSeed }) }, score);
-    const scored = pool.filter((c) => !taken.has(c.index)).map((c) => ({ c, s: scorer.score(c.features) }));
+    const scored: { c: Candidate; s: number }[] = [];
+    for (const c of pool) {
+      if (taken.has(c.index)) continue;
+      // The fit of a round and the scores of its pool take time too, so the time limit also stops them
+      if (late()) {
+        stopped = "time";
+        break;
+      }
+      scored.push({ c, s: scorer.score(c.features) });
+    }
+    if (stopped !== undefined) break;
     // k120: the control arm keeps the scores of its own model in the records, but its order does not read them.
     const order = arm === "control" ? controlOrder(scored, foldSeed ?? seed, k) : scored.sort((a, b) => b.s - a.s || a.c.index - b.c.index);
     const poolMean = order.length === 0 ? 0 : r4(order.reduce((sum, x) => sum + x.s, 0) / order.length);
@@ -377,17 +390,28 @@ export function activeSample(options: ActiveOptions): { records: ActiveRecord[];
       const file = generateInput(c.draw, registry, maxCount) as GeneratedInput;
       const input = toPackInput(file);
       const pair = records.length;
+      const at = clock();
+      const end = (result: string): void => options.onPair?.({ pair, input: file.id, items: input.items.length, config: c.id, ms: clock() - at, result });
+      // The time limit of the sample also stops a guarded pack
+      const left = options.guard === undefined || deadline === undefined ? Infinity : Math.max(0.001, (deadline - Date.now()) / 1000);
       let first;
       try {
-        first = firstPackWithin(input, c.config, file.seed, clock, options.maxPairSeconds);
+        first = firstPackWithin(input, c.config, file.seed, clock, options.maxPairSeconds === undefined ? undefined : Math.min(options.maxPairSeconds, left), options.guard);
       } catch (error) {
         errors.push({ pair, input: file.id, config: c.id, message: error instanceof Error ? error.message : String(error) });
+        end("error");
         continue;
+      }
+      if (first === SLOW_PAIR && options.guard !== undefined && late()) {
+        stopped = "time";
+        end("time limit");
+        break;
       }
       if (typeof first === "string") {
         rejected++;
         counts.configsRejected++;
         bump(counts.configReasons, first);
+        end(first);
         continue;
       }
       try {
@@ -402,6 +426,7 @@ export function activeSample(options: ActiveOptions): { records: ActiveRecord[];
           else nondeterministicPairs.push({ pair, input: file.id, config: c.id });
         }
         records.push({ ...record, round: k, score: r4(s), candidate: c.index });
+        end("measured");
         inputs.set(file.id, input);
         bump(composition, record.config.stages["combine"]?.option ?? "none");
         bump(strataPairs, c.stratum);
@@ -412,6 +437,7 @@ export function activeSample(options: ActiveOptions): { records: ActiveRecord[];
         got++;
       } catch (error) {
         errors.push({ pair, input: file.id, config: c.id, message: error instanceof Error ? error.message : String(error) });
+        end("error");
       }
     }
     perRound.push({
@@ -512,7 +538,9 @@ export function activeMain(argv: readonly string[]): number {
   const options = activeOptions(argv, envOf());
   const records = readRecords(readFileSync(recordsFile, "utf8"));
   const manifest = JSON.parse(readFileSync(corpusFile, "utf8")) as CoverageManifest;
-  const { records: pairs, summary } = activeSample({ ...options, records, manifest, ...(sha === undefined ? {} : { commit: sha }) });
+  const guard = new PackGuard();
+  const { records: pairs, summary } = activeSample({ ...options, records, manifest, guard, onPair: printPair, ...(sha === undefined ? {} : { commit: sha }) });
+  guard.close();
   const dir = resolve(out);
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, "records.jsonl"), pairs.map((r) => `${JSON.stringify(r)}\n`).join(""));

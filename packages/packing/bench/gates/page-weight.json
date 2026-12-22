@@ -1,0 +1,113 @@
+{
+  "schema": "page-weight/1",
+  "rule": "The targets of the explorer and the results page are the weights of the served site on 2026-11-05. The target of the first load of the home page is its HTML, its styles and its page script on that date, and the target of its full load is its weight on that date. The target of each other page is the limit of the first record. A limit is the measured gzip bytes plus 5 %, rounded up to a whole KiB, and it is never above the target.",
+  "build": "vite build with SITE_BASE=/packing, gzip level 9 of each file",
+  "commit": "1879cda",
+  "pages": [
+    {
+      "page": "compare/index.html",
+      "target": {
+        "first": 158720,
+        "full": 158720
+      },
+      "measured": {
+        "first": 150668,
+        "full": 150668
+      },
+      "budget": {
+        "first": 158720,
+        "full": 158720
+      }
+    },
+    {
+      "page": "explorer/index.html",
+      "target": {
+        "first": 34062,
+        "full": 34062
+      },
+      "measured": {
+        "first": 30704,
+        "full": 30704
+      },
+      "budget": {
+        "first": 32768,
+        "full": 32768
+      }
+    },
+    {
+      "page": "index.html",
+      "target": {
+        "first": 10369,
+        "full": 128935
+      },
+      "measured": {
+        "first": 8602,
+        "full": 123413
+      },
+      "budget": {
+        "first": 9216,
+        "full": 128935
+      }
+    },
+    {
+      "page": "results/index.html",
+      "target": {
+        "first": 85756,
+        "full": 85756
+      },
+      "measured": {
+        "first": 68388,
+        "full": 75337
+      },
+      "budget": {
+        "first": 72704,
+        "full": 79872
+      }
+    },
+    {
+      "page": "results/studies/index.html",
+      "target": {
+        "first": 34816,
+        "full": 34816
+      },
+      "measured": {
+        "first": 32708,
+        "full": 32708
+      },
+      "budget": {
+        "first": 34816,
+        "full": 34816
+      }
+    },
+    {
+      "page": "strategies/index.html",
+      "target": {
+        "first": 188416,
+        "full": 202752
+      },
+      "measured": {
+        "first": 178660,
+        "full": 192202
+      },
+      "budget": {
+        "first": 188416,
+        "full": 202752
+      }
+    },
+    {
+      "page": "whats-new/index.html",
+      "target": {
+        "first": 22528,
+        "full": 22528
+      },
+      "measured": {
+        "first": 21164,
+        "full": 21164
+      },
+      "budget": {
+        "first": 22528,
+        "full": 22528
+      }
+    }
+  ]
+}

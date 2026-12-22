@@ -50,6 +50,9 @@ The boxes of this project do not turn. A method from the literature with an opti
 | [Analytical placement and legalization](#analytical-placement-and-legalization) | new item | 4 |
 | [Irregular shapes: nesting](#irregular-shapes-nesting) | k39, new item | 22 |
 | [Circles](#circles) | k39, new item | 14 |
+| [Containers of other shapes](#containers-of-other-shapes) | k37, new item | 12 |
+| [Obstacles, holes and defects](#obstacles-holes-and-defects) | k41, k92, new item | 11 |
+| [Enclosing rectangles for shapes](#enclosing-rectangles-for-shapes) | new item | 6 |
 | [Learned and hybrid methods](#learned-and-hybrid-methods) | new item | 12 |
 | [New ideas](#new-ideas) | k31 | 13 |
 
@@ -84,11 +87,11 @@ A shelf packer puts the boxes into rows. Each row is as high as its highest box.
 | `shelf-nf` | Next Fit, input order | Put each box in the order of the array at the right end of the current row. When it does not fit, start a new row. | Coffman 1980 | order, speed | `O(n)` | — | implemented: `packShelf` with `sortOrder: "input"` | k21 |
 | `shelf-nfdh` | Next Fit Decreasing Height (NFDH) | Sort by height, decreasing. Then do `shelf-nf`. | Coffman 1980 | density, speed | `O(n log n)` | `2·OPT + h_max` (Coffman 1980) | implemented: `packShelf` with `sortOrder: "height-desc"`. `fit: "next"` (0.2.4) also stacks a box in the strip above a shorter box. | k21 |
 | `shelf-ffdh` | First Fit Decreasing Height (FFDH) | Sort by height, decreasing. Put each box in the first row, from the top, where it fits. Else start a new row. | Coffman 1980 | density | `O(n log n)` with a tree of the free widths | `1.7·OPT + h_max` (Coffman 1980) | implemented (0.2.4): `packShelf` with `fit: "first"`, in `O(n * rows)`. A box also stacks in the strip above a shorter box. | k21 |
-| `shelf-bfdh` | Best Fit Decreasing Height (BFDH) | Sort by height, decreasing. Put each box in the row with the smallest free width that is not less than the width of the box. | Berkey 1987 | density | `O(n log n)` | — | planned | k21 |
-| `shelf-wfdh` | Worst Fit Decreasing Height | Put each box in the row with the largest free width. | Jylänki 2010 | density | `O(n log n)` | — | planned | k21 |
+| `shelf-bfdh` | Best Fit Decreasing Height (BFDH) | Sort by height, decreasing. Put each box in the row with the smallest free width that is not less than the width of the box. | Berkey 1987 | density | `O(n log n)` | — | implemented (0.17.0): `packShelf` with `fit: "best-width"`. Each place on each shelf counts, also the strip above a shorter box. | k211 |
+| `shelf-wfdh` | Worst Fit Decreasing Height | Put each box in the row with the largest free width. | Jylänki 2010 | density | `O(n log n)` | — | implemented (0.17.0): `packShelf` with `fit: "worst-width"`. | k211 |
 | `shelf-bhf` | Best Height Fit | Put each box in the row where the height of the row minus the height of the box is the smallest. | Jylänki 2010 | density | `O(n * rows)` | — | implemented (0.2.4): `packShelf` with `fit: "best"`. A box also stacks in the strip above a shorter box. | k21 |
-| `shelf-baf` | Best Area Fit | Put each box in the row where the free area after the box is the smallest. | Jylänki 2010 | density | `O(n * rows)` | — | planned | k21 |
-| `shelf-waf` | Worst Area Fit | Put each box in the row where the free area after the box is the largest. | Jylänki 2010 | density | `O(n * rows)` | — | planned | k21 |
+| `shelf-baf` | Best Area Fit | Put each box in the row where the free area after the box is the smallest. | Jylänki 2010 | density | `O(n * rows)` | — | implemented (0.17.0): `packShelf` with `fit: "best-area"`. | k211 |
+| `shelf-waf` | Worst Area Fit | Put each box in the row where the free area after the box is the largest. | Jylänki 2010 | density | `O(n * rows)` | — | implemented (0.17.0): `packShelf` with `fit: "worst-area"`. | k211 |
 | `shelf-waste-map` | Shelf with a waste map | Keep the space above each box in a row as free rectangles. Put a later box there first, with a guillotine rule. | Jylänki 2010 | density | `O(n * F)` | — | planned | k21 |
 | `shelf-split-fit` | Split-Fit (SF) | Sort by width. Pack the boxes wider than half the width first, with `shelf-ffdh`. Pack the narrow boxes into the space at the side of those rows, then above. | Coffman 1980 | density, bound 1.5 | `O(n log n)` | `1.5·OPT + 2` with heights of 1 or less (Coffman 1980) | implemented (0.16.1): `shelfSplitFit`. The wide boxes are the boxes wider than `1 / (m + 1)` of the width, with the largest `m` that fits. | k211 |
 | `shelf-floor-ceiling` | Floor-Ceiling (FC) | Fill each row from the left on its floor. Then fill it from the right under its ceiling, under the highest box. | Lodi 1999 | density | `O(n^2)` | — | implemented (0.16.1): `shelfFloorCeiling`. A box goes on a ceiling only when it does not fit on the floor below. | k211 |
@@ -116,7 +119,7 @@ A skyline packer keeps only the top edge of the packed boxes: a list of segments
 | `skyline-min-waste` | Skyline minimum waste | Put each box in the place where the area under the box and above the skyline is the smallest. Between equal places, take the lower place. | Jylänki 2010 | density | `O(n^2)` | — | implemented: `skyline` with `rule: "mw"`, entry `skyline-mw` | k22 |
 | `skyline-bl-waste-map` | Skyline bottom-left with a waste map | Do `skyline-bl`. Keep the space under each box as free rectangles, and fill them with a guillotine rule. | Jylänki 2010 | density | `O(n^2 + n F)` | — | implemented: `skyline` with `wasteMap: true`, entry `skyline-bl-waste` | k22 |
 | `skyline-min-waste-map` | Skyline minimum waste with a waste map | Do `skyline-min-waste` with the waste map of `skyline-bl-waste-map`. | Jylänki 2010 | density | `O(n^2 + n F)` | — | implemented: `skyline` with `rule: "mw"` and `wasteMap: true`, entry `skyline-mw-waste` | k22 |
-| `skyline-score` | Skyline with a fit score | For each segment and each box left, give a score from 0 to 4: the count of sides of the box that touch the wall or the neighbors exactly. Put the box with the best score. | Wei 2011 | density | `O(n^2)` for each box | — | planned | k22 |
+| `skyline-score` | Skyline with a fit score | For each segment and each box left, give a score from 0 to 4: the count of sides of the box that touch the wall or the neighbors exactly. Put the box with the best score. | Wei 2011 | density | `O(n^2)` | — | implemented (0.21.0): `skylineScore`, for the lowest segment. A box as wide as the segment has a score of 2 or more. The detail of the score table is not read from the paper. | k211 |
 | `skyline-stb` | Skyline of `stb_rect_pack` | `skyline-bl` and a best-fit option that takes the place with the smallest waste. | Barrett, software | speed | `O(n^2)` | — | planned | k22 |
 | `skyline-multi-start` | Skyline with each sort order | Do `skyline-bl` with each order of `SORT_ORDERS`, and keep the best result. | Jylänki 2010 | density | five runs | — | planned | k22 |
 | `skyline-best-fit-ls` | Improved skyline best fit with a local search | At the lowest segment, score each box left by how well it fits the segment and its neighbors. Put the best box. Improve the order with a random local search that has no parameters. | Wei 2017 | density | `O(n^2)` for each pass | — | planned | new item |
@@ -178,7 +181,8 @@ A MaxRects packer keeps all the maximal free rectangles. These rectangles can ov
 | `maxrects-<rule>-global` | Global MaxRects | For each step, test each box left with each free rectangle and each rule, and put the best pair. | Jylänki 2010 | density | `O(n^2 F)` | — | planned | k24 |
 | `maxrects-locked` | MaxRects around locked boxes | Start with the free rectangles that the locked boxes leave. Then do any MaxRects rule. | this repository | density with obstacles | `O(n F)` | — | implemented (0.2.5): each rule of `packMaxRects` starts from the free space less the locked boxes. | k24, k42 |
 | `free-space-maximal` | Maximal free spaces with pretreatment | Keep the maximal free spaces. First remove the boxes that fit nowhere else, and join the boxes that fill a full width. | El Hayek 2008 | density | `O(n F)` | — | planned | k24 |
-| `extreme-points` | Extreme points | Keep only the points where a box can touch two edges: the projections of the corners of each box. Put each box on the best point. | Crainic 2008 | density, speed | `O(n^2)` | — | planned | k24 |
+| `corner-points` | Corner points | Keep the staircase around the placed boxes. Put each box in the lowest inner corner of the staircase where it fits. | Martello 2000 | speed | `O(n s)` for `s` steps | — | implemented (0.21.0): `cornerPoints`, in two dimensions. The tallest box goes first. | k211 |
+| `extreme-points` | Extreme points | Keep only the points where a box can touch two edges: the projections of the corners of each box. Put each box on the best point. | Crainic 2008 | density, speed | `O(n^3)` | — | implemented (0.21.0): `extremePoints`, in two dimensions. The tallest box goes first, at the lowest point where it fits. | k211 |
 | `potpack` | Free list of `potpack` | Sort by height. Keep a list of free spaces. Put each box at the top left of the first space where it fits. Split the rest to the right and below. | Agafonkin, software | speed | `O(n F)` | — | planned | k24 |
 
 Notes:
@@ -236,7 +240,10 @@ A search changes the input of a fast packer, the "decoder", and keeps the best r
 | `search-sa-order` | Simulated annealing over orders | Swap two boxes in the order. Keep a worse order with a probability that falls with the temperature. | Hopper 2001, Kirkpatrick 1983 | density | steps x decoder | — | implemented: `anneal`, entries `anneal-maxrects-bl-k16` and `anneal-skyline-k16` | k26 |
 | `search-sa-best-fit` | Annealing with best fit | Place the first boxes with an order that annealing finds. Place the rest with `best-fit-bkw`. | Burke 2009 | density | steps x decoder | — | planned | k26 |
 | `search-tabu` | Tabu search | Move a box from the worst bin or level to another place. Forbid the reverse move for some steps. | Lodi 1999, Iori 2003 | density | steps x decoder | — | implemented: `tabu`, entry `tabu-maxrects-bl-k16` | k26 |
-| `search-naive-evolution` | Naive evolution | Change the order at random and keep the better order. | Hopper 2001 | density | steps x decoder | — | planned | k26 |
+| `search-naive-evolution` | Naive evolution | Change the order at random and keep the better order. | Hopper 2001 | density | steps x decoder | — | implemented: `walk` with the rule `climb`, entry `climb-maxrects-bl-k16` | k212 |
+| `search-threshold-order` | Threshold accepting over orders | Change the order at random. Keep a worse order when its loss is in a band. The band falls to 0 over the steps. | Dueck 1990 | density | steps x decoder | — | implemented: `walk` with the rule `threshold`, entry `threshold-maxrects-bl-k16` | k212 |
+| `search-record-order` | Record-to-record travel over orders | Change the order at random. Keep a new order when its loss to the best order is in a fixed band. | Dueck 1993 | density | steps x decoder | — | implemented: `walk` with the rule `record`, entry `record-maxrects-bl-k16` | k212 |
+| `search-late-order` | Late acceptance hill climbing over orders | Change the order at random. Keep a new order when it is not worse than the order of some steps before. | Burke 2017 | density | steps x decoder | — | implemented: `walk` with the rule `late`, entry `late-maxrects-bl-k16` | k212 |
 | `search-grasp` | Reactive GRASP | Build an order with a random greedy rule. Improve it with a local search. Learn the best amount of randomness from the results. | Alvarez-Valdes 2008 | density | starts x decoder | — | planned | k26 |
 | `search-ils` | Local search in three stages | Build an order with a greedy rule. Improve it with a local search that has no randomness. Then do a local search with random changes. | Wei 2016 | density | steps x decoder | — | planned | k26 |
 | `search-beam` | Filtered beam search | Keep the best `k` partial layouts. Grow each with each box left, remove the weak children with a fast filter, and keep the best `k` again. | Chen 2025 | density | `O(n^2 k)` x decoder | — | first slice | k26 |
@@ -251,7 +258,7 @@ A search changes the input of a fast packer, the "decoder", and keeps the best r
 | `enc-corner-block-list` | Corner block list (CBL) | Encode the layout by the order in which the box in the top-right corner goes away. | Hong 2000 | density | `O(n)` for each decode | — | planned | k26 |
 | `enc-tcg` | Transitive closure graph (TCG) | Encode the layout as two graphs, "left of" and "below". | Lin 2001 | density | `O(n^2)` for each decode | — | planned | k26 |
 | `search-svc` | Sequential value correction, SVC(SubKP) | Build each layout from the bottom with a one-dimensional knapsack of the widths and a price for each box. After each layout, raise the price of the boxes that made waste. | Belov 2008 | density | iterations x `O(n W)` | — | planned | new item |
-| `search-binary-height` | Binary search on the height | Fix a height. Test with fast decoders (least waste first, minimal inflexion first) and a random local search over orders if all boxes fit. Halve the interval of heights. | Zhang 2013 | density | `O(log H)` x steps x decoder | — | planned | new item |
+| `search-binary-height` | Binary search on the height | Fix a height. Test with fast decoders (least waste first, minimal inflexion first) and a random local search over orders if all boxes fit. Halve the interval of heights. | Zhang 2013 | density | `O(log H)` x steps x decoder | — | implemented | k81 |
 | `search-sa-layout` | Annealing on layouts | Anneal over complete layouts, not only over orders. A second form anneals over the input of a constructive heuristic. | Rakotonirainy 2020 | density | steps x decoder | — | planned | new item |
 | `search-beam-parallel` | Parallel beam search (BSPA) | Do a beam search over partial layouts on many threads at once. The authors give the code and the data. | Wen 2025 | density, speed | `O(n^2 k)` on `t` threads | — | planned | new item |
 | `search-goal-driven` | Goal-driven search for bins | Split the search space of the bins into ordered sets, and search them in order toward a goal of total area. The rule in detail is unverified. | Wei 2013 | density in bins | steps x decoder | — | planned | new item |
@@ -278,7 +285,7 @@ An exact method finds the best layout or proves that no layout fits. Its time gr
 | `exact-benders` | Combinatorial Benders cuts | A master problem cuts the boxes into vertical slices. A check of the order of the slices adds cuts. | Côté 2014 | density | exponential | exact: `OPT` | planned | k10 |
 | `exact-benders-logic` | Logic-based Benders | Do `exact-benders` with a logic check. | Delorme 2017 | density | exponential | exact: `OPT` | planned | k10 |
 | `exact-opp-graphs` | Packing classes | Search the interval graphs of the two axes, not the places. | Fekete 2004 | density | exponential | exact: `OPT` | planned | k10 |
-| `exact-opp-clautiaux` | Two-step orthogonal packing | Branch on the places on the x axis first, then check the y axis. | Clautiaux 2007 | density | exponential | exact: `OPT` | planned | k10 |
+| `exact-opp-clautiaux` | Two-step orthogonal packing | Branch on the places on the x axis first, then check the y axis. | Clautiaux 2007 | density | exponential | exact: `OPT` | implemented | k10 |
 | `exact-tree-beasley` | Tree search on grid points | Search over the places on a grid of the possible coordinates. | Beasley 1985a | density | exponential | exact: `OPT` | planned | k10 |
 | `milp-relative` | Mixed integer program with relative places | For each pair of boxes, a set of binary variables chooses left, right, above or below. "Big M" rules keep the pair apart. | Chen 1995 | density | exponential | exact: `OPT` | planned | k10 |
 | `cp-diffn` | Constraint model with `diffn` and `cumulative` | The global constraint `diffn` keeps the boxes apart. A `cumulative` on each axis cuts the search. | Beldiceanu 1994 | density | exponential | exact: `OPT` | planned | k10 |
@@ -300,7 +307,8 @@ Notes:
 - `exact-bb-strip` is the function `exactStrip`, and it is not a registered strategy. It uses the staircase placement of Scheithauer 1997, as Iori 2021 tells of Martello 2003. It does not copy the rule of Martello 2003 against symmetric layouts: a memo of failed states does that work. We did not read the full text of Martello 2003, and we do not compare with its tables.
 - The three-dimensional branch and bound of Martello 2000 uses corner places. The exact strip method of Martello 2003 uses the same idea. The brief of k6 named a "Martello, Pisinger and Vigo" strip method. We found only the three-dimensional paper by these authors, and the strip method by Martello, Monaci and Vigo.
 - `dp-guillotine` is exact only for guillotine layouts. It gives a lower bound on the waste of other layouts only with a relaxation.
-- A solver for `cp-diffn` or `milp-relative` is a new dependency. The item k10 decides which solver to use.
+- `exact-opp-clautiaux` is the function `exactStripTwoStep`, and it is not a registered strategy. We did not read the full text of Clautiaux 2007. The two steps come from the row of this table, and the cuts are in `docs/PACKER.md`, "The two-step search". We do not compare with the tables of the paper.
+- A solver for `cp-diffn` or `milp-relative` is a new dependency. The item k10 uses none: its constraint search is code of this repository.
 
 ## Free width: the smallest enclosing rectangle
 
@@ -322,7 +330,7 @@ The general method is a search over widths: pack at each width, and keep the wid
 | `exact-huang-korf-precision` | High-precision rectangles | Do the search over relative places when the sizes are not small integers. | Huang 2011 | area | exponential | exact: `OPT` | planned | k33 |
 | `cp-min-area` | Constraint model for the enclosing rectangle | Do `cp-search-strategies` for each candidate rectangle in order of area. | Simonis 2008, Simonis 2011 | area | exponential | exact: `OPT` | planned | k33 |
 | `rpamp-reduction` | Reduction to strip and knapsack problems | Reduce the area problem to strip packing with candidate widths, and to knapsack problems. | Bortfeldt 2013 | area | candidates x strip heuristic | — | planned | k33 |
-| `width-dynamic-reduction` | Dynamic reduction | Change the area problem into a series of fixed containers. Choose each next container from the result of the last one. Pack each with the rule "least injury first". | He 2015 | area | containers x pack | — | planned | new item |
+| `width-dynamic-reduction` | Dynamic reduction | Change the area problem into a series of fixed containers. Choose each next container from the result of the last one. Pack each with the rule "least injury first". | He 2015 | area | containers x pack | — | implemented | k87 |
 
 Notes:
 
@@ -343,8 +351,8 @@ These results give a bound on the height of a strip packer against the best heig
 | `shelf-split-fit` | Split-Fit | `1.5 OPT + 2` with heights of 1 or less | Coffman 1980 | yes | k21 |
 | `bl-baker` | BL by decreasing width | `3 OPT` | Baker 1980 | yes | k25 |
 | `approx-sleator` | Sleator | `2 OPT + h_max / 2`: pack the wide boxes, then two halves side by side | Sleator 1980 | yes | `sleatorStrip`, k52 |
-| `approx-reverse-fit` | Reverse-Fit | `2 OPT`: pack the wide boxes, then pack the rest from the top down in the reverse direction | Schiermeyer 1994 | yes | new item |
-| `approx-steinberg` | Steinberg | `2 OPT`: a recursive split with a case for each shape of the input | Steinberg 1997 | hard | new item |
+| `approx-reverse-fit` | Reverse-Fit | `2 OPT`: pack the wide boxes, then pack the rest from the top down in the reverse direction | Schiermeyer 1994 | yes | `reverseFit`, k52 |
+| `approx-steinberg` | Steinberg | `2 OPT`: a recursive split with a case for each shape of the input | Steinberg 1997 | hard | `steinbergStrip`, k52 |
 | `approx-kenyon-remila` | APTAS of Kenyon and Rémila | `(1 + e) OPT + O(1 / e^2) h_max`: round the widths, solve a linear program over the configurations | Kenyon 2000 | theory only | none |
 | `approx-harren` | `5/3 + e` | `(5/3 + e) OPT`: a structure theorem and a set of cases | Harren 2014 | theory only | none |
 | `shelf-online-harmonic` | Online shelf | an online bound: refer to [Online and incremental packing](#online-and-incremental-packing) | Csirik 1997 | yes | k30 |
@@ -385,17 +393,18 @@ A treemap cuts a rectangle into cells. The area of each cell is the weight of it
 | `treemap-pivot-middle` | Pivot by middle | Take the item in the middle of the order as pivot. Put the items before it in one region, and divide the items after it into two regions near the pivot. Recurse. | Shneiderman 2001 | order | `O(n log n)` | — | implemented: the param `pivot` of the method `pivot-split`, value `middle` | k27 |
 | `treemap-pivot-size` | Pivot by size | Do `treemap-pivot-middle` with the largest item as pivot. | Shneiderman 2001 | order, aspect | `O(n log n)` | — | implemented: the param `pivot` of the method `pivot-split`, value `size` | k27 |
 | `treemap-pivot-split` | Pivot by split size | Do `treemap-pivot-middle` with the pivot that splits the weight most equally. | Bederson 2002 | order, aspect | `O(n log n)` | — | implemented | k27 |
-| `treemap-split` | Split | Split the ordered list into two parts of near equal weight. Cut the rectangle along its longer side. Recurse. | Engdahl 2005 (unverified) | order, aspect | `O(n log n)` | — | planned | k27 |
+| `treemap-split` | Split | Split the ordered list into two parts of near equal weight. Cut the rectangle along its longer side. Recurse. | Engdahl 2005 (unverified) | order, aspect | `O(n log n)` | — | implemented: the function `treemapSplit`, not a method of the strategy `treemap` | k27 |
 | `treemap-spiral` | Spiral | Lay the strips of `treemap-strip` along a spiral from the outside in. | Tu 2007 | order, stability | `O(n^2)` | — | implemented | k29 |
-| `treemap-hilbert` | Hilbert | Put the items in order along a Hilbert curve, with cells that follow the curve. | Tak 2013 | order, stability | `O(n log n)` for near equal weights, `O(n^2)` at most | — | implemented | k27 |
-| `treemap-moore` | Moore | Do `treemap-hilbert` with a Moore curve, a closed form of the curve. | Tak 2013 | order, stability | `O(n log n)` for near equal weights, `O(n^2)` at most | — | implemented | k27 |
+| `treemap-hilbert` | Hilbert | Put the items in order along a Hilbert curve, with cells that follow the curve. | Tak 2013 | order, stability | `O(n log n)` for near equal weights, `O(n^2)` at most | — | implemented: the method `hilbert` of the strategy `treemap` | k27 |
+| `treemap-moore` | Moore | Do `treemap-hilbert` with a Moore curve, a closed form of the curve. | Tak 2013 | order, stability | `O(n log n)` for near equal weights, `O(n^2)` at most | — | implemented: the method `moore` of the strategy `treemap` | k27 |
 | `treemap-jigsaw` | Jigsaw map | Put the items in order along a space-filling curve on a grid of unit cells. | Wattenberg 2005 | order, stability | `O(n)` | — | planned | k27 |
-| `treemap-quantum` | Quantum | Do an ordered treemap with cells that are whole multiples of a unit size, for grids of pictures. | Bederson 2002 | order, aspect | `O(n log n)` | — | planned | k27 |
+| `treemap-quantum` | Quantum | Do `treemap-strip` with cells that are whole multiples of a unit size, for grids of pictures. Then give each strip the width of the widest strip. | Bederson 2002 | order, aspect | `O(n sqrt n)` on average, `O(n^2)` at most | — | implemented: the function `treemapQuantum`, not a method of the strategy `treemap` | k27 |
 | `treemap-voronoi` | Voronoi | Move weighted sites until the area of each Voronoi cell is its weight. The cells are polygons. | Balzer 2005 | aspect | iterations x `O(n log n)` | — | planned | k27 |
-| `treemap-voronoi-fast` | Fast Voronoi | Do `treemap-voronoi` with power diagrams and no raster. | Nocaj 2012 | aspect, speed | iterations x `O(n log n)` | — | planned | k27 |
+| `treemap-voronoi-fast` | Fast Voronoi | Do `treemap-voronoi` with power diagrams and no raster. | Nocaj 2012 | aspect, speed | iterations x `O(n log n)` in the paper, iterations x `O(n^2)` in `treemapVoronoi` | — | implemented: `treemapVoronoi`, with no Algorithm 4 | k27 |
 | `circle-pack-front-chain` | Circle packing | Put each circle against the front chain of the circles before it. | Wang 2006 | aspect | `O(n^2)` | — | planned | k27 |
-| `treemap-spatial` | Spatially ordered | Put each item near a given point, with a split that keeps the order of the two axes. | Wood 2008 | order | `O(n log n)` | — | planned | k27 |
-| `treemap-nmap` | Nmap | Split the items by their given points, and keep the neighbors near. | Duarte 2014 | order, neighbors | `O(n log n)` | — | planned | k27 |
+| `treemap-ordered-squarified` | Ordered squarified | Do `treemap-spatial` with evenly spaced places in the order of the list, from the corner of the frame. | Wood 2008 | order, aspect | `O(n^2 log n)` at most | — | implemented: the function `treemapOrdered`, not a method of the strategy `treemap` | k27 |
+| `treemap-spatial` | Spatially ordered | Do `treemap-squarified`, but take the free item nearest to a moving position. After each row, an affine map takes the given points into the free space. | Wood 2008 | order | `O(n^2)` at most | — | implemented: the function `treemapSpatial`, not a method of the strategy `treemap` | k27 |
+| `treemap-nmap` | Nmap | Split the items by their given points, and keep the neighbors near. | Duarte 2014 | order, neighbors | `O(n log^2 n)` with balanced splits | — | implemented: the function `treemapNmap` with the methods `equal-weight` and `alternate-cut`, not a strategy | k27 |
 | `treemap-bounded-aspect` | Bounded aspect | Use convex cells with an aspect of `O(depth)`, or orthoconvex cells with a constant aspect. | de Berg 2011 | aspect | `O(n log n)` | cell aspect `O(depth)` (de Berg 2011) | planned | k27 |
 | `treemap-local-moves` | Stable by local moves | After a change, do the local move of the layout that gives the best mix of aspect and stability. | Sondag 2018 | stability, aspect | moves x `O(n)` | — | planned | k27 |
 | `treemap-git` | Greedy insertion treemap | Keep a layout tree. A removed node gives its place to its lower subtree, or to its right subtree. A new node goes next to the cell with the worst aspect ratio. | Vernier 2018 | stability | `O(n log n)` | — | planned | k27 |
@@ -408,7 +417,9 @@ Notes:
 
 - Shneiderman 2001 measures the stability as the mean change of distance of the corners of the cells. Bederson 2002 adds a measure of how easy the order is to read. Tu 2007 adds a measure of continuity.
 - Vernier 2020 compares many time-dependent treemaps on the same data. It measures the change with corner travel and relative position change, and it removes the change that the data needs. These measures go into [Measures to add](#measures-to-add).
-- The cells of the Voronoi and bounded-aspect treemaps are polygons. A box in such a cell needs the largest rectangle in the polygon.
+- `treemapQuantum` follows the steps of section 3.1 of Bederson 2002, but its mean aspect is worse than that of `treemap-strip`. The paper tells the opposite. The cause is a small group alone in a strip of one row. The comparison is in [`docs/BENCH.md`](../BENCH.md#treemaps-against-the-literature).
+- The cells of the Voronoi and bounded-aspect treemaps are polygons. A box that changes its size needs the largest rectangle in the polygon. `treemapVoronoiPack` keeps the size of each box. The box goes to the centroid of its convex cell, and the cells scale up until each box fits.
+- `treemapVoronoi` gets each power diagram from the part of the region in the half-plane of each other site. The paper uses a lower convex hull in 3D. The cells are the same. Algorithm 4 of the paper, the heuristic for fewer iterations, is not in the package: the paper does not give the size of its displacement.
 - `treemapSliceDice`, `treemapSquarified`, `treemapStrip` and `treemapPivotSplit` are standalone functions. They are not strategies of the registry. `treemapPack` is the comparison with a packer of the section [The measures and the families](#the-measures-and-the-families).
 - Tables I to III of Bederson 2002 measure the three pivots of this section. The package has the pivot by split size. The comparison with those tables is in [`docs/BENCH.md`](../BENCH.md#treemaps-against-the-literature).
 
@@ -427,16 +438,19 @@ These are the layouts of pages with many cards or pictures. A masonry layout kee
 | `css-grid-sparse` | CSS grid flow | Put each item in the next free area of the grid, in order. Do not go back. | W3C grid | order | `O(n c)` | — | implemented: `cssGridSparse`, in `O((n + m) r s)` for the `m` cells of the grid and the largest spans `r` and `s` of one box | k28 |
 | `css-grid-dense` | CSS grid dense flow | Put each item in the first free area of the grid from the start, as `grid-auto-flow: dense` does. | W3C grid | density | `O(n^2 c)` | — | implemented: `cssGridDense`, in `O(n m r s)` for the `m` cells of the grid and the largest spans `r` and `s` of one box | k28 |
 | `css-grid-lanes` | CSS grid lanes | Do `masonry-shortest` in a grid, with `display: grid-lanes` of the 2026 draft. The earlier drafts called it `masonry`. | W3C grid level 3 draft | order | `O(n log c)` | — | implemented: `cssGridLanes`, in `O(n c s)` for the largest count `s` of the columns of one box, with the tie threshold `fitTolerance` | k28 |
-| `justified-greedy` | Justified rows, greedy | Add pictures to a row at a target height. When a picture makes the row too wide, keep it only if the row gets nearer to the target. Scale the row to the width. | Flickr, software | order, raggedness | `O(n)` | — | planned | k28 |
-| `justified-linear-partition` | Justified rows, linear partition | Cut the order into `k` rows of near equal width with dynamic programming. | Treitz 2013 (unverified), Skiena 2008 | order, raggedness | `O(n^2 k)` | the best cuts for its cost (Skiena 2008) | planned | k28 |
-| `justified-line-break` | Justified rows, line breaking | Choose all the row breaks at once with the method of Knuth and Plass. The cost of a row is the change of its scale from the target. | Knuth 1981, Harasymiv 2016 (unverified) | order, raggedness | `O(n w)` for `w` items in a row | the best breaks for its cost (Knuth 1981) | planned | k28 |
-| `grid-template-layout` | Adaptive grid layout | Choose a template of grid cells for each page with a search over a cost. Fit the items to the cells. | Jacobs 2003 | aspect | template count x `n` | — | planned | k28 |
+| `justified-greedy` | Justified rows, greedy | Add pictures to a row at a target height. When a picture makes the row too wide, keep it only if the row gets nearer to the target. Scale the row to the width. | Flickr, software | order, raggedness | `O(n)` | — | implemented: `justifiedRows` with the method `greedy`, in `O(n log n)` for the reading order | k28 |
+| `justified-linear-partition` | Justified rows, linear partition | Cut the order into `k` rows of near equal width with dynamic programming. | Treitz 2013 (unverified), Skiena 2008 | order, raggedness | `O(n^2 k)` | the best cuts for its cost (Skiena 2008) | implemented: `justifiedRows` with the method `linear-partition`. The cost is the largest sum of the ratios of a row. | k28 |
+| `justified-line-break` | Justified rows, line breaking | Choose all the row breaks at once with the method of Knuth and Plass. The cost of a row is the change of its scale from the target. | Knuth 1981, Harasymiv 2016 (unverified) | order, raggedness | `O(n w)` for `w` items in a row | the best breaks for its cost (Knuth 1981) | implemented: `justifiedRows` with the method `line-break`, in `O(n^2)` at most | k28 |
+| `grid-template-layout` | Adaptive grid layout | Choose a template of grid cells for each page with a search over a cost. Fit the items to the cells. | Jacobs 2003 | aspect | template count x `n` | — | implemented: `gridTemplateLayout`, in `O(n c)` for the sum `c` of the counts of the cells of the templates | k28 |
 
 Notes:
 
-- A box of this project does not scale. Thus `justified-*` gives the row breaks, and the boxes keep their size. Then the result has raggedness, and `pack.raggedness` measures it.
+- Since layout-contract 0.9.6, a box can scale in the bounds of its `resize`. `justifiedRows` keeps the ratio of each box and gives the new size in `Placement.w` and `Placement.h`.
+- A box without `resize` keeps its size. When a bound stops a row under the height that fills the strip, the row keeps width at its right. `pack.raggedness` measures that width.
+- The last row of `justifiedRows` takes at most the target height, so a short last row does not grow. The cost of `justified-line-break` is the square of the change of the fill height from the target, as a share of the target.
 - `masonry-shortest` is the list scheduling of Graham 1966 on parallel machines. `masonry-lpt` uses at most `4/3` of the best height of the highest column.
 - `columnReading` gives 0 for `masonry-shortest` with equal top margins, because the top of the shortest column does not go down. `pack.order.inversions` puts overlapped boxes on one line, so it gives a higher value for the same layout.
+- `gridTemplateLayout` follows Jacobs 2004: a style is a set of page templates, and a dynamic program over the pages chooses the template of each page. The article does not give the terms of its cost or a set of templates. Thus the cost and the templates of `GRID_TEMPLATES` come from this package. A page costs the page cost, plus the cost of its template, plus the empty area of its cells as a share of the page. The article also counts widows and orphans of text, which a box does not have.
 
 ## Order and stability
 
@@ -445,14 +459,14 @@ These methods keep the reading order of the input, or keep the layout when the i
 | `id` | Name | Rule | Source | Goal | Cost | Guarantee | Status | Item |
 |---|---|---|---|---|---|---|---|---|
 | `order-shelf-input` | Shelf in the input order | `shelf-nf` around locked boxes. | this repository | order | `O(n)` | — | implemented: `packShelf` with `sortOrder: "input"` | k29 |
-| `order-ordered-treemaps` | Ordered treemaps | `treemap-pivot-*`, `treemap-strip`, `treemap-split`, `treemap-spiral` and the curves keep the order. | Shneiderman 2001, Bederson 2002 | order | refer to [Treemaps](#treemaps) | — | planned | k29 |
+| `order-ordered-treemaps` | Ordered treemaps | `treemap-pivot-*`, `treemap-strip`, `treemap-split`, `treemap-spiral` and the curves keep the order. | Shneiderman 2001, Bederson 2002 | order | refer to [Treemaps](#treemaps) | — | done | the functions of `src/treemap.ts`, k29 |
 | `order-orthogonal` | Keep the orthogonal order | Move the boxes, but keep each pair "left of" or "above" as it was. | Misue 1995, Hayashi 1998 | stability | `O(n^2)` here | — | implemented: `keepOrthogonal` | k29 |
-| `order-mental-map` | Keep the mental map | Keep the orthogonal order, the near neighbors and the topology of a layout when it changes. | Misue 1995, Eades 1991 | stability | depends on the method | — | planned | k29 |
+| `order-mental-map` | Keep the mental map | Keep the orthogonal order, the near neighbors and the topology of a layout when it changes. | Misue 1995, Eades 1991 | stability | depends on the method | — | done | `mentalMap` reads the three parts. `keepOrthogonal` keeps the order, k29 |
 | `stable-pin-unchanged` | Pin the boxes that do not change | Lock each box that did not change. Pack only the new or changed boxes around them. | this repository | stability | one pack | — | implemented: `pinUnchanged` | k29 |
-| `stable-local-moves` | Local moves | `treemap-local-moves` for packers: search the moves of a layout for the best mix of a measure and the movement. | Sondag 2018 | stability | moves x measure | — | planned | k29 |
+| `stable-local-moves` | Local moves | `treemap-local-moves` for packers: search the moves of a layout for the best mix of a measure and the movement. | Sondag 2018 | stability | moves x measure | not worse than the fresh pack or the old order, for the mixed score | done | `stableMoves`, k29 |
 | `stable-voronoi` | Old sites as the start | `treemap-voronoi-stable`. | Hahn 2014 | stability | refer to [Treemaps](#treemaps) | — | planned | k29 |
-| `stable-animated` | Animated change | Move each box from the old place to the new place in steps. This changes no measure, but it helps a person follow the change. | Heer 2007 | perceived stability | `O(n)` for each frame | — | planned | k29 |
-| `order-spatial` | Near the given place | `treemap-spatial` and `treemap-nmap` for boxes with a given place. | Wood 2008, Duarte 2014 | order | `O(n log n)` | — | planned | k29 |
+| `stable-animated` | Animated change | Move each box from the old place to the new place in steps. This changes no measure, but it helps a person follow the change. | Heer 2007 | perceived stability | `O(n)` for each frame | — | done | `changeFrames`, k29 |
+| `order-spatial` | Near the given place | `treemap-spatial` and `treemap-nmap` for boxes with a given place. | Wood 2008, Duarte 2014 | order | `O(n log n)` | the wanted order of `y` between the rows, and of `x` in a row | done | `spatialShelf`, k29 |
 
 Notes:
 
@@ -467,14 +481,14 @@ An online packer puts each box when it comes, and does not move it later. An inc
 |---|---|---|---|---|---|---|---|---|
 | `online-nfs-r` | Next Fit Shelf with parameter `r` | Round each height up to a power of `r`. Keep one open shelf for each class of height. | Baker 1983 | density, online | `O(n)` | asymptotic `2/r·OPT` (Baker 1983, unverified) | done | `shelfOnline` with `fit: "next"`, k30 |
 | `online-ffs-r` | First Fit Shelf with parameter `r` | Do `online-nfs-r`, but put a box in the first shelf of its class where it fits. | Baker 1983 | density, online | `O(n log n)` | asymptotic `1.7/r·OPT` (Baker 1983, unverified) | done | `shelfOnline` with `fit: "first"`, k30 |
-| `shelf-online-harmonic` | Harmonic shelf | Do `online-ffs-r` with classes of width too, as the harmonic bin packing does. | Csirik 1997 | density, online | `O(n log n)` | asymptotic `1.69·OPT` (Csirik 1997, unverified) | planned | k30 |
-| `online-bl` | Online bottom-left | Do `bl-chazelle` in the order of arrival. Its bound is a lower bound for all online packers. | Brown 1982 | online | `O(n^2)` | — | planned | k30 |
-| `online-dynamic-bins` | Dynamic bin packing | Boxes come and go. Put each new box with First Fit, and do not move the boxes left. | Coffman 1983 | stability | `O(n log n)` | — | planned | k30 |
+| `shelf-online-harmonic` | Harmonic shelf | Do `online-ffs-r` with classes of width too, as the harmonic bin packing does. | Csirik 1997 | density, online | `O(n log n)` | less than `2/r` times the area over the width, plus a constant times the tallest box | done | `shelfHarmonic`, k30 |
+| `online-bl` | Online bottom-left | Do `bl-chazelle` in the order of arrival. Its bound is a lower bound for all online packers. | Brown 1982 | online | `O(n^2)` | no later box changes a place | done | `maxrects` with the rule `bl` and the input order, k30 |
+| `online-dynamic-bins` | Dynamic bin packing | Boxes come and go. Put each new box with First Fit, and do not move the boxes left. | Coffman 1983 | stability | `O(n log n)` | no box moves while it stays | done | `dynamicStep` and `dynamicPack`, k30 |
 | `incremental-push` | Push cascade | Put a box where the user drops it. Push each box that it overlaps away on the axis of the smaller overlap, and push on in turn. | this repository | stability | `O(n^2)` | — | implemented: `pushCascade` | k30 |
 | `incremental-vertical-compact` | Vertical compaction | After a move, move each box up as far as it goes, in order from the top. | react-grid-layout, software | stability, density | `O(n^2)` | — | implemented: `compactUp` | k30 |
-| `incremental-float` | Float grid | Do `incremental-push`, but do not compact. A box stays where the user puts it. | gridstack.js, software | stability | `O(n^2)` | — | planned | k30 |
+| `incremental-float` | Float grid | Do `incremental-push`, but do not compact. A box stays where the user puts it. | gridstack.js, software | stability | `O(n^2)` | only the boxes of the cascade move | done | `pushCascade` with no `compactUp`, k30 |
 | `incremental-suffix` | Pack the suffix again | Keep each box before the first change in the order. Pack only the boxes from the change to the end. | this repository | stability, order | one pack of the suffix | — | implemented: `keepPrefix` | k30 |
-| `incremental-git` | Greedy insertion | `treemap-git` for packers: keep a layout tree, take the removed boxes out, and put each new box next to the worst box. | Vernier 2018 | stability | `O(n F)` | — | planned | k30 |
+| `incremental-git` | Greedy insertion | `treemap-git` for packers: keep a layout tree, take the removed boxes out, and put each new box next to the worst box. | Vernier 2018 | stability | `O(n F)` | an input that does not change keeps its layout | done | `insertionPack`, k30 |
 
 Notes:
 
@@ -487,8 +501,8 @@ These methods come from graph drawing and from the layout of chips. They are nea
 
 | `id` | Name | Rule | Source | Goal | Cost | Guarantee | Status | Item |
 |---|---|---|---|---|---|---|---|---|
-| `components-polyomino` | Polyomino packing | Cover each component with grid cells (a polyomino). Put the polyominoes, from the largest, on the free cells nearest to the center. | Freivalds 2002 | density, aspect | `O(n c^2)` for `c` cells | — | planned | new item |
-| `components-placing` | Placing components | Put each component as a box with a rule for the aspect and the order of the components. The rule is unverified. | Goehlsdorf 2007 | aspect | `O(n log n)` | — | planned | new item |
+| `components-polyomino` | Polyomino packing | Cover each component with grid cells (a polyomino). Put the polyominoes, from the largest, on the free cells nearest to the center. | Freivalds 2002 | density, aspect | `O(n c^2)` for `c` cells | — | done | `packComponents`, k55 |
+| `components-placing` | Placing components | Put each component as a box with a rule for the aspect and the order of the components. The rule is unverified. | Goehlsdorf 2007 | aspect | `O(n log n)` | — | done | `packComponents` with `by: "boxes"`, k55 |
 | `overlap-prism` | PRISM | Build a proximity graph of the boxes. Grow the edges between overlapping boxes, and do a stress layout. Repeat until no overlap is left. | Gansner 2010 | stability | iterations x `O(n log n)` | — | implemented: the rounds of `force` (k125). The graph holds the pairs with a clearance below the target gap, not a Delaunay graph | new item |
 | `overlap-vpsc` | VPSC | For each axis, write "a is left of b by at least the gap" as constraints. Solve the quadratic problem of the smallest movement. | Dwyer 2006 | stability | `O(n log n)` for each axis | — | implemented: `relax`, entries `relax-rows`, `relax-maxrects-bl` and `relax-skyline-bl-waste` (k124) | new item |
 | `overlap-force-scan` | Force-scan | Scan the boxes along each axis. Push each box that overlaps the box before it, along the line between the two centers. | Misue 1995 | stability | `O(n^2)` | — | planned | new item |
@@ -506,6 +520,7 @@ Notes:
 - `compact-1d` after a shelf or a skyline pack removes the gaps that the rows leave. It keeps the order of each pair on each axis, thus it does not add inversions.
 - The overlap removal methods need a start layout. A force layout or a user layout gives it. Then `pack.stability.mean` measures the movement against the start.
 - The item k38 (obstacles that move at a cost) is near to overlap removal. An overlap removal method can be a strategy of k38.
+- `packMovable` is the first method of k38: a search over the places of the movable obstacles around a packer. It moves an obstacle only when the layout gets less high by more than the cost of the move.
 
 ## Text and interface layout
 
@@ -513,15 +528,15 @@ These methods come from the layout of text and of user interfaces. They are pack
 
 | `id` | Name | Rule | Source | Goal | Cost | Guarantee | Status | Item |
 |---|---|---|---|---|---|---|---|---|
-| `flex-wrap` | Flexbox wrap | `shelf-nf` in the input order, with a rule for the space that is left in each row (start, center, end or between). | W3C flexbox | order | `O(n)` | — | planned | k28 |
-| `flex-wrap-grow` | Flexbox wrap with grow | Do `flex-wrap`, then give the space left in each row to the boxes that can grow. | W3C flexbox | order, raggedness | `O(n)` | — | planned | k28 |
-| `line-break-knuth-plass` | Line breaking of boxes | Choose all the row breaks of the input order at once. The cost of a row is the square of its free width. The last row has no cost. | Knuth 1981 | order, raggedness | `O(n w)` | the best breaks for its cost (Knuth 1981) | planned | k29 |
+| `flex-wrap` | Flexbox wrap | `shelf-nf` in the input order, with a rule for the space that is left in each row (start, center, end, between, around or evenly). A rule puts each box at the top, the middle or the bottom of its row. | W3C flexbox, W3C box alignment | order | `O(n)` | — | implemented: `flexWrap`, in `O(n log n)` for the reading order | k28 |
+| `flex-wrap-grow` | Flexbox wrap with grow | Do `flex-wrap`, then give the space left in each row to the boxes that can grow. | W3C flexbox | order, raggedness | `O(n)` | the free width of a row is 0, or each box of the row is at its largest width | done | `flexWrapGrow`, k28 |
+| `line-break-knuth-plass` | Line breaking of boxes | Choose all the row breaks of the input order at once. The cost of a row is the square of its free width. The last row has no cost. | Knuth 1981 | order, raggedness | `O(n w)` | the best breaks for its cost (Knuth 1981) | done | `raggedBreaks`, k29 |
 | `line-break-height` | Row breaks of the least height | Choose all the row breaks of the input order at once. The cost of a row is the height of its tallest box. | Knuth 1981, with the height as the cost | order, density | `O(n k)` for rows of at most `k` boxes | the least height of all rows in the input order, and at most the height of `shelf-nf` in the same order | done | `shelfBreaks`, k29 |
-| `label-greedy` | Greedy label placement | For each point, choose one of four places for its label. Take the place with the fewest overlaps. | Christensen 1995 | overlap | `O(n log n)` | — | planned | new item |
-| `label-annealing` | Label placement by annealing | Do `label-greedy`, then anneal over the choices. | Christensen 1995 | overlap | steps x `O(log n)` | — | planned | new item |
-| `label-four-place` | Four-place labels | Choose one of four corners of each point for its square label. Make the labels as large as possible with no overlap. | Formann 1991 | overlap | `O(n log n)` | labels of `1/2` of the best size (Formann 1991, unverified) | planned | new item |
-| `word-cloud-spiral` | Spiral placement | Put each box, from the largest, at the first place without overlap along a spiral from the center. The rule is unverified. | Viégas 2009 | density, aspect | `O(n^2)` | — | planned | new item |
-| `ui-grid-ip` | Grid layout by integer program | Write the layout of interface elements on a grid as an integer program, with goals of alignment and balance. | Dayama 2020 | order, aspect | exponential | — | planned | new item |
+| `label-greedy` | Greedy label placement | For each point, choose one of four places for its label. Take the place with the fewest overlaps. | Christensen 1995 | overlap | `O(n log n)` | — | done | `placeLabels`, k56 |
+| `label-annealing` | Label placement by annealing | Do `label-greedy`, then anneal over the choices. | Christensen 1995 | overlap | steps x `O(log n)` | — | done | `placeLabels` with `by: "annealing"`, k56 |
+| `label-four-place` | Four-place labels | Choose one of four corners of each point for its square label. Make the labels as large as possible with no overlap. | Formann 1991 | overlap | `O(n log n)` | labels of `1/2` of the best size, for points with no shared `x` or `y` | done | `fourPlaceLabels`, k56 |
+| `word-cloud-spiral` | Spiral placement | Put each box, from the largest, at the first place without overlap along a spiral from the center. The rule is unverified. | Viégas 2009 | density, aspect | `O(n^2)` | — | done | `wordSpiral`, k56 |
+| `ui-grid-ip` | Grid layout by integer program | Write the layout of interface elements on a grid as an integer program, with goals of alignment and balance. | Dayama 2020 | order, aspect | exponential | — | done | `uiGrid` and `uiGridProgram`, k56 |
 
 Notes:
 
@@ -536,7 +551,7 @@ These methods fill a fixed container. A knapsack method chooses which boxes go i
 |---|---|---|---|---|---|---|---|---|
 | `knapsack-tabu` | Tabu search for the non-guillotine knapsack | Build a layout with a constructive rule. Then move boxes into and out of the layout, with a tabu memory of the last moves. | Alvarez-Valdes 2007 | overflow | steps x `O(n F)` | — | planned | new item |
 | `knapsack-bidirectional` | Bidirectional building for the guillotine knapsack | Build guillotine blocks of boxes from two directions, and keep the best layout. The rule in detail is unverified. | Wei 2015 | overflow | blocks x `O(n)` | — | planned | new item |
-| `identical-five-block` | Recursive five-block and L-approach | Cut the container into five blocks or into L shapes, recursively. Fill each block with a grid of the box, in the two orientations. | Birgin 2010 | density | pseudo-polynomial | — | planned | new item |
+| `identical-five-block` | Recursive five-block and L-approach | Cut the container into five blocks or into L shapes, recursively. Fill each block with a grid of the box, in the two orientations. | Birgin 2010 | density | pseudo-polynomial | — | implemented | k88 |
 
 Notes:
 
@@ -549,7 +564,7 @@ These methods come from the placement of cells on chips. A global placer spreads
 
 | `id` | Name | Rule | Source | Goal | Cost | Guarantee | Status | Item |
 |---|---|---|---|---|---|---|---|---|
-| `place-electrostatic` | Electrostatic global placement (ePlace) | Each box is a charge. The density penalty is the energy of the field, solved with a fast Fourier transform. Nesterov's method moves the boxes. | Lu 2015 | density, edges | iterations x `O(n log n)` | — | planned | new item |
+| `place-electrostatic` | Electrostatic global placement (ePlace) | Each box is a charge. The density penalty is the energy of the field, solved with a fast Fourier transform. Nesterov's method moves the boxes. | Lu 2015 | density, edges | iterations x `O(n log n)` | — | implemented | k86 |
 | `place-gpu` | Analytical placement as training (DREAMPlace) | Do `place-electrostatic` as the training of a neural network, with kernels for a graphics processor. | Lin 2019, Lin 2021 | speed, edges | iterations x `O(n log n)` | — | planned | new item |
 | `legalize-greedy` | Greedy legalization | Sort the boxes by their x place. Put each box, in that order, in the free place nearest to its target. | Hill 2002 (the name "Tetris" for it is unverified) | stability | `O(n log n + n F)` | — | planned | new item |
 | `legalize-abacus` | Abacus | Take the boxes in order of x. Test each row: put the box at its end and move the clusters of the row to the least squared movement. Keep the best row. | Spindler 2008 | stability, order | `O(n r)` for `r` rows | — | planned | new item |
@@ -578,11 +593,11 @@ Nesting packs polygons. Most methods use the no-fit polygon (NFP): the region wh
 | `nest-els` | Extended local search (ELS) | Do `nest-ils-qn` with a tabu search and a compaction step. | Leung 2012 | density | steps x quasi-Newton | — | planned | new item |
 | `nest-cuckoo` | Guided cuckoo search with pairwise clusters | Join pairs of pieces that fit well into clusters first. Then do a cuckoo search with an overlap minimization by guided local search. | Elkeran 2013 | density | steps x moves | — | planned | new item |
 | `nest-labour-division` | Flexible labour division | Split the strip into regions and give pieces to each region. Then separate and compact the pieces. | Wang 2017 | density | steps x moves | — | planned | new item |
-| `nest-raster-brkga` | No-fit raster with a genetic algorithm | Change the NFPs into a grid of free cells. A biased random-key genetic algorithm searches the order and the rotation, with a bottom-left decoder on the grid. | Mundim 2017 | density | generations x population x grid | — | planned | new item |
+| `nest-raster-brkga` | No-fit raster with a genetic algorithm | Change the NFPs into a grid of free cells. A biased random-key genetic algorithm searches the order and the rotation, with a bottom-left decoder on the grid. | Mundim 2017 | density | generations x population x grid | — | implemented: `raster-nofit`, which swaps and moves items in the best order and has no genetic algorithm | k92 |
 | `nest-raster-penetration` | Raster penetration map | Minimize the overlap with a map of the penetration depth on a raster grid. | Sato 2019 | density | steps x grid | — | planned | new item |
 | `nest-sparrow` | Sparrow | Solve the strip as a chain of feasibility problems. Shrink the strip, then remove the collisions one piece at a time, with guided weights and sampled moves. | Gardeyn 2025 | density | minutes for each instance | — | planned | new item |
 | `nest-collision-engine` | Collision engine (jagua-rs) | Keep the geometry apart from the optimizer. Answer each overlap query with a broad phase, a narrow phase, a fast surrogate and simplified polygons. | Gardeyn 2026 | speed | millions of queries each second | — | implemented: `CollisionEngine` | k101 |
-| `nest-phi` | Phi-functions | A closed-form function is 0 or more exactly when two pieces do not overlap. Solve the packing as a nonlinear program from many starts. | Chernov 2010, Stoyan 2015, Stoyan 2016 | density, any rotation | starts x nonlinear program | — | planned | new item |
+| `nest-phi` | Phi-functions | A closed-form function is 0 or more exactly when two pieces do not overlap. Solve the packing as a nonlinear program from many starts. | Chernov 2010, Stoyan 2015, Stoyan 2016 | density, any rotation | starts x nonlinear program | — | implemented | k99 |
 | `nest-milp-nfp` | Mixed integer program on the NFP | Cut the outside of each NFP into convex regions. A binary variable chooses one region for each pair of pieces. | Fischetti 2009, Alvarez-Valdes 2013, Lastra-Díaz 2024 | density | exponential | exact: `OPT` | planned | new item |
 | `nest-dotted-board` | Dotted-board model | Put the reference point of each piece on a grid of dots, with one binary for each piece and dot. The NFPs give the conflicts, and cliques make the model tight. | Toledo 2013, Rodrigues 2017 | density | exponential | exact: `OPT` on the grid of dots | planned | new item |
 | `nest-milp-trig` | Robust integer models without the NFP | Cut the pieces into convex parts, and write each overlap constraint with direct trigonometry. | Cherri 2016 | density | exponential | exact: `OPT` | planned | new item |
@@ -609,8 +624,8 @@ These methods pack circles of equal or of different radii into a circle, a squar
 | `circle-fss` | Formulation space search | Change between the Cartesian form and the polar form of the same nonlinear program, to leave a local optimum of one form. | López 2011, López 2013 | density | steps x local solve | — | planned | new item |
 | `circle-its-strip` | Iterated tabu search for circles in a strip | Solve the strip as a series of fixed lengths. Solve each length with a tabu search, perturbations and a rule of acceptance. | Fu 2013 | density | lengths x steps | — | planned | new item |
 | `circle-its-vnd` | Tabu search and variable neighborhood descent in a circle | Do an iterated tabu search, with a variable neighborhood descent that improves each layout. | Zeng 2016 | density | steps x moves | — | planned | new item |
-| `circle-threshold` | Iterated dynamic thresholding search | Do two phases of local optimization with a threshold of acceptance. Change the size of the container between the phases. Perturbations at many scales help on convex containers. | Lai 2022, Lai 2025 | density | steps x local solve | — | planned | new item |
-| `circle-solution-hashing` | Solution-hashing search | Hash each layout as a graph, and skip each layout that the search saw before. Find the empty places with a Voronoi diagram. | Zhou 2025 | density | steps x `O(n log n)` | — | planned | new item |
+| `circle-threshold` | Iterated dynamic thresholding search | The strategy `circle-threshold` has the threshold and the kicks, with one phase. The paper: do two phases of local optimization with a threshold of acceptance. Change the size of the container between the phases. Perturbations at many scales help on convex containers. | Lai 2022, Lai 2025 | density | steps x local solve | — | implemented | k100 |
+| `circle-solution-hashing` | Solution-hashing search | The strategy `circle-threshold` has the hash, without the Voronoi diagram. The paper: hash each layout as a graph, and skip each layout that the search saw before. Find the empty places with a Voronoi diagram. | Zhou 2025 | density | steps x `O(n log n)` | — | implemented | k100 |
 | `circle-strip-nlp` | Nonlinear model for circles in a strip | Write the non-overlap constraints as a nonlinear program. Move from one local optimum to the next with a reduced-gradient method. | Stoyan 2004 | density | starts x local solve | — | planned | new item |
 | `circle-batch-gradient` | Geometric batch optimization | Lower the overlap of very many equal circles with batches of gradient steps. The paper is a preprint without peer review. | Zhou 2023 | density, speed | iterations x `O(n)` | — | planned | new item |
 | `circle-enclose` | Smallest enclosing circle | Add the circles in a random order. When a circle is outside the current circle, make a new circle through it. The expected time is linear. | Welzl 1991, Matoušek 1996 | aspect | expected `O(n)` | exact: the smallest enclosing circle | planned | new item |
@@ -623,22 +638,125 @@ Notes:
 - Packomania gives the best known packings of equal and unequal circles. It states no license. Fetch its data in CI, and do not ship it in the package.
 - The records of Novikov 2025 maximize the sum of the radii in a square or a rectangle. That objective is not the classic objective of the largest equal radius.
 
+## Containers of other shapes
+
+These methods pack a container that is not a rectangle: a convex region, a polygon, a circle or an irregular sheet. Roadmap item k37 names the container shapes, and item k36 added this family. The item of the pack can be a rectangle, a polygon or a circle.
+
+| `id` | Name | Rule | Source | Goal | Cost | Guarantee | Status | Item |
+|---|---|---|---|---|---|---|---|---|
+| `container-bands` | Free ranges of bands | For each horizontal band of the container, compute the x ranges that are in the outline and out of the holes. A row, a skyline or a free rectangle then uses only these ranges. | this repository | density | `O(e)` for each band, with `e` edges | each box is in the container | implemented: `rows`, `shelf`, `skyline`, `maxrects`, `guillotine` | k37 |
+| `container-inner-rect` | Largest inner rectangle | Find the largest rectangle with sides parallel to the axes in the polygon. Give it to a rectangle packer, then do the same in the rest. | Daniels 1997 for the rectangle, this project for the use | speed | `O(e (log e)^2)` for one rectangle, also with holes | exact for one rectangle | planned | new item |
+| `container-sentinels` | Method of sentinels | Put a small set of points in each box, so that two boxes overlap only when a point of one is in the other. Solve the smooth system from many starts. The container is any convex region. | Birgin 2006 | count of boxes | starts x nonlinear solves | — | planned | new item |
+| `container-mbh-rects` | Basin hopping for equal boxes | Move the boxes of a layout, solve again, and keep the result when it is not worse. The container is a convex region, and a box can turn by 90 degrees. | Cassioli 2011 | count of boxes | budget | — | planned | new item |
+| `container-fss-rects` | Formulation space search in a circle | Change between two forms of the constraints, so that a stop point of one form is not a stop point of the other. The boxes have different sizes, and the container is a circle. | López 2018 | value or count in a fixed circle | budget | — | planned | new item |
+| `container-containment` | Polygon containment | Decide if a few pieces fit in a polygon, with rotation. Cut the space of the placements until each part fits or is empty. | Milenkovic 1999 | proof of a fit | exponential in the count of the pieces | exact up to a precision | planned | new item |
+| `container-leather` | Leather nesting | Select an empty region of the hide. Then choose a piece and a place for it by the fit to the border. | Heistermann 1995 | density in an irregular sheet | one pass | — | planned | new item |
+| `container-sheets-qlm` | Quick location and movement | Approximate each piece by a polygon. Then place the pieces one by one on a set of irregular sheets. | Lee 2008 | density in irregular sheets | one pass | — | planned | new item |
+| `container-anneal-fixed` | Annealing in a fixed container | Anneal the order, the places and the angles of the pieces in a container of a fixed shape. The no-fit polygons give the free region of each piece. | Martins 2010 | used area | budget | — | planned | new item |
+| `container-circles-fss` | Circles in many containers | Formulation space search for circles in a square, a rectangle, a triangle, a circle and parts of a circle. | López 2011 | largest equal radius | budget | — | planned | new item |
+| `container-circles-regular` | Circles in a regular polygon | Scatter points that push each other apart as charges, with a border that pushes too. Then refine the best layouts. | Amore 2023 | largest equal radius | budget | — | planned | new item |
+| `container-circles-convex` | Circles in a convex container | Solve an elastic energy from a start layout. Then disturb it at different scales, from one circle to a part of the layout. | Lai 2025 | largest equal radius | budget | — | planned | new item |
+
+Notes:
+
+- A container with a hole is the same problem as a container with an obstacle. [The next section](#obstacles-holes-and-defects) has the methods for it.
+- `packing` shrinks no container of another shape, except `circle-quasi-physical` for circles in a circle. A fixed container gives the used area and the count of the items as the goal.
+
+## Obstacles, holes and defects
+
+An obstacle, a hole of the container and a defect of a sheet take the same place from the packer. The literature on cutting calls them defects, the literature on chips calls them preplaced modules, and the literature on circles calls them prohibited areas. Item k36 added this family.
+
+| `id` | Name | Rule | Source | Goal | Cost | Guarantee | Status | Item |
+|---|---|---|---|---|---|---|---|---|
+| `obstacle-cuts` | Cuts at the obstacle edges | Cut the free space at the top edge and the bottom edge of each obstacle. Pack each free span as a strip. | this repository | order, speed | one pack for each part | each box is out of the obstacles | implemented: the split `obstacle-cuts` of `packParts` | k41 |
+| `obstacle-fixed-piece` | An obstacle as a fixed piece | Give the obstacle to the no-fit test as a piece that is already in the layout. A hole and a defect work in the same way. | this repository | density | as the packer | each piece is out of the obstacles | implemented: `raster-nofit` | k92 |
+| `obstacle-sequence-pair` | Sequence pair with preplaced modules | Search the sequence pairs. A procedure changes each pair into one that the preplaced modules permit. | Murata 1998 | area | budget | — | planned | new item |
+| `obstacle-hole-place` | Bottom-left place in a layout with holes | Find the places of one box in a layout that does not have the bottom-left property. A layout with obstacles is such a layout. | Healy 1999 | speed | `O(n log n)` for each box (unverified) | exact for one box | planned | new item |
+| `defect-patterns` | Patterns around defects | Choose the guillotine cuts of a stock sheet, so that no piece has a defect in it. | Aboudi 1998, Twisselmann 1999 | value | exponential | — | planned | new item |
+| `defect-dp` | Dynamic programming with defects | Compute the value of each part of the sheet with its defects, over a reduced set of the cut positions. | Afsharian 2014 | value | pseudo-polynomial (unverified) | — | planned | new item |
+| `defect-benders` | Integer program and decomposition with defects | Solve the guillotine cuts with a limit on the copies of each piece: an integer program, a Benders decomposition and a constraint program. | Martin 2020 | value | exponential | exact: `OPT` | planned | new item |
+| `defect-nesting` | Nesting with defects | Some pieces can take a defect in some areas, and other pieces must not. A constructive heuristic places the pieces, and prices from a subgradient method guide it. | Baldacci 2014 | value | budget | — | planned | new item |
+| `defect-vision` | Defects from an image | Read the sheet, the pieces and the defects from an image. Then place each piece by the match of its border. | Bouganis 2007 | density | one pass | — | planned | new item |
+| `obstacle-circles-directions` | Circles with prohibited areas, fixed radius | Search the largest count of equal circles with a method of feasible directions. The prohibited areas are unions of circles. | Stoyan 2012 | count of circles | budget | — | planned | new item |
+| `obstacle-circles-fss` | Circles with prohibited areas, fixed count | Formulation space search for the largest radius of a fixed count of circles, with circular prohibited areas. | López 2019 | largest equal radius | budget | — | planned | new item |
+
+Notes:
+
+- `maxrects-locked` of [MaxRects and free spaces](#maxrects-and-free-spaces) starts with the free rectangles that the obstacles leave. The strategy `maxrects` does so.
+- The papers on defects use guillotine cuts, because a saw makes them. This project has no saw, so a method without that limit can give more.
+- An obstacle that moves at a cost is roadmap item k38. The papers of this section keep each obstacle at its place.
+
+## Enclosing rectangles for shapes
+
+These methods choose the two sides of a rectangle for polygons or circles. The section [Free width](#free-width-the-smallest-enclosing-rectangle) has the methods for rectangles, and `circle-enclose` gives the smallest circle of a set of circles. Item k36 added this family.
+
+| `id` | Name | Rule | Source | Goal | Cost | Guarantee | Status | Item |
+|---|---|---|---|---|---|---|---|---|
+| `enclose-calipers` | Smallest rectangle of one polygon | The best rectangle has a side on an edge of the convex hull. Turn four lines around the hull, and read the area at each edge. | Freeman 1975, Toussaint 1983 | area at any angle | `O(n)` after the hull | exact for one piece | planned | new item |
+| `enclose-containment` | Smallest enclosure of a few pieces | Search the size of the container, and answer each size with `container-containment`. | Milenkovic 1999 | area | exponential in the count of the pieces | exact up to a precision | planned | new item |
+| `enclose-convex-approx` | Constant factor for convex polygons | Sort the pieces into classes by height, and pack each class into rows. The pieces only translate. | Alt 2015 | area | polynomial | a constant factor of the smallest area | planned | new item |
+| `enclose-circles-perimeter` | Equal circles, least perimeter | Compare the hexagonal, the square and the mixed patterns for each count of circles, and refine them by a simulation. | Lubachevsky 2009 | perimeter | a formula for each pattern | — | planned | new item |
+| `enclose-circles-aspect` | Equal circles, free aspect | Describe a pattern by five numbers. Then search the patterns, also with empty places. | Specht 2013 | density | a formula for each pattern | — | planned | new item |
+| `enclose-width-shapes` | Width sweep over a shape packer | Do `width-sweep` with a packer that reads the shapes. Each width is one strip of the same pieces. | this project, after Korf 2003 | area, aspect | widths x packs | — | planned | new item |
+
+Notes:
+
+- We found no paper that gives a nonlinear model for the smallest rectangle of many irregular pieces. `nest-phi` can take the width as one more variable.
+- `enclose-width-shapes` needs no new packer: `raster-nofit`, `near-rects` and `phi-nlp` each pack a strip of a fixed width.
+
+## The map of the cells
+
+A cell is one value for each dimension of [`TAXONOMY.md`](TAXONOMY.md). This map takes the dimensions of the shapes: the items, the container, its size and the obstacles. For each cell, it gives the strategies of the package and the methods of the literature. It is the result of roadmap item k36.
+
+The test `src/catalog-cells.test.ts` compares the column "Strategies" with the `supports` of each strategy.
+
+| Items | Container | Size | Obstacles | Strategies | Methods of the literature | What is open |
+|---|---|---|---|---|---|---|
+| `rect` | `polygon` | `fixed` | `none` | `rows`, `skyline`, `shelf`, `maxrects`, `guillotine`, `bottom-left`, `best-fit`, `portfolio`, `aspect-fit`, `select`, `restarts`, `bbox`, `ruin-recreate`, `anneal`, `genetic`, `tabu`, `walk`, `compact` | `container-inner-rect`, `container-sentinels`, `container-mbh-rects` | No strategy turns the boxes to follow an edge that is not parallel to an axis. |
+| `rect` | `circle` | `fixed` | `none` | `rows`, `skyline`, `shelf`, `maxrects`, `guillotine`, `bottom-left`, `best-fit`, `portfolio`, `aspect-fit`, `select`, `restarts`, `bbox`, `ruin-recreate`, `anneal`, `genetic`, `tabu`, `walk`, `compact` | `container-fss-rects`, `container-sentinels` | The strategies fill a circle in bands. No search moves the boxes as a whole. |
+| `rect` | `holes` | `fixed` | `none` | `rows`, `skyline`, `shelf`, `maxrects`, `guillotine`, `bottom-left`, `best-fit`, `portfolio`, `aspect-fit`, `select`, `restarts`, `bbox`, `ruin-recreate`, `anneal`, `genetic`, `tabu`, `walk`, `compact` | `obstacle-hole-place`, `container-inner-rect` | The exact place of `obstacle-hole-place`. |
+| `rect` | `rect` | `freeHeight` | `fixed` | `rows`, `skyline`, `shelf`, `push`, `maxrects`, `guillotine`, `bottom-left`, `portfolio`, `aspect-fit`, `select`, `restarts`, `bbox`, `ruin-recreate`, `overlap-min`, `anneal`, `genetic`, `tabu`, `walk`, `relax`, `force`, `compact`, `raster-nofit` | `maxrects-locked`, `obstacle-cuts`, `obstacle-sequence-pair`, `defect-dp`, `defect-benders` | An exact method with obstacles for small inputs. |
+| `rect` | `rect` | `freeHeight` | `free` | `push`, `aspect-fit`, `restarts`, `bbox`, `anneal`, `genetic`, `tabu`, `walk`, `compact` | — | The function `packMovable` moves an obstacle at a cost, but no strategy does. |
+| `polygon` | `rect` | `freeHeight` | `none` | `bbox`, `near-rects`, `phi-nlp`, `raster-nofit` | The section [Irregular shapes: nesting](#irregular-shapes-nesting) | The search of `nest-sparrow` over the overlap. |
+| `polygon` | `rect` | `freeArea` | `none` | `bbox` | `enclose-calipers`, `enclose-containment`, `enclose-convex-approx`, `enclose-width-shapes` | Only bounding boxes. `enclose-width-shapes` is the first step. |
+| `polygon` | `polygon` | `fixed` | `none` | `bbox` | `container-leather`, `container-sheets-qlm`, `container-anneal-fixed`, `container-containment` | Only bounding boxes. The raster of `raster-nofit` can mark the cells out of the container as full. |
+| `polygon` | `holes` | `fixed` | `none` | `bbox` | `defect-nesting`, `defect-vision` | Only bounding boxes. The same raster rule closes this cell. |
+| `polygon` | `rect` | `freeHeight` | `fixed` | `bbox`, `raster-nofit` | `obstacle-fixed-piece`, `defect-nesting`, `defect-vision` | A piece that can take a defect in a part of its area. |
+| `circle` | `rect` | `freeHeight` | `none` | `hole-degree`, `bbox`, `near-rects`, `phi-nlp`, `raster-nofit` | The section [Circles](#circles) | `circle-its-strip` and `circle-strip-nlp`. |
+| `circle` | `rect` | `freeArea` | `none` | `bbox` | `enclose-circles-perimeter`, `enclose-circles-aspect` | Only bounding boxes. |
+| `circle` | `circle` | `freeArea` | `none` | `circle-quasi-physical`, `circle-threshold`, `bbox` | `circle-quasi-physical`, `circle-mbh`, `circle-pbh`, `circle-its-vnd`, `circle-threshold` | `circle-pbh` for large counts. |
+| `circle` | `polygon` | `fixed` | `none` | `bbox` | `container-circles-fss`, `container-circles-regular`, `container-circles-convex` | Only bounding boxes. The energy of `circle-quasi-physical` can read the distance to each edge. |
+| `circle` | `holes` | `fixed` | `none` | `bbox` | `obstacle-circles-directions`, `obstacle-circles-fss` | Only bounding boxes. A prohibited area is a fixed circle in the same energy. |
+| `circle` | `rect` | `freeHeight` | `fixed` | `bbox`, `raster-nofit` | `obstacle-fixed-piece`, `obstacle-circles-directions` | The places of `hole-degree` against an obstacle. |
+
+Read the map:
+
+- Each cell has a strategy, because `bbox` packs the bounding boxes of any shape in any container. A cell with only `bbox` has no strategy that reads the shapes of the items.
+- The value `polygon` of the container also stands for `convex`, and `circle` stands for `ellipse`. The strategies of the package support the two values together.
+- Items of the shape `rect` in a rectangle with no obstacle are not in the map. The sections from [Shelf and level](#shelf-and-level) to [Free width](#free-width-the-smallest-enclosing-rectangle) are about that cell.
+
+The next steps, in the order of the gain for the least work:
+
+1. `enclose-width-shapes` gives a free width to the three shape packers.
+2. The raster of `raster-nofit` marks the cells outside a container shape as full. That gives polygons and circles in a polygon, in a circle and around holes.
+3. The energy of the circles gets the edges of a convex polygon and fixed circles as prohibited areas.
+
 ## Learned and hybrid methods
 
 These methods learn a part of a packer from data: the order, the place, the choice of a heuristic or the code of a rule. Most of them keep a classic decoder, `maxrects` or bottom-left, for the geometry. The survey of k76 added this family.
 
 | `id` | Name | Rule | Source | Goal | Cost | Guarantee | Status | Item |
 |---|---|---|---|---|---|---|---|---|
-| `learn-order-pointer` | Learned order with a pointer network | A pointer network, trained with reinforcement learning, gives the order of the boxes. A bottom-left decoder on `maxrects` places them and gives the reward. | Vinyals 2015, Bello 2016, Hu 2017, Fang 2023 | density | training, then `O(n^2)` | — | planned | new item |
+| `learn-order-pointer` | Learned order with a pointer network | A pointer network, trained with reinforcement learning, gives the order of the boxes. A bottom-left decoder on `maxrects` places them and gives the reward. | Vinyals 2015, Bello 2016, Hu 2017, Fang 2023 | density | training, then `O(n^2)` | — | implemented | k89 |
 | `learn-place-transformer` | Learned place among free rectangles | A transformer, trained with PPO, chooses the free rectangle of `maxrects` for each box that arrives. | Kaleta 2025, Kaleta 2026 | density, online | training, then `O(n^2)` | — | planned | new item |
 | `learn-config-tree` | Packing configuration tree | Keep a tree of the placed boxes and of the candidate places. A graph attention policy chooses a leaf, which is the place. | Zhao 2021, Zhao 2022 | density, online | training, then `O(n)` leaves for each box | — | planned | new item |
-| `learn-super-patch` | Learned groups as near rectangles | A learned policy joins irregular pieces into groups that are almost rectangles. Pack the groups as rectangles, then improve the layout. | Yang 2023 | density | training, then near `O(n)` | — | planned | new item |
+| `learn-super-patch` | Learned groups as near rectangles | A learned policy joins irregular pieces into groups that are almost rectangles. Pack the groups as rectangles, then improve the layout. This package joins the groups with a greedy search on a raster, with no policy. | Yang 2023 | density | training, then near `O(n)` | — | implemented | k97 |
 | `learn-gradient-field` | Learned gradient fields | A score model, trained on good layouts, moves each polygon from coarse to fine. Translations only. | Xue 2023 | density | training, then steps x `O(n^2)` | — | planned | new item |
 | `learn-nest-rl` | Reinforcement learning for nesting | A transformer over the polygons, trained with reinforcement learning, places each piece with free rotation. | Lehuger 2026 | density | training, then `O(n^2)` | — | planned | new item |
 | `learn-surrogate` | Learned efficiency estimate | A graph neural network predicts the density of a nesting without the nesting. Use it to rank inputs or orders cheaply. | Lallier 2024 | speed | training, then `O(n)` | — | planned | new item |
 | `hh-select-rules` | Hyper-heuristic that selects rules | A genetic algorithm learns rules that map the features of the current state to a pair of heuristics: which piece, and which place. | Terashima-Marín 2010, López-Camacho 2014 | density | training, then `O(n^2)` | — | planned | new item |
-| `hh-gp-score` | Genetic programming of the score | Genetic programming evolves the score function that chooses the next box and its place. | Burke 2010, Burke 2013 | density | training, then `O(n^2)` | — | planned | new item |
-| `llm-evolve-priority` | Priority functions that a language model evolves | A language model changes the code of a priority function, and an evaluator scores it on a set of inputs. The best programs stay. | Romera-Paredes 2024, Liu 2024a, Ye 2024, Huq 2025 | density | thousands of model calls, then `O(n^2)` | — | planned | new item |
+| `hh-gp-score` | Genetic programming of the score | Genetic programming evolves the score function that chooses the next box and its place. | Burke 2010, Burke 2013 | density | training, then `O(n^2)` | — | implemented | k83 |
+| `llm-evolve-priority` | Priority functions that a language model evolves | A language model changes the code of a priority function, and an evaluator scores it on a set of inputs. The best programs stay. | Romera-Paredes 2024, Liu 2024a, Ye 2024, Huq 2025 | density | thousands of model calls, then `O(n^2)` | — | implemented | k84 |
 | `select-strip-ml` | Learned choice of a strip heuristic | A classifier reads the features of an input and chooses one of the strip heuristics. | Neuenfeldt 2023 | density, speed | training, then one heuristic | — | planned | new item |
 | `select-instance-space` | Instance space analysis | Map each input to a plane by its features. Find the region where each method is strong, its "footprint". | Smith-Miles 2023, Liu 2024b, Rakotonirainy 2022 | selection | one fit | — | planned | new item |
 
@@ -671,6 +789,12 @@ These ideas are new for this project. Some of them join two published methods. E
 Results:
 
 - `new-pin-repack` (k31): `repackPinned`. In a container of slack 1.1, it moves 0.47 and 0.50 of the boxes that a fresh pack moves, on `maxrects-bl` and `skyline`. It places each item when a fresh pack does. On a strip, the pin always fits: it moves 0.010 of the boxes, and costs 21 to 32 % of height at step 10 (`bench/pin.ts`). Thus the row claim of a small cost fails on strips. `docs/BENCH.md`, "The pin and repack", has the table.
+- `new-shelf-lookahead` (k31): `shelfLookahead`. The prediction holds for one family of three. With `k = 4`, the whitespace is 21 % less than `shelf-nf` on inputs with wide boxes, but 11 % and 24 % more on the other two. Against the same function with `k = 1`, it is 15 to 32 % less on each family. The inversions stay under 0.04.
+- `new-rank-maxrects` (k31): `rankMaxRects`. The prediction failed. The weight removes 10 to 16 % of the inversions, not half, and costs 0.6 to 3.4 points of whitespace. The turns from the tallest box set the order more than the score does.
+- `new-kp-rows-fill` (k31): `rowsStack`. One half of the prediction holds: it has 0 order breaks, and `rows` has 22 to 30. The raggedness is higher than the one of `rows`, not lower, because the measure counts the short last row.
+- `new-treemap-shelf` (k31): `treemapShelf`. The prediction failed. The whitespace is 0.37 to 0.56, and `aspect-fit` with the shelf has 0.10 to 0.16. A squarified row mixes boxes of one area and of many shapes.
+- `new-group-recursive` (k31): `packGroups`. The prediction failed for the area: it is 33 to 50 % more than the one of a flat pack. The frames of the groups hold no other box, and their area is 4.7 to 5.6 times less than the hulls of the groups in a flat pack.
+- `new-port-aware` (k31): the rule `wire` of `maxrects` (k136) is this idea. The prediction holds. The length of the links is 21 to 26 % less than with `bl`, for 1.5 to 3.1 points of whitespace. `docs/BENCH.md`, "The new ideas", has the table of these six ideas.
 - `new-rank-window` (k31): the prediction of its row failed. On made-up strips of 100 items, window 6 gives 9 % of the height gain, and half of the gain needs window 32. `docs/BENCH.md`, "The rank window", has the curve.
 
 ## Measures to add
@@ -701,18 +825,23 @@ Each entry gives the key of the tables, the authors, the title, the place of pub
 
 ### Papers and books
 
+- **Aboudi 1998.** R. Aboudi, P. Barcia. "Determining cutting stock patterns when defects are present". Annals of Operations Research 82:343-354. <https://doi.org/10.1023/A:1018975006313>
 - **Addis 2008a.** Bernardetta Addis, Marco Locatelli, Fabio Schoen. "Efficiently packing unequal disks in a circle". Operations Research Letters 36(1):37-42. <https://doi.org/10.1016/j.orl.2007.03.001>
 - **Addis 2008b.** B. Addis, M. Locatelli, F. Schoen. "Disk Packing in a Square: A New Global Optimization Approach". INFORMS Journal on Computing 20(4):516-524. <https://doi.org/10.1287/ijoc.1080.0263>
+- **Afsharian 2014.** M. Afsharian, A. Niknejad, G. Wäscher. "A heuristic, dynamic programming-based approach for a two-dimensional cutting problem with defects". OR Spectrum. <https://doi.org/10.1007/s00291-014-0363-x>
 - **Agarwal 2002.** Pankaj K. Agarwal, Eyal Flato, Dan Halperin. "Polygon decomposition for efficient construction of Minkowski sums". Computational Geometry 21(1-2):39-61. <https://doi.org/10.1016/S0925-7721(01)00041-4>
 - **Albano 1980.** Antonio Albano, Giuseppe Sapuppo. "Optimal Allocation of Two-Dimensional Irregular Shapes Using Heuristic Search Methods". IEEE Transactions on Systems, Man, and Cybernetics 10(5):242-248. <https://doi.org/10.1109/TSMC.1980.4308483>
+- **Alt 2015.** Helmut Alt, Mark de Berg, Christian Knauer. "Approximating minimum-area rectangular and convex containers for packing convex polygons". Algorithms - ESA 2015, Lecture Notes in Computer Science 9294. <https://doi.org/10.1007/978-3-662-48350-3_3>
 - **Alvarez-Valdes 2007.** R. Alvarez-Valdes, F. Parreño, J.M. Tamarit. "A tabu search algorithm for a two-dimensional non-guillotine cutting problem". European Journal of Operational Research 183(3):1167-1182. <https://doi.org/10.1016/j.ejor.2005.11.068>
 - **Alvarez-Valdes 2008.** R. Alvarez-Valdes, F. Parreño, J. M. Tamarit. "Reactive GRASP for the strip-packing problem". Computers and Operations Research 35(4):1065-1083. <https://doi.org/10.1016/j.cor.2006.07.004>
 - **Alvarez-Valdes 2009.** R. Alvarez-Valdes, F. Parreño, J. M. Tamarit. "A branch and bound algorithm for the strip packing problem". OR Spectrum 31(2):431-459. <https://doi.org/10.1007/s00291-008-0128-5>
 - **Alvarez-Valdes 2013.** R. Alvarez-Valdes, A. Martinez, J.M. Tamarit. "A branch and bound algorithm for cutting and packing irregularly shaped pieces". International Journal of Production Economics 145(2):463-477. <https://doi.org/10.1016/j.ijpe.2013.04.007>
+- **Amore 2023.** Paolo Amore. "Circle packing in regular polygons". Physics of Fluids 35(2). arXiv:2212.12287. <https://arxiv.org/abs/2212.12287>
 - **Arahori 2012.** Yohei Arahori, Takashi Imamichi, Hiroshi Nagamochi. "An exact strip packing algorithm based on canonical forms". Computers and Operations Research 39(12):2991-3011. <https://doi.org/10.1016/j.cor.2012.03.003>
 - **Aşık 2009.** Önder Barış Aşık, Ender Özcan. "Bidirectional best-fit heuristic for orthogonal rectangular strip packing". Annals of Operations Research 172(1):405-427. <https://doi.org/10.1007/s10479-009-0642-0>
 - **Baker 1980.** Brenda S. Baker, E. G. Coffman Jr., Ronald L. Rivest. "Orthogonal packings in two dimensions". "SIAM Journal on Computing" 9(4):846-855. <https://doi.org/10.1137/0209064>
 - **Baker 1983.** Brenda S. Baker, Jerald S. Schwarz. "Shelf algorithms for two-dimensional packing problems". "SIAM Journal on Computing" 12(3):508-525. <https://doi.org/10.1137/0212033>
+- **Baldacci 2014.** Roberto Baldacci, Marco A. Boschetti, Maurizio Ganovelli, Vittorio Maniezzo. "Algorithms for nesting with defects". Discrete Applied Mathematics 163:17-33. <https://doi.org/10.1016/j.dam.2012.03.026>
 - **Balzer 2005.** Michael Balzer, Oliver Deussen. "Voronoi treemaps". IEEE Symposium on Information Visualization (InfoVis 2005), pages 49-56. The DOI is unverified: two records give different values.
 - **Beasley 1985a.** J. E. Beasley. "An exact two-dimensional non-guillotine cutting tree search procedure". Operations Research 33(1):49-64. <https://doi.org/10.1287/opre.33.1.49>
 - **Beasley 1985b.** J. E. Beasley. "Algorithms for unconstrained two-dimensional guillotine cutting". Journal of the Operational Research Society 36(4):297-306. <https://doi.org/10.1057/jors.1985.51>
@@ -727,11 +856,13 @@ Each entry gives the key of the tables, the authors, the title, the place of pub
 - **Bennell 2008b.** Julia A Bennell, Xiang Song. "A comprehensive and robust procedure for obtaining the nofit polygon using Minkowski sums". Computers and Operations Research 35(1):267-281. <https://doi.org/10.1016/j.cor.2006.02.026>
 - **Bennell 2009.** J A Bennell, J F Oliveira. "A tutorial in irregular shape packing problems". Journal of the Operational Research Society 60(sup1):S93-S105. <https://doi.org/10.1057/jors.2008.169>
 - **Berkey 1987.** J. O. Berkey, P. Y. Wang. "Two-dimensional finite bin-packing algorithms". Journal of the Operational Research Society 38(5):423-429. <https://doi.org/10.1057/jors.1987.70>
+- **Birgin 2006.** E. G. Birgin, J. M. Martínez, F. H. Nishihara, D. P. Ronconi. "Orthogonal packing of rectangular items within arbitrary convex regions by nonlinear optimization". Computers and Operations Research 33(12):3535-3548. <https://doi.org/10.1016/j.cor.2005.03.031>
 - **Birgin 2010.** E G Birgin, R D Lobato, R Morabito. "An effective recursive partitioning approach for the packing of identical rectangles in a rectangle". Journal of the Operational Research Society 61(2):306-320. <https://doi.org/10.1057/jors.2008.141>
 - **Bortfeldt 2006.** Andreas Bortfeldt. "A genetic algorithm for the two-dimensional strip packing problem with rectangular pieces". European Journal of Operational Research 172(3):814-837. <https://doi.org/10.1016/j.ejor.2004.11.016>
 - **Bortfeldt 2006b.** A. Bortfeldt, H. Gehring. "New Large Benchmark Instances for the Two-Dimensional Strip Packing Problem with Rectangular Pieces". Proceedings of the 39th Annual Hawaii International Conference on System Sciences (HICSS'06), pages 30b-30b. <https://doi.org/10.1109/hicss.2006.360>
 - **Bortfeldt 2013.** Andreas Bortfeldt. "A reduction approach for solving the rectangle packing area minimization problem". European Journal of Operational Research 224(3):486-496. <https://doi.org/10.1016/j.ejor.2012.08.006>
 - **Boschetti 2010.** Marco Antonio Boschetti, Lorenza Montaletti. "An exact algorithm for the two-dimensional strip-packing problem". Operations Research 58(6):1774-1791. <https://doi.org/10.1287/opre.1100.0833>
+- **Bouganis 2007.** Alexandros Bouganis, Murray Shanahan. "A Vision-Based Intelligent System for Packing 2-D Irregular Shapes". IEEE Transactions on Automation Science and Engineering. <https://doi.org/10.1109/TASE.2006.887158>
 - **Brown 1982.** Donna J. Brown, Brenda S. Baker, Howard P. Katseff. "Lower bounds for on-line two-dimensional packing algorithms". Acta Informatica 18(2):207-225. <https://doi.org/10.1007/BF00264439> The pages are unverified.
 - **Bruls 2000.** Mark Bruls, Kees Huizing, Jarke J. van Wijk. "Squarified treemaps". Data Visualization 2000 (VisSym 2000), Springer, pages 33-42. <https://doi.org/10.2312/VisSym/VisSym00/033-042>
 - **Burke 2004.** E. K. Burke, G. Kendall, G. Whitwell. "A new placement heuristic for the orthogonal stock-cutting problem". Operations Research 52(4):655-671. <https://doi.org/10.1287/opre.1040.0109>
@@ -740,8 +871,10 @@ Each entry gives the key of the tables, the authors, the title, the place of pub
 - **Burke 2009.** Edmund K. Burke, Graham Kendall, Glenn Whitwell. "A simulated annealing enhancement of the best-fit heuristic for the orthogonal stock-cutting problem". "INFORMS Journal on Computing" 21(3):505-516. <https://doi.org/10.1287/ijoc.1080.0306>
 - **Burke 2010.** Edmund K. Burke, Matthew Hyde, Graham Kendall, John Woodward. "A Genetic Programming Hyper-Heuristic Approach for Evolving 2-D Strip Packing Heuristics". IEEE Transactions on Evolutionary Computation 14(6):942-958. <https://doi.org/10.1109/tevc.2010.2041061>
 - **Burke 2013.** Edmund K Burke, Michel Gendreau, Matthew Hyde, Graham Kendall, Gabriela Ochoa, Ender Özcan, Rong Qu. "Hyper-heuristics: a survey of the state of the art". Journal of the Operational Research Society 64(12):1695-1724. <https://doi.org/10.1057/jors.2013.71>
+- **Burke 2017.** Edmund K. Burke, Yuri Bykov. "The late acceptance Hill-Climbing heuristic". European Journal of Operational Research 258(1):70-78. <https://doi.org/10.1016/j.ejor.2016.07.012>
 - **Caprara 2004.** Alberto Caprara, Michele Monaci. "On the two-dimensional Knapsack Problem". Operations Research Letters 32(1):5-14. <https://doi.org/10.1016/S0167-6377(03)00057-9>
 - **Carlier 2007.** Jacques Carlier, François Clautiaux, Aziz Moukrim. "New reduction procedures and lower bounds for the two-dimensional bin packing problem with fixed orientation". Computers and Operations Research 34(8):2223-2250. <https://doi.org/10.1016/j.cor.2005.08.012>
+- **Cassioli 2011.** Andrea Cassioli, Marco Locatelli. "A heuristic approach for packing identical rectangles in convex regions". Computers and Operations Research 38:1342-1350. <https://doi.org/10.1016/j.cor.2010.12.001>
 - **Castillo 2008.** Ignacio Castillo, Frank J. Kampas, János D. Pintér. "Solving circle packing problems by global optimization: Numerical results and industrial applications". European Journal of Operational Research 191(3):786-802. <https://doi.org/10.1016/j.ejor.2007.01.054>
 - **Chang 2000.** Yun-Chih Chang, Yao-Wen Chang, Guang-Ming Wu, Shu-Wei Wu. "B*-trees: a new representation for non-slicing floorplans". DAC 2000, pages 458-463. <https://doi.org/10.1145/337292.337541>
 - **Charalambous 2011.** Christoforos Charalambous, Krzysztof Fleszar. "A constructive bin-oriented heuristic for the two-dimensional bin packing problem with guillotine cuts". Computers and Operations Research 38(10):1443-1451. <https://doi.org/10.1016/j.cor.2010.12.013>
@@ -765,23 +898,27 @@ Each entry gives the key of the tables, the authors, the title, the place of pub
 - **Côté 2021.** Jean-François Côté, Mohamed Haouari, Manuel Iori. "Combinatorial Benders Decomposition for the Two-Dimensional Bin Packing Problem". INFORMS Journal on Computing 33(3):963-978. <https://doi.org/10.1287/ijoc.2020.1014>
 - **Crainic 2008.** Teodor Gabriel Crainic, Guido Perboli, Roberto Tadei. "Extreme point-based heuristics for three-dimensional bin packing". "INFORMS Journal on Computing" 20(3):368-384. <https://doi.org/10.1287/ijoc.1070.0250>
 - **Csirik 1997.** János Csirik, Gerhard J. Woeginger. "Shelf algorithms for on-line strip packing". Information Processing Letters 63(4):171-175. <https://doi.org/10.1016/S0020-0190(97)00120-8>
+- **Daniels 1997.** Karen Daniels, Victor Milenkovic, Dan Roth. "Finding the largest area axis-parallel rectangle in a polygon". Computational Geometry 7:125-148. <https://doi.org/10.1016/0925-7721(95)00041-0>
 - **Dayama 2020.** Niraj Dayama, Kashyap Todi, Taru Saarelainen, Antti Oulasvirta. "GRIDS: interactive layout design with integer programming". CHI 2020. <https://doi.org/10.1145/3313831.3376553>
 - **de Berg 2011.** Mark de Berg, Bettina Speckmann, Vincent van der Weele. "Treemaps with bounded aspect ratio". ISAAC 2011, LNCS. <https://doi.org/10.1007/978-3-642-25591-5_28> A journal version of 2014 is unverified.
 - **Delorme 2017.** Maxence Delorme, Manuel Iori, Silvano Martello. "Logic based Benders' decomposition for orthogonal stock cutting problems". Computers and Operations Research 78:290-298. <https://doi.org/10.1016/j.cor.2016.09.009>
 - **Diaconis 1977.** Persi Diaconis, R. L. Graham. "Spearman's footrule as a measure of disarray". Journal of the Royal Statistical Society, Series B 39(2):262-268. The DOI is unverified.
-- **Duarte 2014.** Felipe S. L. G. Duarte, Fabio Sikansi, Francisco M. Fatore, Samuel G. Fadel, Fernando V. Paulovich. "Nmap: a novel neighborhood preservation space-filling algorithm". IEEE TVCG 20(12):2063-2071. <https://doi.org/10.1109/TVCG.2014.2346276>
+- **Duarte 2014.** Felipe S. L. G. Duarte, Fabio Sikansi, Francisco M. Fatore, Samuel G. Fadel, Fernando V. Paulovich. "Nmap: a novel neighborhood preservation space-filling algorithm". IEEE TVCG 20(12):2063-2071. <https://doi.org/10.1109/TVCG.2014.2346276>. The rules of `treemapNmap` come from the port nmap.js, because a read of 2026-11-09 did not get the text of the paper.
+- **Dueck 1990.** Gunter Dueck, Tobias Scheuer. "Threshold accepting: A general purpose optimization algorithm appearing superior to simulated annealing". Journal of Computational Physics 90(1):161-175. <https://doi.org/10.1016/0021-9991(90)90201-B>
+- **Dueck 1993.** Gunter Dueck. "New Optimization Heuristics: The Great Deluge Algorithm and the Record-to-Record Travel". Journal of Computational Physics 104(1):86-92. <https://doi.org/10.1006/jcph.1993.1010>
 - **Dwyer 2006.** Tim Dwyer, Kim Marriott, Peter J. Stuckey. "Fast node overlap removal". "Graph Drawing" 2005, LNCS 3843, pages 153-164. <https://doi.org/10.1007/11618058_15>
 - **Eades 1991.** Peter Eades, Wei Lai, Kazuo Misue, Kozo Sugiyama. "Preserving the mental map of a diagram". Compugraphics 1991, pages 24-33. The record is unverified: <https://www.bibsonomy.org/bibtex/5b39c1a8aa05b91465ad0ba256d6579f>
 - **Egeblad 2007.** Jens Egeblad, Benny K. Nielsen, Allan Odgaard. "Fast neighborhood search for two- and three-dimensional nesting problems". European Journal of Operational Research 183(3):1249-1266. <https://doi.org/10.1016/j.ejor.2005.11.063>
 - **El Hayek 2008.** Joseph El Hayek, Aziz Moukrim, Stéphane Negre. "New resolution algorithm and pretreatments for the two-dimensional bin-packing problem". Computers and Operations Research 35(10):3184-3201. <https://doi.org/10.1016/j.cor.2007.02.013>
 - **Elkeran 2013.** Ahmed Elkeran. "A new approach for sheet nesting problem using guided cuckoo search and pairwise clustering". European Journal of Operational Research 231(3):757-769. <https://doi.org/10.1016/j.ejor.2013.06.020>
-- **Engdahl 2005.** Björn Engdahl. "Ordered and unordered treemap algorithms and their applications on handheld devices". Master thesis, KTH, Stockholm. Unverified: only citations name it.
+- **Engdahl 2005.** Björn Engdahl. "Ordered and unordered treemap algorithms and their applications on handheld devices". Master thesis, KTH, Stockholm. Unverified: a search of 2026-11-09 found only citations of it, and a 2005 paper of Engdahl, Köksal and Marsden on treemaps for PDAs.
 - **Fang 2023.** Jie Fang, Yunqing Rao, Mingliang Shi. "A deep reinforcement learning algorithm for the rectangular strip packing problem". PLOS ONE 18(3):e0282598. <https://doi.org/10.1371/journal.pone.0282598>
 - **Fekete 2001.** Sándor P. Fekete, Jörg Schepers. "New classes of fast lower bounds for bin packing problems". "Mathematical Programming" 91(1):11-31. <https://doi.org/10.1007/s101070100243>
 - **Fekete 2004.** Sándor P. Fekete, Jörg Schepers. "A combinatorial characterization of higher-dimensional orthogonal packing". Mathematics of Operations Research 29(2):353-368. <https://doi.org/10.1287/moor.1030.0079>
 - **Fischetti 2009.** Matteo Fischetti, Ivan Luzzi. "Mixed-integer programming models for nesting problems". Journal of Heuristics 15(3):201-226. <https://doi.org/10.1007/s10732-008-9088-9> Crossref gives the year 2008 of the online version.
 - **Fleszar 2013.** Krzysztof Fleszar. "Three insertion heuristics and a justification improvement heuristic for two-dimensional bin packing with guillotine cuts". Computers and Operations Research 40(1):463-474. <https://doi.org/10.1016/j.cor.2012.07.016>
 - **Formann 1991.** M. Formann, F. Wagner. "A packing problem with applications to lettering of maps". SoCG 1991, pages 281-288. The DOI is unverified.
+- **Freeman 1975.** H. Freeman, R. Shapira. "Determining the minimum-area encasing rectangle for an arbitrary closed curve". Communications of the ACM 18(7):409-413. <https://doi.org/10.1145/360881.360919>
 - **Freivalds 2002.** Karlis Freivalds, Ugur Dogrusoz, Paulis Kikusts. "Disconnected graph layout and the polyomino packing approach". "Graph Drawing" 2001, LNCS 2265, pages 378-391. <https://doi.org/10.1007/3-540-45848-4_30>
 - **Fu 2013.** Zhanghua Fu, Wenqi Huang, Zhipeng Lü. "Iterated tabu search for the circular open dimension problem". European Journal of Operational Research 225(2):236-243. <https://doi.org/10.1016/j.ejor.2012.10.022>
 - **Gansner 2010.** Emden R. Gansner, Yifan Hu. "Efficient, proximity-preserving node overlap removal". Journal of Graph Algorithms and Applications 14(1):53-74. <https://doi.org/10.7155/jgaa.00198>
@@ -802,7 +939,9 @@ Each entry gives the key of the tables, the authors, the title, the place of pub
 - **Harren 2014.** Rolf Harren, Klaus Jansen, Lars Prädel, Rob van Stee. "A (5/3 + ε)-approximation for strip packing". Computational Geometry 47(2):248-267. <https://doi.org/10.1016/j.comgeo.2013.08.008>
 - **Hayashi 1998.** K. Hayashi, M. Inoue, T. Masuzawa, H. Fujiwara. "A layout adjustment problem for disjoint rectangles preserving orthogonal order". "Graph Drawing" 1998, LNCS 1547, pages 183-197. The first names are unverified.
 - **He 2015.** Kun He, Pengli Ji, Chumin Li. "Dynamic reduction heuristics for the rectangle packing area minimization problem". European Journal of Operational Research 241(3):674-685. <https://doi.org/10.1016/j.ejor.2014.09.042>
+- **Healy 1999.** Patrick Healy, Marcus Creavin, Ago Kuusik. "An optimal algorithm for rectangle placement". Operations Research Letters 24(1-2):73-80. <https://doi.org/10.1016/S0167-6377(98)00048-0>
 - **Heer 2007.** Jeffrey Heer, George G. Robertson. "Animated transitions in statistical data graphics". IEEE TVCG 13(6):1240-1247. <https://doi.org/10.1109/TVCG.2007.70539>
+- **Heistermann 1995.** J. Heistermann, T. Lengauer. "The nesting problem in the leather manufacturing industry". Annals of Operations Research 57(1):147-173. <https://doi.org/10.1007/BF02099695>
 - **Herrmann 2025.** Julien Herrmann, Guillaume Pallez. "An In-depth Study of LLM Contributions to the Bin Packing Problem". ACM Transactions on Evolutionary Learning and Optimization, pages 3821574. <https://doi.org/10.1145/3821574> The preprint is arXiv 2510.27353.
 - **Herz 1972.** J. C. Herz. "Recursive computational procedure for two-dimensional stock cutting". IBM Journal of Research and Development 16(5):462-469. We took this entry from the bibliography of Iori 2021 on 2026-11-03.
 - **Hifi 2001.** Mhand Hifi. "Exact Algorithms for Large-Scale Unconstrained Two and Three Staged Cutting Problems". Computational Optimization and Applications 18(1):63-88. <https://doi.org/10.1023/A:1008743711658>
@@ -829,6 +968,7 @@ Each entry gives the key of the tables, the authors, the title, the place of pub
 - **Iori 2021.** Manuel Iori, Vinícius L. de Lima, Silvano Martello, Flávio K. Miyazawa, Michele Monaci. "Exact solution techniques for two-dimensional cutting and packing". European Journal of Operational Research 289(2):399-415. <https://doi.org/10.1016/j.ejor.2020.06.050>
 - **Iori 2022.** Manuel Iori, Vinícius Loti de Lima, Silvano Martello, Michele Monaci. "2DPackLib: a two-dimensional cutting and packing library". Optimization Letters 16(2):471-480. <https://doi.org/10.1007/s11590-021-01808-y>
 - **Jacobs 2003.** Charles Jacobs, Wilmot Li, Evan Schrier, David Bargeron, David Salesin. "Adaptive grid-based document layout". ACM Transactions on Graphics 22(3):838-847. <https://research.adobe.com/publication/adaptive-grid-based-document-layout>
+- **Jacobs 2004.** The same authors. "Adaptive document layout". Communications of the ACM 47(8), August 2004. The code of `gridTemplateLayout` follows the method of this article. <https://www.microsoft.com/en-us/research/wp-content/uploads/2016/02/ADL-CACM.pdf>
 - **Jakobs 1996.** Stefan Jakobs. "On genetic algorithms for the packing of polygons". European Journal of Operational Research 88(1):165-181. <https://doi.org/10.1016/0377-2217(94)00166-9>
 - **Johnson 1991.** Brian Johnson, Ben Shneiderman. "Tree-maps: a space-filling approach to the visualization of hierarchical information structures". IEEE Visualization 1991. <https://www.cs.umd.edu/~ben/papers/Johnson1991Tree.pdf>
 - **Jylänki 2010.** Jukka Jylänki. "A thousand ways to pack the bin: a practical approach to two-dimensional rectangle bin packing". A report with code, and the year is unverified. The code has each rule of this catalog with the key Jylänki 2010. <https://github.com/juj/RectangleBinPack>
@@ -852,6 +992,7 @@ Each entry gives the key of the tables, the authors, the title, the place of pub
 - **Lange 2025.** Robert Tjarko Lange, Yuki Imajuku, Edoardo Cetin. "ShinkaEvolve: Towards Open-Ended And Sample-Efficient Program Evolution". arXiv:2509.19349. <https://arxiv.org/abs/2509.19349> The size and the value of its circle packing are unverified.
 - **Lastra-Díaz 2024.** Juan J. Lastra-Díaz, M. Teresa Ortuño. "Mixed-integer programming models for irregular strip packing based on vertical slices and feasibility cuts". European Journal of Operational Research 313(1):69-91. <https://doi.org/10.1016/j.ejor.2023.08.009>
 - **Leao 2020.** Aline A.S. Leao, Franklina M.B. Toledo, José Fernando Oliveira, Maria Antónia Carravilla, Ramón Alvarez-Valdés. "Irregular packing problems: A review of mathematical models". European Journal of Operational Research 282(3):803-822. <https://doi.org/10.1016/j.ejor.2019.04.045>
+- **Lee 2008.** Lee, Ma, Cheng (the first names are unverified). "A heuristic for nesting problems of irregular shapes". Computer-Aided Design 40(5):625-633. <https://doi.org/10.1016/j.cad.2008.02.008>
 - **Lehuger 2026.** Auguste Lehuger, Guillaume Henon-Just. "Geometry-Aware Reinforcement Learning for 2D Irregular Nesting". arXiv:2606.10611. <https://arxiv.org/abs/2606.10611>
 - **Lengauer 1990.** Thomas Lengauer. "Combinatorial algorithms for integrated circuit layout". Wiley and Teubner, a book. <https://doi.org/10.1007/978-3-322-92106-2>
 - **Leung 2011.** Stephen C. H. Leung, Defu Zhang, Kwang Mong Sim. "A two-stage intelligent search algorithm for the two-dimensional strip packing problem". European Journal of Operational Research 215(1):57-69. <https://doi.org/10.1016/j.ejor.2011.06.002>
@@ -870,19 +1011,26 @@ Each entry gives the key of the tables, the authors, the title, the place of pub
 - **Lodi 2003.** Andrea Lodi, Michele Monaci. "Integer linear programming models for 2-staged two-dimensional Knapsack problems". Mathematical Programming 94(2-3):257-278. <https://doi.org/10.1007/s10107-002-0319-9>
 - **López 2011.** C.O. López, J.E. Beasley. "A heuristic for the circle packing problem with a variety of containers". European Journal of Operational Research 214(3):512-525. <https://doi.org/10.1016/j.ejor.2011.04.024>
 - **López 2013.** C.O. López, J.E. Beasley. "Packing unequal circles using formulation space search". Computers and Operations Research 40(5):1276-1288. <https://doi.org/10.1016/j.cor.2012.11.022>
+- **López 2018.** C.O. López, J.E. Beasley. "Packing unequal rectangles and squares in a fixed size circular container using formulation space search". Computers and Operations Research 94:106-117. <https://doi.org/10.1016/j.cor.2018.02.012>
+- **López 2019.** C.O. López, J.E. Beasley. "Packing a fixed number of identical circles in a circular container with circular prohibited areas". Optimization Letters 13:1449-1468. <https://doi.org/10.1007/s11590-018-1351-x>
 - **López-Camacho 2014.** Eunice López-Camacho, Hugo Terashima-Marin, Peter Ross, Gabriela Ochoa. "A unified hyper-heuristic framework for solving bin packing problems". Expert Systems with Applications 41(15):6876-6889. <https://doi.org/10.1016/j.eswa.2014.04.043>
 - **Lu 2015.** Jingwei Lu, Pengwen Chen, Chin-Chih Chang, Lu Sha, Dennis Jen-Hsin Huang, Chin-Chi Teng, Chung-Kuan Cheng. "ePlace". ACM Transactions on Design Automation of Electronic Systems 20(2):1-34. <https://doi.org/10.1145/2699873>
+- **Lubachevsky 2009.** Boris D. Lubachevsky, Ronald Graham. "Minimum perimeter rectangles that enclose congruent non-overlapping circles". Discrete Mathematics 309:1947-1962. <https://doi.org/10.1016/j.disc.2008.03.017>
 - **Macedo 2010.** Rita Macedo, Cláudio Alves, J.M. Valério de Carvalho. "Arc-flow model for the two-dimensional guillotine cutting stock problem". Computers and Operations Research 37(6):991-1001. <https://doi.org/10.1016/j.cor.2009.08.005>
 - **Marriott 2003.** Kim Marriott, Peter Stuckey, Vincent Tam, `Weiqing He`. "Removing node overlapping in graph layout using constrained optimization". Constraints 8(2):143-171. <https://doi.org/10.1023/A:1022371615202>
 - **Martello 1998.** Silvano Martello, Daniele Vigo. "Exact solution of the two-dimensional finite bin packing problem". Management Science 44(3):388-399. <https://doi.org/10.1287/mnsc.44.3.388>
 - **Martello 2000.** Silvano Martello, David Pisinger, Daniele Vigo. "The three-dimensional bin packing problem". Operations Research 48(2):256-267. <https://doi.org/10.1287/opre.48.2.256.12386>
 - **Martello 2003.** Silvano Martello, Michele Monaci, Daniele Vigo. "An exact approach to the strip-packing problem". "INFORMS Journal on Computing" 15(3):310-319. <https://doi.org/10.1287/ijoc.15.3.310.16082>
+- **Martin 2020.** Mateus Martin, Pedro Hokama, Reinaldo Morabito, Pedro Munari. "The constrained two-dimensional guillotine cutting problem with defects: an ILP formulation, a Benders decomposition and a CP-based algorithm". International Journal of Production Research 58(9):2712-2729. <https://doi.org/10.1080/00207543.2019.1630773> The first names are unverified.
+- **Martins 2010.** T. C. Martins, M. S. G. Tsuzuki. "Simulated annealing applied to the irregular rotational placement of shapes over containers with fixed dimensions". Expert Systems with Applications 37:1955-1972. <https://doi.org/10.1016/j.eswa.2009.06.081>
 - **Matoušek 1996.** J. Matousek, M. Sharir, E. Welzl. "A Subexponential Bound for Linear Programming". Algorithmica 16(4-5):498-516. <https://doi.org/10.1007/s004539900062>
+- **Milenkovic 1999.** Victor J. Milenkovic. "Rotational polygon containment and minimum enclosure using only robust 2D constructions". Computational Geometry 13(1):3-19. <https://doi.org/10.1016/S0925-7721(99)00006-1>
 - **Misue 1995.** Kazuo Misue, Peter Eades, Wei Lai, Kozo Sugiyama. "Layout adjustment and the mental map". Journal of Visual Languages and Computing 6(2):183-210. The DOI is unverified.
 - **Moffitt 2006.** Michael D. Moffitt, Martha E. Pollack. "Optimal rectangle packing: a meta-CSP approach". ICAPS 2006. Unverified: only reference lists name it.
 - **Monaci 2006.** Michele Monaci, Paolo Toth. "A Set-Covering-Based Heuristic Approach for Bin-Packing Problems". INFORMS Journal on Computing 18(1):71-85. <https://doi.org/10.1287/ijoc.1040.0089>
 - **Mundim 2017.** Leandro R. Mundim, Marina Andretta, Thiago Alves de Queiroz. "A biased random key genetic algorithm for open dimension nesting problems using no-fit raster". Expert Systems with Applications 81:358-371. <https://doi.org/10.1016/j.eswa.2017.03.059>
 - **Murata 1996.** H. Murata, K. Fujiyoshi, S. Nakatake, Y. Kajitani. "VLSI module placement based on rectangle-packing by the sequence-pair". IEEE Transactions on CAD 15(12):1518-1524. <https://doi.org/10.1109/43.552084>
+- **Murata 1998.** H. Murata, K. Fujiyoshi, M. Kaneko. "VLSI/PCB placement with obstacles based on sequence pair". IEEE Transactions on Computer-Aided Design of Integrated Circuits and Systems 17(1):60-68. <https://doi.org/10.1109/43.673633>
 - **Nachmanson 2016.** Lev Nachmanson, Arlind Nocaj, Sergey Bereg, Leishi Zhang, Alexander Holroyd. "Node overlap removal by growing a tree". "Graph Drawing" 2016, LNCS 9801, pages 33-43. <https://doi.org/10.1007/978-3-319-50106-2_3>
 - **Nakatake 1996.** S. Nakatake, K. Fujiyoshi, H. Murata, Y. Kajitani. "Module placement on BSG-structure and IC layout applications". ICCAD 1996, pages 484-491. <https://doi.org/10.1109/ICCAD.1996.569870>
 - **Neuenfeldt 2023.** Alvaro Neuenfeldt Júnior, Julio Siluk, Matheus Francescatto, Gabriel Stieler, David Disconzi. "A framework to select heuristics for the rectangular two-dimensional strip packing problem". Expert Systems with Applications 213:119202. <https://doi.org/10.1016/j.eswa.2022.119202>
@@ -913,16 +1061,20 @@ Each entry gives the key of the tables, the authors, the title, the place of pub
 - **Smith-Miles 2023.** Kate Smith-Miles, Mario Andrés Muñoz. "Instance Space Analysis for Algorithm Testing: Methodology and Software Tools". ACM Computing Surveys 55(12):1-31. <https://doi.org/10.1145/3572895>
 - **Soh 2010.** Takehide Soh, Katsumi Inoue, Naoyuki Tamura, Mutsunori Banbara, Hidetomo Nabeshima. "A SAT-based method for solving the two-dimensional strip packing problem". Fundamenta Informaticae 102(3-4):467-487. <https://doi.org/10.3233/FI-2010-314>
 - **Sondag 2018.** Max Sondag, Bettina Speckmann, Kevin Verbeek. "Stable treemaps via local moves". IEEE TVCG 24(1):729-738. <https://doi.org/10.1109/TVCG.2017.2745140>
+- **Specht 2013.** E. Specht. "High density packings of equal circles in rectangles with variable aspect ratio". Computers and Operations Research 40(1). <https://doi.org/10.1016/j.cor.2012.05.011>
 - **Spindler 2008.** Peter Spindler, Ulf Schlichtmann, Frank M. Johannes. "Abacus". Proceedings of the 2008 international symposium on Physical design, pages 47-53. <https://doi.org/10.1145/1353629.1353640>
 - **Steinberg 1997.** A. Steinberg. "A strip-packing algorithm with absolute performance bound 2". "SIAM Journal on Computing" 26(2):401-409. <https://doi.org/10.1137/S0097539793255801>
 - **Stoyan 2004.** Yu.G Stoyan, G Yas'kov. "A mathematical model and a solution method for the problem of placing various-sized circles into a strip". European Journal of Operational Research 156(3):590-600. <https://doi.org/10.1016/S0377-2217(03)00137-1>
+- **Stoyan 2012.** Y. Stoyan, G. Yaskov. "Packing equal circles into a circle with circular prohibited areas". International Journal of Computer Mathematics 89(10):1355-1369. <https://doi.org/10.1080/00207160.2012.685468>
 - **Stoyan 2015.** Yuriy Stoyan, Tatiana Romanova, Alexander Pankratov, Andrey Chugay. "Optimized Object Packings Using Quasi-Phi-Functions". Springer Optimization and Its Applications, pages 265-293. <https://doi.org/10.1007/978-3-319-18899-7_13> The volume of the series is unverified.
 - **Stoyan 2016.** Yuriy Stoyan, Alexander Pankratov, Tatiana Romanova. "Cutting and packing problems for irregular objects with continuous rotations: mathematical modelling and non-linear optimization". Journal of the Operational Research Society 67(5):786-800. <https://doi.org/10.1057/jors.2015.94>
 - **Tak 2013.** Susanne Tak, Andy Cockburn. "Enhanced spatial stability with Hilbert and Moore treemaps". IEEE TVCG 19(1):141-148. <https://doi.org/10.1109/TVCG.2012.108>
 - **Terashima-Marín 2010.** H. Terashima-Marín, P. Ross, C. J. Farías-Zárate, E. López-Camacho, M. Valenzuela-Rendón. "Generalized hyper-heuristics for solving 2D Regular and Irregular Packing Problems". Annals of Operations Research 179(1):369-392. <https://doi.org/10.1007/s10479-008-0475-2>
 - **Toledo 2013.** Franklina M.B. Toledo, Maria Antónia Carravilla, Cristina Ribeiro, José F. Oliveira, A. Miguel Gomes. "The Dotted-Board Model: A new MIP model for nesting irregular shapes". International Journal of Production Economics 145(2):478-487. <https://doi.org/10.1016/j.ijpe.2013.04.009>
+- **Toussaint 1983.** Godfried Toussaint. "Solving geometric problems with the rotating calipers". Proceedings of IEEE MELECON '83. <https://web.cs.swarthmore.edu/~adanner/cs97/s08/pdf/calipers.pdf>
 - **Treitz 2013.** Johannes Treitz. "The algorithm for a perfectly balanced photo gallery". A blog post. Unverified: the page is gone, and only other projects cite it.
 - **Tu 2007.** Ying Tu, Han-Wei Shen. "Visualizing changes of hierarchical data using treemaps". IEEE TVCG 13(6):1286-1293. The DOI is unverified.
+- **Twisselmann 1999.** U. Twisselmann. "Cutting rectangles avoiding rectangular defects". Applied Mathematics Letters 12:135-138. We found no DOI.
 - **Umetani 2009.** Shunji Umetani, Mutsunori Yagiura, Shinji Imahori, Takashi Imamichi, Koji Nonobe, Toshihide Ibaraki. "Solving the irregular strip packing problem via guided local search for overlap minimization". International Transactions in Operational Research 16(6):661-683. <https://doi.org/10.1111/j.1475-3995.2009.00707.x>
 - **Vernier 2018.** Eduardo Faccin Vernier, João Luiz Dihl Comba, Alexandru C. Telea. "A stable greedy insertion treemap algorithm for software evolution visualization". SIBGRAPI 2018, pages 158-165. <https://webspace.science.uu.nl/~telea001/uploads/PAPERS/SIBGRAPI18/paper3.pdf>
 - **Vernier 2020.** Eduardo Faccin Vernier, Max Sondag, João Luiz Dihl Comba, Bettina Speckmann, Alexandru Telea, Kevin Verbeek. "Quantitative comparison of time-dependent treemaps". Computer Graphics Forum 39(3):393-404. <https://doi.org/10.1111/cgf.13989>
@@ -979,6 +1131,7 @@ Each entry gives the key of the tables, the authors, the title, the place of pub
 - **OR-Datasets, data.** Óscar Oliveira. Converted copies of many sets, with generators. The repository has the MIT label, and its folders state no other license. <https://github.com/Oscar-Oliveira/OR-Datasets>
 - **Nottingham strip packing page, data.** A list of strip packing sets with their best heights. It has no download and states no license. <https://people.cs.nott.ac.uk/pszeo/research/SPP/>
 - **Packomania, data.** Eckard Specht. The best known packings of circles in many containers, with the coordinates. The site states no license. <http://www.packomania.com/>
+- **W3C box alignment.** "CSS Box Alignment Module Level 3". It gives `space-evenly`. <https://www.w3.org/TR/css-align-3/>
 - **W3C flexbox.** "CSS Flexible Box Layout Module Level 1". <https://www.w3.org/TR/css-flexbox-1/>
 - **W3C grid.** "CSS Grid Layout Module Level 1". <https://www.w3.org/TR/css-grid-1/>
 - **W3C grid level 3 draft.** "CSS Grid Layout Module Level 3", a working draft of 2026. <https://www.w3.org/TR/css-grid-3/>

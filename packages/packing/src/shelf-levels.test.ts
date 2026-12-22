@@ -218,6 +218,18 @@ describe("the level packers of k211", () => {
     expect(shelfLevelsRefusal(strip(10, [[4, 1]]))).toBeNull();
   });
 
+  it.each(PACKERS)("%s (%s) refuses a strip that is too wide for its widest item, and does not loop with no end", (_, id, pack) => {
+    // Above 2^53, a float does not change when the code adds 1
+    for (const input of [strip(1e16, [[1, 1]]), strip(1e300, [[1e-10, 1]])]) {
+      expect(shelfLevelsRefusal(input)).toMatch(/too wide for its widest item/);
+      expect(() => pack(input)).toThrow(RangeError);
+      expect(() => packWith(id, input)).toThrow(/refuses the input: the strip is too wide/);
+    }
+    // The widest item sets the count: one wide item makes the same strip legal
+    expect(shelfLevelsRefusal(strip(1e16, [[1, 1], [1e15, 1]]))).toBeNull();
+    expect(pack(strip(1e9, [[1, 1]])).height).toBe(1);
+  });
+
   it.each(PACKERS)("%s (%s) gives each item a place at or over the area bound, with equal bytes for two packs, on 200 made-up strips", (_, __, pack) => {
     for (let seed = 1; seed <= 200; seed++) {
       const input = drawn(seed, 5 + (seed % 70), 80, seed % 2 === 0);

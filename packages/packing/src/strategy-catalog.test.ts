@@ -15,6 +15,7 @@ import {
 import { describe, expect, it } from "vitest";
 import pkg from "../package.json" with { type: "json" };
 import { strategyCatalog } from "./strategy-catalog.ts";
+import { COMPACT_DIRECTIONS } from "./compact.ts";
 import { NAMED_VALUES, packSpace } from "./pack-space.ts";
 import type { Item, PackInput, PackOutput } from "./contract.ts";
 import { outputHash } from "./layout-input.ts";
@@ -41,21 +42,25 @@ const disc = (id: string, r: number): Item => ({ id, w: 2 * r, h: 2 * r, shape: 
 const DISCS: readonly Item[] = [disc("a", 3), disc("b", 2), disc("c", 2), disc("d", 1)];
 
 /** The strategies that pack only circles, and the strategies that a free container gives their size. */
-const CIRCLES: readonly string[] = ["hole-degree", "circle-quasi-physical"];
-const FREE: readonly string[] = ["masonry", "treemap"];
+const CIRCLES: readonly string[] = ["hole-degree", "circle-quasi-physical", "circle-threshold"];
+const FREE: readonly string[] = ["masonry", "treemap", "width-reduction"];
 
 /** The options that keep a search short, or that a strategy needs for a call. */
 const RUN_OPTIONS: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
   "aspect-fit": { strategy: "rows" },
+  compact: { strategy: "rows" },
   "overlap-min": { iterations: 256 },
 };
 
+/** The items of the fixture of `five-block`: boxes of one size. */
+const SAME: readonly Item[] = ["a", "b", "c", "d"].map((id) => ({ id, w: 3, h: 2, turnable: true }));
+
 /** This function gives the items of the fixture of a strategy. */
-const itemsOf = (key: string): readonly Item[] => (CIRCLES.includes(key) ? DISCS : RECTS);
+const itemsOf = (key: string): readonly Item[] => (CIRCLES.includes(key) ? DISCS : key === "five-block" ? SAME : RECTS);
 
 /** This function gives the container of the fixture of a strategy. */
 function containerOf(key: string): PackInput["container"] {
-  if (key === "circle-quasi-physical") return { fixed: "none", shape: { kind: "circle", cx: 0, cy: 0, r: 1 } };
+  if (key === "circle-quasi-physical" || key === "circle-threshold") return { fixed: "none", shape: { kind: "circle", cx: 0, cy: 0, r: 1 } };
   return FREE.includes(key) ? { fixed: "none" } : { w: 10, fixed: "width" };
 }
 
@@ -221,6 +226,8 @@ const WORK_FLAG = "This flag of the space turns on the param `budgetWork`.";
 const TARGET_FLAG = "This flag of the space turns on the param `targetAspect`.";
 const ORDER_VALUE = "This value of the stage is a value of the option `sortOrder` of the placement.";
 const STAGE_OFF = "This value turns the stage off.";
+/** The walks of roadmap item k212. Each option of the space is the strategy `walk` with one value of its option `accept`. */
+const WALKS: readonly string[] = ["climb", "late", "record", "threshold"];
 
 /** The params of the space that hold another form of an option value, with the function that gives the value. */
 const VALUE_ROUTES: Readonly<Record<string, ParamRoute>> = {
@@ -237,19 +244,28 @@ const SPACE_ONLY_REASONS: Readonly<Record<string, string>> = {
   "combine/anneal.limitWork": WORK_FLAG,
   "combine/aspect-fit.fixedTarget": TARGET_FLAG,
   "combine/cell-portfolio": "This option of the space is a `portfolio` with the members of one portfolio set.",
+  "combine/climb.limitWork": WORK_FLAG,
   "combine/genetic.limitWork": WORK_FLAG,
+  "combine/late.limitWork": WORK_FLAG,
   "combine/portfolio.aspectFit": "This flag of the space puts the strategy `aspect-fit` around the portfolio.",
   "combine/portfolio.fixedTarget": TARGET_FLAG,
   "combine/portfolio.limitMembers": "This flag of the space turns on the param `maxMembers`.",
   "combine/portfolio.limitTime": "This flag of the space turns on the param `budgetMs`.",
   "combine/portfolio.limitWork": WORK_FLAG,
   "combine/portfolio.targetAspect": "This param goes to the strategy `aspect-fit` around the portfolio.",
+  "combine/record.limitWork": WORK_FLAG,
+  "refine/relax-pull": "The stage `refine` runs the pass of `relax` with the strength 0 and the option `pull` on a standalone placement.",
   "combine/relax-pull": "This option of the space is `relax` with the strength 0 and the option `pull`.",
   "combine/restarts.limitWork": WORK_FLAG,
   "combine/tabu.limitWork": WORK_FLAG,
+  "combine/threshold.limitWork": WORK_FLAG,
   "local-search/none": STAGE_OFF,
   "order/area-desc": ORDER_VALUE,
+  "order/area-bins": ORDER_VALUE,
   "order/diagonal-desc": ORDER_VALUE,
+  "order/height-width-desc": ORDER_VALUE,
+  "order/long-short-desc": ORDER_VALUE,
+  "order/short-long-desc": ORDER_VALUE,
   "order/graph-bfs": ORDER_VALUE,
   "order/height-asc": ORDER_VALUE,
   "order/height-desc": ORDER_VALUE,
@@ -268,6 +284,10 @@ const SPACE_ONLY_REASONS: Readonly<Record<string, string>> = {
 /** The route of each place of the space that does not hold an option value with the name of the option. */
 const paramRoutes: Readonly<Record<string, ParamRoute>> = {
   ...VALUE_ROUTES,
+  ...Object.fromEntries(WALKS.map((accept) => [`combine/${accept}`, { strategy: "walk", fixed: { accept } }])),
+  "combine/relax-pull": { strategy: "relax", fixed: { strength: 0 } },
+  // Each option of the stage compact (k213) is the strategy `compact` with one value of its option `direction`.
+  ...Object.fromEntries(COMPACT_DIRECTIONS.map((direction) => [`compact/${direction}`, { strategy: "compact", fixed: { direction } }])),
   ...Object.fromEntries(Object.entries(SPACE_ONLY_REASONS).map(([place, spaceOnly]) => [place, { spaceOnly }])),
 };
 
@@ -277,7 +297,12 @@ const check = checkCatalog(strategyCatalog, live, { spaces: [packSpace], paramRo
 describe("the strategy catalog (k144)", () => {
   it("has each strategy of the engine, with a line and the live fields", () => {
     expect(strategyCatalog.strategies.map((e) => e.id).sort()).toEqual(allStrategies.map((s) => s.id).sort());
-    expect(strategyCatalog.strategies).toHaveLength(36);
+    // Roadmap item k213 adds the strategy compact. Before k213 the count was 43.
+    // Roadmap item k100 adds the strategy circle-threshold. Before k100 the count was 44.
+    // Roadmap item k99 adds the strategy phi-nlp. Before k99 the count was 45.
+    // Roadmap item k84 adds the strategy maxrects-evolved. Before k84 the count was 46.
+    // Roadmap item k89 adds the strategy learned-order. Before k89 the count was 47.
+    expect(strategyCatalog.strategies).toHaveLength(48);
     for (const s of allStrategies) {
       const entry = entries.get(s.id)!;
       expect({ family: entry.family, kind: entry.kind, supports: entry.supports, deterministic: entry.deterministic }, s.id).toEqual({ family: s.family, kind: s.kind, supports: s.supports, deterministic: s.deterministic });
@@ -295,9 +320,10 @@ describe("the strategy catalog (k144)", () => {
   it("takes each limit that it states, and refuses past it", () => {
     const many = (n: number): Item[] => Array.from({ length: n }, (_, i) => ({ id: `i${i}`, w: 1, h: 1 }));
     const strip = (list: Item[]): PackInput => ({ container: { w: 8, fixed: "width" }, items: list });
-    for (const key of ["binary-height", "near-rects", "raster-nofit"]) {
+    for (const key of ["binary-height", "learned-order", "near-rects", "phi-nlp", "raster-nofit"]) {
       expect(() => packWith(key, strip(many(STANDALONE_MAX_ITEMS + 1))), key).toThrow(UnsupportedCell);
     }
+    expect(() => packWith("width-reduction", { container: { fixed: "none" }, items: many(STANDALONE_MAX_ITEMS + 1) })).toThrow(UnsupportedCell);
     expect(() => packWith("exact-strip", strip(many(EXACT_STRIP_MAX_ITEMS + 1)))).toThrow(UnsupportedCell);
     expect(() => packWith("exact-strip", { container: { w: EXACT_STRIP_MAX_SIDE * 2, fixed: "width" }, items: [{ id: "a", w: EXACT_STRIP_MAX_SIDE + 1, h: 1 }] })).toThrow(UnsupportedCell);
   });

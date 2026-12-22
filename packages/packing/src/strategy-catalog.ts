@@ -20,7 +20,11 @@ import { STRATEGY_FINGERPRINT } from "./strategy-fingerprint.ts";
 import { BOTTOM_LEFT_RULES } from "./bottom-left.ts";
 import type { BboxStrategyOptions } from "./bbox.ts";
 import type { BeamOptions } from "./beam.ts";
+import { FIVE_BLOCK_NODE_LIMIT, type FiveBlockOptions } from "./five-block.ts";
 import { BEAM_WIDTH } from "./beam.ts";
+import { EVOLVED_SCORE_IDS, type MaxRectsEvolvedOptions } from "./maxrects-evolved.ts";
+import { GLOBAL_PLACE_DEPTH, GLOBAL_PLACE_ROUNDS, GLOBAL_PLACE_WINDOW, type GlobalPlaceOptions } from "./global-place.ts";
+import { WIDTH_REDUCTION_TRIALS, WIDTH_REDUCTION_WIDTHS, type WidthReductionOptions } from "./width-reduction.ts";
 import type { ShelfOnlineOptions } from "./shelf-online.ts";
 import type { BestFitStrategyOptions, BottomLeftStrategyOptions } from "./bottom-left-strategy.ts";
 import type { BinaryHeightOptions } from "./binary-height.ts";
@@ -31,20 +35,24 @@ import { HOLE_DEGREE_MAX_STEPS, type HoleDegreeStrategyOptions } from "./hole-de
 import type { GuillotineStrategyOptions, LayoutStrategyOptions, MaxRectsStrategyOptions, SkylineStrategyOptions } from "./layout-strategy.ts";
 import { MAXRECTS_RULES } from "./maxrects.ts";
 import { OUTPUT_READ_VERSION, OUTPUT_SOURCE, STRATEGY_OUTPUT, type GridCount, type OutputRead } from "./strategy-output.ts";
+import type { LearnedOrderOptions } from "./learned-order.ts";
 import type { NearRectsOptions } from "./near-rects.ts";
-import { GRAPH_ORDERS, SORT_ORDERS } from "./order.ts";
-import type { AnnealStrategyOptions, GeneticStrategyOptions, TabuStrategyOptions } from "./order-search.ts";
+import { BIN_ORDERS, GRAPH_ORDERS, SORT_ORDERS } from "./order.ts";
+import type { AnnealStrategyOptions, GeneticStrategyOptions, TabuStrategyOptions, WalkStrategyOptions } from "./order-search.ts";
 import type { OverlapMinStrategyOptions } from "./overlap-min.ts";
 import type { PortfolioStrategyOptions } from "./portfolio-strategy.ts";
 import type { PushStrategyOptions } from "./push-strategy.ts";
+import type { PhiOptions } from "./phi-nlp.ts";
 import type { RasterNofitOptions } from "./raster-nofit.ts";
-import { allStrategies as registered, type AspectFitStrategyOptions, type StrategyListing } from "./registry.ts";
+import { allStrategies as registered, type AspectFitStrategyOptions, type CompactStrategyOptions, type StrategyListing } from "./registry.ts";
+import { COMPACT_DIRECTIONS } from "./compact.ts";
 import type { RelaxStrategyOptions } from "./relax.ts";
 import { RESTART_PERTURBS, type RestartsStrategyOptions } from "./restarts.ts";
 import { RUIN_KINDS, type RuinRecreateStrategyOptions } from "./ruin-recreate.ts";
 import { SELECT_MEMBERS, type SelectStrategyOptions } from "./select-core.ts";
 import { SHELF_FITS } from "./shelf.ts";
 import { SKYLINE_RULES } from "./skyline.ts";
+import { WALK_ACCEPTS, WALK_MOVES } from "./walk-rules.ts";
 import {
   MASONRY_METHOD_IDS,
   STANDALONE_MAX_ITEMS,
@@ -77,7 +85,7 @@ const MEMBER_ITEM = { type: "strategy", kinds: ["single"], inlineOptions: true, 
 const MEMBER = { ...MEMBER_ITEM, describe: "The strategy that the composite packs with.", default: MAXRECTS_BL } as const;
 
 /** The declaration of the option `sortOrder` with the orders of the items and the graph orders. */
-const SORT_ORDER = { type: "enum", describe: "The order of the items before the packing.", values: [...SORT_ORDERS, ...GRAPH_ORDERS] } as const;
+const SORT_ORDER = { type: "enum", describe: "The order of the items before the packing.", values: [...SORT_ORDERS, ...GRAPH_ORDERS, ...BIN_ORDERS] } as const;
 
 /** The declaration of the option `samples`. */
 const SAMPLES = { type: "integer", describe: "The number of widths that the first pass of the size search tries.", min: 12, max: 192, scale: "log" } as const;
@@ -162,6 +170,26 @@ const ASPECT_FIT = {
   },
 } satisfies OptionSchema<AspectFitStrategyOptions>;
 
+/** The schema of the strategy `compact` of roadmap item k213. */
+const COMPACT = {
+  strategy: {
+    type: "strategy",
+    describe: "The inner strategy.",
+    kinds: ["single"],
+    optionsKey: "options",
+    optIn: false,
+    ...none("required", "The strategy refuses a call without this option."),
+  },
+  options: { type: "object", describe: "The options of the inner strategy.", ...none("unset", "Without options, the inner strategy uses its defaults.") },
+  direction: { type: "enum", describe: "The direction in which the boxes move.", values: COMPACT_DIRECTIONS },
+  sortOrder: {
+    type: "enum",
+    describe: "The order of the inner strategy, over its options.",
+    values: [...SORT_ORDERS, ...GRAPH_ORDERS],
+    ...none("derived", "Without an order, the inner strategy uses its own order."),
+  },
+} satisfies OptionSchema<CompactStrategyOptions>;
+
 /** The schema of a search of orders: the options of `anneal`, `genetic` and `tabu` that are the same. */
 const ORDER_SEARCH = { member: MEMBER, iterations: ITERATIONS, budgetWork: BUDGET_WORK } as const;
 
@@ -216,6 +244,9 @@ const SCHEMAS: Readonly<Record<string, Readonly<Record<string, AnyOption>>>> = {
   "circle-quasi-physical": {
     iterations: { type: "integer", describe: "The count of the moves after the first layout. The value 0 keeps the first local minimum.", min: 0, max: 1024 },
   },
+  "circle-threshold": {
+    iterations: { type: "integer", describe: "The count of the moves after the first layout. The value 0 keeps the first local minimum.", min: 0, max: 1024 },
+  },
   portfolio: {
     k: {
       type: "integer",
@@ -244,6 +275,7 @@ const SCHEMAS: Readonly<Record<string, Readonly<Record<string, AnyOption>>>> = {
     key: KEY,
   } satisfies OptionSchema<PortfolioStrategyOptions>,
   "aspect-fit": ASPECT_FIT,
+  compact: COMPACT,
   select: {
     members: { type: "list", describe: "The members. A pick of the table is an index of this list.", of: MEMBER_ITEM, min: 1, default: SELECT_MEMBERS },
     table: { type: "object", describe: "The decision table.", ...none("unset", "Without a table, the strategy uses SELECT_TABLE.") },
@@ -289,6 +321,13 @@ const SCHEMAS: Readonly<Record<string, Readonly<Record<string, AnyOption>>>> = {
     tenure: { type: "integer", describe: "The count of the steps in which a swapped pair of items stays tabu.", min: 0, max: 64 },
     neighbors: { type: "integer", describe: "The count of the random moves that one step tries.", min: 1, max: 64, scale: "log" },
   } satisfies OptionSchema<TabuStrategyOptions>,
+  walk: {
+    ...ORDER_SEARCH,
+    accept: { type: "enum", describe: "The rule that tells when a worse order replaces the current order.", values: WALK_ACCEPTS },
+    move: { type: "enum", describe: "The change of the order at each step.", values: WALK_MOVES },
+    band: { type: "number", describe: "The largest loss that the rules threshold and record take, in the units of the key levels.", min: 0.0001, max: 1, scale: "log" },
+    history: { type: "integer", describe: "The count of the steps back that the rule late compares with.", min: 1, max: 64, scale: "log" },
+  } satisfies OptionSchema<WalkStrategyOptions>,
   relax: {
     member: MEMBER,
     strength: { type: "number", describe: "The share of the move from the member layout to the target. With 0, the output is the member output.", min: 0, max: 1 },
@@ -307,7 +346,27 @@ const SCHEMAS: Readonly<Record<string, Readonly<Record<string, AnyOption>>>> = {
   "shelf-split-fit": {},
   "shelf-floor-ceiling": {},
   "shelf-knapsack": {},
+  "corner-points": {},
+  "extreme-points": {},
+  "skyline-score": {},
   sleator: {},
+  "five-block": {
+    nodeLimit: { type: "integer", describe: "The limit of the splits that the search examines.", min: 1, max: 100_000_000, scale: "log", default: FIVE_BLOCK_NODE_LIMIT },
+  } satisfies OptionSchema<FiveBlockOptions>,
+  "width-reduction": {
+    widths: { type: "integer", describe: "The count of the widths between the first width and the last width.", min: 1, max: 1024, scale: "log", default: WIDTH_REDUCTION_WIDTHS },
+    trials: { type: "integer", describe: "The count of the decoded orders of one search.", min: 1, max: 1024, scale: "log", default: WIDTH_REDUCTION_TRIALS },
+    seed: SEED,
+  } satisfies OptionSchema<WidthReductionOptions>,
+  "global-place": {
+    rounds: { type: "integer", describe: "The limit of the rounds of the spread.", min: 0, max: 10_000, default: GLOBAL_PLACE_ROUNDS },
+    window: { type: "integer", describe: "The count of the boxes that the legalization compares for one place.", min: 1, max: 1024, scale: "log", default: GLOBAL_PLACE_WINDOW },
+    depth: { type: "number", describe: "The cost of one unit of height against one unit of distance on x.", min: 0.001, max: 1000, scale: "log", default: GLOBAL_PLACE_DEPTH },
+    seed: SEED,
+  } satisfies OptionSchema<GlobalPlaceOptions>,
+  "maxrects-evolved": {
+    score: { type: "enum", describe: "The score that chooses each place: the program of a language model, or the tree of genetic programming.", values: EVOLVED_SCORE_IDS, default: "program" },
+  } satisfies OptionSchema<MaxRectsEvolvedOptions>,
   beam: {
     width: { type: "integer", describe: "The count of the states that each level keeps, and the count of the children of a state.", min: 1, max: 64, scale: "log", default: BEAM_WIDTH },
   } satisfies OptionSchema<BeamOptions>,
@@ -323,8 +382,17 @@ const SCHEMAS: Readonly<Record<string, Readonly<Record<string, AnyOption>>>> = {
     cell: CELL,
     rounds: { type: "integer", describe: "The count of the join rounds. A group has at most 2 to the power of this count shapes.", min: 0, max: 4, default: 2 },
     seed: SEED,
+    keep: { type: "enum", describe: "The layout to give: the one after the last round, or the shortest one of each round and rule.", values: ["last", "best"], default: "last" },
     settle: SETTLE,
   } satisfies OptionSchema<NearRectsOptions>,
+  "learned-order": {
+    samples: { type: "integer", describe: "The count of the orders that the decoder packs. The first one takes the best score at each step.", min: 1, max: 1024, scale: "log" },
+    seed: SEED,
+  } satisfies OptionSchema<LearnedOrderOptions>,
+  "phi-nlp": {
+    starts: { type: "integer", describe: "The count of the starts of the nonlinear program.", min: 1, max: 1024, scale: "log" },
+    seed: SEED,
+  } satisfies OptionSchema<PhiOptions>,
   "raster-nofit": {
     cell: CELL,
     trials: { type: "integer", describe: "The count of the orders that the search decodes.", min: 1, max: 256, scale: "log", default: 64 },
@@ -367,8 +435,10 @@ const DESCRIBES: Readonly<Record<string, string>> = {
   "best-fit": "This strategy gives the lowest gap the item that fits it best.",
   "hole-degree": "This strategy packs circles, each one at the corner place that touches the most neighbors.",
   "circle-quasi-physical": "This strategy packs circles with a local search that lets them push each other.",
+  "circle-threshold": "This strategy packs circles with a search that takes some worse layouts and skips the layouts that it saw.",
   portfolio: "This strategy packs with each member, and it keeps the best layout.",
   "aspect-fit": "This strategy searches the size that gives the inner strategy the target aspect.",
+  compact: "This strategy packs with the inner strategy, then it moves each free box up or left until it touches a box or a wall.",
   select: "This strategy reads the input, and a decision table picks one member.",
   restarts: "This strategy packs with changed orders of the items, and it keeps the best layout.",
   bbox: "This strategy packs with the member, and it turns the items to make the box of each one smaller.",
@@ -377,6 +447,7 @@ const DESCRIBES: Readonly<Record<string, string>> = {
   anneal: "This strategy searches the orders of the items with simulated annealing.",
   genetic: "This strategy searches the orders of the items with a genetic algorithm.",
   tabu: "This strategy searches the orders of the items with a tabu list.",
+  walk: "This strategy walks over the orders of the items with one move and one acceptance rule.",
   relax: "This strategy moves the boxes of the member layout to equal gaps and to their linked boxes.",
   force: "This strategy moves the boxes of the member layout with forces, then it removes the overlaps.",
   "shelf-breaks": "This strategy packs a strip into rows in the reading order, with the breaks of the least height.",
@@ -384,11 +455,20 @@ const DESCRIBES: Readonly<Record<string, string>> = {
   "shelf-split-fit": "This strategy packs the wide boxes on levels, then the narrow boxes in a region at the side of those levels.",
   "shelf-floor-ceiling": "This strategy packs each level on its floor from the left and under its ceiling from the right.",
   "shelf-knapsack": "This strategy opens each level with the tallest box left, and a knapsack on the area fills the rest of its width.",
+  "corner-points": "This strategy puts each box in the lowest inner corner of the staircase of the placed boxes.",
+  "extreme-points": "This strategy puts each box at the lowest projected corner of the placed boxes where it fits, also in an open hole.",
+  "skyline-score": "This strategy fills the lowest segment of the skyline with the box that has the most sides that fit exactly.",
   sleator: "This strategy packs a strip with the algorithm of Sleator, with a proved bound of 2.5 times the optimum.",
+  "five-block": "This strategy packs boxes of one size, with turns, in five blocks that split again.",
+  "width-reduction": "This strategy reduces the width of a free container step by step, with a seeded search at each width.",
+  "global-place": "This strategy moves all boxes at one time, with pulls from the links, and then puts each box close to its target.",
+  "maxrects-evolved": "This strategy is maxrects for a strip, with a place score that a search found. No model starts at run time.",
   beam: "This strategy packs a strip with a beam search over the next item.",
   "exact-strip": "This strategy searches a small strip until it proves the smallest height.",
   "binary-height": "This strategy does a binary search of the height with a seeded search of orders.",
   "near-rects": "This strategy joins shapes into near rectangles, then it packs the groups.",
+  "learned-order": "This strategy packs the orders of a trained pointer network with a bottom-left packer.",
+  "phi-nlp": "This strategy solves a nonlinear program on the phi-functions of the shapes from many starts.",
   "raster-nofit": "This strategy puts shapes on a grid, and it searches the orders of the items.",
   masonry: "This strategy puts each box in a column, for a layout of equal columns.",
   treemap: "This strategy gives each box a cell with an area in proportion to its own area.",
@@ -407,7 +487,10 @@ const LIMITS: Readonly<Record<string, Readonly<Record<string, CatalogLimit>>>> =
     side: { max: EXACT_STRIP_MAX_SIDE, describe: "The strategy refuses an item with a longer side." },
   },
   "binary-height": STANDALONE_LIMIT,
+  "width-reduction": STANDALONE_LIMIT,
   "near-rects": STANDALONE_LIMIT,
+  "learned-order": STANDALONE_LIMIT,
+  "phi-nlp": STANDALONE_LIMIT,
   "raster-nofit": STANDALONE_LIMIT,
 };
 

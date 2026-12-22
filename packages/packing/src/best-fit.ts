@@ -5,6 +5,7 @@ import { EPS } from "./contract.ts";
 import { countMove, MOVES } from "./moves.ts";
 import { orderRects, type ItemLink, type ItemOrder } from "./order.ts";
 import type { Rect } from "./rect.ts";
+import { lowestPlace, SPAN_NOISE, type FreeSpace, type GapPlace } from "./space.ts";
 
 /**
  * The sides of a gap for a box of `bestFit`, from Burke 2004 as Aşık 2009 tells them.
@@ -26,6 +27,8 @@ export interface BestFitOptions {
   links?: readonly ItemLink[];
   /** The side of the gap for a box. The default is `left`. `BEST_FIT_SIDES` tells each side. */
   side?: BestFitSide;
+  /** The free space of the container. The packer reads it only when it is not plain: then `packInSpace` tells the change. */
+  space?: FreeSpace;
 }
 
 /** The operation counts of one run of `runBestFit`. The tests read them. */
@@ -80,6 +83,80 @@ function atRight(sky: readonly Segment[], at: number, side: BestFitSide): boolea
   return side === "tall" ? r > l : r < l;
 }
 
+/** The widest box of a gap of a shape with its place, and the lowest y after the gap where a box has a place. */
+interface SpaceFit {
+  readonly at: number;
+  readonly place: GapPlace | undefined;
+  readonly next: number;
+}
+
+/** This function gives the widest box that has a place at the height of a gap. The first box of equal width wins. */
+function widestInSpace<T>(left: readonly Rect<T>[], gap: Segment, end: number, space: FreeSpace, ox: number, oy: number): SpaceFit {
+  let at = -1;
+  let found: GapPlace | undefined;
+  let next = Infinity;
+  for (let k = 0; k < left.length; k++) {
+    const { x: w, y: h } = left[k]!.size;
+    if (w > gap.w + EPS || (at >= 0 && w <= left[at]!.size.x)) continue;
+    const place = lowestPlace(space, gap.x + ox, gap.x + gap.w + ox, w, h, gap.y + oy);
+    if (place === undefined || place.y - oy + h > end + EPS) continue;
+    if (place.y - oy > gap.y + SPAN_NOISE) {
+      next = Math.min(next, place.y - oy);
+      continue;
+    }
+    at = k;
+    found = place;
+  }
+  return { at, place: found, next };
+}
+
+/**
+ * This function is the loop of `runBestFit` in a space that is not plain. It gives the bottom of the lowest box.
+ *
+ * - A box fits a gap when the outline and the holes have room for it at the height of the gap.
+ * - Without such a box, the gap rises to its lower neighbor or to the first height with a place, the lower one of the two.
+ * - A gap with no neighbor and no place closes. The loop ends when each gap is closed or each box is packed.
+ */
+function packInSpace<T>(left: Rect<T>[], outer: Rect<T>, side: BestFitSide, space: FreeSpace, counts: BestFitCounts): number {
+  const { x: ox, y: oy } = outer.position;
+  const end = outer.fixedSize ? outer.size.y : Infinity;
+  const sky: Segment[] = [{ x: 0, w: outer.size.x, y: 0 }];
+  let top = 0;
+  while (left.length > 0) {
+    counts.rounds++;
+    counts.scans += sky.length + left.length;
+    const at = lowestGap(sky);
+    const gap = sky[at]!;
+    if (gap.y === Infinity) break;
+    const { at: k, place, next } = widestInSpace(left, gap, end, space, ox, oy);
+    if (place === undefined) {
+      gap.y = Math.min(sky[at - 1]?.y ?? Infinity, sky[at + 1]?.y ?? Infinity, next);
+      countMove(MOVES.gapRaise);
+      join(sky, at);
+      continue;
+    }
+    if (k > 0) countMove(MOVES.gapPick);
+    const r = left.splice(k, 1)[0]!;
+    const x = (atRight(sky, at, side) ? place.right : place.left) - ox;
+    const y = place.y - oy + r.size.y;
+    r.position.set(x + ox, place.y);
+    r.wasPacked = true;
+    top = Math.max(top, y);
+    // The outline can leave a part of the gap free at each side of the box
+    const before = x - gap.x;
+    const after = gap.x + gap.w - x - r.size.x;
+    const x0 = before > EPS ? x : gap.x;
+    const x1 = after > EPS ? x + r.size.x : gap.x + gap.w;
+    const parts: Segment[] = [{ x: x0, w: x1 - x0, y }];
+    if (before > EPS) parts.unshift({ x: gap.x, w: before, y: gap.y });
+    if (after > EPS) parts.push({ x: x1, w: gap.x + gap.w - x1, y: gap.y });
+    sky.splice(at, 1, ...parts);
+    join(sky, at + parts.length - 1);
+    join(sky, at);
+  }
+  return top;
+}
+
 /**
  * This function packs rectangles with the best-fit rule, and it gives the operation counts. The tests read the counts.
  *
@@ -95,6 +172,11 @@ export function runBestFit<T>(rects: Rect<T>[], outer: Rect<T>, options: BestFit
   if (!(W > 0)) return counts;
   const end = outer.fixedSize ? outer.size.y : Infinity;
   const left = orderRects(rects, options.sortOrder ?? "height-desc", options.links).filter((r) => !r.wasPacked && r.size.x > 0 && r.size.y > 0);
+  if (options.space?.plain === false) {
+    const bottom = packInSpace(left, outer, side, options.space, counts);
+    if (!outer.fixedSize) outer.size.y = Math.max(outer.size.y, bottom);
+    return counts;
+  }
   const sky: Segment[] = [{ x: 0, w: W, y: 0 }];
   let top = 0;
   while (left.length > 0) {

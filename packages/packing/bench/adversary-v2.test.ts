@@ -9,19 +9,24 @@ import { ADVERSARY_MAX_COUNT, ADVERSARY_PAIRS, BEST, ORIGINS, type Loss } from "
 import {
   ADVERSARY_V2_CORPUS,
   ADVERSARY_V2_FILE,
-  ADVERSARY_V2_SHA256,
   adversaryV2Text,
   CELL_BUDGET,
+  foundHashV2,
   foundLineV2,
+  keptRowFaults,
   movedRowsV2,
   originOf,
   pairOptionsV2,
   pairWorst,
   POOL_OUT,
   POOL_V2,
+  POOL_V3,
   readAdversaryV2,
   searchCell,
   searchCells,
+  SEARCH_V2,
+  SEARCH_V3,
+  SEARCH_VERSIONS,
   searchPair,
   storedRowsFaultV2,
   type CellResult,
@@ -29,7 +34,7 @@ import {
 import { ENTRIES, entry, isComposite } from "./entries.ts";
 import { random } from "@mark1russell7/rigor-generators";
 
-// Version 2 of the adversarial search (roadmap item k164) and its corpus pack-adversary-v2. The tests read no time.
+// Versions 2 and 3 of the adversarial search and their corpora. The tests read no time.
 
 /** The options of a short search of the pair with the index 2, for the tests that start a search. */
 const short = { ...pairOptionsV2(ADVERSARY_PAIRS[2]!), budget: 12 };
@@ -93,13 +98,30 @@ describe("the pool of best", () => {
   it("has each entry that is not composite in the pool or in the list of the entries out, and in no other place", () => {
     const singles = ENTRIES.filter((e) => !isComposite(e.id)).map((e) => e.id);
     const out = Object.keys(POOL_OUT);
-    const neither = singles.filter((id) => !POOL_V2.includes(id) && !out.includes(id));
-    expect(neither, `Put each new entry in POOL_V2 or in POOL_OUT of bench/adversary-v2.ts: ${neither.join(", ")}`).toEqual([]);
-    expect(POOL_V2.filter((id) => out.includes(id))).toEqual([]);
-    expect([...POOL_V2, ...out].filter((id) => !singles.includes(id))).toEqual([]);
-    expect(POOL_V2).toEqual(singles.filter((id) => POOL_V2.includes(id)));
-    expect(new Set(POOL_V2).size).toBe(POOL_V2.length);
+    const neither = singles.filter((id) => !POOL_V3.includes(id) && !out.includes(id));
+    expect(neither, `Put each new entry in the pool of a new version or in POOL_OUT of bench/adversary-v2.ts: ${neither.join(", ")}`).toEqual([]);
+    expect(POOL_V3.filter((id) => out.includes(id))).toEqual([]);
+    expect([...POOL_V3, ...out].filter((id) => !singles.includes(id))).toEqual([]);
+    for (const pool of [POOL_V2, POOL_V3]) expect(pool).toEqual(singles.filter((id) => pool.includes(id)));
+    expect(new Set(POOL_V3).size).toBe(POOL_V3.length);
   });
+
+  it("adds the 8 entries that came after the rows of version 2 to the pool of version 3, and removes none", () => {
+    expect(POOL_V2).toHaveLength(32);
+    expect(POOL_V2.filter((id) => !POOL_V3.includes(id))).toEqual([]);
+    expect(POOL_V3.filter((id) => !POOL_V2.includes(id))).toEqual(["shelf-breaks", "shelf-online", "shelf-split-fit", "shelf-floor-ceiling", "shelf-knapsack", "treemap-pivot-middle", "treemap-pivot-size", "treemap-spiral"]);
+  });
+
+  it("gives the stamp, the pool and the pairs of its version to a search, and keeps the origins of version 2", () => {
+    expect(SEARCH_VERSIONS.map((v) => [v.version, v.corpus, v.pairs.length])).toEqual([[2, "pack-adversary-v2", 6], [3, "pack-adversary-v3", 1]]);
+    expect(SEARCH_V3.pairs).toEqual([["select-rows-bl", BEST]]);
+    const cell = searchCells().find((c) => c.key === "berkey-wang.freeHeight")!;
+    const [two, three] = SEARCH_VERSIONS.map((v) => searchCell({ ...pairOptionsV2(["select-rows-bl", BEST], v), budget: 1 }, cell));
+    expect(three!.worst!.origin).toEqual(two!.worst!.origin);
+    expect(three!.worst!.input).toMatchObject({ set: "pack-adversary-v3", generator: { version: 3 } });
+    expect(three!.worst!.input.id).toBe(two!.worst!.input.id.replace("-v2/", "-v3/"));
+    expect(two!.worst!.input.generator!.version).toBe(2);
+  }, 60_000);
 
   it("reads only the entries of the pool", () => {
     const cell = searchCells()[0]!;
@@ -127,18 +149,19 @@ describe("the worst row of a pair", () => {
   });
 });
 
-describe("the corpus pack-adversary-v2", () => {
-  const text = readFileSync(ADVERSARY_V2_FILE, "utf8");
+describe.each(SEARCH_VERSIONS)("the corpus $corpus", (search) => {
+  const text = readFileSync(search.file, "utf8");
   const file = readAdversaryV2(text);
   const cells = searchCells().map((c) => c.key);
 
   it("has one row for each cell of each pair, with the pool and the cells of the search", () => {
     expect(file.schema).toBe("layout-corpus/1");
-    expect(file.corpus).toBe(ADVERSARY_V2_CORPUS);
+    expect(file.corpus).toBe(search.corpus);
     expect(file.search.cells).toEqual(cells);
-    expect(file.search.pool).toEqual(POOL_V2);
+    expect(file.search.pool).toEqual(search.pool);
+    expect(createHash("sha256").update(text).digest("hex")).toBe(search.sha256);
     expect(file.search.budget).toBe(CELL_BUDGET);
-    expect(file.found.map((f) => `${String(f["a"])}>${String(f["b"])}>${String(f["cell"])}`)).toEqual(ADVERSARY_PAIRS.flatMap(([a, b]) => cells.map((c) => `${a}>${b}>${c}`)));
+    expect(file.found.map((f) => `${String(f["a"])}>${String(f["b"])}>${String(f["cell"])}`)).toEqual(search.pairs.flatMap(([a, b]) => cells.map((c) => `${a}>${b}>${c}`)));
   });
 
   it("has valid inputs with their hashes, and a winner with no break of a hard rule", () => {
@@ -150,16 +173,22 @@ describe("the corpus pack-adversary-v2", () => {
       expect(input.boxes.length).toBeGreaterThanOrEqual(1);
       expect(input.boxes.length).toBeLessThanOrEqual(ADVERSARY_MAX_COUNT);
       expect(input.hash).toBe(hashInput(input));
-      expect(input.generator?.version).toBe(2);
+      expect(input.generator?.version).toBe(search.version);
       expect(input.id).toBe(found["input"]);
       expect(input.hash).toBe(found["hash"]);
-      expect(input.set).toBe(ADVERSARY_V2_CORPUS);
+      expect(input.set).toBe(search.corpus);
       expect(input.generator!.params).toMatchObject({ a: found["a"], b: found["b"], cell: found["cell"], seed: 1, budget: CELL_BUDGET });
       const { input: packed, output } = packEntry(found["winner"] as string, input);
       const breaks = Object.entries(checkHard(packed, output, DEFAULT_TOLERANCE)).filter(([, n]) => n > 0);
       expect(breaks, `${String(found["a"])} to ${String(found["b"])} in ${String(found["cell"])}: the winner breaks a hard rule`).toEqual([]);
     }
   });
+
+});
+
+describe("the rows of version 2", () => {
+  const text = readFileSync(ADVERSARY_V2_FILE, "utf8");
+  const file = readAdversaryV2(text);
 
   it("finds a loss above 0 of skyline to maxrects-bl in a free form that version 1 does not search", () => {
     const free = file.found.filter((f) => f["a"] === "skyline" && f["b"] === "maxrects-bl" && /\.(freeAspect|freeArea)$/.test(String(f["cell"])));
@@ -173,7 +202,7 @@ describe("the corpus pack-adversary-v2", () => {
     const other = text.replace(`"hash": "${hash}"`, `"hash": "${"0".repeat(hash.length)}"`);
 
     it("holds the stored rows: one changed value is a fault, and the search does not start", () => {
-      expect(createHash("sha256").update(text).digest("hex")).toBe(ADVERSARY_V2_SHA256);
+      expect(createHash("sha256").update(text).digest("hex")).toBe(SEARCH_V2.sha256);
       expect(other).not.toBe(text);
       expect(storedRowsFaultV2(text)).toBeUndefined();
       expect(storedRowsFaultV2(other)).toContain(ADVERSARY_V2_CORPUS);
@@ -181,6 +210,10 @@ describe("the corpus pack-adversary-v2", () => {
       try {
         const changed = join(folder, "changed.json");
         writeFileSync(changed, other);
+        for (const v of SEARCH_VERSIONS) expect(run("--rows", "--version", String(v.version)).status).toBe(0);
+        // The rows of one version are not the rows of the other version
+        expect(run("--rows", "--version", "3", "--file", ADVERSARY_V2_FILE).status).toBe(1);
+        expect(run("--rows", "--version", "9").status).not.toBe(0);
         expect(run("--rows").status).toBe(0);
         expect(run("--rows", "--file", changed).status).toBe(1);
       } finally {
@@ -193,5 +226,29 @@ describe("the corpus pack-adversary-v2", () => {
       expect(movedRowsV2(adversaryV2Text([result]), [result])).toEqual([]);
       expect(movedRowsV2(`{"found": [], "inputs": []}`, [result])[0]).toContain("rows to maxrects-bl in tall-row.fixed: the search does not find the stored row.");
     }, 60_000);
+
+    it("accepts a moved row only with a record of the exact new line, and refuses a record that is out of date", () => {
+      const result = searchCell(short, searchCells()[0]!);
+      const none = `{"found": [], "inputs": []}`;
+      const record = { a: "rows", b: "maxrects-bl", cell: "tall-row.fixed", line: foundHashV2(result), date: "2026-12-22", reason: "A test." };
+      expect(movedRowsV2(none, [result], [record])).toEqual([]);
+      expect(keptRowFaults(none, [result], [record])).toEqual([]);
+      // A change of the draws gives a third line, and a repair of the strategy gives the stored line again
+      expect(keptRowFaults(none, [result], [{ ...record, line: "0".repeat(64) }])).toHaveLength(1);
+      expect(keptRowFaults(adversaryV2Text([result]), [result], [record])).toHaveLength(1);
+      expect(movedRowsV2(none, [result], [{ ...record, cell: "ladder" }])).toHaveLength(1);
+    }, 60_000);
+
+    it("has a date, a reason and a stored row for each record of a kept row", () => {
+      for (const search of SEARCH_VERSIONS) {
+        const found = readAdversaryV2(readFileSync(search.file, "utf8")).found;
+        for (const k of search.kept) {
+          expect(k.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+          expect(k.reason.length).toBeGreaterThan(40);
+          expect(k.line).toMatch(/^[0-9a-f]{64}$/);
+          expect(found.filter((f) => f["a"] === k.a && f["b"] === k.b && f["cell"] === k.cell)).toHaveLength(1);
+        }
+      }
+    });
   });
 });

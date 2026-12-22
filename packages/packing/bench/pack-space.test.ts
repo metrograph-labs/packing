@@ -19,6 +19,8 @@ const STANDALONE_INPUTS: readonly PackInput[] = [
   ].map((params, i) => toPackInput(rectGrid.generate(i + 1, params as never))),
   // The strategy exact-strip takes few items of whole sizes.
   { container: { w: 10, fixed: "width" }, items: [{ id: "a", w: 6, h: 4 }, { id: "b", w: 4, h: 4 }, { id: "c", w: 5, h: 3 }, { id: "d", w: 5, h: 2 }] },
+  // The strategy five-block takes boxes of one size.
+  { container: { w: 23, h: 17, fixed: "size" }, items: Array.from({ length: 14 }, (_, i) => ({ id: `s${i}`, w: 7, h: 3, turnable: true })) },
 ];
 
 // The configs of overlap-min (k80) make 8192 moves on each strip. This test gives them 256 moves on both sides, so it stays fast.
@@ -54,9 +56,10 @@ const SPACE_ENTRIES = ENTRIES;
 
 describe("packSpace and the entries of the benchmark", () => {
   it("has a named config for each entry and each id of the registry, and checkConfig accepts it", () => {
-    // Roadmap item k25 adds 5 entries. Before k25 the count was 45.
+    // Roadmap item k25 adds 5 entries. Before k25 the count was 45. Roadmap item k212 adds the 4 entries of the walks.
     expect(STANDALONE_IDS.size).toBe(STANDALONE_ENTRIES.length);
-    expect(ENTRIES).toHaveLength(50 + STANDALONE_ENTRIES.length);
+    // Roadmap item k213 adds the entry compact-maxrects-bl. Before k213 the count was 54 and the standalone entries.
+    expect(ENTRIES).toHaveLength(55 + STANDALONE_ENTRIES.length);
     // The strategies of shapeStrategies (k90) have a named config too. `src/hole-degree.test.ts` packs it on circles.
     // The named config `pack` of k135 is the choice of `pack` without a strategy. It is not an entry and not an id of the registry.
     // The named config `maxrects-wire` of k136 is the rule wire of `maxrects`. It is not an entry, because the screen has no links.
@@ -111,8 +114,8 @@ describe("packSpace and the entries of the benchmark", () => {
   });
 
   it.each([...strategies, ...composites].map((s) => s.id))("gives the output of packWith for the id %s of the registry", (id) => {
-    // The strategy aspect-fit needs an inner strategy. Its named config wraps maxrects.
-    const options = id === "aspect-fit" ? { strategy: "maxrects" } : undefined;
+    // The strategies aspect-fit and compact (k213) need an inner strategy. Their named configs wrap maxrects.
+    const options = id === "aspect-fit" || id === "compact" ? { strategy: "maxrects" } : undefined;
     expect(compare(id, (i) => result(() => packWith(id, SPACE_INPUTS[i]!, fastOptions(id, options), i))), id).toBeGreaterThanOrEqual(floorOf(id));
   });
 

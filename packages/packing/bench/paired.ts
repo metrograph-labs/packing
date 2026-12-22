@@ -8,12 +8,13 @@
 
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { pathToFileURL } from "node:url";
-import { corpus, outputHash, round3, toPackInput, type PackInput, type PackOutput } from "@mark1russell7/packing";
+import { corpus, outputHash, round3, toPackInput, type PackOutput } from "@mark1russell7/packing";
+import { abbaOrder, loadArm } from "./baseline.ts";
 import { median, parseCorpus } from "./run.ts";
 
-/** The function `packWith` of one arm. */
-export type PackFn = (id: string, input: PackInput, options?: unknown, seed?: number) => PackOutput;
+// The baseline arm of `run` uses the same order of the passes and the same loader of a checkout.
+export { abbaOrder } from "./baseline.ts";
+export type { PackFn } from "./baseline.ts";
 
 /** One record of a paired run: the median times and the placement hashes of the two arms on one input. */
 export interface PairedRecord {
@@ -57,13 +58,6 @@ export interface PairedSummary {
 
 /** The pattern of the free-size rect inputs with 100 items: the slow set of roadmap item k67. */
 export const SLOW_SET = /free(Area|Aspect)\.rect\.none\.[A-Za-z]+\.(free|soft)\.n100\//;
-
-/** This function gives the order of the timed passes of one input: the arm 0 or 1 for each pass, in ABBA order. */
-export function abbaOrder(repeats: number): (0 | 1)[] {
-  const out: (0 | 1)[] = [];
-  for (let r = 0; r < repeats; r++) out.push(...(r % 2 === 0 ? ([0, 1] as const) : ([1, 0] as const)));
-  return out;
-}
 
 /** This function gives the class of an input id: the first two parts of its set and the count of the items, or `n?`. */
 export function classOf(input: string): string {
@@ -147,13 +141,6 @@ function count(argv: readonly string[], name: string, fallback: number, least = 
   if (text === undefined) return fallback;
   if (!/^\d+$/.test(text) || Number(text) < least) throw new Error(`The option ${name} is a whole number of ${least} or more, not "${text}".`);
   return Number(text);
-}
-
-/** This function loads the function `packWith` of the arm in a checkout of the repository. */
-async function loadArm(dir: string): Promise<PackFn> {
-  const mod = (await import(pathToFileURL(join(resolve(dir), "packages", "packing", "src", "index.ts")).href)) as { packWith: PackFn };
-  if (typeof mod.packWith !== "function") throw new Error(`The arm ${dir} has no function packWith.`);
-  return mod.packWith;
 }
 
 /** This function starts the paired test from the arguments of the command line, and writes the files of the report. */

@@ -4,18 +4,27 @@
 import { beamStrip, type BeamOptions } from "./beam.ts";
 import { packBinaryHeight, type BinaryHeightOptions } from "./binary-height.ts";
 import type { PackInput, PackOutput } from "./contract.ts";
+import { cornerPoints, extremePoints, skylineScore } from "./corner-places.ts";
 import { exactStrip, exactStripRefusal, type ExactStripOptions } from "./exact-strip.ts";
+import { FIVE_BLOCK_NODE_LIMIT, fiveBlockRefusal, packFiveBlock, type FiveBlockOptions } from "./five-block.ts";
 import { columnsLinearPartition, masonryLpt, masonryShortest, type MasonryOptions } from "./masonry.ts";
+import { LEARNED_ORDER_SAMPLES, packLearnedOrder, type LearnedOrderOptions } from "./learned-order.ts";
 import { packNearRects, type NearRectsOptions } from "./near-rects.ts";
+import { packPhi, PHI_DEFAULT_STARTS, type PhiOptions } from "./phi-nlp.ts";
 import { packRasterNofit, type RasterNofitOptions } from "./raster-nofit.ts";
 import { itemAnchors } from "./anchors.ts";
 import { packSideAnchors, type SideAnchor, type SideAnchorOptions } from "./side-anchors.ts";
 import { shelfBreaks, shelfBreaksRefusal } from "./shelf-breaks.ts";
 import { shelfOnline, shelfOnlineRefusal, type ShelfOnlineOptions } from "./shelf-online.ts";
-import { shelfFloorCeiling, shelfKnapsack, shelfLevelsRefusal, shelfSplitFit, type ShelfLevelsResult } from "./shelf-levels.ts";
+import { shelfFloorCeiling, shelfKnapsack, shelfLevelsRefusal, shelfSplitFit } from "./shelf-levels.ts";
 import { sleatorRefusal, sleatorStrip } from "./sleator.ts";
-import { assertSupported, UnsupportedCell, type PackContext, type Strategy, type Supports } from "./strategy.ts";
+import { assertSupported, refusal, type PackContext, type Strategy, type Supports } from "./strategy.ts";
+import { packMaxRectsEvolved, type MaxRectsEvolvedOptions } from "./maxrects-evolved.ts";
+import { GLOBAL_PLACE_DEPTH, GLOBAL_PLACE_ROUNDS, GLOBAL_PLACE_WINDOW, globalPlaceRefusal, packGlobalPlace, type GlobalPlaceOptions } from "./global-place.ts";
+import { packWidthReduction, WIDTH_REDUCTION_TRIALS, WIDTH_REDUCTION_WIDTHS, widthReductionRefusal, type WidthReductionOptions } from "./width-reduction.ts";
 import {
+  treemapHilbert,
+  treemapMoore,
   treemapPack,
   treemapPivotMiddle,
   treemapPivotSize,
@@ -27,7 +36,7 @@ import {
   type TreemapLayout,
 } from "./treemap.ts";
 
-/** The largest count of items that `binary-height`, `near-rects` and `raster-nofit` take. Their search time grows fast with the count. */
+/** The largest count of items that `binary-height`, `width-reduction`, `learned-order`, `near-rects`, `phi-nlp` and `raster-nofit` take. Their search time grows fast with the count. */
 export const STANDALONE_MAX_ITEMS = 256;
 
 /** The node limit of the strategy `exact-strip`. The function `exactStrip` has a higher limit of its own. */
@@ -55,21 +64,6 @@ function cells(changes: Partial<Supports>): Supports {
 
 /** The cells of a free container. The columns or the frame set its size. */
 const FREE_SUPPORTS: Supports = /* @__PURE__ */ cells({ containerSize: ["freeAspect", "freeArea"] });
-
-/** The start of the message of a refusal. */
-const REFUSES = "The strategy refuses the input: ";
-
-/** This function gives an `UnsupportedCell` for a refusal of an input that no dimension of the taxonomy tells, for example a gap. */
-export function refusal(reason: string): UnsupportedCell {
-  const error = new UnsupportedCell("containerSize", "refused");
-  error.message = `${REFUSES}${reason.replace(/\.$/u, "")}.`;
-  return error;
-}
-
-/** This function gives the text of a bench record for a result of `refusal`: `refused:` and the reason. Each other error gives `undefined`. */
-export function refusalRecord(error: UnsupportedCell): string | undefined {
-  return error.value === "refused" && error.message.startsWith(REFUSES) ? `refused: ${error.message.slice(REFUSES.length, -1)}` : undefined;
-}
 
 /**
  * This function starts a standalone function on an input. A `RangeError` of the function becomes an `UnsupportedCell`.
@@ -140,12 +134,15 @@ export const shelfOnlineStrategy: Strategy<ShelfOnlineOptions> = {
   },
 };
 
-/** This function gives a strategy of the family `shelf` for a level packer of roadmap item k211. Each one takes the cells of `sleator`. */
-function levelStrategy(id: string, pack: (input: PackInput) => ShelfLevelsResult): Strategy<Record<string, never>> {
+/**
+ * This function gives a strategy for a strip packer of roadmap item k211. Each one takes the cells of `sleator`.
+ * The level packers have the family `shelf`, and the packers of `corner-places.ts` have their own families and catalog rows.
+ */
+function levelStrategy(id: string, pack: (input: PackInput) => { readonly output: PackOutput }, family = "shelf", catalog: string[] = []): Strategy<Record<string, never>> {
   const strategy: Strategy<Record<string, never>> = {
     id,
-    family: "shelf",
-    catalog: [],
+    family,
+    catalog,
     supports: STRIP_SUPPORTS,
     defaults: {},
     deterministic: true,
@@ -167,6 +164,78 @@ export const shelfFloorCeilingStrategy: Strategy<Record<string, never>> = /* @__
 
 /** The strategy `shelf-knapsack`: `shelfKnapsack` of roadmap item k211. A 0-1 knapsack on the area fills each level. */
 export const shelfKnapsackStrategy: Strategy<Record<string, never>> = /* @__PURE__ */ levelStrategy("shelf-knapsack", shelfKnapsack);
+
+/** The strategy `corner-points`: `cornerPoints` of roadmap item k211. Each box goes to the lowest inner corner of the staircase of the placed boxes. */
+export const cornerPointsStrategy: Strategy<Record<string, never>> = /* @__PURE__ */ levelStrategy("corner-points", cornerPoints, "corner", ["corner-points"]);
+
+/** The strategy `extreme-points`: `extremePoints` of roadmap item k211. Each box goes to the lowest projected corner where it fits. */
+export const extremePointsStrategy: Strategy<Record<string, never>> = /* @__PURE__ */ levelStrategy("extreme-points", extremePoints, "corner", ["extreme-points"]);
+
+/** The strategy `skyline-score`: `skylineScore` of roadmap item k211. The lowest segment of the skyline takes the box that fits it best. */
+export const skylineScoreStrategy: Strategy<Record<string, never>> = /* @__PURE__ */ levelStrategy("skyline-score", skylineScore, "skyline", ["skyline-score"]);
+
+/** The strategy `five-block`: `packFiveBlock` for boxes of one size. It refuses an input with two sizes. */
+export const fiveBlockStrategy: Strategy<FiveBlockOptions> = {
+  id: "five-block",
+  family: "five-block",
+  catalog: ["identical-five-block"],
+  supports: /* @__PURE__ */ cells({ containerSize: ["fixed", "freeHeight"] }),
+  defaults: { nodeLimit: FIVE_BLOCK_NODE_LIMIT },
+  deterministic: true,
+  pack(input: PackInput, options: FiveBlockOptions): PackOutput {
+    assertSupported(fiveBlockStrategy.supports, input);
+    const reason = fiveBlockRefusal(input);
+    if (reason !== null) throw refusal(reason);
+    return refusing(() => packFiveBlock(input, options).output);
+  },
+};
+
+/** The strategy `width-reduction`: `packWidthReduction` for a free width and a free height. The context gives the seed. */
+export const widthReductionStrategy: Strategy<WidthReductionOptions> = {
+  id: "width-reduction",
+  family: "width-reduction",
+  catalog: ["width-dynamic-reduction"],
+  supports: FREE_SUPPORTS,
+  defaults: { widths: WIDTH_REDUCTION_WIDTHS, trials: WIDTH_REDUCTION_TRIALS },
+  deterministic: true,
+  pack(input: PackInput, options: WidthReductionOptions, context: PackContext): PackOutput {
+    assertSupported(widthReductionStrategy.supports, input);
+    assertCount(input);
+    const reason = widthReductionRefusal(input);
+    if (reason !== null) throw refusal(reason);
+    return refusing(() => packWidthReduction(input, { seed: context.seed, ...options }).output);
+  },
+};
+
+/** The strategy `global-place`: `packGlobalPlace` for a strip with many linked boxes. The context gives the seed. It has no limit of the count, because its time grows almost in a line. */
+export const globalPlaceStrategy: Strategy<GlobalPlaceOptions> = {
+  id: "global-place",
+  family: "global-place",
+  catalog: ["place-electrostatic"],
+  supports: STRIP_SUPPORTS,
+  defaults: { rounds: GLOBAL_PLACE_ROUNDS, window: GLOBAL_PLACE_WINDOW, depth: GLOBAL_PLACE_DEPTH },
+  deterministic: true,
+  pack(input: PackInput, options: GlobalPlaceOptions, context: PackContext): PackOutput {
+    assertSupported(globalPlaceStrategy.supports, input);
+    const reason = globalPlaceRefusal(input);
+    if (reason !== null) throw refusal(reason);
+    return refusing(() => packGlobalPlace(input, { seed: context.seed, ...options }).output);
+  },
+};
+
+/** The strategy `maxrects-evolved`: `packMaxRectsEvolved` for a strip. Each score is plain code, and no model starts at run time. */
+export const maxRectsEvolvedStrategy: Strategy<MaxRectsEvolvedOptions> = {
+  id: "maxrects-evolved",
+  family: "maxrects",
+  catalog: ["hh-gp-score", "llm-evolve-priority"],
+  supports: STRIP_SUPPORTS,
+  defaults: { score: "program" },
+  deterministic: true,
+  pack(input: PackInput, options: MaxRectsEvolvedOptions, context: PackContext): PackOutput {
+    assertSupported(maxRectsEvolvedStrategy.supports, input);
+    return refusing(() => packMaxRectsEvolved(input, options, context));
+  },
+};
 
 /** The strategy `beam`: `beamStrip` of roadmap item k85. It has no catalog row, because this first slice is not the method of either beam row. */
 export const beamStrategy: Strategy<BeamOptions> = {
@@ -230,6 +299,36 @@ export const nearRectsStrategy: Strategy<NearRectsOptions> = {
   },
 };
 
+/** The strategy `learned-order`: `packLearnedOrder` of roadmap item k89. A trained network gives the orders of a bottom-left packer. */
+export const learnedOrderStrategy: Strategy<LearnedOrderOptions> = {
+  id: "learned-order",
+  family: "learned-order",
+  catalog: ["learn-order-pointer"],
+  supports: /* @__PURE__ */ cells({ containerSize: ["fixed", "freeHeight"] }),
+  defaults: { samples: LEARNED_ORDER_SAMPLES },
+  deterministic: true,
+  pack(input: PackInput, options: LearnedOrderOptions, context: PackContext): PackOutput {
+    assertSupported(learnedOrderStrategy.supports, input);
+    assertCount(input);
+    return refusing(() => packLearnedOrder(input, { seed: context.seed, ...options }));
+  },
+};
+
+/** The strategy `phi-nlp`: `packPhi` of roadmap item k99. It solves a nonlinear program on the phi-functions of the shapes. */
+export const phiNlpStrategy: Strategy<PhiOptions> = {
+  id: "phi-nlp",
+  family: "phi-nlp",
+  catalog: ["nest-phi"],
+  supports: /* @__PURE__ */ cells({ containerSize: ["fixed", "freeHeight"], itemShape: ["rect", "polygon", "circle", "mixed"] }),
+  defaults: { starts: PHI_DEFAULT_STARTS },
+  deterministic: true,
+  pack(input: PackInput, options: PhiOptions, context: PackContext): PackOutput {
+    assertSupported(phiNlpStrategy.supports, input);
+    assertCount(input);
+    return refusing(() => packPhi(input, { seed: context.seed, ...options }));
+  },
+};
+
 /** The strategy `raster-nofit`: `packRasterNofit` of roadmap item k92. A fixed obstacle stays, and a locked item keeps its place. */
 export const rasterNofitStrategy: Strategy<RasterNofitOptions> = {
   id: "raster-nofit",
@@ -263,12 +362,15 @@ const MASONRY_METHODS: Readonly<Record<MasonryMethod, (input: PackInput, options
   "linear-partition": columnsLinearPartition,
 };
 
+/** The cells of the columns: a free container of each shape. A shape with free sides has only its holes. */
+const COLUMN_SUPPORTS: Supports = /* @__PURE__ */ cells({ containerSize: ["freeAspect", "freeArea"], containerShape: ["rect", "convex", "polygon", "circle", "ellipse", "holes"] });
+
 /** The strategy `masonry`: the three column layouts of roadmap item k28, one for each `method`. The default is 4 columns. */
 export const masonryStrategy: Strategy<MasonryStrategyOptions> = {
   id: "masonry",
   family: "masonry",
   catalog: ["masonry-shortest", "masonry-lpt", "columns-linear-partition"],
-  supports: FREE_SUPPORTS,
+  supports: COLUMN_SUPPORTS,
   defaults: { method: "shortest", columns: 4 },
   deterministic: true,
   pack(input: PackInput, options: MasonryStrategyOptions): PackOutput {
@@ -278,7 +380,7 @@ export const masonryStrategy: Strategy<MasonryStrategyOptions> = {
 };
 
 /** The methods of the strategy `treemap`. */
-export type TreemapMethod = "squarified" | "slice-dice" | "strip" | "pivot-split" | "spiral";
+export type TreemapMethod = "squarified" | "slice-dice" | "strip" | "pivot-split" | "spiral" | "hilbert" | "moore";
 
 /**
  * The pivot rule of the method `pivot-split`. `split` picks the item with the most equal weights before it and after it.
@@ -309,16 +411,18 @@ const TREEMAP_METHODS: Readonly<Record<TreemapMethod, TreemapLayout>> = {
   strip: treemapStrip,
   "pivot-split": treemapPivotSplit,
   spiral: treemapSpiral,
+  hilbert: treemapHilbert,
+  moore: treemapMoore,
 };
 
 /** The ids of the methods of the strategy `treemap`. */
-export const TREEMAP_METHOD_IDS: readonly TreemapMethod[] = ["squarified", "slice-dice", "strip", "pivot-split", "spiral"];
+export const TREEMAP_METHOD_IDS: readonly TreemapMethod[] = ["squarified", "slice-dice", "strip", "pivot-split", "spiral", "hilbert", "moore"];
 
 /** The strategy `treemap`: `treemapPack` of roadmap item k27 with the layout of `method`. Each box keeps its size. */
 export const treemapStrategy: Strategy<TreemapStrategyOptions> = {
   id: "treemap",
   family: "treemap",
-  catalog: ["treemap-squarified", "treemap-slice-dice", "treemap-strip", "treemap-pivot-split", "treemap-pivot-middle", "treemap-pivot-size", "treemap-spiral"],
+  catalog: ["treemap-squarified", "treemap-slice-dice", "treemap-strip", "treemap-pivot-split", "treemap-pivot-middle", "treemap-pivot-size", "treemap-spiral", "treemap-hilbert", "treemap-moore"],
   supports: FREE_SUPPORTS,
   defaults: { method: "squarified" },
   deterministic: true,
@@ -357,4 +461,4 @@ export const sideAnchorsStrategy: Strategy<SideAnchorStrategyOptions> = {
 /**
  * The single strategies that a bench entry reaches by id. Each corpus run skips the cells that a strategy does not support.
  */
-export const standaloneStrategies: readonly Strategy[] = /* @__PURE__ */ Object.freeze([sleatorStrategy, shelfBreaksStrategy, shelfOnlineStrategy, shelfSplitFitStrategy, shelfFloorCeilingStrategy, shelfKnapsackStrategy, beamStrategy, exactStripStrategy, binaryHeightStrategy, nearRectsStrategy, rasterNofitStrategy, masonryStrategy, treemapStrategy] as Strategy[]);
+export const standaloneStrategies: readonly Strategy[] = /* @__PURE__ */ Object.freeze([sleatorStrategy, shelfBreaksStrategy, shelfOnlineStrategy, shelfSplitFitStrategy, shelfFloorCeilingStrategy, shelfKnapsackStrategy, cornerPointsStrategy, extremePointsStrategy, skylineScoreStrategy, fiveBlockStrategy, widthReductionStrategy, globalPlaceStrategy, maxRectsEvolvedStrategy, beamStrategy, exactStripStrategy, binaryHeightStrategy, learnedOrderStrategy, nearRectsStrategy, phiNlpStrategy, rasterNofitStrategy, masonryStrategy, treemapStrategy] as Strategy[]);

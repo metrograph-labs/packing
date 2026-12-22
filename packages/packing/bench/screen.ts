@@ -4,11 +4,12 @@
 
 import { compareMeasure } from "@mark1russell7/layout-contract";
 import { MEASURE_SPECS, quantile, round3, type MeasureId, type PackOutput } from "@mark1russell7/packing";
-import { basesOf } from "./entries.ts";
+import { basesOf, FREE_FORM_ENTRIES } from "./entries.ts";
 import { portfolioMarkdown, portfolioOf, type BenchPortfolio, type PortfolioOptions } from "./portfolio.ts";
 
 /** The id of the characteristic move of each entry. The trace of the entry has the count of the move with this id. */
 export const MOVE_OF: Readonly<Record<string, string>> = Object.freeze({
+  ...Object.fromEntries(FREE_FORM_ENTRIES.map((e) => [e.id, "move.aspectPick"])),
   rows: "move.gapFill",
   shelf: "move.stack",
   skyline: "move.lowerWindow",
@@ -37,6 +38,7 @@ export const MOVE_OF: Readonly<Record<string, string>> = Object.freeze({
   "aspect-fit-maxrects-bl": "move.aspectPick",
   "aspect-fit-maxrects-bssf": "move.aspectPick",
   "aspect-fit-portfolio-k2": "move.aspectPick",
+  "compact-maxrects-bl": "move.compact",
   "portfolio-area-rows-bl": "move.pick",
   "portfolio-fill-rows-bl": "move.pick",
   "select-rows-bl": "move.select",
@@ -51,6 +53,10 @@ export const MOVE_OF: Readonly<Record<string, string>> = Object.freeze({
   "anneal-skyline-k16": "move.anneal",
   "genetic-maxrects-bl-k16": "move.genetic",
   "tabu-maxrects-bl-k16": "move.tabu",
+  "climb-maxrects-bl-k16": "move.walk",
+  "threshold-maxrects-bl-k16": "move.walk",
+  "record-maxrects-bl-k16": "move.walk",
+  "late-maxrects-bl-k16": "move.walk",
   "relax-rows": "move.relax",
   "relax-maxrects-bl": "move.relax",
   "relax-skyline-bl-waste": "move.relax",

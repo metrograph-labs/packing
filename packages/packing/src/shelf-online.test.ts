@@ -111,6 +111,16 @@ describe("shelfOnline", () => {
     for (const r of [0, 1, -0.5, Number.NaN]) expect(() => shelfOnline(strip(10, [[4, 1]]), { r }), String(r)).toThrow(/r must be more than 0 and less than 1/);
   });
 
+  it("throws for a value of r that gives no class to a height, and does not loop with no end", () => {
+    // The class of the height 100 is about -4e16. A float of that size does not change when the code adds 1.
+    expect(() => shelfOnline(strip(10, [[1, 100]]), { r: 0.9999999999999999 })).toThrow(/r = 0\.9999999999999999 gives no class to the height 100/);
+    // The shelf of the class -2 has the height 1e600, which is not a finite float.
+    expect(() => shelfOnline(strip(10, [[1, 1e301]]), { r: 1e-300 })).toThrow(RangeError);
+    expect(() => packWith("shelf-online", strip(10, [[1, 100]]), { r: 0.9999999999999999 })).toThrow(/refuses the input: shelfOnline: r = /);
+    // A value near 1 with a safe class keeps its shelf height
+    expect(shelfOnline(strip(10, [[1, 100]]), { r: 0.999999 }).height).toBeCloseTo(100, 3);
+  });
+
   it("is the strategy shelf-online, which refuses an input with a refusal and not a failure", () => {
     const input = strip(10, [[6, 3], [6, 3], [4, 3], [4, 3]]);
     expect(packWith("shelf-online", input).size.h).toBe(8);

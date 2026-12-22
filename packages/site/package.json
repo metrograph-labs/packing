@@ -29,6 +29,7 @@
     "@mark1russell7/packing": "workspace:*",
     "@mark1russell7/rigor-statistics": "^0.2.8",
     "@mark1russell7/site-pages": "^0.9.2",
+    "@mark1russell7/strategy-space": "^0.1.2",
     "@mark1russell7/text": "^0.0.40",
     "marked": "^18.1.2"
   },

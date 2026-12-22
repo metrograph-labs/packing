@@ -51,10 +51,10 @@ function pointOf(strategy: string, options: Readonly<Record<string, unknown>>): 
 }
 
 describe("the order graph-bfs of packSpace", () => {
-  it("is the last option of the stage order, for rect items", () => {
+  it("is an option of the stage order, for rect items", () => {
     const order = packSpace.stages.find((s) => s.name === "order")!;
-    expect(order.options.map((o) => o.id)).toEqual(["height-desc", "height-asc", "width-desc", "area-desc", "perimeter-desc", "long-side-desc", "short-side-desc", "side-diff-desc", "ratio-desc", "diagonal-desc", "input", "graph-bfs"]);
-    expect(order.options.at(-1)!.supports).toEqual({ shape: ["rect"] });
+    expect(order.options.map((o) => o.id)).toEqual(["height-desc", "height-asc", "width-desc", "area-desc", "perimeter-desc", "long-side-desc", "short-side-desc", "side-diff-desc", "ratio-desc", "diagonal-desc", "height-width-desc", "long-short-desc", "short-long-desc", "input", "graph-bfs", "area-bins"]);
+    expect(order.options.find((o) => o.id === "graph-bfs")!.supports).toEqual({ shape: ["rect"] });
   });
 
   for (const entry of ENTRIES) {

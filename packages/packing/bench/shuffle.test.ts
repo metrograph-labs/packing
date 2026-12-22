@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { canonicalConfig, stepRandom, type StrategyConfig } from "@mark1russell7/layout-contract";
-import { packConfig, packSpace, packWith, strategy, type PackInput, type PackOutput } from "@mark1russell7/packing";
+import { packConfig, packSpace, packWith, shapeStrategies, strategy, type PackInput, type PackOutput } from "@mark1russell7/packing";
 import { ENTRIES, ORDER_SEARCH_ENTRIES, OVERLAP_MIN_ENTRIES, STANDALONE_IDS } from "./entries.ts";
 import { hasClockLimit } from "./run.ts";
 import { capMoves, drawOf, drawPlan } from "./sample-space.ts";
@@ -33,8 +33,11 @@ interface Job {
   readonly pack: (input: PackInput, seed: number) => PackOutput;
 }
 
-/** The strategies of the standalone entries. A sampled config with one of them as its placement is a standalone job. */
-const STANDALONE_STRATEGIES: ReadonlySet<string> = new Set(ENTRIES.filter((e) => STANDALONE_IDS.has(e.id)).map((e) => e.strategy));
+/**
+ * The strategies of the standalone entries, and the strategies of one shape kind. A sampled config with one of them as its placement is a standalone job.
+ * The strategies of circles have no entry, and they refuse each input of this test, because the inputs hold rectangles.
+ */
+const STANDALONE_STRATEGIES: ReadonlySet<string> = new Set([...ENTRIES.filter((e) => STANDALONE_IDS.has(e.id)).map((e) => e.strategy), ...shapeStrategies.map((s) => s.id)]);
 
 /** This function gives the job of a bench entry. As in `runBench`, an entry with options packs them over the defaults of its strategy. */
 function entryJob(e: (typeof ENTRIES)[number]): Job {

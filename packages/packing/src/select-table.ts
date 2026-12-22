@@ -35,35 +35,51 @@ export type SelectNode =
 export const SELECT_MAX_DEPTH = 3;
 
 /**
- * The default table of `select`, for the default members `rows` (0) and `maxrects-bl` (1). Roadmap item k66 fitted it on
- * the records of `pack-screen-v1` (CI job 40675490363) and `pack-free-v1` (CI job 40685309195). A win is a fill ratio of 1.05 or
- * more with no more hard breaks. The leaf picks the member with the most wins.
+ * The default table of `select`, for the default members `rows` (0) and `maxrects-bl` (1). `bench/select-train.ts` fits it on
+ * the records of `pack-screen-v1` and `pack-free-v1`. A win is a fill ratio of 1.05 or more with no more hard breaks.
+ * The leaf picks the member with the most wins.
  *
- * - Each threshold is in a plateau of the training accuracy. The table takes a value in the plateau that other code uses.
- * - The spread thresholds are `SPREAD_THRESHOLDS`: 0.02 and 0.27. The spread plateaus are 0 to 0.11 and 0.24 to 0.35.
- * - The count threshold 317 is the end of the band `100` of `countCell`. Any value from 101 to 1000 gives the same split.
+ * - The table has the most right picks of all tables with these tests. Each threshold is a value that other code uses.
+ * - The spread thresholds are `SPREAD_THRESHOLDS`: 0.02 and 0.27. The count thresholds are the ends of the bands of `countCell`.
  */
+// select-train:begin table
 export const SELECT_TABLE: SelectNode = Object.freeze({
   feature: "fixed",
-  // A container of fixed size
   yes: {
     feature: "count",
     below: 317,
-    // 316 items or fewer. Identical sizes: rows (0 wins of 15). Other sizes: maxrects-bl (635 wins of 850).
-    yes: { feature: "spread", below: 0.02, yes: { leaf: 0, pick: 0 }, no: { leaf: 1, pick: 1 } },
-    // 317 items or more. A uniform spread: rows (10 wins of 210). A heavy tail: maxrects-bl (184 wins of 210).
-    no: { feature: "spread", below: 0.27, yes: { leaf: 2, pick: 0 }, no: { leaf: 3, pick: 1 } },
+    yes: {
+      feature: "spread",
+      below: 0.02,
+      // rows: maxrects-bl has 0 wins of 15.
+      yes: { leaf: 0, pick: 0 },
+      // maxrects-bl: maxrects-bl has 635 wins of 850.
+      no: { leaf: 1, pick: 1 },
+    },
+    no: {
+      feature: "spread",
+      below: 0.27,
+      // rows: maxrects-bl has 10 wins of 210.
+      yes: { leaf: 2, pick: 0 },
+      // maxrects-bl: maxrects-bl has 184 wins of 210.
+      no: { leaf: 3, pick: 1 },
+    },
   },
-  // A container of free size
   no: {
     feature: "spread",
     below: 0.27,
-    // Identical or uniform sizes: rows (49 wins of 490)
+    // rows: maxrects-bl has 49 wins of 490.
     yes: { leaf: 4, pick: 0 },
-    // A heavy tail. A rectangle: rows (7 wins of 50). Another shape: maxrects-bl (172 wins of 200).
-    no: { feature: "rect", yes: { leaf: 5, pick: 0 }, no: { leaf: 6, pick: 1 } },
+    no: {
+      feature: "rect",
+      // rows: maxrects-bl has 7 wins of 50.
+      yes: { leaf: 5, pick: 0 },
+      // maxrects-bl: maxrects-bl has 172 wins of 200.
+      no: { leaf: 6, pick: 1 },
+    },
   },
 } satisfies SelectNode) as SelectNode;
+// select-train:end table
 
 /**
  * The table of `pack` without a strategy (roadmap item k135): the choice of `defaultLayoutOf` as a table of `select`.

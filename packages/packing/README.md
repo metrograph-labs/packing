@@ -46,6 +46,8 @@ pack(rects, outer, { strategy: "shelf", fit: "best" });
 - `fit: "next"`: each rectangle uses only the open shelf. A short rectangle can also stack above a shorter rectangle.
 - `fit: "first"`: each rectangle goes on the first shelf from the top where it fits.
 - `fit: "best"`: each rectangle goes on the shelf with the least height left over above it.
+- `fit: "best-width"` and `fit: "worst-width"`: each rectangle goes to the place with the least or the most free width after it.
+- `fit: "best-area"` and `fit: "worst-area"`: each rectangle goes to the place with the least or the most free area after it.
 - With a `fit`, the shelves open only in the free spans of each container shape. `docs/PACKER.md` tells the rules.
 
 Since 0.2.5, `packMaxRects` and the strategy `maxrects` pack with a list of maximal free rectangles. `MAXRECTS_RULES` lists the rules of the option `rule`.
@@ -111,13 +113,21 @@ Both functions also work alone, in an outer rectangle with a width that you set.
 
 A `locked` rectangle keeps its position. `packSkyline` and `packShelf` put the other rectangles around it. `packRows` only keeps its position.
 
-The sort orders are `height-desc` (the default), `height-asc`, `width-desc`, `area-desc`, `perimeter-desc`, `long-side-desc`, `short-side-desc`, `side-diff-desc`, `ratio-desc`, `diagonal-desc` and `input`. `SORT_ORDERS` lists them. `compareRects` gives the comparator of one, and `sortKey` gives the key of a box.
+The sort orders are `height-desc` (the default), `height-asc`, `width-desc`, `area-desc`, `perimeter-desc`, `long-side-desc`, `short-side-desc`, `side-diff-desc`, `ratio-desc`, `diagonal-desc`, `height-width-desc`, `long-short-desc`, `short-long-desc` and `input`. The three orders with two keys use the second key for equal first keys. The bin order `area-bins` puts the items into bins by their area, each bin with areas of 4 to 1. `SORT_ORDERS` lists them. `compareRects` gives the comparator of one, and `sortKey` gives the key of a box.
 
 The order `input` keeps the order of your array. Use it for a ranked list. `packRows` then fills no gaps, so the rows read in your order: left to right, and top to bottom. `packSkyline` places the rectangles in your order, but a later rectangle can go higher than an earlier one. For a ranked list with `locked` rectangles, use `packShelf`.
 
 ## Treemaps
 
-`treemapSliceDice`, `treemapSquarified`, `treemapStrip`, `treemapPivotSplit`, `treemapPivotMiddle`, `treemapPivotSize` and `treemapSpiral` cut a rectangle into cells, one cell for each leaf of a list or a tree. The area of each cell is in proportion to the weight of its leaf. `treemapPack` puts each box at the center of its cell, and scales the cells until each box fits. These functions are standalone. They are not strategies of `pack` or of the registry.
+`treemapSliceDice`, `treemapSquarified`, `treemapStrip`, `treemapPivotSplit`, `treemapPivotMiddle`, `treemapPivotSize`, `treemapSpiral`, `treemapHilbert`, `treemapMoore` and `treemapSplit` are the treemaps. They cut a rectangle into cells, one cell for each leaf of a list or a tree. The area of each cell is in proportion to the weight of its leaf. `treemapPack` puts each box at the center of its cell, and scales the cells until each box fits. `pack` does not choose a treemap. `packWith("treemap", input, options)` starts the first nine by the options `method` and `pivot`.
+
+`treemapNmap` takes items with a weight and a given point (Duarte 2014). Its cuts split the items by their points, so near items get near cells. These functions are standalone. They are not strategies of `pack` or of the registry.
+
+`treemapQuantum` lays out groups of elements of one size, for example pictures. The width and the height of each cell are whole multiples of the element size, so all the elements are on one grid.
+
+`treemapOrdered` and `treemapSpatial` put each cell near a place. With `treemapOrdered`, the distance of a cell from the corner of the frame grows with its place in the list. With `treemapSpatial`, each cell is near the point of its node, for example a city on a map. The y axis of the points goes down, as in the frame.
+
+`treemapVoronoi` cuts a convex polygon into convex cells: the Voronoi treemap of Nocaj and Brandes 2012. The area of each cell is near the share of the weight of its leaf. `treemapVoronoiPack` puts each box at the centroid of its cell, and scales the cells until each box fits.
 
 ```ts
 import { treemapSquarified } from "@mark1russell7/packing";
@@ -155,7 +165,17 @@ const moved = pushCascade(dropped, cards, { gap: 8 });
 ```
 
 - Each shove takes the axis of the smaller overlap, away from the pusher. The cascade goes outward, and a rectangle does not go past 0.
-- The placed rectangle and each `locked` rectangle stay. `maxShoves` limits the work.
+- A shove that goes past 0 or onto a rectangle that stays takes the opposite sign or the other axis, when that place is free.
+- The placed rectangle and each `locked` rectangle stay. `maxShoves` limits the work: a finite number of 0 or more.
+
+An overlap can stay when no such place is free, or at the limit `maxShoves`. `pushCascadeReport` does the same cascade and tells what stays:
+
+```ts
+const { moved, overlaps, stopped } = pushCascadeReport(dropped, cards, { gap: 8 });
+```
+
+- `overlaps` has each pair that still overlaps, when the cascade touched one of the two.
+- `stopped` is `true` when the cascade stopped at `maxShoves`.
 
 `packingMetrics` measures a packing: the hull and its aspect, the rows and the raggedness of the right side. It also gives the part of the hull that the rectangles cover (`utilization`), and the widest rectangle against the median.
 
@@ -193,7 +213,7 @@ checkHard(input, output); // { "no-overlap": 0, "in-container": 0, "locked-kept"
 - Each strategy declares its cells in `supports`. `cellOf(input)` gives the cell of an input. A strategy throws `UnsupportedCell` for an input outside its cells.
 - Only `maxrects` accepts a turnable item, and it turns items only with `rotate: true`. The other strategies give `UnsupportedCell` for a turnable item.
 - No strategy reads groups or packs shapes. A group or a shape gives `UnsupportedCell`.
-- `checkHard` counts the breaks of the hard rules: `no-overlap`, `in-container`, `locked-kept` and `complete`. It reads the true shape of each obstacle, as `packHard` of `@mark1russell7/layout-contract` does.
+- `checkHard` counts the breaks of the hard rules: `no-overlap`, `in-container`, `locked-kept` and `complete`. A position that is not finite, a stated size that is wrong, and a move or a turn with no permission are breaks. It reads the true shape of each obstacle, as `packHard` of `@mark1russell7/layout-contract` does.
 - `fromRects` and `toRects` connect the interface to the `Rect` objects.
 
 `docs/PACKER.md` in the repository gives the interface in full.

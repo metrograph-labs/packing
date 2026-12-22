@@ -25,36 +25,45 @@ import { BEAM_WIDTH, type BeamOptions } from "./beam.ts";
 import type { ShelfOnlineOptions } from "./shelf-online.ts";
 import type { BinaryHeightOptions } from "./binary-height.ts";
 import type { CircleQuasiPhysicalOptions } from "./circle-quasi-physical.ts";
+import type { CircleThresholdOptions } from "./circle-threshold.ts";
 import { BEST_FIT_SIDES } from "./best-fit.ts";
 import { BOTTOM_LEFT_RULES } from "./bottom-left.ts";
+import { COMPACT_DIRECTIONS, compactWith, type CompactDirection } from "./compact.ts";
 import type { ExactStripOptions } from "./exact-strip.ts";
+import { EVOLVED_SCORE_IDS, type MaxRectsEvolvedOptions } from "./maxrects-evolved.ts";
+import { GLOBAL_PLACE_DEPTH, GLOBAL_PLACE_ROUNDS, GLOBAL_PLACE_WINDOW, type GlobalPlaceOptions } from "./global-place.ts";
+import { WIDTH_REDUCTION_TRIALS, WIDTH_REDUCTION_WIDTHS, type WidthReductionOptions } from "./width-reduction.ts";
+import { FIVE_BLOCK_NODE_LIMIT, type FiveBlockOptions } from "./five-block.ts";
 import { HOLE_DEGREE_MAX_STEPS, type HoleDegreeStrategyOptions } from "./hole-degree.ts";
 import type { NearRectsOptions } from "./near-rects.ts";
+import { LEARNED_ORDER_SAMPLES, type LearnedOrderOptions } from "./learned-order.ts";
+import { PHI_DEFAULT_STARTS, type PhiOptions } from "./phi-nlp.ts";
 import type { RasterNofitOptions } from "./raster-nofit.ts";
 import type { PackInput, PackOutput } from "./contract.ts";
 import { GUILLOTINE_CHOICES, GUILLOTINE_SPLITS } from "./guillotine.ts";
-import type { AnnealStrategyOptions, GeneticStrategyOptions, TabuStrategyOptions } from "./order-search.ts";
+import { WALK_ACCEPTS, WALK_MOVES, type AnnealStrategyOptions, type GeneticStrategyOptions, type TabuStrategyOptions, type WalkStrategyOptions } from "./order-search.ts";
 import type { ForceStrategyOptions } from "./force.ts";
 import type { RelaxStrategyOptions } from "./relax.ts";
 import { MAXRECTS_RULES } from "./maxrects.ts";
 import { SKYLINE_RULES } from "./skyline.ts";
 import { MEASURE_SPECS } from "./measures.ts";
-import { GRAPH_ORDERS, SORT_ORDERS } from "./order.ts";
+import { BIN_ORDERS, GRAPH_ORDERS, SORT_ORDERS } from "./order.ts";
 import type { PackLayoutOptions } from "./pack.ts";
 import type { PortfolioEntry } from "./portfolio.ts";
 import { PORTFOLIO_FRAME_MS } from "./portfolio-cell.ts";
 import { PORTFOLIO_SETS } from "./portfolio-sets.ts";
 import type { PortfolioStrategyOptions } from "./portfolio-strategy.ts";
-import { strategy, type AspectFitStrategyOptions } from "./registry.ts";
+import { strategy, type AspectFitStrategyOptions, type CompactStrategyOptions } from "./registry.ts";
+import { assertRefinable, REFINERS, refineWith, type Refiner } from "./refine.ts";
 import { RESTART_PERTURBS, type RestartsStrategyOptions } from "./restarts.ts";
 import type { OverlapMinStrategyOptions } from "./overlap-min.ts";
 import { RUIN_KINDS, type RuinRecreateStrategyOptions } from "./ruin-recreate.ts";
 import type { SelectStrategyOptions } from "./select-core.ts";
 import { PACK_DEFAULT_TABLE, SELECT_TABLE, type SelectNode } from "./select-table.ts";
 import { SHELF_FITS } from "./shelf.ts";
-import { BINARY_HEIGHT_TRIALS, EXACT_STRATEGY_NODE_LIMIT, MASONRY_METHOD_IDS, refusal, TREEMAP_METHOD_IDS, TREEMAP_PIVOT_IDS, type MasonryStrategyOptions, type SideAnchorStrategyOptions, type TreemapStrategyOptions } from "./standalone-strategies.ts";
+import { BINARY_HEIGHT_TRIALS, EXACT_STRATEGY_NODE_LIMIT, MASONRY_METHOD_IDS, TREEMAP_METHOD_IDS, TREEMAP_PIVOT_IDS, type MasonryStrategyOptions, type SideAnchorStrategyOptions, type TreemapStrategyOptions } from "./standalone-strategies.ts";
 import { packWith } from "./strategy-list.ts";
-import { UnsupportedShape } from "./strategy.ts";
+import { assertSupported, refusal, UnsupportedShape } from "./strategy.ts";
 
 /** The engine name of `packSpace`. Each config of the space has it in `space`. */
 const ENGINE = "packing";
@@ -170,11 +179,31 @@ const TABU_PARAMS: readonly SpaceParam[] = [
   ...WORK_PARAMS,
 ];
 
+/** The param `move` of the walks of roadmap item k212: the change of the order at each step. */
+const WALK_MOVE: SpaceParam = { name: "move", kind: "enum", values: [...WALK_MOVES], default: "mixed" };
+
+/**
+ * This function gives the params of one walk of roadmap item k212. They are the count of the packs, the move, the param of the
+ * acceptance rule and the work limit. `threshold` and `record` have the band, and `late` has the length of its history.
+ */
+function walkParams(accept: (typeof WALK_ACCEPTS)[number]): readonly SpaceParam[] {
+  const band: SpaceParam = { name: "band", kind: "real", min: 0.0001, max: 1, scale: "log", default: 0.01 };
+  const history: SpaceParam = { name: "history", kind: "int", min: 1, max: 64, scale: "log", default: 8 };
+  const own = accept === "threshold" || accept === "record" ? [band] : accept === "late" ? [history] : [];
+  return [SEARCH_ITERATIONS, WALK_MOVE, ...own, ...WORK_PARAMS];
+}
+
 /**
  * The placements of the standalone strategies of roadmap item k142. Each one goes with the order `input` and the size search `none`, because it does its own search.
  * A composite finds only a member of the registry, so `packConfig` refuses a composite with one of these members.
  */
-const STANDALONE_PLACEMENTS: readonly string[] = ["sleator", "shelf-breaks", "shelf-online", "shelf-split-fit", "shelf-floor-ceiling", "shelf-knapsack", "beam", "exact-strip", "binary-height", "near-rects", "raster-nofit", "masonry", "treemap"];
+const STANDALONE_PLACEMENTS: readonly string[] = ["sleator", "shelf-breaks", "shelf-online", "shelf-split-fit", "shelf-floor-ceiling", "shelf-knapsack", "corner-points", "extreme-points", "skyline-score", "five-block", "width-reduction", "global-place", "maxrects-evolved", "beam", "exact-strip", "binary-height", "near-rects", "phi-nlp", "raster-nofit", "learned-order", "masonry", "treemap"];
+
+/** The values of the param `widths` of `width-reduction`. The largest value is the default of the strategy. */
+const WIDTH_REDUCTION_COUNTS: readonly number[] = [24, 48, WIDTH_REDUCTION_WIDTHS];
+
+/** The values of the param `nodeLimit` of `five-block`. The largest value is the default of the strategy. */
+const FIVE_BLOCK_NODE_LIMITS: readonly number[] = [2000, 20000, FIVE_BLOCK_NODE_LIMIT];
 
 /** The values of the param `nodeLimit` of `exact-strip`. The largest value is the default of the strategy, so a draw costs no more than the named config. */
 const EXACT_NODE_LIMITS: readonly number[] = [1000, 10000, EXACT_STRATEGY_NODE_LIMIT];
@@ -194,17 +223,20 @@ const RECT_ONLY: OptionSupports = Object.freeze({ shape: Object.freeze(["rect"] 
 /** The inputs of the option `bbox` of roadmap item k91: each shape kind. Its members have `view: "bounds"`, so they get only `rect` items. */
 const BBOX_ONLY: OptionSupports = Object.freeze({ shape: BBOX_SHAPES });
 
+/** The placements that search the layouts of circles in a circle. Each one has the option `iterations`. */
+const CIRCLE_SEARCHES: readonly string[] = ["circle-quasi-physical", "circle-threshold"];
+
 /**
- * The largest count of the moves of a `circle-quasi-physical` config. The strategy takes more, but each value is one base config.
+ * The largest count of the moves of a `circle-quasi-physical` or `circle-threshold` config. The strategy takes more, but each value is one base config.
  * Without this limit, the 65537 configs are 29 % of the base configs. A draw takes them as members, and a rect input refuses them.
  */
 const CIRCLE_SPACE_MAX_ITERATIONS = 1024;
 
-/** The inputs of the options `hole-degree` of roadmap item k90 and `circle-quasi-physical` of roadmap item k94: only the shape kind `circle`. */
+/** The inputs of the options `hole-degree` of roadmap item k90, `circle-quasi-physical` of k94 and `circle-threshold` of k100: only the shape kind `circle`. */
 const CIRCLE_ONLY: OptionSupports = Object.freeze({ shape: Object.freeze(["circle"] as const) });
 
 /**
- * The inputs of the options `near-rects` of roadmap item k97 and `raster-nofit` of roadmap item k92: `rect`, `polygon` and `circle`.
+ * The inputs of the options `near-rects` of roadmap item k97, `phi-nlp` of roadmap item k99 and `raster-nofit` of roadmap item k92: `rect`, `polygon` and `circle`.
  * These are the item shapes of their entries in the registry (roadmap item k200). A `mixed` input is a mix of these kinds.
  */
 const OUTLINES: OptionSupports = Object.freeze({ shape: Object.freeze(["rect", "polygon", "circle"] as const) });
@@ -237,9 +269,9 @@ export function baseConfig(id: string, options: Readonly<Record<string, unknown>
     const placement = choice("hole-degree", { steps: o["steps"] as number });
     return { space: ENGINE, stages: { order: choice("input"), "size-search": choice("none"), placement, "local-search": choice("none") } };
   }
-  if (id === "circle-quasi-physical") {
+  if (CIRCLE_SEARCHES.includes(id)) {
     for (const key of Object.keys(o)) if (key !== "iterations") throw new RangeError(`The space packing has no option ${key} of the strategy ${id}.`);
-    const placement = choice("circle-quasi-physical", { iterations: o["iterations"] as number });
+    const placement = choice(id, { iterations: o["iterations"] as number });
     return { space: ENGINE, stages: { order: choice("input"), "size-search": choice("none"), placement, "local-search": choice("none") } };
   }
   const known = id === "push" ? ["sortOrder", "maxShovesPerItem"] : ["sortOrder", "samples", "fit", "rule", "rotate", "bandHeight", "wasteMap", "choice", "split", "merge", "side"];
@@ -279,9 +311,18 @@ const POOL: Readonly<Record<string, StrategyConfig>> = Object.fromEntries(
 /** The configs of the entries of `PORTFOLIO_SETS`. They are the one entry of the `pool` of `cell-portfolio` (roadmap item L39 of the contract). */
 const pool: readonly StrategyConfig[] = Object.values(POOL);
 
+/**
+ * The placements that do not go with the stage `refine` (roadmap item k213). The composites `relax`, `relax-pull`,
+ * `force` and `overlap-min` take a member with one of these placements, so the stage gives no new layout there. The last three placements support only circles.
+ */
+const NOT_REFINED: readonly string[] = ["rows", "skyline", "shelf", "maxrects", "guillotine", "push", "bottom-left", "best-fit", "hole-degree", ...CIRCLE_SEARCHES];
+
+/** The placements that support only circles. The bounding boxes of their circles can overlap, so the stage `compact` does not go with them. */
+const CIRCLE_ONLY_PLACEMENTS: readonly string[] = ["hole-degree", ...CIRCLE_SEARCHES];
+
 /** The stages of `packSpace`, in the order of the pipeline. Each option has `supports` with only the shape kind `rect`. */
 const STAGES: readonly SpaceStage[] = [
-  { name: "order", options: [...SORT_ORDERS, ...GRAPH_ORDERS].map((id) => (id === "input" ? { id, params: [], supports: PASS_THROUGH, identity: true } : { id, params: [], supports: RECT_ONLY })) },
+  { name: "order", options: [...SORT_ORDERS, ...GRAPH_ORDERS, ...BIN_ORDERS].map((id) => (id === "input" ? { id, params: [], supports: PASS_THROUGH, identity: true } : { id, params: [], supports: RECT_ONLY })) },
   {
     name: "size-search",
     options: [
@@ -327,7 +368,7 @@ const STAGES: readonly SpaceStage[] = [
       { id: "bottom-left", params: [{ name: "rule", kind: "enum", values: [...BOTTOM_LEFT_RULES], default: "baker" }], supports: RECT_ONLY },
       { id: "best-fit", params: [{ name: "side", kind: "enum", values: [...BEST_FIT_SIDES], default: "left" }], supports: RECT_ONLY },
       { id: "hole-degree", params: [{ name: "steps", kind: "int", min: 0, max: HOLE_DEGREE_MAX_STEPS, default: 8 }], supports: CIRCLE_ONLY },
-      { id: "circle-quasi-physical", params: [{ name: "iterations", kind: "int", min: 0, max: CIRCLE_SPACE_MAX_ITERATIONS, default: 256 }], supports: CIRCLE_ONLY },
+      ...CIRCLE_SEARCHES.map((id) => ({ id, params: [{ name: "iterations", kind: "int" as const, min: 0, max: CIRCLE_SPACE_MAX_ITERATIONS, default: 256 }], supports: CIRCLE_ONLY })),
       { id: "sleator", params: [], supports: RECT_ONLY },
       { id: "shelf-breaks", params: [], supports: RECT_ONLY },
       {
@@ -341,11 +382,20 @@ const STAGES: readonly SpaceStage[] = [
       { id: "shelf-split-fit", params: [], supports: RECT_ONLY },
       { id: "shelf-floor-ceiling", params: [], supports: RECT_ONLY },
       { id: "shelf-knapsack", params: [], supports: RECT_ONLY },
+      { id: "corner-points", params: [], supports: RECT_ONLY },
+      { id: "extreme-points", params: [], supports: RECT_ONLY },
+      { id: "skyline-score", params: [], supports: RECT_ONLY },
+      { id: "five-block", params: [{ name: "nodeLimit", kind: "enum", values: [...FIVE_BLOCK_NODE_LIMITS], default: FIVE_BLOCK_NODE_LIMIT }], supports: RECT_ONLY },
+      { id: "width-reduction", params: [{ name: "widths", kind: "enum", values: [...WIDTH_REDUCTION_COUNTS], default: WIDTH_REDUCTION_WIDTHS }, { name: "trials", kind: "int", min: 1, max: 256, scale: "log", default: WIDTH_REDUCTION_TRIALS }], supports: RECT_ONLY },
+      { id: "global-place", params: [{ name: "rounds", kind: "enum", values: [125, GLOBAL_PLACE_ROUNDS], default: GLOBAL_PLACE_ROUNDS }, { name: "window", kind: "enum", values: [8, GLOBAL_PLACE_WINDOW], default: GLOBAL_PLACE_WINDOW }, { name: "depth", kind: "enum", values: [2, GLOBAL_PLACE_DEPTH, 32], default: GLOBAL_PLACE_DEPTH }], supports: RECT_ONLY },
+      { id: "maxrects-evolved", params: [{ name: "score", kind: "enum", values: [...EVOLVED_SCORE_IDS], default: "program" }], supports: RECT_ONLY },
       { id: "beam", params: [{ name: "width", kind: "int", min: 1, max: 64, scale: "log", default: BEAM_WIDTH }], supports: RECT_ONLY },
       { id: "exact-strip", params: [{ name: "nodeLimit", kind: "enum", values: [...EXACT_NODE_LIMITS], default: EXACT_STRATEGY_NODE_LIMIT }], supports: RECT_ONLY },
       { id: "binary-height", params: [{ name: "trials", kind: "int", min: 1, max: 1024, scale: "log", default: BINARY_HEIGHT_TRIALS }], supports: RECT_ONLY },
       { id: "near-rects", params: [{ name: "rounds", kind: "int", min: 0, max: 4, default: 2 }], supports: OUTLINES },
+      { id: "phi-nlp", params: [{ name: "starts", kind: "int", min: 1, max: 256, scale: "log", default: PHI_DEFAULT_STARTS }], supports: OUTLINES },
       { id: "raster-nofit", params: [{ name: "trials", kind: "int", min: 1, max: 256, scale: "log", default: 64 }], supports: OUTLINES },
+      { id: "learned-order", params: [{ name: "samples", kind: "int", min: 1, max: 256, scale: "log", default: LEARNED_ORDER_SAMPLES }], supports: RECT_ONLY },
       {
         id: "masonry",
         params: [
@@ -385,16 +435,20 @@ const STAGES: readonly SpaceStage[] = [
       { id: "anneal", params: ANNEAL_PARAMS, members: { min: 1, max: 1, ordered: true }, supports: RECT_ONLY },
       { id: "genetic", params: GENETIC_PARAMS, members: { min: 1, max: 1, ordered: true }, supports: RECT_ONLY },
       { id: "tabu", params: TABU_PARAMS, members: { min: 1, max: 1, ordered: true }, supports: RECT_ONLY },
+      ...WALK_ACCEPTS.map((id) => ({ id, params: walkParams(id), members: { min: 1, max: 1, ordered: true }, supports: RECT_ONLY })),
       { id: "relax", params: RELAX_PARAMS, members: { min: 1, max: 1, ordered: true }, supports: RECT_ONLY },
       { id: "relax-pull", params: RELAX_PULL_PARAMS, members: { min: 1, max: 1, ordered: true }, supports: RECT_ONLY },
       { id: "force", params: FORCE_PARAMS, members: { min: 1, max: 1, ordered: true }, supports: RECT_ONLY },
       { id: "side-anchors", params: SIDE_ANCHOR_PARAMS, members: { min: 1, max: 1, ordered: true }, supports: RECT_ONLY },
     ],
   },
+  // The stage of roadmap item k213. With `omitUnused`, a config that does not use it keeps its `configId`.
+  { name: "refine", optional: true, omitUnused: true, options: REFINERS.map((id) => ({ id, params: [], supports: RECT_ONLY })) },
+  { name: "compact", optional: true, omitUnused: true, options: COMPACT_DIRECTIONS.map((id) => ({ id, params: [], supports: RECT_ONLY })) },
 ];
 
 /** The placements that do their own size search, or none: only they go with the size search `none`. */
-const NO_SIZE_SEARCH: readonly string[] = ["push", "hole-degree", "circle-quasi-physical", ...STANDALONE_PLACEMENTS];
+const NO_SIZE_SEARCH: readonly string[] = ["push", "hole-degree", ...CIRCLE_SEARCHES, ...STANDALONE_PLACEMENTS];
 
 /** The id of each option of the stage `placement`. */
 const placementIds: readonly string[] = STAGES.find((s) => s.name === "placement")!.options.map((o) => o.id);
@@ -424,16 +478,26 @@ const SINGLE: Readonly<Record<string, StrategyConfig>> = {
   "best-fit-tall": baseConfig("best-fit", { side: "tall" }),
   "best-fit-short": baseConfig("best-fit", { side: "short" }),
   "circle-quasi-physical": baseConfig("circle-quasi-physical"),
+  "circle-threshold": baseConfig("circle-threshold"),
   sleator: baseConfig("sleator"),
   "shelf-breaks": baseConfig("shelf-breaks"),
   "shelf-online": baseConfig("shelf-online"),
   "shelf-split-fit": baseConfig("shelf-split-fit"),
   "shelf-floor-ceiling": baseConfig("shelf-floor-ceiling"),
   "shelf-knapsack": baseConfig("shelf-knapsack"),
+  "corner-points": baseConfig("corner-points"),
+  "extreme-points": baseConfig("extreme-points"),
+  "skyline-score": baseConfig("skyline-score"),
+  "five-block": baseConfig("five-block"),
+  "width-reduction": baseConfig("width-reduction"),
+  "global-place": baseConfig("global-place"),
+  "maxrects-evolved": baseConfig("maxrects-evolved"),
   beam: baseConfig("beam"),
   "exact-strip": baseConfig("exact-strip"),
   "binary-height": baseConfig("binary-height"),
   "near-rects": baseConfig("near-rects"),
+  "learned-order": baseConfig("learned-order"),
+  "phi-nlp": baseConfig("phi-nlp"),
   "raster-nofit": baseConfig("raster-nofit"),
   masonry: baseConfig("masonry"),
   "masonry-shortest": baseConfig("masonry", { method: "shortest" }),
@@ -447,32 +511,43 @@ const SINGLE: Readonly<Record<string, StrategyConfig>> = {
   "treemap-pivot-middle": baseConfig("treemap", { method: "pivot-split", pivot: "middle" }),
   "treemap-pivot-size": baseConfig("treemap", { method: "pivot-split", pivot: "size" }),
   "treemap-spiral": baseConfig("treemap", { method: "spiral" }),
+  "treemap-hilbert": baseConfig("treemap", { method: "hilbert" }),
+  "treemap-moore": baseConfig("treemap", { method: "moore" }),
 };
 
 const single = (id: string): StrategyConfig => SINGLE[id]!;
 
 /**
- * The strategy space of `packing`, schema `strategy-space/1`. It has 5 stages: `order`, `size-search`, `placement`,
- * `local-search` and `combine`. Each entry of the benchmark and each id of the registry is a named config.
+ * The strategy space of `packing`, schema `strategy-space/1`. It has 6 stages: `order`, `size-search`, `placement`,
+ * The strategy space of `packing`, schema `strategy-space/1`. It has 7 stages: `order`, `size-search`, `placement`,
+ * `local-search`, `combine`, `refine` and `compact`. Each entry of the benchmark and each id of the registry is a named config.
  *
  * - The order `graph-bfs` reads `input.links`. Without links it gives `area-desc`. The placement `push` does not read links, so it does not go with this order.
- * - `size-search` acts only on a container of free size. The option `none` goes with `push`, `hole-degree` and `circle-quasi-physical` only.
+ * - The order `area-bins` puts the items into bins by area. The placement `push` takes only a sort order, so it does not go with this order.
+ * - `size-search` acts only on a container of free size. The option `none` goes with `push`, `hole-degree`, `circle-quasi-physical` and `circle-threshold` only.
  * - `hole-degree` of roadmap item k90 goes with the order `input` and the size search `none`. It does its own height search.
  * - `circle-quasi-physical` of roadmap item k94 goes with the order `input` and the size search `none`. It does its own radius search, in a circle container only.
+ * - `circle-threshold` of roadmap item k100 has the same rules as `circle-quasi-physical`.
  * - The placements of `STANDALONE_PLACEMENTS` of roadmap item k142 go with the order `input` and the size search `none`. Each one does its own search.
  * - A composite finds only a member of the registry. Thus `packConfig` refuses a composite with a member of `STANDALONE_PLACEMENTS`, and a draw goes back.
- * - `combine` has the meta options `portfolio`, `cell-portfolio`, `select`, `aspect-fit`, `restarts`, `bbox`, `ruin-recreate`, `overlap-min`, `anneal`, `genetic`, `tabu`, `relax`, `relax-pull`, `force` and `side-anchors`.
- * - `restarts`, `bbox`, `ruin-recreate`, `overlap-min`, `anneal`, `genetic`, `tabu`, `relax`, `relax-pull`, `force` and `side-anchors` have 1 member.
+ * - `combine` has the meta options `portfolio`, `cell-portfolio`, `select`, `aspect-fit`, `restarts`, `bbox`, `ruin-recreate`, `overlap-min`, `anneal`, `genetic`, `tabu`, the walks, `relax`, `relax-pull`, `force` and `side-anchors`.
+ * - `restarts`, `bbox`, `ruin-recreate`, `overlap-min`, `anneal`, `genetic`, `tabu`, the walks, `relax`, `relax-pull`, `force` and `side-anchors` have 1 member.
+ * - The walks of roadmap item k212 are `climb`, `threshold`, `record` and `late`: one option for each acceptance rule of the strategy `walk`.
  * - `relax-pull` is the strategy `relax` with the strength 0 and the option `pull`.
  * - The members of `cell-portfolio` are the entries of `PORTFOLIO_SETS`. The table of the input picks the members that run.
  * - The `pool` of `cell-portfolio` has one entry, the configs of `PORTFOLIO_SETS`. Thus `spaceSize` counts one member list for it.
  * - The param `aspectFit` of a portfolio puts `aspect-fit` around it. Thus `aspect-fit-portfolio-k2` keeps the depth 1.
  * - The named config `aspect-fit` wraps `maxrects`, because the registry strategy needs an inner strategy.
- * - Each option supports the shape kind `rect`, but `hole-degree` and `circle-quasi-physical` support only `circle`. `bbox` supports each kind.
- * - The order `input` and the options `none` support `rect` and `circle`. Thus a config of these two placements supports `circle`.
+ * - Each option supports the shape kind `rect`, but `hole-degree`, `circle-quasi-physical` and `circle-threshold` support only `circle`. `bbox` supports each kind.
+ * - The order `input` and the options `none` support `rect` and `circle`. Thus a config of these three placements supports `circle`.
  * - The members of `bbox` have `view: "bounds"`, so the checks give them the kind `rect`.
- * - Thus `spaceSize` with `polygon` or `free` counts only the configs with `bbox`. With `circle` it also counts the base configs of these two placements.
+ * - Thus `spaceSize` with `polygon` or `free` counts only the configs with `bbox`. With `circle` it also counts the base configs of these three placements.
  * - Each option of each strategy is a param, a stage or the members of a meta option. `PACK_SPACE_OPTIONS` tells the place.
+ * - The optional stage `refine` of roadmap item k213 moves the boxes of the output of a standalone placement. For each other placement, the composite of the same id does that.
+ * - A config with a composite has no stage `refine`: a meta option replaces the other stages. The function `refineWith` refines its output.
+ * - The optional stage `compact` of roadmap item k213 moves the boxes of the output of the other stages. It does not go with
+ *   `hole-degree`, `circle-quasi-physical` and `circle-threshold`. A config without it keeps its `configId`.
+ * - A member with `compact` packs with the strategy `compact` of the registry around the strategy of the member.
  */
 export const packSpace: StrategySpace = Object.freeze({
   schema: STRATEGY_SPACE_SCHEMA,
@@ -483,16 +558,19 @@ export const packSpace: StrategySpace = Object.freeze({
     { if: { stage: "placement", option: "push" }, then: { stage: "size-search", option: "none" } },
     { if: { stage: "placement", option: "hole-degree" }, then: { stage: "size-search", option: "none" } },
     { if: { stage: "placement", option: "hole-degree" }, then: { stage: "order", option: "input" } },
-    { if: { stage: "placement", option: "circle-quasi-physical" }, then: { stage: "size-search", option: "none" } },
-    { if: { stage: "placement", option: "circle-quasi-physical" }, then: { stage: "order", option: "input" } },
-    ...STANDALONE_PLACEMENTS.flatMap((option) => [
+    ...[...CIRCLE_SEARCHES, ...STANDALONE_PLACEMENTS].flatMap((option) => [
       { if: { stage: "placement", option }, then: { stage: "size-search", option: "none" } },
       { if: { stage: "placement", option }, then: { stage: "order", option: "input" } },
     ]),
     // The placement `push` does not read `input.links`, so a graph order has no effect on it.
-    ...GRAPH_ORDERS.map((option) => ({ if: { stage: "placement", option: "push" }, then: { not: { stage: "order", option } } })),
+    // Its option `sortOrder` takes only a sort order, so a bin order does not go with it.
+    ...[...GRAPH_ORDERS, ...BIN_ORDERS].map((option) => ({ if: { stage: "placement", option: "push" }, then: { not: { stage: "order", option } } })),
     // The size search `none` goes only with the placements of `NO_SIZE_SEARCH`. Each other placement (rows to guillotine) needs `log-sweep`.
     ...placementIds.filter((option) => !NO_SIZE_SEARCH.includes(option)).map((option) => ({ if: { stage: "size-search", option: "none" }, then: { not: { stage: "placement", option } } })),
+    // The stage `refine` goes with the standalone placements only.
+    ...REFINERS.flatMap((option) => NOT_REFINED.map((placement) => ({ if: { stage: "refine", option }, then: { not: { stage: "placement", option: placement } } }))),
+    // The circles of these placements can touch, so their boxes overlap, and a compaction of the boxes can make the circles overlap.
+    ...COMPACT_DIRECTIONS.flatMap((option) => CIRCLE_ONLY_PLACEMENTS.map((placement) => ({ if: { stage: "compact", option }, then: { not: { stage: "placement", option: placement } } }))),
   ],
   named: {
     ...SINGLE,
@@ -506,6 +584,9 @@ export const packSpace: StrategySpace = Object.freeze({
     "portfolio-fill-rows-bl": metaConfig("portfolio", [single("rows"), single("maxrects-bl")], { key: "fill" }),
     portfolio: metaConfig("cell-portfolio", pool),
     "aspect-fit": metaConfig("aspect-fit", [single("maxrects")]),
+    // The named config of the strategy compact (k213): maxrects, then the compaction up.
+    compact: { space: ENGINE, stages: { ...single("maxrects").stages, compact: { option: "up" } } },
+    "compact-maxrects-bl": { space: ENGINE, stages: { ...single("maxrects-bl").stages, compact: { option: "up" } } },
     select: metaConfig("select", [single("rows"), single("maxrects-bl")]),
     pack: metaConfig("select", [single("rows"), single("maxrects-bl")], { table: "pack" }),
     "restarts-maxrects-bl-k16": metaConfig("restarts", [single("maxrects-bl")], { iterations: 16 }),
@@ -526,6 +607,11 @@ export const packSpace: StrategySpace = Object.freeze({
     "genetic-maxrects-bl-k16": metaConfig("genetic", [single("maxrects-bl")], { iterations: 16, population: 4 }),
     "tabu-maxrects-bl-k16": metaConfig("tabu", [single("maxrects-bl")], { iterations: 16, neighbors: 4 }),
     anneal: metaConfig("anneal", [single("maxrects-bl")]),
+    walk: metaConfig("climb", [single("maxrects-bl")]),
+    "climb-maxrects-bl-k16": metaConfig("climb", [single("maxrects-bl")], { iterations: 16 }),
+    "threshold-maxrects-bl-k16": metaConfig("threshold", [single("maxrects-bl")], { iterations: 16 }),
+    "record-maxrects-bl-k16": metaConfig("record", [single("maxrects-bl")], { iterations: 16 }),
+    "late-maxrects-bl-k16": metaConfig("late", [single("maxrects-bl")], { iterations: 16 }),
     genetic: metaConfig("genetic", [single("maxrects-bl")]),
     tabu: metaConfig("tabu", [single("maxrects-bl")]),
     "relax-rows": metaConfig("relax", [single("rows")]),
@@ -598,12 +684,15 @@ export const PACK_SPACE_OPTIONS: Readonly<Record<string, Readonly<Record<string,
   "bottom-left": { sortOrder: "order", samples: "size-search.log-sweep.samples", rule: "placement.bottom-left.rule" } satisfies Places<BottomLeftStrategyOptions>,
   "best-fit": { sortOrder: "order", samples: "size-search.log-sweep.samples", side: "placement.best-fit.side" } satisfies Places<BestFitStrategyOptions>,
   "circle-quasi-physical": { iterations: "placement.circle-quasi-physical.iterations" } satisfies Places<CircleQuasiPhysicalOptions>,
+  "circle-threshold": { iterations: "placement.circle-threshold.iterations" } satisfies Places<CircleThresholdOptions>,
   portfolio: PORTFOLIO_PLACES,
   "aspect-fit": {
     strategy: "combine.aspect-fit.members",
     options: "combine.aspect-fit.members",
     targetAspect: "combine.aspect-fit.targetAspect",
   } satisfies Places<AspectFitStrategyOptions>,
+  // The options strategy and options of compact give the other stages of the config, and direction is the option of the stage compact (k213).
+  compact: { strategy: "compact", options: "compact", direction: "compact", sortOrder: "order" } satisfies Places<CompactStrategyOptions>,
   select: { members: "combine.select.members", table: "combine.select.table" } satisfies Places<SelectStrategyOptions>,
   restarts: {
     member: "combine.restarts.members",
@@ -649,6 +738,16 @@ export const PACK_SPACE_OPTIONS: Readonly<Record<string, Readonly<Record<string,
     tenure: "combine.tabu.tenure",
     neighbors: "combine.tabu.neighbors",
   } satisfies Places<TabuStrategyOptions>,
+  // The option accept of walk is the option of the stage combine. Each other option names its place in the option climb, or in the option that reads it.
+  walk: {
+    member: "combine.climb.members",
+    iterations: "combine.climb.iterations",
+    budgetWork: "combine.climb.budgetWork",
+    accept: "combine",
+    move: "combine.climb.move",
+    band: "combine.threshold.band",
+    history: "combine.late.history",
+  } satisfies Places<WalkStrategyOptions>,
   relax: { member: "combine.relax.members", strength: "combine.relax.strength", pull: "combine.relax-pull.pull" } satisfies Places<RelaxStrategyOptions>,
   force: { member: "combine.force.members", iterations: "combine.force.iterations", rounds: "combine.force.rounds" } satisfies Places<ForceStrategyOptions>,
   pack: {
@@ -674,10 +773,19 @@ export const PACK_SPACE_OPTIONS: Readonly<Record<string, Readonly<Record<string,
   "shelf-split-fit": {},
   "shelf-floor-ceiling": {},
   "shelf-knapsack": {},
+  "corner-points": {},
+  "extreme-points": {},
+  "skyline-score": {},
+  "five-block": { nodeLimit: "placement.five-block.nodeLimit" } satisfies Places<FiveBlockOptions>,
+  "width-reduction": { widths: "placement.width-reduction.widths", trials: "placement.width-reduction.trials", seed: null } satisfies Places<WidthReductionOptions>,
+  "global-place": { rounds: "placement.global-place.rounds", window: "placement.global-place.window", depth: "placement.global-place.depth", seed: null } satisfies Places<GlobalPlaceOptions>,
+  "maxrects-evolved": { score: "placement.maxrects-evolved.score" } satisfies Places<MaxRectsEvolvedOptions>,
   beam: { width: "placement.beam.width" } satisfies Places<BeamOptions>,
   "exact-strip": { nodeLimit: "placement.exact-strip.nodeLimit" } satisfies Places<ExactStripOptions>,
   "binary-height": { trials: "placement.binary-height.trials", seed: null, precision: null } satisfies Places<BinaryHeightOptions>,
-  "near-rects": { rounds: "placement.near-rects.rounds", cell: null, seed: null, settle: null } satisfies Places<NearRectsOptions>,
+  "near-rects": { rounds: "placement.near-rects.rounds", cell: null, seed: null, keep: null, settle: null } satisfies Places<NearRectsOptions>,
+  "learned-order": { samples: "placement.learned-order.samples", seed: null } satisfies Places<LearnedOrderOptions>,
+  "phi-nlp": { starts: "placement.phi-nlp.starts", seed: null } satisfies Places<PhiOptions>,
   "raster-nofit": { trials: "placement.raster-nofit.trials", cell: null, seed: null, settle: null } satisfies Places<RasterNofitOptions>,
   masonry: { method: "placement.masonry.method", columns: "placement.masonry.columns", columnWidth: null } satisfies Places<MasonryStrategyOptions>,
   treemap: { method: "placement.treemap.method", pivot: "placement.treemap.pivot" } satisfies Places<TreemapStrategyOptions>,
@@ -716,11 +824,16 @@ export const PACK_SPACE_LEFT_OUT: Readonly<Record<string, string>> = Object.free
   "pack.turnable": "It is a set of rectangles of the input. The `rotate` params of `maxrects`, `skyline` and `guillotine` make it.",
   "pack.turned": "It is a set that `pack` fills with the turned rectangles. It holds a result, not a choice.",
   "pack.tooLarge": "It is a set that `pack` fills with the rectangles that are too large. It holds a result, not a choice.",
+  "width-reduction.seed": SEED_ARGUMENT,
+  "global-place.seed": SEED_ARGUMENT,
   "binary-height.seed": SEED_ARGUMENT,
   "binary-height.precision": "It is a length, so one range does not fit each input. The default stops the search.",
   "near-rects.seed": SEED_ARGUMENT,
   "near-rects.cell": CELL_OF_INPUT,
   "near-rects.settle": SETTLE_LATER,
+  "near-rects.keep": "It picks the shortest layout of other points. A param adds configs with the same kinds of layout.",
+  "learned-order.seed": SEED_ARGUMENT,
+  "phi-nlp.seed": SEED_ARGUMENT,
   "raster-nofit.seed": SEED_ARGUMENT,
   "raster-nofit.cell": CELL_OF_INPUT,
   "raster-nofit.settle": SETTLE_LATER,
@@ -739,7 +852,7 @@ export const NAMED_VALUES: Readonly<Record<string, Readonly<Record<string, unkno
 });
 
 /** The single strategies of the registry. `baseConfig` gives their configs. */
-const SINGLE_STRATEGIES: readonly string[] = ["rows", "skyline", "shelf", "maxrects", "guillotine", "push", "hole-degree", "bottom-left", "best-fit", "circle-quasi-physical", ...STANDALONE_PLACEMENTS];
+const SINGLE_STRATEGIES: readonly string[] = ["rows", "skyline", "shelf", "maxrects", "guillotine", "push", "hole-degree", "bottom-left", "best-fit", ...CIRCLE_SEARCHES, ...STANDALONE_PLACEMENTS];
 
 /** This function tells if a value is an object and not a list. */
 const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> => typeof value === "object" && value !== null && !Array.isArray(value);
@@ -764,6 +877,25 @@ function memberOf(value: unknown): { strategy: string; options: Readonly<Record<
 const notMember = (member: string): string => `The strategy ${member} is not in the registry, and a composite finds only a member of the registry.`;
 
 /**
+ * This function gives the point of the strategy `compact` of roadmap item k213. It is the point of its inner strategy, with
+ * the direction as the option of the stage `compact`. With no inner strategy, the point is the named config `compact`.
+ */
+function compactPoint(options: Readonly<Record<string, unknown>>): StrategyPoint {
+  const { strategy: inner, options: innerOptions, direction = "up", sortOrder, ...rest } = options;
+  const extra = Object.keys(rest)[0];
+  if (extra !== undefined) return { ok: false, reason: `PACK_SPACE_OPTIONS has no place for the option compact.${extra}.` };
+  if (typeof direction !== "string" || !(COMPACT_DIRECTIONS as readonly string[]).includes(direction)) return { ok: false, reason: "The option compact.direction is up, left or left-up." };
+  if (inner === undefined) return innerOptions === undefined && sortOrder === undefined && direction === "up" ? { ok: true, config: packSpace.named!["compact"]! } : { ok: false, reason: "The strategy compact needs the option strategy." };
+  if (typeof inner !== "string") return { ok: false, reason: "The option compact.strategy is a strategy id." };
+  if (STANDALONE_PLACEMENTS.includes(inner)) return { ok: false, reason: notMember(inner) };
+  const order = sortOrder === undefined ? {} : { sortOrder };
+  const point = rawConfig(inner, { ...(isRecord(innerOptions) ? innerOptions : {}), ...order });
+  if (!point.ok) return { ok: false, reason: `The inner strategy ${inner} of compact has no point. ${point.reason}` };
+  if (compactOf(point.config) !== undefined) return { ok: false, reason: "A config has one stage compact, so the inner strategy of compact does not compact." };
+  return { ok: true, config: { ...point.config, stages: { ...point.config.stages, compact: { option: direction } } } };
+}
+
+/**
  * This function gives the point of `side-anchors`. The option `first` gives the params, and `strategy` with `strategyOptions` gives the member.
  * With no `first`, the point has the side `none`. The point is not the config of the member, because `side-anchors` has its own supports (roadmap item k193).
  */
@@ -779,11 +911,43 @@ function sideAnchorsPoint(options: Readonly<Record<string, unknown>>): StrategyP
   return { ok: true, config: metaConfig("side-anchors", [member.config], { side: first["side"], at: first["at"] }) };
 }
 
+/**
+ * This function gives the point of `walk`. The option `accept` gives the option of the stage `combine`, and the other options give its params.
+ * The params that the acceptance rule does not read go out, because they do not change the output.
+ */
+function walkPoint(options: Readonly<Record<string, unknown>>): StrategyPoint {
+  const accept = options["accept"] ?? "climb";
+  if (!(WALK_ACCEPTS as readonly unknown[]).includes(accept)) return { ok: false, reason: `The option walk.accept is one of ${WALK_ACCEPTS.join(", ")}, not ${String(accept)}.` };
+  const option = accept as (typeof WALK_ACCEPTS)[number];
+  const given = memberOf(options["member"] ?? { strategy: "maxrects", options: { rule: "bl" } });
+  if (given === undefined) return { ok: false, reason: "The option walk.member is not a strategy id or an entry with strategy and options." };
+  if (STANDALONE_PLACEMENTS.includes(given.strategy)) return { ok: false, reason: notMember(given.strategy) };
+  const member = rawConfig(given.strategy, given.options);
+  if (!member.ok) return { ok: false, reason: `The member ${given.strategy} of the option walk.member has no point. ${member.reason}` };
+  const reads = new Set(walkParams(option).map((p) => p.name));
+  const params: Record<string, string | number | boolean> = {};
+  for (const name of ["iterations", "move", "band", "history"]) {
+    const value = options[name];
+    if (value === undefined || !reads.has(name)) continue;
+    const v = paramValue(name, value);
+    if (v === undefined) return { ok: false, reason: `The value of the option walk.${name} is not a string, a number or a boolean.` };
+    params[name] = v;
+  }
+  if (options["budgetWork"] !== undefined) {
+    const v = paramValue("budgetWork", options["budgetWork"]);
+    if (v === undefined) return { ok: false, reason: "The value of the option walk.budgetWork is not a number." };
+    params["limitWork"] = true;
+    params["budgetWork"] = v;
+  }
+  return { ok: true, config: metaConfig(option, [member.config], params) };
+}
+
 /** This function gives the config of a strategy with its options before the checks of `checkConfig`. */
 function rawConfig(id: string, given: Readonly<Record<string, unknown>>): StrategyPoint {
   let options = Object.fromEntries(Object.entries(given).filter(([, value]) => value !== undefined));
   const places = PACK_SPACE_OPTIONS[id];
   if (places === undefined) return { ok: false, reason: `packSpace has no strategy ${id}.` };
+  if (id === "compact") return compactPoint(options);
   if (id === "pack") {
     if (Object.keys(options).length > 0) return { ok: false, reason: "The point of pack is the choice of pack without options. Give the strategy of options.strategy and its options." };
     return { ok: true, config: packSpace.named!["pack"]! };
@@ -808,6 +972,7 @@ function rawConfig(id: string, given: Readonly<Record<string, unknown>>): Strate
     }
   }
   if (id === "side-anchors") return sideAnchorsPoint(options);
+  if (id === "walk") return walkPoint(options);
   if (SINGLE_STRATEGIES.includes(id)) {
     try {
       return { ok: true, config: baseConfig(id, options) };
@@ -887,11 +1052,11 @@ const BBOX_CHECK: ShapeCheck = Object.freeze({ level: "safe" });
 const CIRCLE_CHECK: ShapeCheck = Object.freeze({ level: "safe" });
 
 /**
- * The placements that take the level `CIRCLE_CHECK`. `near-rects` and `raster-nofit` place the outline of each item (roadmap item k200).
+ * The placements that take the level `CIRCLE_CHECK`. `near-rects`, `phi-nlp` and `raster-nofit` place the outline of each item (roadmap item k200).
  * Two outlines that nest have bounding boxes that overlap, and the measures of `MEASURE_SPECS` read only `rect` items.
  * Thus these placements get only the hard rules, at the level `safe`.
  */
-const CIRCLE_PLACEMENTS: readonly string[] = ["hole-degree", "circle-quasi-physical", "near-rects", "raster-nofit"];
+const CIRCLE_PLACEMENTS: readonly string[] = ["hole-degree", ...CIRCLE_SEARCHES, "near-rects", "phi-nlp", "raster-nofit"];
 
 /** The id of the input in the breaks of `checkShapes`. A `PackInput` has no id. */
 const SHAPE_INPUT_ID = "pack-input";
@@ -923,7 +1088,7 @@ function runOf(config: StrategyConfig): Run {
   const p = place.params ?? {};
   if (place.option === "push") return { strategy: "push", options: { sortOrder, maxShovesPerItem: p["maxShovesPerItem"] } };
   if (place.option === "hole-degree") return { strategy: "hole-degree", options: { steps: p["steps"] } };
-  if (place.option === "circle-quasi-physical") return { strategy: "circle-quasi-physical", options: { iterations: p["iterations"] } };
+  if (CIRCLE_SEARCHES.includes(place.option)) return { strategy: place.option, options: { iterations: p["iterations"] } };
   if (STANDALONE_PLACEMENTS.includes(place.option)) return { strategy: place.option, options: { ...p } };
   const options: Record<string, unknown> = { sortOrder, samples: s["size-search"]!.params?.["samples"] };
   if (place.option === "shelf" && p["fit"] !== "none") options["fit"] = p["fit"];
@@ -948,10 +1113,23 @@ function runOf(config: StrategyConfig): Run {
   return { strategy: place.option, options };
 }
 
+/**
+ * This function gives the run of a member of a meta config. A member with the stage `compact` packs with the strategy
+ * `compact` of the registry around the run of its other stages (roadmap item k213). The order of the run goes to the
+ * option `sortOrder` of `compact`, so a search over orders takes the member.
+ */
+function memberRunOf(member: StrategyConfig): Run {
+  const run = runOf(member);
+  const direction = compactOf(member);
+  if (direction === undefined) return run;
+  const { sortOrder, ...options } = run.options;
+  return { strategy: "compact", options: { strategy: run.strategy, options, direction, ...(sortOrder === undefined ? {} : { sortOrder }) } };
+}
+
 /** This function gives the portfolio entry of a member: the name of a named config, else its `configId`, as the id. */
 function entryOf(member: StrategyConfig): PortfolioEntry {
   const id = configId(packSpace, member);
-  const run = runOf(member);
+  const run = memberRunOf(member);
   return { id: NAMES.get(id) ?? id, strategy: run.strategy, options: run.options };
 }
 
@@ -981,16 +1159,21 @@ function placementOf(config: StrategyConfig): string | undefined {
  * - The function checks the shape kinds of the items with `checkShapes` and `checkConfig`. A break causes `UnsupportedShape`.
  * - A `bbox` config supports each shape kind. The function checks only the hard rules on it, with `checkShapes` at the level `safe`.
  * - The caller checks the measures of a `bbox` output with `checkShapes`.
- * - A `hole-degree` or `circle-quasi-physical` config supports only circles. The function checks only the hard rules on it, at the level `safe`.
+ * - A `hole-degree`, `circle-quasi-physical` or `circle-threshold` config supports only circles. The function checks only the hard rules on it, at the level `safe`.
  * - The params `limitMembers` and `limitTime` of a portfolio give the options `maxMembers` and `budgetMs`.
  * - The param `limitTime` of `restarts` gives the options `limitTime` and `budgetMs` of the strategy `restarts`.
  * - The param `limitWork` of a portfolio and of `restarts` gives the option `budgetWork` (roadmap item k117).
- * - The param `limitWork` of `anneal`, `genetic` and `tabu` gives the option `budgetWork` too (roadmap item k26).
+ * - The param `limitWork` of `anneal`, `genetic`, `tabu` and the walks gives the option `budgetWork` too (roadmap items k26 and k212).
  * - A base config packs with its single strategy.
  * - A composite with a member of `STANDALONE_PLACEMENTS` causes `UnsupportedCell`, because a composite finds only a member of the registry.
  * - A meta config packs with `portfolio`, `select`, `aspect-fit`, `restarts`, `bbox`, `ruin-recreate`, `overlap-min`, `anneal`, `genetic` or `tabu`.
+ * - A walk (`climb`, `threshold`, `record` or `late`) packs with `walk`, and the option of the stage is its option `accept`.
  * - The members of `cell-portfolio` are the entries of `PORTFOLIO_SETS`. Other members break the `pool` and cause a `RangeError`.
  * - The output of each named config is equal to the output of the strategy or the benchmark entry of that name.
+ * - The stage `refine` gives the output of the other stages to `refineWith`. An input that the refiner does not take causes `UnsupportedCell`.
+ * - The stage `compact` moves the boxes of the output of the other stages and of the refiner, with `compactUp`, `compactLeft` or both.
+ * - A config with `compact` and an input with pair gaps or an item with a parent causes `UnsupportedCell`.
+ * - A member with `compact` packs with the strategy `compact` of the registry, so each composite takes it.
  */
 export function packConfig(input: PackInput, config: StrategyConfig, seed = 0): PackOutput {
   const boxes = { id: SHAPE_INPUT_ID, boxes: input.items };
@@ -1002,6 +1185,26 @@ export function packConfig(input: PackInput, config: StrategyConfig, seed = 0): 
   const shapeBreaks = [...shapes, ...found];
   if (shapeBreaks.length > 0) throw new UnsupportedShape(itemShapeOf(boxes), shapeBreaks);
   const c = canonicalConfig(packSpace, config);
+  const refiner = c.stages["refine"]?.option as Refiner | undefined;
+  // The stage refuses an input before the other stages pack.
+  if (refiner !== undefined) assertRefinable(input, refiner);
+  const direction = compactOf(c);
+  // The stage compact refuses an input before the other stages pack, as the strategy compact does (k213).
+  if (direction !== undefined) assertSupported(strategy("compact").supports, input);
+  const packed = packStages(input, c, seed);
+  // The compaction comes last, thus it also takes the slack that a refiner leaves.
+  const output = refiner === undefined ? packed : refineWith(input, packed, refiner, seed);
+  return direction === undefined ? output : compactWith(input, output, direction);
+}
+
+/** This function gives the option of the stage `compact` of a canonical config, or `undefined` for a config without it. */
+function compactOf(config: StrategyConfig): CompactDirection | undefined {
+  const compact = config.stages["compact"];
+  return compact === null || compact === undefined ? undefined : (compact.option as CompactDirection);
+}
+
+/** This function packs an input with a canonical config of `packSpace`, without the stages `refine` and `compact`. */
+function packStages(input: PackInput, c: StrategyConfig, seed: number): PackOutput {
   const combine = c.stages["combine"];
   if (combine === null || combine === undefined) {
     const run = runOf(c);
@@ -1046,6 +1249,13 @@ export function packConfig(input: PackInput, config: StrategyConfig, seed = 0): 
       return packWith("genetic", input, { member: entryOf(members[0]!), iterations: params["iterations"], population: params["population"], mutation: params["mutation"], ...work }, seed);
     case "tabu":
       return packWith("tabu", input, { member: entryOf(members[0]!), iterations: params["iterations"], tenure: params["tenure"], neighbors: params["neighbors"], ...work }, seed);
+    case "climb":
+    case "threshold":
+    case "record":
+    case "late": {
+      const own = { ...(params["band"] === undefined ? {} : { band: params["band"] }), ...(params["history"] === undefined ? {} : { history: params["history"] }) };
+      return packWith("walk", input, { member: entryOf(members[0]!), accept: combine.option, iterations: params["iterations"], move: params["move"], ...own, ...work }, seed);
+    }
     case "relax":
       return packWith("relax", input, { member: entryOf(members[0]!), strength: params["strength"] }, seed);
     case "relax-pull":
@@ -1053,12 +1263,12 @@ export function packConfig(input: PackInput, config: StrategyConfig, seed = 0): 
     case "force":
       return packWith("force", input, { member: entryOf(members[0]!), iterations: params["iterations"], rounds: params["rounds"] }, seed);
     case "side-anchors": {
-      const run = runOf(members[0]!);
+      const run = memberRunOf(members[0]!);
       const first = params["side"] === "none" ? {} : { first: { side: params["side"], at: params["at"] } };
       return packWith("side-anchors", input, { strategy: run.strategy, strategyOptions: run.options, ...first }, seed);
     }
     default: {
-      const run = runOf(members[0]!);
+      const run = memberRunOf(members[0]!);
       return wrapped(run.strategy, run.options, { ...params, aspectFit: true }, input, seed);
     }
   }

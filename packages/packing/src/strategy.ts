@@ -1,6 +1,7 @@
 import { itemShapeOf as contractItemShape, type ClaimBreak } from "@mark1russell7/layout-contract";
 import { mulberry32 as homeMulberry32 } from "@mark1russell7/rigor-generators";
-import type { LayoutContainer, PackInput, PackOutput, Region } from "./contract.ts";
+import type { Item, LayoutContainer, PackInput, PackOutput, Region } from "./contract.ts";
+import { assertInputNumbers } from "./input-numbers.ts";
 
 /**
  * For each dimension of the taxonomy, the values that a strategy supports. `docs/research/TAXONOMY.md` gives the values.
@@ -217,8 +218,37 @@ export function supportsCell(supports: Supports, cell: Partial<Record<Dimension,
   return unsupportedOf(supports, cell) === undefined;
 }
 
-/** This function throws `UnsupportedCell` for the first value of the cell of an input that `supports` does not hold. */
+/** The start of the message of a refusal. */
+const REFUSES = "The strategy refuses the input: ";
+
+/** This function gives an `UnsupportedCell` for a refusal of an input that no dimension of the taxonomy tells, for example a gap. */
+export function refusal(reason: string): UnsupportedCell {
+  const error = new UnsupportedCell("containerSize", "refused");
+  error.message = `${REFUSES}${reason.replace(/\.$/u, "")}.`;
+  return error;
+}
+
+/** This function gives the text of a bench record for a result of `refusal`: `refused:` and the reason. Each other error gives `undefined`. */
+export function refusalRecord(error: UnsupportedCell): string | undefined {
+  return error.value === "refused" && error.message.startsWith(REFUSES) ? `refused: ${error.message.slice(REFUSES.length, -1)}` : undefined;
+}
+
+/** This function gives the reason that each strategy refuses the size of an item, or `null` for an item with an area. */
+export function sizeRefusal(item: Pick<Item, "id" | "w" | "h">): string | null {
+  return item.w > 0 && item.h > 0 && Number.isFinite(item.w) && Number.isFinite(item.h) ? null : `item ${item.id} needs positive finite sizes`;
+}
+
+/**
+ * This function throws `UnsupportedCell` for the first value of the cell of an input that `supports` does not hold.
+ * Before that, it throws a `RangeError` for a number that is not legal, for example a NaN width. The error names the field.
+ * Each strategy calls it first. Thus it also refuses an item with no area, and no packer needs a rule for such an item.
+ */
 export function assertSupported(supports: Supports, input: PackInput): void {
+  assertInputNumbers(input);
   const miss = unsupportedOf(supports, cellOf(input));
   if (miss) throw new UnsupportedCell(miss.dimension, miss.value);
+  for (const item of input.items) {
+    const reason = sizeRefusal(item);
+    if (reason !== null) throw refusal(reason);
+  }
 }

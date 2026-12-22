@@ -39,8 +39,8 @@ export interface BinaryHeightResult {
   readonly decoded: number;
 }
 
-/** A box of the input, with its index in the input. */
-interface Box {
+/** A box of the input, with its index in the input. `packWidthReduction` also uses the boxes, the layouts and the search of this module. */
+export interface Box {
   readonly index: number;
   readonly w: number;
   readonly h: number;
@@ -63,7 +63,7 @@ interface Spot {
 }
 
 /** The layout of an order under a height limit. `missing` is the area of the boxes with no place. */
-interface Layout {
+export interface Layout {
   readonly order: readonly Box[];
   readonly spots: readonly Spot[];
   readonly missing: number;
@@ -143,7 +143,7 @@ function raised(skyline: readonly Segment[], x: number, w: number, top: number):
  * This function gives the layout of an order. Each box goes to the lowest place under the limit, against the left or the right end of a skyline piece.
  * A tie goes to the least waste under the box, then to the left. A box with no place stays out, and its area counts in `missing`.
  */
-function decode(order: readonly Box[], width: number, limit: number): Layout {
+export function decode(order: readonly Box[], width: number, limit: number): Layout {
   let skyline: Segment[] = [{ x: 0, w: width, y: 0 }];
   const spots: Spot[] = [];
   let missing = 0;
@@ -173,13 +173,33 @@ function decode(order: readonly Box[], width: number, limit: number): Layout {
 }
 
 /** This function gives the three first orders of the search: the largest area first, the highest first, the widest first. A tie goes to the input order. */
-function firstOrders(boxes: readonly Box[]): Box[][] {
+export function firstOrders(boxes: readonly Box[]): Box[][] {
   const by = (key: (b: Box) => number): Box[] => [...boxes].sort((a, b) => key(b) - key(a) || a.index - b.index);
   return [by((b) => b.w * b.h), by((b) => b.h), by((b) => b.w)];
 }
 
+/** This function gives the boxes of the input. A square has no turn. */
+export function boxesOf(input: PackInput): Box[] {
+  return input.items.map((item, index) => ({ index, w: item.w, h: item.h, turns: item.turnable === true && item.w !== item.h }));
+}
+
+/**
+ * This function looks for an order that places each box under a height limit. It starts with `order`, and it changes the order with random moves.
+ * A move stays when the area of the boxes with no place does not grow. The search ends at a full layout or after `trials` orders.
+ */
+export function searchOrder(order: readonly Box[], width: number, limit: number, trials: number, r: () => number): { layout: Layout; decoded: number } {
+  let layout = decode(order, width, limit);
+  let decoded = 1;
+  while (decoded < trials && layout.missing > 0 && order.length > 1) {
+    const tried = decode(moved(layout.order, r), width, limit);
+    decoded++;
+    if (tried.missing <= layout.missing) layout = tried;
+  }
+  return { layout, decoded };
+}
+
 /** This function gives the output of a layout. */
-function outputOf(input: PackInput, layout: Layout, width: number): PackOutput {
+export function outputOf(input: PackInput, layout: Layout, width: number): PackOutput {
   const places = new Map<number, Placement>();
   for (const s of layout.spots) {
     const item = input.items[s.index]!;
@@ -193,7 +213,8 @@ function outputOf(input: PackInput, layout: Layout, width: number): PackOutput {
  *
  * - The range goes from the area bound to the height of the best first layout.
  * - Each step takes the middle of the range as a limit. A swap search looks for an order that places each item under the limit.
- * - A layout lowers the top of the range to its own height. A failed search raises the bottom of the range to the limit.
+ * - A layout lowers the top of the range to its own height or to the limit, the lower of the two. A failed search raises the bottom to the limit.
+ * - Thus each step makes the range at most half as long, and the search ends for each `precision` above 0.
  *
  * The same input and options give the same bytes. The result carries no proof: `exactStrip` gives proved heights for small inputs.
  */
@@ -202,7 +223,7 @@ export function packBinaryHeight(input: PackInput, options: BinaryHeightOptions 
   const trials = options.trials ?? DEFAULT_TRIALS;
   const precision = options.precision ?? DEFAULT_PRECISION;
   if (input.items.length === 0) return { output: { placements: [], overflow: [], size: { w: width, h: 0 }, moved: [] }, height: 0, firstHeight: 0, steps: 0, decoded: 0 };
-  const boxes: Box[] = input.items.map((item, index) => ({ index, w: item.w, h: item.h, turns: item.turnable === true && item.w !== item.h }));
+  const boxes = boxesOf(input);
   const firsts = firstOrders(boxes).map((order) => decode(order, width, Infinity));
   let best = firsts.reduce((a, b) => (b.top < a.top ? b : a));
   const firstHeight = best.top;
@@ -211,18 +232,19 @@ export function packBinaryHeight(input: PackInput, options: BinaryHeightOptions 
   let steps = 0;
   let decoded = firsts.length;
   const r = stepRandom(options.seed ?? 0, BINARY_HEIGHT_STAGE);
-  while (best.top - low > precision) {
-    const limit = low + (best.top - low) / 2;
+  // The top of the range is its own number: `decode` reads the limit with `EPS`, so a layout can end above the limit.
+  let high = best.top;
+  while (high - low > precision) {
+    const limit = low + (high - low) / 2;
+    // No float is between the two ends
+    if (limit <= low || limit >= high) break;
     steps++;
-    let current = decode(best.order, width, limit);
-    decoded++;
-    for (let t = 1; t < trials && current.missing > 0 && boxes.length > 1; t++) {
-      const tried = decode(moved(current.order, r), width, limit);
-      decoded++;
-      if (tried.missing <= current.missing) current = tried;
-    }
-    if (current.missing === 0) best = current;
-    else low = limit;
+    const found = searchOrder(best.order, width, limit, trials, r);
+    decoded += found.decoded;
+    if (found.layout.missing === 0) {
+      high = Math.min(limit, found.layout.top);
+      if (found.layout.top <= best.top) best = found.layout;
+    } else low = limit;
   }
   return { output: outputOf(input, best, width), height: best.top, firstHeight, steps, decoded };
 }

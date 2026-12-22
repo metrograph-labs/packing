@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { NO_BREAKS, readHard } from "../bench/hard-read.ts";
 import { checkHard, outputHash, packWith, rectGrid, toPackInput, type PackInput } from "./index.ts";
 
 // Roadmap item k22: the skyline rules bl and mw, the waste map and the turns. Made-up inputs of the generators only.
@@ -25,21 +26,14 @@ function inputOf(seed: number, size: (typeof SIZES)[number], shape: (typeof SHAP
   return { ...input, items };
 }
 
-/** The hard rules of the contract that each variant keeps: no overlap, in the container, and the locked items in place. */
-const hardOf = (input: PackInput, options: Record<string, unknown>): Record<string, number> => {
-  const hard = checkHard(input, packWith("skyline", input, options));
-  return { "no-overlap": hard["no-overlap"], "in-container": hard["in-container"], "locked-kept": hard["locked-kept"] };
-};
-
 describe("the skyline variants of k22", () => {
   it("pack with no overlap, in the container, and around the locked items and the holes", () => {
-    const zero = { "no-overlap": 0, "in-container": 0, "locked-kept": 0 };
     for (const size of SIZES) {
       for (const shape of SHAPES) {
         for (const obstacles of OBSTACLES) {
           for (let seed = 1; seed <= 2; seed++) {
             const input = inputOf(seed, size, shape, obstacles);
-            for (const options of VARIANTS) expect(hardOf(input, options), `${size} ${shape} ${obstacles} ${seed} ${JSON.stringify(options)}`).toEqual(zero);
+            for (const options of VARIANTS) expect(readHard(input, packWith("skyline", input, options)), `${size} ${shape} ${obstacles} ${seed} ${JSON.stringify(options)}`).toEqual(NO_BREAKS);
           }
         }
       }
@@ -105,6 +99,26 @@ describe("the skyline variants of k22", () => {
     expect(bl.size.h).toBe(7);
     expect(mw.size.h).toBe(9);
     expect(mw.trace!.at(-1)!.measures!["move.minWaste"]).toBe(1);
+  });
+
+  it("puts a box after an obstacle that ends each window of its first free ranges", () => {
+    // After `tall`, the cells 0 to 2 start at 12. The cells of the circle end at about 13. Thus `wide` goes under the circle.
+    const input: PackInput = {
+      container: { w: 10, fixed: "width" },
+      items: [
+        { id: "tall", w: 3, h: 12 },
+        { id: "wide", w: 10, h: 5 },
+      ],
+      obstacles: [{ id: "c", region: { kind: "circle", cx: 5, cy: 15, r: 2 } }],
+    };
+    for (const options of [{}, ...VARIANTS]) {
+      const output = packWith("skyline", input, options);
+      expect(output.overflow, JSON.stringify(options)).toEqual([]);
+      expect(checkHard(input, output), JSON.stringify(options)).toEqual({ "no-overlap": 0, "in-container": 0, "locked-kept": 0, complete: 0 });
+      const wide = output.placements.find((q) => q.id === "wide")!;
+      expect(wide.y, JSON.stringify(options)).toBeGreaterThanOrEqual(17);
+      expect(wide.y, JSON.stringify(options)).toBeLessThan(17.01);
+    }
   });
 
   it("turns a turnable item that fits only when it turns", () => {

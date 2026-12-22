@@ -2,9 +2,20 @@
 // `docs/PACKER.md`, "The vertical compaction", tells the rule. The steps come from the classic compactor of
 // react-grid-layout, for boxes with real sizes. Along `x`, the same sweep is the one-dimensional compaction of a constraint graph.
 
-import { boundsOf } from "@mark1russell7/layout-contract";
+import { boundsOf, translate } from "@mark1russell7/layout-contract";
 import { RECORD_EPS, marginOf, turnItem, type Item, type PackInput, type PackOutput, type Placement } from "./contract.ts";
-import { containerBounds, extentOf } from "./frame.ts";
+import { buildFrame, containerBounds, extentOf } from "./frame.ts";
+import { spaceOf, spanAcross, spanAlong, type FreeSpace } from "./space.ts";
+import { refusal } from "./strategy.ts";
+
+/**
+ * The directions of a compaction of roadmap item k213: `up` (`compactUp`), `left` (`compactLeft`), and `left-up`
+ * (`compactLeft`, then `compactUp`). They are the options of the stage `compact` of `packSpace`.
+ */
+export const COMPACT_DIRECTIONS = ["up", "left", "left-up"] as const;
+
+/** One direction of `COMPACT_DIRECTIONS`. */
+export type CompactDirection = (typeof COMPACT_DIRECTIONS)[number];
 
 /** A rectangle with the margins and half of the gap. */
 export interface Box {
@@ -22,13 +33,14 @@ export function boxOf(item: Item, place: Placement, half: number): { readonly bo
   return { box: { x: place.x - m.left - half, y: place.y - dy, w: turned.w + m.left + m.right + 2 * half, h: turned.h + m.top + m.bottom + 2 * half }, dy };
 }
 
-/** This function gives the walls: the locked items and the obstacles at their final places. */
-function wallsOf(input: PackInput, output: PackOutput, places: ReadonlyMap<string, Placement>, half: number): Box[] {
+/** This function gives the walls: the locked items, and the obstacles at their final places when `obstacles` is `true`. */
+function wallsOf(input: PackInput, output: PackOutput, places: ReadonlyMap<string, Placement>, half: number, obstacles: boolean): Box[] {
   const walls: Box[] = [];
   for (const item of input.items) {
     const place = places.get(item.id);
     if (item.locked === true && place !== undefined) walls.push(boxOf(item, place, half).box);
   }
+  if (!obstacles) return walls;
   const moved = new Map(output.moved.map((m) => [m.id, m] as const));
   for (const o of input.obstacles ?? []) {
     const b = boundsOf(o.region);
@@ -56,9 +68,43 @@ function nearOf(box: Box, before: readonly Box[], wall: number, axis: Axis): num
   return Math.min(near, box[p]);
 }
 
+/** The free space of the container and of the obstacles at their final places, with the corner of its frame. */
+interface Room {
+  readonly space: FreeSpace;
+  readonly origin: { readonly x: number; readonly y: number };
+}
+
+/**
+ * This function gives the free space of a container with an outline or of an obstacle that is not a rectangle.
+ * It gives `undefined` for a plain container: then the walls are enough. The items are not a part of the space.
+ */
+function roomOf(input: PackInput, output: PackOutput): Room | undefined {
+  const moved = new Map(output.moved.map((m) => [m.id, m] as const));
+  const obstacles = (input.obstacles ?? []).map((o) => {
+    const at = moved.get(o.id);
+    if (at === undefined) return o;
+    const b = boundsOf(o.region);
+    return { ...o, region: translate(o.region, at.x - b.x, at.y - b.y) };
+  });
+  const bare: PackInput = { ...input, items: [], obstacles };
+  const frame = buildFrame(bare);
+  const space = spaceOf(bare, frame);
+  return space.plain ? undefined : { space, origin: { x: frame.ox, y: frame.oy } };
+}
+
+/**
+ * This function gives the near end of the free span that holds a box, along an axis. A box that is in no free span
+ * stays at its place. Then the space is narrower than the hard rules by the float noise, or the layout is not legal.
+ */
+function spanStart({ space, origin }: Room, box: Box, axis: Axis): number {
+  const [p] = FIELDS[axis];
+  const at = { ...box, x: box.x - origin.x, y: box.y - origin.y };
+  const span = axis === "x" ? spanAcross(space, at) : spanAlong(space, at);
+  return span === undefined ? box[p] : span.start + origin[p];
+}
+
 /** This function moves each free box along an axis, in the order of the near edge, the far edge across and the input. */
 function compactAlong(input: PackInput, output: PackOutput, axis: Axis, name: string): PackOutput {
-  if (input.container.shape !== undefined) throw new RangeError(`${name} does not take a container with a shape.`);
   if ((input.pairGaps?.length ?? 0) > 0) throw new RangeError(`${name} does not take pair gaps.`);
   if (input.items.some((item) => item.parent !== undefined)) throw new RangeError(`${name} does not take an item with a parent.`);
 
@@ -68,7 +114,8 @@ function compactAlong(input: PackInput, output: PackOutput, axis: Axis, name: st
   const half = (input.gap ?? 0) / 2;
   const origin = containerBounds(input);
   const wall = origin[p] + (input.container.inset ?? 0) - half;
-  const before = wallsOf(input, output, places, half);
+  const room = roomOf(input, output);
+  const before = wallsOf(input, output, places, half, room === undefined);
 
   const free = output.placements
     .map((place, order) => {
@@ -82,7 +129,7 @@ function compactAlong(input: PackInput, output: PackOutput, axis: Axis, name: st
 
   const after = new Map<string, Placement>();
   for (const { place, box, offset } of free) {
-    const near = nearOf(box, before, wall, axis);
+    const near = nearOf(box, before, room === undefined ? wall : spanStart(room, box, axis), axis);
     before.push({ ...box, [p]: near });
     after.set(place.id, { ...place, [p]: near + offset });
   }
@@ -99,8 +146,9 @@ function compactAlong(input: PackInput, output: PackOutput, axis: Axis, name: st
  * - A locked item and an obstacle stay at their places, and the boxes stop at them.
  * - A box keeps its `x`, and it does not go down. A box does not jump past another box.
  * - A side of a free size goes to the new far edge. The function does not change an argument.
+ * - In a container with a shape, a box stops at the outline and at each hole. The same rule holds for an obstacle with an outline.
  *
- * @throws RangeError for a container with a shape, for pair gaps, and for an item with a parent.
+ * @throws RangeError for pair gaps and for an item with a parent.
  */
 export function compactUp(input: PackInput, output: PackOutput): PackOutput {
   return compactAlong(input, output, "y", "compactUp");
@@ -115,9 +163,39 @@ export function compactUp(input: PackInput, output: PackOutput): PackOutput {
  * - A locked item and an obstacle stay at their places, and the boxes stop at them.
  * - A box keeps its `y`, and it does not go right. A box does not jump past another box.
  * - A side of a free size goes to the new far edge. The function does not change an argument.
+ * - In a container with a shape, a box stops at the outline and at each hole. The same rule holds for an obstacle with an outline.
  *
- * @throws RangeError for a container with a shape, for pair gaps, and for an item with a parent.
+ * @throws RangeError for pair gaps and for an item with a parent.
  */
 export function compactLeft(input: PackInput, output: PackOutput): PackOutput {
   return compactAlong(input, output, "x", "compactLeft");
+}
+
+/** The id of the trace stage of `compactWith`. Its measure `move.compact` is the count of the boxes that moved. */
+export const COMPACT_STAGE = "compact";
+
+/**
+ * This function compacts a layout in one direction of `COMPACT_DIRECTIONS` (roadmap item k213). The stage `compact` of
+ * `packSpace` and the strategy `compact` of the registry use it. The output gets the trace stage `compact` with the
+ * measure `move.compact`: the count of the boxes that moved.
+ *
+ * @throws UnsupportedCell for an input that `compactUp` or `compactLeft` refuses, with the reason of the refusal.
+ * @throws RangeError for a direction outside `COMPACT_DIRECTIONS`.
+ */
+export function compactWith(input: PackInput, output: PackOutput, direction: CompactDirection): PackOutput {
+  if (!COMPACT_DIRECTIONS.includes(direction)) throw new RangeError(`The direction of a compaction is up, left or left-up, not ${String(direction)}.`);
+  let compacted: PackOutput;
+  try {
+    compacted = direction === "up" ? compactUp(input, output) : direction === "left" ? compactLeft(input, output) : compactUp(input, compactLeft(input, output));
+  } catch (error) {
+    if (error instanceof RangeError) throw refusal(error.message);
+    throw error;
+  }
+  const before = new Map(output.placements.map((p) => [p.id, p]));
+  const moved = compacted.placements.filter((p) => {
+    const old = before.get(p.id);
+    return old === undefined || old.x !== p.x || old.y !== p.y;
+  }).length;
+  const stage = { id: COMPACT_STAGE, measures: { "move.compact": moved } };
+  return { ...compacted, trace: [...(compacted.trace ?? []), stage] };
 }

@@ -24,6 +24,7 @@ The functions:
 | `measureChange(baseInput, baseOutput, changeInput, changeOutput)` | The stability measures of a change pair. The items match by id. |
 | `isDeterministic(first, second)` | The measure `pack.deterministic` of two runs. |
 | `gapToOpt(input, output, known)` | The measure `pack.gapToOpt`: the distance from the known best value of the input. |
+| `partMeasures(input, output)` | The measures of pack-around, and the fill of each part of the free space. |
 | `anchorStability(input, strategy, id, step, options?)` | The measures `pack.anchor.*`: how far the other items move when one anchor moves. |
 | `MEASURE_SPECS` | The family, the unit, the direction, the range and the minimum effect of each id. Each guard also has its `floor` and its `tol`. |
 
@@ -319,15 +320,15 @@ The adversarial search of roadmap item k47 (`bench/adversary.ts`) finds the inpu
 | Id | Unit | Direction | Range |
 |---|---|---|---|
 | `pack.stability.moved` | share | lower | 0 to 1 |
-| `pack.stability.mean` | container widths | lower | 0 or more |
-| `pack.stability.q95` | container widths | lower | 0 or more |
+| `pack.stability.mean` | W | lower | 0 or more |
+| `pack.stability.q95` | W | lower | 0 or more |
 
 A change pair is the run on a base input and the run on its variant. The variant names the base in `base`, and its change in `change` (FORMAT). The items match by id.
 
 - **An item stays** when both inputs have it and both outputs place it. The added and the removed items do not count.
 - **An item moved** when its `x` or its `y` changed by more than `RECORD_EPS`, or when its turn changed.
 - **The distance** of an item is the length of the move of its top-left corner: `d = sqrt(dx^2 + dy^2)`.
-- **The unit** `U` is the larger width of the two output sizes. A `U` of 0 becomes 1.
+- **The unit** `U` is the larger width of the two output sizes. A `U` of 0 becomes 1. The unit text `W` of the spec is one `U`.
 
 **`pack.stability.moved`** is the share of the staying items that moved.
 
@@ -453,11 +454,44 @@ The rules:
 - `anchorStep` gives the step of the bench: 1% of the container width along the wall of the anchor. The section "Stability when an anchor moves" of `docs/BENCH.md` tells it.
 - The cost is `k + 1` packs for each anchor. A composite strategy multiplies it with the packs of its members.
 
+## Pack-around
+
+Since roadmap item k44, `partMeasures` of `src/part-measures.ts` gives the measures of a layout around obstacles. The function `measure` does not give them. The bench adds them to a record only for an input with an obstacle or a locked item.
+
+| Id | Unit | Direction | Range |
+|---|---|---|---|
+| `pack.part.fill` | share | higher | 0 to 1 |
+| `pack.slivers` | share | lower | 0 to 1 |
+| `pack.order.partBreaks` | count | lower | 0 or more |
+
+- **A part** is a free span of the split `obstacle-cuts`: a rectangle between the edges of the obstacles and the locked items.
+- **The place** of an item is its box with its margin, grown by half the gap on each side. Thus an exact tiling with a gap has no waste.
+- **The free area** `F` is the area of the parts, cut at the lower edge of the lowest place. The space below the last box is not waste.
+- A locked item is not a place, because the packer did not choose its position.
+
+**`pack.part.fill`** is the area of the places in the parts, divided by `F`. A place that goes across 2 parts counts in each part with its own area there. The list `parts` gives the same share for each part.
+
+**`pack.slivers`** is the empty area that is too narrow to use, divided by `F`.
+
+- Let `s` be the smallest side of the places. A point of the empty space is open when a square of the side `s` covers it and stays in the empty space.
+- A sliver is an empty point that is not open. No place of the layout has room there.
+- The empty share is `1 - pack.part.fill`. Thus `pack.slivers` is never more than that share, and the difference is the open space.
+
+**`pack.order.partBreaks`** counts the steps back between the parts.
+
+- The part of a box is the part with the largest area of its place. The first part wins a tie.
+- Take the boxes in the order of their rank. Each step to an earlier part counts as 1.
+- A reader who reads one part after the other then finds the boxes in order when the value is 0.
+
+`partMeasures` gives `undefined` in these cases: a shaped container, a free width, no fixed side, an obstacle that moves, an obstacle that is not a rectangle, and a layout with no box.
+
+The stability when an obstacle moves is `pack.anchor.*`, in the section "Stability when an anchor moves".
+
 ## Determinism
 
 | Id | Unit | Direction | Range |
 |---|---|---|---|
-| `pack.deterministic` | boolean | `true` is better | `true` or `false` |
+| `pack.deterministic` | share | `true` is better | `true` or `false` |
 
 **`pack.deterministic`** is `true` when two runs with the same input, the same options and the same seed give the same layout.
 
@@ -465,6 +499,7 @@ The rules:
 - The placements match by id. Their order in the list does not count. The numbers must be equal, with no tolerance.
 - The trace is not part of the rule, because its times change from run to run.
 - The field `deterministic` of a record holds this value. The promotion rule needs `true` (its hard rule test).
+- `MEASURE_SPECS` gives it as 0 or 1, with the unit text `share`. The contract has one unit word for each value from 0 to 1.
 
 ## Speed and search
 
@@ -578,8 +613,8 @@ The floor rule of PROMOTION ([the floor rule](https://github.com/metrograph-labs
 | `pack.order.inversions` | 0 | 0 | Each new inversion is a loss. |
 | `pack.overflow` | 0 | 0 | A count. Each new unplaced item in a fixed container is a loss. |
 | `pack.aspectError` | 0 | 0.01 (natural log) | An exact tiling gives the default an error of 0. The tolerance is approximately 1% of the aspect. |
-| `pack.stability.mean` | 0 | 0.005 container widths | The default often moves no item. |
-| `pack.stability.q95` | 0 | 0.01 container widths | The default often moves no item. |
+| `pack.stability.mean` | 0 | 0.005 W | The default often moves no item. |
+| `pack.stability.q95` | 0 | 0.01 W | The default often moves no item. |
 | `pack.stability.moved` | 0 | 0.02 | On a small change, the default often moves no item. The tolerance is 2% of the items that stay. |
 
 - The other measures have no `floor` and no `tol`.
@@ -616,11 +651,14 @@ Since 0.2.2, each measure of `MEASURE_SPECS` has the field `minEffect` of `Measu
 | `pack.stability.moved` | 0.02 | The tolerance of the guard. |
 | `pack.stability.mean` | 0.005 | The tolerance of the guard. |
 | `pack.stability.q95` | 0.01 | The tolerance of the guard. |
-| `pack.deterministic` | 0 | A boolean as 0 or 1. |
+| `pack.deterministic` | 0 | A boolean as 0 or 1. Its unit text is `share`, the one unit of a value from 0 to 1. |
 | `pack.search.widths` | 0 | A count. |
 | `pack.search.ms` | none | A time. The times of CI change from run to run, and the time test of PROMOTION has its own rule. |
 | `pack.gap` | 0.005 | A share of a bound. A change of 0.005 counts. |
 | `pack.gapToOpt` | 0.005 | Half of 1 percent of the known best value. |
+| `pack.part.fill` | 0.005 | A share of an area from 0 to 1. |
+| `pack.slivers` | 0.005 | A share of an area from 0 to 1. |
+| `pack.order.partBreaks` | 0 | A count. |
 
 - A measure with no `minEffect` uses `RECORD_EPS` in `compareMeasure`.
 - The test `src/overflow.test.ts` pins this table, and it compares values with `compareMeasure` of the contract.

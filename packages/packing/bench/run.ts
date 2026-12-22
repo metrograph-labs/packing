@@ -6,6 +6,7 @@ import {
   anchorStep,
   outputHash,
   boundMeasures,
+  partMeasures,
   BOUND_KINDS,
   checkHard,
   corpus,
@@ -34,11 +35,13 @@ import { declaredClaimOf, HARD_RULE_VERSION, type Carried, type DeclaredClaim, t
 import { controlFactor, type GroupFactor } from "@mark1russell7/rigor-bench";
 import { portfolioWith } from "../src/portfolio.ts";
 import { packWith as registryPackWith, strategy as registryStrategy } from "../src/registry.ts";
-import { refusalRecord } from "../src/standalone-strategies.ts";
+import { refusalRecord } from "../src/strategy.ts";
+import { abbaOrder, type BaselineArm, type BaselineTimes } from "./baseline.ts";
 import { assertClaim, declaredCounts, DECLARED_IDS } from "./claims.ts";
-import { benchEntry, benchPack, benchStrategy } from "./controls.ts";
-import { COMPOSITE_IDS, ENTRIES, type BenchEntry } from "./entries.ts";
+import { benchEntry, benchPack, benchStrategy, choiceOf, isControl, type ControlChoice } from "./controls.ts";
+import { COMPOSITE_IDS, ENTRIES, FREE_FORM_ENTRIES, type BenchEntry } from "./entries.ts";
 import { gapToBound, GAP_TO_BOUND } from "./gap-to-bound.ts";
+import { allocatedBytes, allocOfPass } from "./heap.ts";
 import { compositeMembersOf, type CompositeMembers, type HeldOut, type PortfolioOptions } from "./portfolio.ts";
 import { moveCounts, OUTSIDE_EXACT, screenMarkdown, screenOf, shapesOf, type BenchScreen } from "./screen.ts";
 
@@ -122,6 +125,12 @@ export interface MeasuredRecord extends BenchRecordHead {
    * The time of the record is thus one time, and the time gate does not read it.
    */
   oneRun?: true;
+  /** The bytes that one pass allocates on the heap (`allocOfPass`). Only a run with the option `heap` has it. */
+  allocBytes?: number;
+  /** The times of the baseline arm, and the ratio of the two arms. Only a run with a baseline has it, on a pair that the baseline packs. */
+  baseline?: BaselineTimes;
+  /** The member and the width that the control `fill-trick` chose (roadmap item k178). Each other entry has no choice. */
+  choice?: ControlChoice;
   /** A measured record has no budget of a stopped pair. Only a skipped record has it. */
   budgetMs?: never;
   /** A measured record has no lower bound of a stopped pair. Only a skipped record has it. */
@@ -258,6 +267,8 @@ export interface BenchRun extends Partial<BenchScreen> {
   interleave?: true;
   /** The count of the inputs for each declared property of `DECLARED_IDS`. A `run.json` before roadmap item k62 does not have it. */
   declared?: Record<string, number>;
+  /** The commit of the baseline arm. Only a run with a baseline has it. */
+  baseline?: string;
   /** The rules and the facts of the budget. Only a run with a budget has it. */
   budget?: BenchBudget;
 }
@@ -302,6 +313,17 @@ export interface BenchOptions {
    * measures `pack.anchor.*` of `anchorMeasures`. They need more packs. The default is `false`, so the records do not change.
    */
   anchor?: boolean | AnchorStabilityOptions;
+  /**
+   * The memory of one pass (roadmap item k13). With `true` or a counter of allocated bytes, each measured record gets `allocBytes`.
+   * It needs more passes after the timed passes. The default is `false`, so the records do not change.
+   */
+  heap?: boolean | (() => number);
+  /**
+   * The baseline arm (roadmap item k69): the packer of another commit. The timed passes of each pair alternate between the two arms.
+   * A pair that the baseline does not support, a control, and a step with a previous output have no baseline.
+   * It does not go with `interleave`. The default is no baseline, so the records do not change.
+   */
+  baseline?: BaselineArm;
   /**
    * The options over the options of an entry, by the id of the entry. The default is none. A test uses it to make a slow entry fast.
    * The records keep the id of the entry, so a run with this field is not a run of the benchmark.
@@ -397,15 +419,25 @@ export function parsePredictions(text: string): BenchPrediction[] {
   return out;
 }
 
-/** This function gives the ids of the entries of a list with commas. The value `all` or an empty list gives each entry. */
+/** The word of a list that names each entry of `FREE_FORM_ENTRIES`. */
+export const FREE_FORMS_WORD = "free-forms";
+
+/**
+ * This function gives the ids of the entries of a list with commas. The value `all` or an empty list gives each entry of `ENTRIES`.
+ * The word `free-forms` gives each free form by composition. A list can hold a word and ids: `rows,free-forms`.
+ */
 export function strategyIds(list: string | undefined): string[] {
   const ids = (list ?? "")
     .split(",")
     .map((s) => s.trim())
     .filter((s) => s !== "");
-  if (ids.length === 0 || (ids.length === 1 && ids[0] === "all")) return ENTRIES.map((e) => e.id);
-  for (const id of ids) benchEntry(id);
-  return [...new Set(ids)];
+  if (ids.length === 0) return ENTRIES.map((e) => e.id);
+  const out = ids.flatMap((id) => {
+    if (id === "all") return ENTRIES.map((e) => e.id);
+    if (id === FREE_FORMS_WORD) return FREE_FORM_ENTRIES.map((e) => e.id);
+    return [benchEntry(id).id];
+  });
+  return [...new Set(out)];
 }
 
 /** This function gives the median of a list. An empty list gives 0. */
@@ -498,6 +530,25 @@ export function pairedPack(id: string, at: PairedCorpusInput, over?: EntryOption
   return () => benchPack(e.strategy, at.input, given, at.seed);
 }
 
+/**
+ * This function times the two arms of one pair in ABBA order. `own` is the pack of this commit, and `base` is the pack of the baseline.
+ * It gives the times of `own`, and the facts of the baseline. A repeat in which the clock gives 0 for the baseline has no ratio.
+ */
+export function timeWithBaseline(own: () => PackOutput, base: () => PackOutput, repeats: number, clock: () => number): { times: PairTimes; baseline: Pick<BaselineTimes, "ms" | "msRuns" | "ratio"> } {
+  const times: PairTimes = { msRuns: [], searchMs: [] };
+  const baseRuns: number[] = [];
+  for (const arm of abbaOrder(repeats)) {
+    const step = timeRuns(arm === 0 ? own : base, 1, clock);
+    if (arm === 1) baseRuns.push(...step.msRuns);
+    else {
+      times.msRuns.push(...step.msRuns);
+      times.searchMs.push(...step.searchMs);
+    }
+  }
+  const ratios = times.msRuns.flatMap((ms, r) => (baseRuns[r]! > 0 ? [ms / baseRuns[r]!] : []));
+  return { times, baseline: { ms: round3(median(baseRuns)), msRuns: baseRuns.map(round3), ratio: ratios.length === 0 ? 1 : round3(median(ratios)) } };
+}
+
 /** This function times `repeats` passes of one pair, one after the other. The sampler of the whole space (k112) uses it. */
 export function timeRuns(pack: () => PackOutput, repeats: number, clock: () => number): PairTimes {
   const out: PairTimes = { msRuns: [], searchMs: [] };
@@ -566,6 +617,8 @@ export function pairValues(input: PackInput, first: PackOutput, searchMs: readon
   values[OUTSIDE_EXACT] = checkHard(input, first, DEFAULT_TOLERANCE, { exactContainer: true })["in-container"];
   // The bound of the cell and the distance of the result to it (roadmap item k51)
   Object.assign(values, boundMeasures(input, first));
+  // The measures of pack-around, only for an input with an obstacle or a locked item (roadmap item k44)
+  if ((input.obstacles ?? []).length > 0 || input.items.some((i) => i.locked === true)) Object.assign(values, partMeasures(input, first)?.measures);
   // The fill against the best fill of the placed items (k116), from 0 to 1. No placed item gives no value.
   const toBound = gapToBound(input, first, values["pack.fill"] ?? 0, values["pack.area"] ?? 0);
   if (toBound !== undefined) values[GAP_TO_BOUND] = toBound;
@@ -756,8 +809,18 @@ function timingOf(options: BenchOptions): PairTiming {
   const warmup = options.warmup ?? DEFAULT_WARMUP;
   if (!Number.isInteger(repeats) || repeats < 1) throw new RangeError("The repeats are a whole number of 1 or more.");
   if (!Number.isInteger(warmup) || warmup < 0) throw new RangeError("The warm-up runs are a whole number of 0 or more.");
+  if (options.baseline !== undefined && options.interleave === true) throw new RangeError("A run with a baseline has no interleave.");
   if (options.prediction.trim() === "") throw new RangeError("Each run names its prediction.");
   return { repeats, warmup, clock: options.clock ?? (() => performance.now()) };
+}
+
+/** This function gives the output of the baseline on a pair, or `undefined` when the baseline does not know the strategy or refuses the input. */
+function baselineOutput(pack: () => PackOutput): PackOutput | undefined {
+  try {
+    return pack();
+  } catch {
+    return undefined;
+  }
 }
 
 /**
@@ -827,11 +890,29 @@ function pairPacker(options: BenchOptions, ids: readonly string[], manifest: Cor
       };
       // The interleaved mode did the warm-up passes and the timed passes before this loop
       let times = timing.interleaved?.get(id)?.get(file.id);
+      let baseline: BaselineTimes | undefined;
       if (times === undefined) {
-        for (let w = 0; w < (oneRun ? 0 : timing.warmup); w++) pack();
-        times = timeRuns(pack, oneRun ? 1 : timing.repeats, timing.clock);
+        const warmup = oneRun ? 0 : timing.warmup;
+        const repeats = oneRun ? 1 : timing.repeats;
+        const arm = options.baseline;
+        // k69: the baseline packs the pair with the same options and the same seed. `packWith` takes no previous output
+        const base = arm === undefined || isControl(e.strategy) || previous !== undefined ? undefined : (): PackOutput => arm.pack(e.strategy, input, given, file.seed);
+        const baseFirst = base === undefined ? undefined : baselineOutput(base);
+        if (arm === undefined || base === undefined || baseFirst === undefined) {
+          for (let w = 0; w < warmup; w++) pack();
+          times = timeRuns(pack, repeats, timing.clock);
+        } else {
+          for (let w = 0; w < warmup; w++) for (const run of [pack, base]) run();
+          const both = timeWithBaseline(pack, base, repeats, timing.clock);
+          times = both.times;
+          baseline = { commit: arm.commit, ...both.baseline, sameOutput: outputHash(baseFirst) === outputHash(first) };
+        }
       }
       const { msRuns, searchMs } = times;
+
+      // k13: the passes of the memory come after the timed passes, so they do not change a time
+      const heap = options.heap === undefined || options.heap === false ? undefined : options.heap === true ? allocatedBytes : options.heap;
+      const allocBytes = heap === undefined ? undefined : allocOfPass(() => benchPack(e.strategy, input, given, file.seed, previous), median(msRuns), heap);
 
       const values = pairValues(input, first, searchMs, file.known);
       // k123: the move between the outputs of two seeds, after the best alignment. A strategy that does not read the seed gives 0.
@@ -846,6 +927,7 @@ function pairPacker(options: BenchOptions, ids: readonly string[], manifest: Cor
         kept.set(file.id, first);
       }
 
+      const choice = choiceOf(first);
       const record: MeasuredRecord = {
         ...head,
         measures: roundMeasures(finite(values)),
@@ -857,7 +939,10 @@ function pairPacker(options: BenchOptions, ids: readonly string[], manifest: Cor
         ms: round3(median(msRuns)),
         msRuns: msRuns.map(round3),
         ...(oneRun ? { oneRun } : {}),
+        ...(allocBytes === undefined ? {} : { allocBytes }),
+        ...(baseline === undefined ? {} : { baseline }),
         outputHash: outputHash(first),
+        ...(choice === undefined ? {} : { choice }),
         env: options.env,
       };
       if (options.commit !== undefined) record.commit = options.commit;
@@ -905,6 +990,7 @@ function finishRun(options: BenchOptions, ids: readonly string[], manifest: Corp
   if (options.commit !== undefined) run.commit = options.commit;
   if (options.corpus.heldOut !== undefined) run.heldOut = options.corpus.heldOut;
   if (options.interleave === true) run.interleave = true;
+  if (options.baseline !== undefined) run.baseline = options.baseline.commit;
   const members = ids.some((id) => COMPOSITE_IDS.has(id))
     ? compositeMembersOf(
         ids,
@@ -924,6 +1010,8 @@ function finishRun(options: BenchOptions, ids: readonly string[], manifest: Corp
  * - With `interleave`, the timed passes of each input alternate between the entries. The records and their order do not change.
  * - An input with a `base` in the corpus gets the stability measures of `measureChange` against the run on its base.
  * - With `anchor`, an input with a locked item gets the measures `pack.anchor.*` of `anchorMeasures`.
+ * - With `heap`, each measured record gets `allocBytes`, the bytes that one pass allocates.
+ * - With `baseline`, the timed passes of each pair alternate with the packer of another commit, and the record gets `baseline`.
  * - An error other than `UnsupportedCell` goes into `errors`, and the runner goes on.
  */
 export function runBench(options: BenchOptions): BenchResult {
@@ -1031,6 +1119,7 @@ export function mergeRuns(runs: readonly BenchRun[], records?: readonly BenchRec
       throw new Error("The runs of a merge have one corpus, one prediction and one commit.");
     }
     if (r.heldOut !== first.heldOut) throw new Error("The runs of a merge have one held-out split.");
+    if (r.baseline !== first.baseline) throw new Error("The runs of a merge have one baseline.");
   }
   const merged: BenchRun = {
     ...first,
@@ -1175,6 +1264,28 @@ function budgetLines(run: BenchRun, records: readonly BenchRecord[]): string[] {
   return lines;
 }
 
+/** This function gives the section of the summary about the baseline arm. A run without a baseline has no section. */
+function baselineLines(run: BenchRun, measured: readonly MeasuredRecord[]): string[] {
+  if (run.baseline === undefined) return [];
+  const lines = [
+    "",
+    "## Baseline",
+    "",
+    `- The timed passes of each pair alternate with the commit \`${run.baseline}\`. The ratio is the time of this commit over the time of the baseline.`,
+    "- Read the ratio of the pairs with the same output. Another output is other work.",
+    "",
+    "| strategy | pairs with a baseline | same output | ratio median, same output | ratio median, all |",
+    "|---|---:|---:|---:|---:|",
+  ];
+  for (const id of run.strategies) {
+    const own = measured.filter((r) => r.strategy === id).flatMap((r) => (r.baseline === undefined ? [] : [r.baseline]));
+    const same = own.filter((b) => b.sameOutput);
+    const ratio = (list: readonly BaselineTimes[]): string => num(list.length === 0 ? undefined : median(list.map((b) => b.ratio)));
+    lines.push(`| ${id} | ${own.length} | ${same.length} | ${ratio(same)} | ${ratio(own)} |`);
+  }
+  return lines;
+}
+
 /**
  * This function writes the summary of a run as Markdown. The first table has one row for each strategy. A section for
  * each strategy has one row for each family. Then come the coverage, the sections of the screen, the skipped cells, the
@@ -1236,12 +1347,13 @@ export function summaryMarkdown(run: BenchRun, records: readonly BenchRecord[], 
   if (run.declared !== undefined) {
     // The counts of the declarations of the inputs. They are facts of the corpus, not measures.
     lines.push("", "## Declared properties", "", "| property | inputs |", "|---|---:|");
-    for (const id of DECLARED_IDS) lines.push(`| ${id} | ${run.declared[id] ?? 0} |`);
+    for (const id of new Set([...DECLARED_IDS, ...Object.keys(run.declared)])) lines.push(`| ${id} | ${run.declared[id] ?? 0} |`);
   }
 
   lines.push("", ...screenMarkdown(run, run.strategies));
 
   lines.push(...budgetLines(run, records));
+  lines.push(...baselineLines(run, measured));
 
   lines.push("", "## Skipped cells", "");
   if (skips.length === 0) lines.push("No pair was skipped.");

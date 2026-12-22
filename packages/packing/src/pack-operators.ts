@@ -15,6 +15,9 @@ const test = (name: string): string => `${SRC}/${name}.test.ts`;
 const order = (id: string, fields: Omit<Operator, "id" | "stage">): Operator => ({ id, stage: "order", ...fields });
 const placement = (id: string, fields: Omit<Operator, "id" | "stage">): Operator => ({ id, stage: "placement", ...fields });
 const combine = (id: string, fields: Omit<Operator, "id" | "stage">): Operator => ({ id, stage: "combine", ...fields });
+const compact = (id: string, fields: Omit<Operator, "id" | "stage">): Operator => ({ id, stage: "compact", ...fields });
+
+const refine = (id: string, fields: Omit<Operator, "id" | "stage">): Operator => ({ id, stage: "refine", ...fields });
 
 const OPERATORS: readonly Operator[] = [
   order("height-desc", { source: "literature", cite: "Coffman 1980", test: test("order"), summary: "The items go in the order of their heights, the tallest first." }),
@@ -27,6 +30,10 @@ const OPERATORS: readonly Operator[] = [
   order("side-diff-desc", { source: "literature", cite: "Jylänki 2010", test: test("order"), summary: "The items go in the order of the difference between their two sides, the largest first." }),
   order("ratio-desc", { source: "literature", cite: "Jylänki 2010", test: test("order"), summary: "The items go in the order of the longer side over the shorter side, the largest ratio first." }),
   order("diagonal-desc", { source: "mutation", parent: "perimeter-desc", test: test("order"), summary: "The items go in the order of the lengths of their diagonals, the longest first." }),
+  order("height-width-desc", { source: "mutation", parent: "height-desc", test: test("order"), summary: "The items go in the order of their heights, the tallest first. Equal heights go in the order of their widths, the widest first." }),
+  order("long-short-desc", { source: "mutation", parent: "long-side-desc", test: test("order"), summary: "The items go in the order of their longer sides, the longest first. Equal longer sides go in the order of their shorter sides." }),
+  order("short-long-desc", { source: "mutation", parent: "short-side-desc", test: test("order"), summary: "The items go in the order of their shorter sides, the longest first. Equal shorter sides go in the order of their longer sides." }),
+  order("area-bins", { source: "ours", test: test("order"), summary: "The items go into bins by their area, each bin with areas of 4 to 1. The bin of the largest areas comes first, and the tallest item comes first in a bin." }),
   order("graph-bfs", { source: "ours", test: test("order-links"), summary: "The order starts at the item with the largest sum of link weights and goes breadth-first along the links." }),
   { id: "log-sweep", stage: "size-search", source: "ours", test: test("adapters"), summary: "The search packs at widths on a log scale, then at the widths near the best width." },
   placement("rows", { source: "ours", test: test("all-strategies"), summary: "The items go in rows, and later items fill the space under each lower item and at the end of each row." }),
@@ -39,16 +46,26 @@ const OPERATORS: readonly Operator[] = [
   placement("best-fit", { source: "literature", cite: "Burke 2004", test: test("best-fit"), summary: "The packer fills the lowest gap with the item that fits it best." }),
   placement("hole-degree", { source: "literature", cite: "Huang, Li, Akeb and Li 2005", test: test("hole-degree"), summary: "The circles go into a rectangle one at a time, by the greedy rule A1.0 of the largest hole degree." }),
   placement("circle-quasi-physical", { source: "literature", cite: "Wang 2002, Huang 2011b", test: test("circle-quasi-physical"), summary: "The circles move under the forces of their overlaps until no overlap is left." }),
+  placement("circle-threshold", { source: "literature", cite: "Lai 2022, Zhou 2025", test: test("circle-threshold"), summary: "The circles move as in the placement `circle-quasi-physical`, and the search also takes some worse layouts and skips a layout that it saw." }),
   placement("sleator", { source: "literature", cite: "Sleator 1980", test: test("sleator"), summary: "The wide items go in a stack, then the other items go on two halves of the strip." }),
   placement("shelf-breaks", { source: "ours", test: test("shelf-breaks"), summary: "The items go in rows in the reading order, with the breaks of the rows that give the least height." }),
   placement("shelf-online", { source: "literature", cite: "Baker 1983", test: test("shelf-online"), summary: "Each item takes a shelf of its class of height when it comes, and it does not move later." }),
   placement("shelf-split-fit", { source: "literature", cite: "Coffman 1980", test: test("shelf-levels"), summary: "The wide items go on levels by first fit, and the narrow items go into a region at the side of those levels." }),
   placement("shelf-floor-ceiling", { source: "literature", cite: "Lodi 1999", test: test("shelf-levels"), summary: "Each level takes items on its floor from the left and under its ceiling from the right, by best fit." }),
   placement("shelf-knapsack", { source: "literature", cite: "Lodi 1999", test: test("shelf-levels"), summary: "The tallest item left opens a level, and a 0-1 knapsack on the area fills the rest of its width." }),
+  placement("corner-points", { source: "literature", cite: "Martello 2000", test: test("corner-places"), summary: "Each item goes to the lowest inner corner of the staircase of the placed items." }),
+  placement("extreme-points", { source: "literature", cite: "Crainic 2008", test: test("corner-places"), summary: "Each item goes to the lowest point where it fits, from the corners of the placed items moved to the nearest edge." }),
+  placement("skyline-score", { source: "literature", cite: "Wei 2011", test: test("corner-places"), summary: "The lowest segment of the skyline takes the item with the most sides that fit exactly." }),
+  placement("five-block", { source: "literature", cite: "Birgin 2010", test: test("five-block"), summary: "Four cuts make four blocks around a block in the middle, and each block splits again until it is a grid of boxes of one size." }),
+  placement("width-reduction", { source: "literature", cite: "He 2015", test: test("width-reduction"), summary: "A strip gets narrower step by step, and a swap search looks for a better layout at each width." }),
+  placement("global-place", { source: "literature", cite: "Lu 2015", test: test("global-place"), summary: "Links pull the boxes together and an electric field pushes them apart, and a skyline then gives each box a place close to its target." }),
+  placement("maxrects-evolved", { source: "literature", cite: "Romera-Paredes 2024", test: test("maxrects-evolved"), summary: "The packer with maximal free rectangles takes the place with the lowest value of a score that a search found." }),
   placement("beam", { source: "literature", cite: "Wen 2025", test: test("beam"), summary: "A beam search on a skyline keeps the best partial layouts at each step." }),
   placement("exact-strip", { source: "literature", cite: "Scheithauer 1997, Martello 2003", test: test("exact-strip"), summary: "A branch and bound places one item at a time on the corners of a staircase." }),
   placement("binary-height", { source: "literature", cite: "Zhang 2013", test: test("binary-height"), summary: "A binary search on the height of the strip tests each height with fast packers." }),
   placement("near-rects", { source: "ours", cite: "near Yang 2023", test: test("near-rects"), summary: "Pairs of shapes join on a raster into groups with small boxes, and the member of bbox packs the boxes." }),
+  placement("learned-order", { source: "literature", cite: "Vinyals 2015, Fang 2023", test: test("learned-order"), summary: "A pointer network with trained weights gives the orders, and a bottom-left packer places the items." }),
+  placement("phi-nlp", { source: "literature", cite: "Chernov 2010, Stoyan 2015", test: test("phi-nlp"), summary: "A quasi-Newton solve lowers the height while each phi-function of two shapes is 0 or more, from many starts." }),
   placement("raster-nofit", { source: "ours", test: test("raster-nofit"), summary: "Grid cells cover each shape, and each shape goes bottom-left on the free cells." }),
   placement("masonry", { source: "literature", cite: "Graham 1966", test: test("masonry"), summary: "The cards go into columns of one width, with the column rule of the method param." }),
   placement("treemap", { source: "literature", cite: "Johnson 1991, Shneiderman 1992", test: test("treemap"), summary: "The items cut the container into rectangles with areas in the ratio of their weights." }),
@@ -60,10 +77,21 @@ const OPERATORS: readonly Operator[] = [
   combine("anneal", { source: "literature", cite: "Kirkpatrick 1983, Hopper 2001", test: test("order-search"), summary: "Simulated annealing searches the orders of the items, and the member decodes each order." }),
   combine("genetic", { source: "literature", cite: "Jakobs 1996, Hopper 2001", test: test("order-search"), summary: "A genetic algorithm searches the orders of the items, and the member decodes each order." }),
   combine("tabu", { source: "literature", cite: "Glover 1986, Iori 2003", test: test("order-search"), summary: "A tabu search swaps two items in the order, and the member decodes each order." }),
+  combine("climb", { source: "literature", cite: "Hopper 2001", test: test("walk"), summary: "A walk over the orders of the items takes each move that is not worse, and the member decodes each order." }),
+  combine("threshold", { source: "literature", cite: "Dueck 1990", test: test("walk"), summary: "A walk over the orders takes a worse move when its loss is in a band that falls to 0." }),
+  combine("record", { source: "literature", cite: "Dueck 1993", test: test("walk"), summary: "A walk over the orders takes a move when its loss to the best order is in a fixed band." }),
+  combine("late", { source: "literature", cite: "Burke 2017", test: test("walk"), summary: "A walk over the orders takes a move that is not worse than the order of some steps before." }),
   combine("relax", { source: "literature", cite: "Dwyer 2006", test: test("relax"), summary: "The slack of each fixed side spreads evenly, and the satisfy step of VPSC removes each overlap." }),
   combine("relax-pull", { source: "mutation", parent: "relax", test: test("relax-pull"), summary: "The relax pass, then each box moves toward the balance point of its links." }),
   combine("force", { source: "literature", cite: "Gansner 2010", test: test("force"), summary: "Forces move the items to a target gap, and a round of PRISM removes the overlaps." }),
   combine("side-anchors", { source: "ours", test: test("side-anchors"), summary: "Each anchor fixes an item to one side of the container, and a search on the free length packs the rest." }),
+  refine("relax", { source: "literature", cite: "Dwyer 2006", test: test("refine"), summary: "The pass of the composite relax on the output of the other stages." }),
+  refine("relax-pull", { source: "mutation", parent: "relax", test: test("refine"), summary: "The pull of the composite relax-pull on the output of the other stages, with no spread of the slack." }),
+  refine("force", { source: "literature", cite: "Gansner 2010", test: test("refine"), summary: "The pass of the composite force on the output of the other stages." }),
+  refine("overlap-min", { source: "literature", cite: "Egeblad 2007, Imamichi 2009, Umetani 2009", test: test("refine"), summary: "The search of the composite overlap-min on the output of the other stages, with fewer moves." }),
+  compact("up", { source: "ours", cite: "near react-grid-layout", test: [test("compact"), test("pack-space-compact")], summary: "Each free box moves up until it touches a box, a wall or the top of the container." }),
+  compact("left", { source: "mutation", parent: "up", test: [test("compact"), test("pack-space-compact")], summary: "Each free box moves left along the constraint graph until it touches a box, a wall or the left side." }),
+  compact("left-up", { source: "mutation", parent: "left", test: test("pack-space-compact"), summary: "Each free box moves left, then each free box moves up." }),
 ];
 
 /**
