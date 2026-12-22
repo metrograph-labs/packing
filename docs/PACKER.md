@@ -1305,6 +1305,8 @@ The rules of the layer:
 
 - A circle and an ellipse use a closed form. A band gets the shortest chord of the outline, made smaller by `EPS` (`1e-6`). `nextY` solves the first band with a chord of width `w`.
 - A polygon clips its edges to the band, and merges the x ranges. A gap between two ranges is free when `regionHitsRect` of the polygon is true. This test uses the even-odd rule, so the holes of the polygon stay out.
+- In a polygon, `nextY` gives the first top edge where a span gets the width `w`. Between two corners, each side of a span is a line, so the edge has a closed form. The corners and the sides of the rectangle holes divide the search. Before 0.21.0, `nextY` gave only the corners, so a triangle kept most of its rows empty.
+- `nextY` does not examine a circle, an ellipse or a polygon obstacle between its top and its bottom edge.
 - The inset makes the outline smaller. The query box is the frame rectangle, grown by the inset minus half the gap.
 - A rectangle obstacle and a locked item are exact holes, with the floats of the frame. Another obstacle blocks the x range of its region in the band, grown by half the gap and by `EPS`.
 - With a free side, the layer uses the bounding box of the shape, and it keeps the holes of the polygon.
