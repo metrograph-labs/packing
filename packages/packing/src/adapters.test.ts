@@ -271,13 +271,14 @@ describe("the adapters", () => {
     const ids = allStrategies.map((s) => s.id);
     expect(ids.length).toBeGreaterThan(30);
     for (const id of ids) {
-      for (const size of [{ w: 0, h: 2 }, { w: 2, h: 0 }, { w: 0, h: 0 }, { w: -1, h: 2 }, { w: Number.NaN, h: 2 }]) {
+      // A size of 0 is a legal number of an item with no area. A size below 0 and a NaN size are not legal numbers, so they give a `RangeError` with the field.
+      for (const [size, error] of [[{ w: 0, h: 2 }, UnsupportedCell], [{ w: 2, h: 0 }, UnsupportedCell], [{ w: 0, h: 0 }, UnsupportedCell], [{ w: -1, h: 2 }, RangeError], [{ w: Number.NaN, h: 2 }, RangeError]] as const) {
         for (const gap of [0, 1]) {
           for (const fixed of ["width", "size", "none"] as const) {
             const input: PackInput = { container: { fixed, ...(fixed === "none" ? {} : { w: 10 }), ...(fixed === "size" ? { h: 10 } : {}) }, items: [{ id: "a", w: 4, h: 2 }, { id: "z", ...size }], gap };
             // `aspect-fit` has no default for its member and its target
             const options = id === "aspect-fit" ? { strategy: "rows", targetAspect: 1 } : {};
-            expect(() => packWith(id, input, options), `${id} ${JSON.stringify(input)}`).toThrow(UnsupportedCell);
+            expect(() => packWith(id, input, options), `${id} ${JSON.stringify(input)}`).toThrow(error);
           }
         }
       }

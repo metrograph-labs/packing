@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { assertInputNumbers } from "./input-numbers.ts";
 import { allStrategies, pack, packDefault, packFrames, packFree, packWith, Rect, strategy, createContext, UnsupportedCell, type PackInput } from "./index.ts";
 
 // An input with a number that no packer can use. Each entry point throws, and the error names the field.
@@ -64,8 +65,10 @@ describe("the numbers of an input", () => {
     }
   });
 
-  it("accepts a size of 0 and a number on a free side", () => {
-    expect(packWith("rows", { container, items: [{ id: "a", w: 0, h: 10 }] }).overflow).toEqual([]);
+  it("accepts a size of 0 as a number, and a number on a free side", () => {
+    // The check of the numbers accepts the size 0. Each strategy then refuses the item, because it has no area.
+    expect(() => assertInputNumbers({ container, items: [{ id: "a", w: 0, h: 10 }] })).not.toThrow();
+    expect(() => packWith("rows", { container, items: [{ id: "a", w: 0, h: 10 }] })).toThrow(UnsupportedCell);
     expect(packWith("rows", { container: { w: 100, h: Infinity, fixed: "width" }, items: [box] }).placements).toHaveLength(1);
   });
 
