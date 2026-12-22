@@ -3,15 +3,21 @@
 // the control of the measure: it gets a flat time from a worse pack. With `--base`, it times the same entry of that checkout at scale 1.
 //
 //   node bench/skyline-width.ts --out <file.json> [--scales 1,4,16,64] [--counts 10,100,1000] [--seeds 11,12,13,14,15] [--base <folder>]
+//     [--arms skyline] [--gate bench/gates/skyline-width.json] [--fault cells]
+//
+// With `--gate`, the exit code is 1 when a slope is over its limit. With `--fault cells`, the engine reads each cell again.
 
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { median } from "@mark1russell7/rigor-statistics";
 import { corpus, packWith, toPackInput, type PackInput, type PackOutput } from "../src/index.ts";
 import { fillOf } from "../src/measures.ts";
+import { SkylineRuns } from "../src/skyline-runs.ts";
+import { scanWindows } from "../src/skyline.ts";
 import { interleavedOrder, pairedPack, timeRuns, traceSum } from "./run.ts";
+import { parseSlopeGate, slopeMarkdown, slopeVerdicts } from "./skyline-gate.ts";
 
 /** One arm of the read: its name in the rows and the entry that it packs. The arm `rows-aa` gives the noise of the run. */
 export interface WidthArm {
@@ -224,7 +230,23 @@ export function widthMarkdown(lines: readonly WidthLine[], scales: readonly numb
   return [`## The time of skyline against the width`, "", facts, "", head, rule, ...body, ""].join("\n");
 }
 
-/** This function parses a list of whole numbers. */
+/**
+ * This function is the fault of the flip test. It makes each search on the runs read each cell of the width again, as before the
+ * runs. The outputs stay the same, and only the time changes. The result is a function that takes the fault away.
+ */
+export function restoreCells(): () => void {
+  const runs = Object.getOwnPropertyDescriptor(SkylineRuns.prototype, "window")!;
+  SkylineRuns.prototype.window = function window(this: SkylineRuns, rw: number, rh = 0, cap = Infinity) {
+    const cells = new Float64Array(this.width);
+    this.fill(cells);
+    const { x, y, first } = scanWindows(cells, this.width, rw, rh, cap);
+    return { x, y, first };
+  };
+  return () => {
+    Object.defineProperty(SkylineRuns.prototype, "window", runs);
+  };
+}
+
 /**
  * This function gives an arm for each named entry, so each entry on the engine can have its own slope read. An entry that refuses an
  * input has no row on that input. So `push` has no row in this read, because it refuses an offline input.
@@ -233,6 +255,7 @@ export function entryArms(ids: readonly string[]): WidthArm[] {
   return ids.map((id) => ({ name: id, entry: id }));
 }
 
+/** This function parses a list of whole numbers. */
 function numbers(text: string): number[] {
   return text.split(",").map((part) => Number(part));
 }
@@ -251,6 +274,9 @@ async function main(): Promise<void> {
       "deadline-minutes": { type: "string", default: "30" },
       base: { type: "string" },
       entries: { type: "string" },
+      arms: { type: "string" },
+      gate: { type: "string" },
+      fault: { type: "string" },
     },
   });
   if (values.out === undefined) throw new RangeError("The option --out is necessary.");
@@ -261,8 +287,15 @@ async function main(): Promise<void> {
   const budgetMs = Number(values["budget-ms"]);
   const deadline = performance.now() + Number(values["deadline-minutes"]) * 60_000;
 
+  const gate = values.gate === undefined ? undefined : parseSlopeGate(readFileSync(values.gate, "utf8"));
+  if (values.fault !== undefined && values.fault !== "cells") throw new RangeError(`The fault is cells, not ${values.fault}.`);
+  if (values.fault === "cells") restoreCells();
+
+  const only = values.arms?.split(",");
+  const unknown = only?.find((name) => !WIDTH_ARMS.some((arm) => arm.name === name));
+  if (unknown !== undefined) throw new RangeError(`The read has no arm ${unknown}.`);
   const named = values.entries === undefined || values.entries === "" ? [] : values.entries.split(",");
-  const arms = [...WIDTH_ARMS, ...entryArms(named.filter((id) => !WIDTH_ARMS.some((arm) => arm.name === id)))];
+  const arms = [...WIDTH_ARMS.filter((arm) => only?.includes(arm.name) ?? true), ...entryArms(named.filter((id) => !WIDTH_ARMS.some((arm) => arm.name === id)))];
   if (values.base !== undefined) {
     const file = pathToFileURL(join(values.base, "packages", "packing", "src", "index.ts")).href;
     const base = (await import(file)) as { packWith: (id: string, input: PackInput, options: undefined, seed: number) => PackOutput };
@@ -323,11 +356,14 @@ async function main(): Promise<void> {
   const base = values.base === undefined ? [] : baseLines(rows, "skyline", "skyline-base");
   const baseText = base.map((l) => `| ${l.form} | ${l.sizes} | ${l.count} | ${l.ratio.toFixed(3)} |`);
   const baseTable = base.length === 0 ? "" : ["", "## The time of skyline at scale 1 over the base commit", "", "| Form | Sizes | Items | Time over base |", "| --- | --- | --- | --- |", ...baseText, ""].join("\n");
-  const markdown = `${widthMarkdown(lines, scales, facts)}${baseTable}`;
+  const verdicts = gate === undefined ? [] : slopeVerdicts(gate, lines, counts);
+  const gateTable = gate === undefined ? "" : `\n${slopeMarkdown(gate, verdicts)}`;
+  const markdown = `${widthMarkdown(lines, scales, facts)}${baseTable}${gateTable}`;
   mkdirSync(dirname(values.out), { recursive: true });
-  writeFileSync(values.out, `${JSON.stringify({ schema: "skyline-width/2", scales, counts, seeds, repeats, budgetMs, notRun, stopped: Object.fromEntries(stopped), lines, base, rows }, null, 1)}\n`);
+  writeFileSync(values.out, `${JSON.stringify({ schema: "skyline-width/3", scales, counts, seeds, repeats, budgetMs, notRun, stopped: Object.fromEntries(stopped), lines, base, verdicts, rows }, null, 1)}\n`);
   if (values.summary !== undefined) writeFileSync(values.summary, markdown, { flag: "a" });
   process.stdout.write(markdown);
+  if (verdicts.some((v) => !v.holds)) process.exitCode = 1;
 }
 
 if (process.argv[1]?.endsWith("skyline-width.ts")) await main();

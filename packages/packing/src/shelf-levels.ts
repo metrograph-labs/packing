@@ -23,9 +23,22 @@ export const SHELF_KNAPSACK_STATES = 1024;
  * This function gives the reason that the level packers of this module refuse an input, or `null` when they accept the input.
  * They accept the same inputs as `sleatorStrip`. The container is a strip of a fixed width with no obstacle and no gap.
  * Each item has no lock and no margin, and fits the width with no turn.
+ * They also refuse a strip that is so wide that the count of its widest items in one row is not a safe whole number.
+ * Above that count, a float does not change when the code adds 1.
  */
 export function shelfLevelsRefusal(input: PackInput): string | null {
-  return sleatorRefusal(input);
+  const reason = sleatorRefusal(input);
+  if (reason !== null || input.items.length === 0) return reason;
+  // A safe count has room for the two steps of the correction in `shelfSplitFit`.
+  const count = Math.floor(input.container.w! / widestOf(input.items)) + 2;
+  return Number.isSafeInteger(count) ? null : "the strip is too wide for its widest item: the count of such items in a row is not a safe whole number";
+}
+
+/** This function gives the largest width of the items. */
+function widestOf(items: readonly Item[]): number {
+  let widest = 0;
+  for (const item of items) widest = Math.max(widest, item.w);
+  return widest;
 }
 
 /** This function throws a `RangeError` with the name of a packer for an input that `shelfLevelsRefusal` refuses, and gives the width. */
@@ -109,10 +122,11 @@ export function shelfSplitFit(input: PackInput): ShelfLevelsResult {
   const places = new Map<string, Placement>();
   if (items.length === 0) return resultOf(input, width, places, 0, 0);
 
-  const widest = Math.max(...items.map((item) => item.w));
+  // The division gives a value at most one step from the result, thus one step in each direction corrects it.
+  const widest = widestOf(items);
   let m = Math.max(1, Math.floor(width / widest));
-  while ((m + 1) * widest <= width) m += 1;
-  while (m > 1 && m * widest > width) m -= 1;
+  if ((m + 1) * widest <= width) m += 1;
+  else if (m > 1 && m * widest > width) m -= 1;
   const wide = items.filter((item) => (m + 1) * item.w > width);
   const narrow = items.filter((item) => (m + 1) * item.w <= width);
 

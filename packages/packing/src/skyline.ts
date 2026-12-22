@@ -2,7 +2,7 @@ import { cut, type Box } from "./maxrects.ts";
 import { countMove, MOVES } from "./moves.ts";
 import { orderRects, type ItemLink, type ItemOrder } from "./order.ts";
 import type { Rect } from "./rect.ts";
-import { SkylineRuns } from "./skyline-runs.ts";
+import { SkylineRuns, wasteOf } from "./skyline-runs.ts";
 import type { FreeSpace } from "./space.ts";
 
 /**
@@ -162,7 +162,7 @@ export function scanWindows(skyline: ArrayLike<number>, width: number, rw: numbe
       out.y = max;
       out.x = s;
     }
-    const waste = rw * max - (sum[i + 1]! - sum[s]!);
+    const waste = wasteOf(rw * max, sum[i + 1]! - sum[s]!, sum[width]!);
     const tol = 1e-9 * Math.max(1, Math.abs(waste));
     if (waste < out.waste - tol || (Math.abs(waste - out.waste) <= tol && max < out.wy)) {
       out.waste = Math.min(waste, out.waste);
@@ -348,12 +348,7 @@ function packSkylineInSpace<T>(rects: Rect<T>[], outer: Rect<T>, order: ItemOrde
     let sky: Float64Array = skyline;
     let lim: Float64Array = limit;
     if (!Number.isFinite(y)) {
-      // The second try: each cell goes to its first free range with room for this rectangle
-      sky = skyline.slice();
-      lim = limit.slice();
-      for (let i = 0; i < width; i++) {
-        while (Number.isFinite(lim[i]!) && lim[i]! - sky[i]! < rh && lim[i]! < end) [sky[i], lim[i]] = rangeOf(i, lim[i]!);
-      }
+      ({ sky, lim } = secondTry(skyline, limit, width, rw, rh, end, rangeOf));
       found = findWindow(sky, width, rw, lim, rh);
       ({ x, y } = found);
       if (!Number.isFinite(y)) continue;
@@ -370,6 +365,62 @@ function packSkylineInSpace<T>(rects: Rect<T>[], outer: Rect<T>, order: ItemOrde
     if (!outer.fixedSize) outer.size.y = Math.max(outer.size.y, top);
   }
   return outer;
+}
+
+/** The free range of a cell from a y: its start and its end. The start `Infinity` tells that no range is left. */
+type RangeOf = (cell: number, from: number) => [number, number];
+
+/**
+ * This function gives the cells of the second try for a box of `rw` cells and the height `rh`. The first try found no window.
+ *
+ * - First, each cell with less room than `rh` goes to its next free range with enough room.
+ * - Is there still no window? Then a cell can end below the start of another cell of each window. For each window, the function
+ *   takes the lowest y where each cell is free over the height of the box. The cells of the lowest window go to their ranges at that y.
+ */
+function secondTry(skyline: Float64Array, limit: Float64Array, width: number, rw: number, rh: number, end: number, rangeOf: RangeOf): { sky: Float64Array; lim: Float64Array } {
+  const sky = skyline.slice();
+  const lim = limit.slice();
+  for (let i = 0; i < width; i++) {
+    while (Number.isFinite(lim[i]!) && lim[i]! - sky[i]! < rh && lim[i]! < end) [sky[i], lim[i]] = rangeOf(i, lim[i]!);
+  }
+  if (rw > width || Number.isFinite(findWindow(sky, width, rw, lim, rh).y)) return { sky, lim };
+
+  // The free ranges of each cell from its start, read one time
+  const ranges: [number, number][][] = Array.from({ length: width }, (_, i) => [[sky[i]!, lim[i]!]]);
+  /** This function gives the first range of a cell that has room for the box at `y` or below it. */
+  const roomAt = (i: number, y: number): [number, number] | undefined => {
+    const own = ranges[i]!;
+    for (let k = 0; ; k++) {
+      if (k === own.length) {
+        const last = own[k - 1]![1];
+        if (!Number.isFinite(last) || last >= end) return undefined;
+        own.push(rangeOf(i, last));
+      }
+      const range = own[k]!;
+      if (!Number.isFinite(range[0])) return undefined;
+      if (Math.max(range[0], y) + rh <= range[1]) return range;
+    }
+  };
+  let bestX = -1;
+  let bestY = Infinity;
+  for (let x = 0; x + rw <= width; x++) {
+    let y = 0;
+    // The count of cells in turn that take the box at `y`. A cell that moves `y` starts the count again
+    for (let same = 0, i = 0; same < rw && y < bestY; i = (i + 1) % rw) {
+      const range = roomAt(x + i, y);
+      if (range === undefined) y = Infinity;
+      else if (range[0] > y) {
+        y = range[0];
+        same = 1;
+      } else same++;
+    }
+    if (y < bestY) {
+      bestY = y;
+      bestX = x;
+    }
+  }
+  for (let i = bestX; bestX >= 0 && i < bestX + rw; i++) [sky[i], lim[i]] = roomAt(i, bestY)!;
+  return { sky, lim };
 }
 
 /** The boxes of a variant in their order, with the smallest sides that a free rectangle has a use for. */
@@ -448,8 +499,8 @@ function placeInFree<T>(free: Box[], rect: Rect<T>, ways: readonly boolean[], pu
 
 /**
  * This function packs rectangles with a rule, a waste map or turns, with no space that is not plain. The skyline starts at the
- * bottom edge of the locked rectangles. With the waste map, the free areas under that start are free rectangles too. The rule `bl`
- * reads the runs. The rule `mw` reads each cell, because its tolerance can pick a window that does not start or end at a break.
+ * bottom edge of the locked rectangles. With the waste map, the free areas under that start are free rectangles too. Each rule reads
+ * the runs, so the cost does not grow with the width in units.
  */
 function packPlainVariant<T>(rects: Rect<T>[], outer: Rect<T>, rule: SkylineRule, options: SkylineOptions): Rect<T> {
   const width = Math.floor(outer.size.x);
@@ -461,7 +512,6 @@ function packPlainVariant<T>(rects: Rect<T>[], outer: Rect<T>, rule: SkylineRule
   const waste = options.wasteMap === true;
   const { sorted, turns, minW, minH } = variantBoxes(rects, options);
   const skyline = new SkylineRuns(width);
-  const cells = rule === "mw" ? new Float64Array(width) : undefined;
   let free: Box[] = [];
 
   const boxes: Box[] = [];
@@ -502,19 +552,17 @@ function packPlainVariant<T>(rects: Rect<T>[], outer: Rect<T>, rule: SkylineRule
     let best: Spot | undefined;
     let low: Spot | undefined;
     let fits = false;
-    if (cells !== undefined) skyline.fill(cells);
     for (const turn of ways) {
       const bw = turn ? h : w;
       const bh = turn ? w : h;
       const need = Math.ceil(bw);
       if (need > width) continue;
       fits = true;
-      const scan = cells === undefined ? undefined : scanWindows(cells, width, need, bh, end);
-      const s = scan ?? skyline.window(need, bh, end);
+      const s = skyline.window(need, bh, end);
       if (!Number.isFinite(s.y)) continue;
       const bl: Spot = { x: s.x, y: s.y, cells: need, w: bw, h: bh, turn, waste: 0, first: s.first };
       if (better("bl", bl, low)) low = bl;
-      const own = scan === undefined ? bl : { ...bl, x: scan.wx, y: scan.wy, waste: scan.waste };
+      const own = rule === "bl" ? bl : { ...bl, ...skyline.wasteWindow(need, bh, end) };
       if (better(rule, own, best)) best = own;
     }
 
@@ -628,14 +676,8 @@ function packSkylineVariant<T>(rects: Rect<T>[], outer: Rect<T>, rule: SkylineRu
     };
     for (const turn of ways) tryOn(skyline, limit, turn);
     if (best === undefined && fits) {
-      // The second try: each cell goes to its first free range with room for the box
       for (const turn of ways) {
-        const bh = turn ? w : h;
-        const sky = skyline.slice();
-        const lim = limit.slice();
-        for (let i = 0; i < width; i++) {
-          while (Number.isFinite(lim[i]!) && lim[i]! - sky[i]! < bh && lim[i]! < end) [sky[i], lim[i]] = rangeOf(i, lim[i]!);
-        }
+        const { sky, lim } = secondTry(skyline, limit, width, Math.ceil(turn ? h : w), turn ? w : h, end, rangeOf);
         tryOn(sky, lim, turn);
       }
     }

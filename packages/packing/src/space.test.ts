@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { boundsOf, rectInRegion, regionHitsRect } from "@mark1russell7/layout-contract";
+import { NO_BREAKS, readHard } from "../bench/hard-read.ts";
 import {
   cellOf,
   checkHard,
@@ -53,7 +54,7 @@ function boxesOf(input: PackInput, output: PackOutput): Box[] {
 function checkPacking(id: string, input: PackInput, seed: number): PackOutput {
   const output = packWith(id, input, undefined, seed);
   const clean = { "no-overlap": 0, "in-container": 0, "locked-kept": 0, complete: 0 };
-  expect(checkHard(input, output)).toEqual(clean);
+  expect(readHard(input, output)).toEqual(NO_BREAKS);
   expect(checkHard(input, output, undefined, { exactContainer: true })).toEqual(clean);
   const shape = input.container.shape;
   if (shape !== undefined && input.container.fixed === "size") {
@@ -156,7 +157,6 @@ describe("identical boxes in a free curved or polygon container (k63)", () => {
     }
     return inputs;
   };
-  const clean = { "no-overlap": 0, "in-container": 0, "locked-kept": 0, complete: 0 };
 
   for (const containerSize of ["freeArea", "freeAspect"] as const) {
     for (const containerShape of ["circle", "ellipse", "polygon"] as const) {
@@ -164,7 +164,7 @@ describe("identical boxes in a free curved or polygon container (k63)", () => {
         for (const [n, input] of inputsOf(containerSize, containerShape).entries()) {
           for (const s of strategies) {
             if (!supportsCell(s.supports, cellOf(input))) continue;
-            expect(checkHard(input, packWith(s.id, input, undefined, n)), `${s.id} ${n}`).toEqual(clean);
+            expect(readHard(input, packWith(s.id, input, undefined, n)), `${s.id} ${n}`).toEqual(NO_BREAKS);
           }
         }
       });

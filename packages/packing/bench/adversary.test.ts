@@ -242,6 +242,7 @@ describe("the corpus pack-adversary-v1", () => {
         "packages/packing/bench/corpora/pack-adversary-v1.json",
         "packages/packing/bench/adversary-v2.ts",
         "packages/packing/bench/corpora/pack-adversary-v2.json",
+        "packages/packing/bench/corpora/pack-adversary-v3.json",
         "packages/packing/src/generators.ts",
         "packages/packing/src/layout-input.ts",
         "packages/packing/src/strategy.ts",

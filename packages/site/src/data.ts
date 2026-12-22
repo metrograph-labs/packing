@@ -4,7 +4,7 @@
 import type { SolvedRule } from "./atlas-model.ts";
 import type { LawCoverCount } from "./corpus-cover-model.ts";
 import { DataFileError, faultsOf, readShape, type DataFault, type Shape } from "./data-shape.ts";
-import { LAW_COVER_SHAPE, SNAPSHOT_SHAPES, SOLVED_RULE_SHAPE, STRATEGY_FILE_SHAPE } from "./data-shapes.ts";
+import { LAW_COVER_SHAPE, SNAPSHOT_SHAPES, SOLVED_RULE_SHAPE, STRATEGY_FILE_SHAPE, VARIANTS_SHAPE } from "./data-shapes.ts";
 import { marginFaults } from "./gap-definition.ts";
 
 /** The schema of each snapshot file */
@@ -693,6 +693,31 @@ export function strategySnapshotOf(file: StrategyFile): StrategySnapshot {
 
 /** This function reads the text of `data/law-cover.json`. It throws a `DataFileError` for a file with a fault. */
 export const parseLawCover = (text: string): LawCoverCount => readShape(text, LAW_COVER_SHAPE);
+
+/** One variant of `data/distinct-variants.json`, with its verdict of the distinctness gate */
+export interface VariantRow {
+  readonly id: string;
+  readonly stage: string;
+  readonly verdict: "distinct" | "same" | "no-read";
+  /** The id of the first variant with the same outputs. It is the id of the row when no variant before it has them. */
+  readonly canonical: string;
+  /** The operators with the same outputs */
+  readonly sameAs: readonly string[];
+}
+
+/** The counts and the rows of `data/distinct-variants.json`. */
+export interface VariantCounts {
+  readonly schema: "packing-distinct-variants/1";
+  readonly levels: number;
+  readonly probes: number;
+  readonly operators: number;
+  readonly examined: number;
+  readonly distinct: number;
+  readonly rows: readonly VariantRow[];
+}
+
+/** This function reads the text of `data/distinct-variants.json`. It throws a `DataFileError` for a file with a fault. */
+export const parseVariants = (text: string): VariantCounts => readShape(text, VARIANTS_SHAPE);
 
 /** This function reads the text of `data/solved-rule.json`. It throws a `DataFileError` for a file with a fault. */
 export const parseSolvedRule = (text: string): SolvedRule => readShape(text, SOLVED_RULE_SHAPE);

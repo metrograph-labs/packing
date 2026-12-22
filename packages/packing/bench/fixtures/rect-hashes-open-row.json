@@ -1,0 +1,106 @@
+{
+  "date": "2026-12-22",
+  "reason": "A box that finds no place in a fixed size does not close the open row, so a later box can go into it.",
+  "shelf": {
+    "smoke-v1/rect-grid.fixed.rect.none.heavyTail.n100/s1": {
+      "hash": "ee1beb54c5e2e8a4",
+      "areaBefore": 522074.372014
+    },
+    "rect-fixture-v1/rect-grid.fixed.rect.none.heavyTail.n100/s1": {
+      "hash": "ee1beb54c5e2e8a4",
+      "areaBefore": 522074.372014
+    },
+    "rect-fixture-v1/rect-grid.fixed.rect.none.heavyTail.n100/s2": {
+      "hash": "1e1425e76bc1288a",
+      "areaBefore": 254306.14986799995
+    },
+    "rect-fixture-v1/rect-grid.fixed.rect.none.heavyTail.n100/s3": {
+      "hash": "993bcc8ead481fcc",
+      "areaBefore": 353988.9691380001
+    },
+    "rect-fixture-v1/rect-grid.fixed.rect.center.heavyTail.n10/s2": {
+      "hash": "2a0169338cb99ee5",
+      "areaBefore": 66068.573139
+    },
+    "rect-fixture-v1/rect-grid.fixed.rect.center.heavyTail.n100/s1": {
+      "hash": "a0d6d93b58ac85f0",
+      "areaBefore": 204341.331741
+    },
+    "rect-fixture-v1/rect-grid.fixed.rect.center.heavyTail.n100/s2": {
+      "hash": "daa795ac259ca405",
+      "areaBefore": 140391.54959599997
+    },
+    "rect-fixture-v1/rect-grid.fixed.rect.center.heavyTail.n100/s3": {
+      "hash": "e07e11a4b871c471",
+      "areaBefore": 150995.788764
+    },
+    "rect-fixture-v1/rect-grid.fixed.rect.scattered.heavyTail.n10/s2": {
+      "hash": "b3504d0f808efcec",
+      "areaBefore": 37835.472414
+    },
+    "rect-fixture-v1/rect-grid.fixed.rect.scattered.heavyTail.n10/s3": {
+      "hash": "ad50ac9c73c30d8d",
+      "areaBefore": 158249.843318
+    },
+    "rect-fixture-v1/rect-grid.fixed.rect.scattered.heavyTail.n100/s1": {
+      "hash": "9b0974b1cb6d77bc",
+      "areaBefore": 407267.65697600006
+    },
+    "rect-fixture-v1/rect-grid.fixed.rect.scattered.heavyTail.n100/s2": {
+      "hash": "981da9385cb886c5",
+      "areaBefore": 123129.943472
+    },
+    "rect-fixture-v1/rect-grid.fixed.rect.scattered.heavyTail.n100/s3": {
+      "hash": "77dc573f137e1f2c",
+      "areaBefore": 37751.187942
+    },
+    "rect-fixture-v1/rect-grid.fixed.rect.wall.heavyTail.n10/s2": {
+      "hash": "abdf0c7b592c0f71",
+      "areaBefore": 71159.000967
+    },
+    "rect-fixture-v1/rect-grid.fixed.rect.wall.heavyTail.n100/s1": {
+      "hash": "92e7ee95b807901a",
+      "areaBefore": 471684.59741600003
+    },
+    "rect-fixture-v1/rect-grid.fixed.rect.wall.heavyTail.n100/s2": {
+      "hash": "ed9adb3ce14c2e7e",
+      "areaBefore": 116486.382957
+    },
+    "rect-fixture-v1/rect-grid.fixed.rect.wall.heavyTail.n100/s3": {
+      "hash": "f2e4c51c2e54dfd1",
+      "areaBefore": 150995.788764
+    },
+    "rect-fixture-v1/rect-grid.fixed.rect.corridors.heavyTail.n10/s3": {
+      "hash": "60373bca1947528f",
+      "areaBefore": 0
+    },
+    "rect-fixture-v1/rect-grid.fixed.rect.corridors.heavyTail.n100/s1": {
+      "hash": "f9543a666c36dd0d",
+      "areaBefore": 67602.49363499999
+    },
+    "rect-fixture-v1/rect-grid.fixed.rect.corridors.heavyTail.n100/s2": {
+      "hash": "392440a514592a86",
+      "areaBefore": 31898.049248999996
+    },
+    "rect-fixture-v1/rect-grid.fixed.rect.corridors.heavyTail.n100/s3": {
+      "hash": "141367bffad19104",
+      "areaBefore": 54365.541038
+    },
+    "rect-fixture-v1/rect-grid.fixed.rect.touching.heavyTail.n100/s2": {
+      "hash": "b2340d9bc9f8c1de",
+      "areaBefore": 166058.84410499997
+    },
+    "rect-fixture-v1/rect-grid.fixed.rect.edge.heavyTail.n100/s1": {
+      "hash": "908ea24a2aaa68b2",
+      "areaBefore": 506779.49255300005
+    },
+    "rect-fixture-v1/rect-grid.fixed.rect.edge.heavyTail.n100/s2": {
+      "hash": "4d9bad6e36c53e20",
+      "areaBefore": 216947.11793299997
+    },
+    "rect-fixture-v1/rect-grid.fixed.rect.edge.heavyTail.n100/s3": {
+      "hash": "55e70d0bb9a99899",
+      "areaBefore": 211820.814439
+    }
+  }
+}

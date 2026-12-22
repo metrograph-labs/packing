@@ -4,22 +4,18 @@
 
 import { atlasFilter, atlasTable, atlasTiles, branchRunLines, regionsOf, ruleLine, type RegionState } from "./atlas-model.ts";
 import { oldGapNote } from "./gap-definition.ts";
-import { marked } from "marked";
-import { coverEmptyLine, coverGrid, coverPairTable, coverTiles, lawLine, parseCorpusCover } from "./corpus-cover-model.ts";
-import strategiesText from "../content/results-strategies.md?raw";
-import gapsText from "../content/results-gaps.md?raw";
+import strategiesHtml from "../content/results-strategies.md?html";
+import gapsHtml from "../content/results-gaps.md?html";
 import gapsKnownJson from "../data/gaps-pack-known-v1.json?raw";
 import gapsSelectJson from "../data/gaps-pack-select-v2.json?raw";
-import atlasText from "../content/results-atlas.md?raw";
+import atlasHtml from "../content/results-atlas.md?html";
 import solvedRuleJson from "../data/solved-rule.json?raw";
-import coverageText from "../content/results-coverage.md?raw";
-import corpusCoverText from "../content/results-corpus-cover.md?raw";
-import corpusCoverJson from "../data/corpus-cover.json?raw";
-import lawCoverJson from "../data/law-cover.json?raw";
+import coverageHtml from "../content/results-coverage.md?html";
 import coverageJson from "../data/coverage.json?raw";
 import measuredJson from "../data/measured-entries.json?raw";
 import { mountChrome } from "./chrome.ts";
-import { CORPUS_LABELS, COVERAGE_LABELS, fillClaimOf, GAP_LABELS, MEASURE_LABELS, parseLawCover, parseSnapshot, parseSolvedRule, type MeasureVerdict, type Origin, type StrategySnapshot, type StrategySummary } from "./data.ts";
+import { whenNear } from "./deferred.ts";
+import { CORPUS_LABELS, COVERAGE_LABELS, fillClaimOf, GAP_LABELS, MEASURE_LABELS, parseSnapshot, parseSolvedRule, type MeasureVerdict, type Origin, type StrategySnapshot, type StrategySummary } from "./data.ts";
 import { strategySnapshots } from "./strategy-snapshots.ts";
 import { diffText, esc, inline, LABEL_LOOK, msText, originHtml } from "./format.ts";
 import {
@@ -65,6 +61,7 @@ import {
 } from "./results-model.ts";
 import "@mark1russell7/site-pages/scroll-cue.css";
 import "./style.css";
+import "./chrome.css";
 import "./pages.css";
 
 const $ = <T extends HTMLElement>(id: string): T => {
@@ -77,7 +74,6 @@ const snapshots = strategySnapshots;
 const gapSnaps = [gapsKnownJson, gapsSelectJson].map((t) => parseSnapshot(t, "gaps"));
 const cover = parseSnapshot(coverageJson, "coverage");
 const measuredEntries = parseSnapshot(measuredJson, "measured");
-const corpusCover = parseCorpusCover(corpusCoverJson);
 
 mountChrome($("links"), "results");
 
@@ -213,7 +209,7 @@ function drawStrategies(): void {
 }
 
 function mountStrategies(): void {
-  $("strategies-text").innerHTML = marked.parse(strategiesText, { async: false });
+  $("strategies-text").innerHTML = strategiesHtml;
   $("corpora").innerHTML = snapshots
     .map((s, i) => `<button type="button" role="radio" data-i="${i}" aria-checked="${i === current}">${esc(CORPUS_LABELS[s.corpus]?.label ?? s.corpus)}</button>`)
     .join("");
@@ -311,7 +307,7 @@ function drawGaps(): void {
 }
 
 function mountGaps(): void {
-  $("gaps-text").innerHTML = marked.parse(gapsText, { async: false });
+  $("gaps-text").innerHTML = gapsHtml;
   $("gap-corpora").innerHTML = gapSnaps
     .map((s, i) => `<button type="button" role="radio" data-i="${i}" aria-checked="${i === gapCurrent}">${esc(CORPUS_LABELS[s.corpus]?.label ?? s.corpus)}</button>`)
     .join("");
@@ -334,7 +330,7 @@ function mountAtlas(): void {
     $("atlas-filter").innerHTML = atlasFilter(regions, current);
     $("atlas-table").innerHTML = atlasTable(regions, rule, current);
   };
-  $("atlas-text").innerHTML = marked.parse(atlasText, { async: false });
+  $("atlas-text").innerHTML = atlasHtml;
   $("atlas-rule").innerHTML = ruleLine(rule);
   const records = branchRunLines(gapSnaps);
   $("atlas-records").innerHTML = records.join(" ");
@@ -432,43 +428,9 @@ function trendSvg(): string {
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="The share of the covered cells of each measure, by week">${grid}${ticks}${lines}</svg>`;
 }
 
-// ---- The corpus coverage of k50 ----
-
-let coverViewAt = 0;
-let coverPair = 0;
-
-function drawCorpusCover(): void {
-  const view = corpusCover.views[coverViewAt]!;
-  const skipped = corpusCover.skipped.map((id) => `<code>${esc(id)}</code>`).join(", ");
-  $("corpus-cover-note").innerHTML = `${view.specs} specs, ${view.inputs} inputs. The count does not read ${skipped}, because it has no specs.`;
-  $("corpus-cover-tiles").innerHTML = coverTiles(corpusCover, view);
-  $("corpus-cover-grid").innerHTML = coverGrid(corpusCover, view, coverPair);
-  $("corpus-cover-pair").innerHTML = coverPairTable(corpusCover, view, coverPair);
-  $("corpus-cover-empty").innerHTML = coverEmptyLine(view);
-  $("law-cover-line").textContent = lawLine(parseLawCover(lawCoverJson));
-}
-
-function mountCorpusCover(): void {
-  $("corpus-cover-text").innerHTML = marked.parse(corpusCoverText, { async: false });
-  const select = $<HTMLSelectElement>("corpus-cover-view");
-  select.innerHTML = corpusCover.views.map((v, i) => `<option value="${i}">${v.id === "all" ? "All the corpora" : esc(v.id)}</option>`).join("");
-  select.addEventListener("change", () => {
-    coverViewAt = Number(select.value);
-    drawCorpusCover();
-  });
-  $("corpus-cover-grid").addEventListener("click", (event) => {
-    const button = (event.target as HTMLElement).closest<HTMLButtonElement>("button[data-pair]");
-    if (button === null) return;
-    coverPair = Number(button.dataset["pair"]);
-    drawCorpusCover();
-    $("corpus-cover-grid").querySelector<HTMLButtonElement>(`button[data-pair="${coverPair}"]`)?.focus();
-  });
-  drawCorpusCover();
-}
-
 function mountCoverage(): void {
   const l = cover.latest;
-  $("coverage-text").innerHTML = marked.parse(coverageText, { async: false });
+  $("coverage-text").innerHTML = coverageHtml;
   $("coverage-note").innerHTML = `The data: ${dataLine(cover.origin)}. The corpus <code>${esc(l.corpus)}</code>: ${l.records} records of ${l.strategies.length} strategies on ${l.inputs} inputs. The model: a regression tree, ${l.model.folds} parts by ${esc(l.model.by)}, the seed ${l.model.seed}, the <code>${esc(l.model.features ?? "family")}</code> features of the inputs. The small number "by input" is the less strict test.`;
   $("coverage-origin").innerHTML = originHtml(cover.origin);
   $("coverage-tiles").innerHTML = l.measures.map((m) => coverageTile(m, coverLabel(m.id), spaceOf(l, m))).join("");
@@ -538,4 +500,5 @@ mountStrategies();
 mountGaps();
 mountAtlas();
 mountCoverage();
-mountCorpusCover();
+// This section is the last one of the page, so its code and its two data files load when it comes near the view
+whenNear($("corpus-cover"), () => import("./results-corpus-cover.ts"));

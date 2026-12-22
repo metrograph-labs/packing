@@ -52,9 +52,9 @@ import { RUIN_KINDS, type RuinRecreateStrategyOptions } from "./ruin-recreate.ts
 import type { SelectStrategyOptions } from "./select-core.ts";
 import { PACK_DEFAULT_TABLE, SELECT_TABLE, type SelectNode } from "./select-table.ts";
 import { SHELF_FITS } from "./shelf.ts";
-import { BINARY_HEIGHT_TRIALS, EXACT_STRATEGY_NODE_LIMIT, MASONRY_METHOD_IDS, refusal, TREEMAP_METHOD_IDS, TREEMAP_PIVOT_IDS, type MasonryStrategyOptions, type SideAnchorStrategyOptions, type TreemapStrategyOptions } from "./standalone-strategies.ts";
+import { BINARY_HEIGHT_TRIALS, EXACT_STRATEGY_NODE_LIMIT, MASONRY_METHOD_IDS, TREEMAP_METHOD_IDS, TREEMAP_PIVOT_IDS, type MasonryStrategyOptions, type SideAnchorStrategyOptions, type TreemapStrategyOptions } from "./standalone-strategies.ts";
 import { packWith } from "./strategy-list.ts";
-import { UnsupportedShape } from "./strategy.ts";
+import { refusal, UnsupportedShape } from "./strategy.ts";
 
 /** The engine name of `packSpace`. Each config of the space has it in `space`. */
 const ENGINE = "packing";

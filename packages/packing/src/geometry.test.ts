@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { packingMetrics, pushCascade, Rect } from "@mark1russell7/packing";
+import { mulberry32, packingMetrics, pushCascade, pushCascadeReport, Rect } from "@mark1russell7/packing";
 
 /** This helper makes a rectangle at a position, with a size. */
 const box = (x: number, y: number, w = 100, h = 100): Rect<string> => {
@@ -63,6 +63,75 @@ describe("pushCascade", () => {
     const others = [box(10, 0), box(20, 0), box(30, 0)];
     const moved = pushCascade(placed, [placed, ...others], { maxShoves: 1 });
     expect(moved).toHaveLength(1);
+  });
+});
+
+describe("pushCascadeReport", () => {
+  it("clears a rectangle that the edge 0 stops, on the other axis when the positive sign meets the placed one", () => {
+    const placed = box(30, 0, 100, 50);
+    const a = box(20, 0, 20, 50);
+    const b = box(0, 0, 15, 50);
+    const report = pushCascadeReport(placed, [placed, a, b], { gap: 0 });
+    expect([a.position.x, a.position.y]).toEqual([10, 0]);
+    expect([b.position.x, b.position.y]).toEqual([0, 50]);
+    noOverlap([placed, a, b]);
+    expect(report).toEqual({ moved: [a, b], overlaps: [], stopped: false });
+  });
+
+  it("gives the pair of a rectangle on a locked one, and of a cascade that stops at maxShoves", () => {
+    const placed = box(0, 0);
+    const b = box(90, 0);
+    const pinned = box(150, 0);
+    pinned.locked = true;
+    const under = box(50, 120);
+    under.locked = true;
+    // The place at the right meets `pinned`, and the place under the placed one meets `under`
+    expect(pushCascadeReport(placed, [placed, b, pinned, under], { gap: 0 })).toEqual({ moved: [b], overlaps: [[b, pinned]], stopped: false });
+    // With no rectangle under the placed one, the other axis clears the pair
+    const free = box(90, 0);
+    expect(pushCascadeReport(placed, [placed, free, pinned], { gap: 0 })).toEqual({ moved: [free], overlaps: [], stopped: false });
+    expect([free.position.x, free.position.y]).toEqual([90, 100]);
+    const others = [box(10, 0), box(20, 0), box(30, 0)];
+    const cut = pushCascadeReport(placed, [placed, ...others], { maxShoves: 1 });
+    expect(cut.stopped).toBe(true);
+    expect(cut.overlaps).toContainEqual([placed, others[1]]);
+    expect(pushCascadeReport(placed, [placed, box(10, 0)], { maxShoves: 0 })).toMatchObject({ moved: [], stopped: true });
+  });
+
+  it("gives each overlap that stays and the list of pushCascade, on 300 made-up drops", () => {
+    let clear = 0;
+    for (let seed = 1; seed <= 300; seed++) {
+      const make = (): Rect<string>[] => {
+        const random = mulberry32(seed);
+        const whole = (n: number): number => Math.floor(random() * n);
+        // A row of rectangles with no overlap, near the edge 0, and a rectangle placed on them
+        let x = 0;
+        const rects = Array.from({ length: 6 }, () => {
+          const w = 5 + whole(30);
+          const r = box(x, whole(10), w, 10 + whole(40));
+          x += w + whole(6);
+          return r;
+        });
+        return [box(whole(100), whole(20), 20 + whole(80), 20 + whole(40)), ...rects];
+      };
+      const rects = make();
+      const report = pushCascadeReport(rects[0]!, rects, { gap: 0 });
+      const again = make();
+      expect(pushCascade(again[0]!, again, { gap: 0 }).map((r) => again.indexOf(r)), `seed ${seed}`).toEqual(report.moved.map((r) => rects.indexOf(r)));
+      const truth = rects.flatMap((a, i) => rects.slice(i + 1).filter((b) => overlaps(a, b)));
+      expect(report.overlaps.length, `seed ${seed}`).toBe(truth.length);
+      for (const r of rects) expect(Math.min(r.position.x, r.position.y), `seed ${seed}`).toBeGreaterThanOrEqual(0);
+      if (report.overlaps.length === 0) clear++;
+      else expect(report.stopped, `seed ${seed}`).toBe(true);
+    }
+    expect(clear).toBe(300);
+  });
+
+  it("refuses a maxShoves that is not a finite number of 0 or more", () => {
+    for (const maxShoves of [Infinity, Number.NaN, -1]) {
+      expect(() => pushCascade(box(0, 0), [box(10, 0)], { maxShoves }), String(maxShoves)).toThrow(RangeError);
+      expect(() => pushCascadeReport(box(0, 0), [box(10, 0)], { maxShoves }), String(maxShoves)).toThrow(/maxShoves/);
+    }
   });
 });
 

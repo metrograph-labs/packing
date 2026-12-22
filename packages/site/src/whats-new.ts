@@ -1,12 +1,12 @@
 // The page of the news: each release of the changelog and each entry of `NEWS`, by date. The releases come from `data/releases.json`.
 
-import { marked } from "marked";
-import newsText from "../content/whats-new.md?raw";
+import newsHtml from "../content/whats-new.md?html";
 import releasesJson from "../data/releases.json?raw";
 import { mountChrome } from "./chrome.ts";
 import { byDate, NEWS, newsByDate, parseSnapshot } from "./data.ts";
 import { esc, inline, originHtml } from "./format.ts";
 import "./style.css";
+import "./chrome.css";
 import "./pages.css";
 
 const $ = <T extends HTMLElement>(id: string): T => {
@@ -23,7 +23,7 @@ function dateText(date: string): string {
 
 const snap = parseSnapshot(releasesJson, "releases");
 mountChrome($("links"), "whats-new");
-$("news-text").innerHTML = marked.parse(newsText, { async: false });
+$("news-text").innerHTML = newsHtml;
 $("news-origin").innerHTML = originHtml(snap.origin);
 
 const latest = snap.releases[0]!;

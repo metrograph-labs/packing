@@ -1,7 +1,7 @@
 // The input file `layout-input/1` of `docs/FORMAT.md`: its types, its numbers, its canonical form and its hash.
 
 import { canonicalInput, type LayoutContainer, type LayoutEdge, type LayoutGenerator, type LayoutInput } from "@mark1russell7/layout-contract";
-import { fnv1a32 as homeFnv1a32 } from "@mark1russell7/rigor-generators";
+import { canonicalJson as homeCanonicalJson, fnv1a32 as homeFnv1a32 } from "@mark1russell7/rigor-generators";
 import type { PackInput, PackOutput } from "./contract.ts";
 import { predicates } from "./probe.ts";
 import { round3 } from "./round.ts";
@@ -86,19 +86,21 @@ export function fnv1a32(text: string): number {
 
 export { round3 } from "./round.ts";
 
+/** This function gives a copy of a value with `round3` on each number. */
+function rounded(value: unknown): unknown {
+  if (typeof value === "number") return round3(value);
+  if (Array.isArray(value)) return value.map(rounded);
+  if (value !== null && typeof value === "object") return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, rounded(v)]));
+  return value;
+}
+
 /**
  * This function gives the canonical form of a value: sorted keys, no whitespace and the numbers of `JSON.stringify`
- * after `round3`. A key with the value `undefined` is not in the form.
+ * after `round3`. A key with the value `undefined` is not in the form. The form is `canonicalJson` of
+ * `@mark1russell7/rigor-generators` on the rounded value. A number that is not finite becomes `null`, as in `JSON.stringify`.
  */
 export function canonicalJson(value: unknown): string {
-  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(",")}]`;
-  if (value !== null && typeof value === "object") {
-    const entries = Object.entries(value as Record<string, unknown>)
-      .filter(([, v]) => v !== undefined)
-      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
-    return `{${entries.map(([k, v]) => `${JSON.stringify(k)}:${canonicalJson(v)}`).join(",")}}`;
-  }
-  return JSON.stringify(typeof value === "number" ? round3(value) : value);
+  return homeCanonicalJson(rounded(value), { form: "json" });
 }
 
 /**

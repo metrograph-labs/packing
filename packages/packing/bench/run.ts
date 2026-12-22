@@ -34,7 +34,7 @@ import { declaredClaimOf, HARD_RULE_VERSION, type Carried, type DeclaredClaim, t
 import { controlFactor, type GroupFactor } from "@mark1russell7/rigor-bench";
 import { portfolioWith } from "../src/portfolio.ts";
 import { packWith as registryPackWith, strategy as registryStrategy } from "../src/registry.ts";
-import { refusalRecord } from "../src/standalone-strategies.ts";
+import { refusalRecord } from "../src/strategy.ts";
 import { assertClaim, declaredCounts, DECLARED_IDS } from "./claims.ts";
 import { benchEntry, benchPack, benchStrategy } from "./controls.ts";
 import { COMPOSITE_IDS, ENTRIES, FREE_FORM_ENTRIES, type BenchEntry } from "./entries.ts";

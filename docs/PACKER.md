@@ -121,6 +121,7 @@ interface PackContext {
 - A strategy refuses an input outside its cells. It throws `UnsupportedCell`, with the dimension and the value. The benchmark records this result. It is not a failure of the strategy.
 - A strategy refuses a number that it cannot use. It throws a `RangeError` with the name of the field. A size is finite and 0 or more. A position, a margin, a gap, an inset, a rank and a link weight are finite. The `aspect` is above 0. Before 0.21.0, a container with a NaN width gave an output with each item in `overflow` and no error.
 - `pack` and `packFree` refuse a bad size of a rectangle in the same way. `checkInput` of the contract examines more: the ids, the references and a size of 0.
+- Each strategy also refuses an item with a width or a height of 0, with an `UnsupportedCell`. `assertSupported` has this rule in one place, and `checkInput` of the contract reports the same item. The functions that take `Rect` objects do not test it: they skip or place such a rectangle.
 - The layout of the obstacles, the sizes and the count are not in `Supports`. Each strategy supports each of their values. The benchmark measures how well.
 - An obstacle that is not a rectangle has no dimension of its own. `cellOf` reports it as the container shape `holes`.
 - The input format has no field for a hard order. Thus `cellOf` gives the order `free` or `soft`, and a caller asks for `hard` through the options of the strategy.
@@ -1358,11 +1359,16 @@ The rules of the layer:
 
 The strategies with a space that is not plain:
 
-- `shelf` and `rows` use `packRowsInSpace`. A rectangle goes to the first x from the cursor where `fitX` and the locked rectangles agree. An empty row steps down to `nextY`. When no step finds a place, the rectangle stays in the overflow, and the row keeps its top edge.
+- `shelf` and `rows` use `packRowsInSpace`. A rectangle goes to the first x from the cursor where `fitX` and the locked rectangles agree. An empty row steps down to `nextY`. When no step finds a place, the rectangle stays in the overflow, and the open row keeps its top edge and its cursor.
 - `shelf` with a `fit` uses its own path in each shape. The section "The shelf family" tells it.
 - In this path, `rows` does not fill the gaps of a row again.
-- `skyline` gets the start and the limit of each cell from `column`. `lowestWindow` with a limit finds the lowest window where the rectangle fits under the limit of each cell.
+- With a fixed size, a rectangle that finds no place does not close the open row. Thus a later, smaller rectangle can go beside the row. This rule also holds in a plain space, for `shelf` and for `rows` with the order `input`. With another order, `rows` fills the gaps of the row before it closes it.
+- `skyline` gets the start and the limit of each cell from `column`. `lowestWindow` with a limit finds the lowest window where the rectangle fits under the limit of each cell. With no such window, a second try moves the cells to later free ranges. Thus a rectangle has no place only when no window of free ranges takes it.
 - `push` supports only the rectangle container.
+
+### The fit tests of the rows and the shelves
+
+The strategies `rows` and `shelf` compare the sum of the placed widths with the width of the container, with the tolerance `EPS`. Thus the widths 0.9 and 0.1 fill one row of the width 1. The height of a fixed size has the same tolerance. A free height has no tolerance, and it grows to the content.
 
 ## The shelf family
 
@@ -1436,7 +1442,7 @@ The default options give the outputs of `skyline` before k22. The hash tests `be
 
 - The locked items, the obstacles and the holes of each container shape stay as in `skyline`. The pair gaps of the frame stay too.
 - The bench entries are `skyline-mw`, `skyline-bl-waste` and `skyline-mw-waste`. Their base is `skyline`.
-- The cost for `n` boxes is `O(n W)` for a width of `W` cells. The waste map adds `O(F)` for each box, with `F` free rectangles.
+- The cost for one box is `O(R)` for `R` runs of equal height, and `R` is at most 2 for each box. In a space that is not plain, it is `O(W)` for a width of `W` cells. The waste map adds `O(F)` for each box, with `F` free rectangles.
 
 ## The MaxRects family
 
@@ -1738,11 +1744,13 @@ The function `shelfOnline` packs a strip online, with the shelf algorithms of Ba
 
 Two shelves of one class that follow each other hold items of more than the width together. Each item is taller than `r` times its shelf. Thus the height is less than `2 / r` times the area over the width, plus `hmax / (r (1 - r))`. The test of `src/shelf-online.test.ts` examines this bound, and each prefix of an input gives the same places to its items.
 
+A value of `r` near 0 or 1 can give no class to a height. Then the class index is not a safe whole number, or the shelf height is not finite. The function throws a `RangeError` that names `r` and the height.
+
 The defaults are `r: 0.5` and `fit: "first"`. The read `bench/online.ts` compares the height with the bound and with the greedy shelf. Refer to "The online shelf" in `docs/BENCH.md`.
 
 ## The level packers
 
-The functions `shelfSplitFit`, `shelfFloorCeiling` and `shelfKnapsack` pack a strip on levels (roadmap item k211). The strategies `shelf-split-fit`, `shelf-floor-ceiling` and `shelf-knapsack` wrap them. No default uses them. Each function accepts the same inputs as `sleatorStrip`. The items come in the order of decreasing height, and a tie keeps the order of `byRank`.
+The functions `shelfSplitFit`, `shelfFloorCeiling` and `shelfKnapsack` pack a strip on levels (roadmap item k211). The strategies `shelf-split-fit`, `shelf-floor-ceiling` and `shelf-knapsack` wrap them. No default uses them. Each function accepts the same inputs as `sleatorStrip`, with one more limit. The count of the widest items in one row of the strip must be a safe whole number (below 2^53), or the function refuses the strip. The items come in the order of decreasing height, and a tie keeps the order of `byRank`.
 
 - `shelfSplitFit` is the split-fit algorithm of Coffman 1980. The value `m` is the largest integer with `m` times the largest width at most the width of the strip.
   - An item is wide when `m + 1` copies of its width are more than the width of the strip. The wide items go on levels by first fit.
@@ -1907,7 +1915,7 @@ The function `packBinaryHeight` (roadmap item k81) gives a low layout of a strip
 - A skyline decoder gives the layout of an order. Each box goes to the lowest place, against the left or the right end of a skyline piece.
 - A layout lowers the top of the range. A failed search raises the bottom of the range, and this gives no proof.
 
-The options are `trials` for each height, `seed` and `precision`. The same input and options give the same bytes. The function reads no shape, obstacle, gap, margin or locked item. The result carries no proof: `exactStrip` gives proved heights for small inputs.
+The options are `trials` for each height, `seed` and `precision`. Each step makes the range of the height at most half as long, so the search ends for each `precision` above 0. The same input and options give the same bytes. The function reads no shape, obstacle, gap, margin or locked item. The result carries no proof: `exactStrip` gives proved heights for small inputs.
 
 This function does not copy the method of Zhang 2013 step by step, and this repository has no comparison with its published values.
 

@@ -193,7 +193,8 @@ function outputOf(input: PackInput, layout: Layout, width: number): PackOutput {
  *
  * - The range goes from the area bound to the height of the best first layout.
  * - Each step takes the middle of the range as a limit. A swap search looks for an order that places each item under the limit.
- * - A layout lowers the top of the range to its own height. A failed search raises the bottom of the range to the limit.
+ * - A layout lowers the top of the range to its own height or to the limit, the lower of the two. A failed search raises the bottom to the limit.
+ * - Thus each step makes the range at most half as long, and the search ends for each `precision` above 0.
  *
  * The same input and options give the same bytes. The result carries no proof: `exactStrip` gives proved heights for small inputs.
  */
@@ -211,8 +212,12 @@ export function packBinaryHeight(input: PackInput, options: BinaryHeightOptions 
   let steps = 0;
   let decoded = firsts.length;
   const r = stepRandom(options.seed ?? 0, BINARY_HEIGHT_STAGE);
-  while (best.top - low > precision) {
-    const limit = low + (best.top - low) / 2;
+  // The top of the range is its own number: `decode` reads the limit with `EPS`, so a layout can end above the limit.
+  let high = best.top;
+  while (high - low > precision) {
+    const limit = low + (high - low) / 2;
+    // No float is between the two ends
+    if (limit <= low || limit >= high) break;
     steps++;
     let current = decode(best.order, width, limit);
     decoded++;
@@ -221,8 +226,10 @@ export function packBinaryHeight(input: PackInput, options: BinaryHeightOptions 
       decoded++;
       if (tried.missing <= current.missing) current = tried;
     }
-    if (current.missing === 0) best = current;
-    else low = limit;
+    if (current.missing === 0) {
+      high = Math.min(limit, current.top);
+      if (current.top <= best.top) best = current;
+    } else low = limit;
   }
   return { output: outputOf(input, best, width), height: best.top, firstHeight, steps, decoded };
 }

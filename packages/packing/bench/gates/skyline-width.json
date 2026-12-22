@@ -1,0 +1,132 @@
+{
+  "schema": "skyline-width-gate/1",
+  "arm": "skyline",
+  "scale": 64,
+  "rule": "The limit of a cell is the worst slope of its runs, or 0 when the worst slope is below 0, plus the spread of the runs, plus 0.01 for the two decimals of the values.",
+  "runs": [
+    "https://github.com/metrograph-labs/packing/actions/runs/50669542630",
+    "https://github.com/metrograph-labs/packing/actions/runs/50575824973",
+    "https://github.com/metrograph-labs/packing/actions/runs/50492790197",
+    "https://github.com/metrograph-labs/packing/actions/runs/50290275326",
+    "https://github.com/metrograph-labs/packing/actions/runs/50106644729",
+    "https://github.com/metrograph-labs/packing/actions/runs/50083707116",
+    "https://github.com/metrograph-labs/packing/actions/runs/50073365187",
+    "https://github.com/metrograph-labs/packing/actions/runs/49315659075",
+    "https://github.com/metrograph-labs/packing/actions/runs/49162867315",
+    "https://github.com/metrograph-labs/packing/actions/runs/49110275523",
+    "https://github.com/metrograph-labs/packing/actions/runs/49057072142",
+    "https://github.com/metrograph-labs/packing/actions/runs/48947201774",
+    "https://github.com/metrograph-labs/packing/actions/runs/47719670971",
+    "https://github.com/metrograph-labs/packing/actions/runs/47630271866"
+  ],
+  "cells": [
+    {
+      "form": "freeHeight",
+      "sizes": "uniform",
+      "count": 10,
+      "max": 0.13,
+      "worst": -0.18,
+      "spread": 0.12,
+      "values": [-0.19, -0.19, -0.3, -0.3, -0.24, -0.18, -0.18, -0.26, -0.27, -0.19, -0.22, -0.21, -0.18, -0.29]
+    },
+    {
+      "form": "freeHeight",
+      "sizes": "uniform",
+      "count": 100,
+      "max": 0.43,
+      "worst": 0.2,
+      "spread": 0.22,
+      "values": [0.13, 0.12, 0.2, 0.15, 0.12, 0.02, 0.03, 0.11, -0.02, 0.07, 0.04, 0.09, 0.1, 0.08]
+    },
+    {
+      "form": "freeHeight",
+      "sizes": "uniform",
+      "count": 1000,
+      "max": 0.15,
+      "worst": 0.07,
+      "spread": 0.07,
+      "values": [0.07, 0.05, 0.04, 0.05, 0.01, 0.02, 0.01, 0.02, 0.01, 0.01, 0.02, 0.02, 0, 0.02]
+    },
+    {
+      "form": "freeHeight",
+      "sizes": "heavyTail",
+      "count": 10,
+      "max": 0.31,
+      "worst": 0.08,
+      "spread": 0.22,
+      "values": [-0.03, -0.14, -0.11, -0.08, -0.01, -0.13, -0.14, -0.04, -0.08, 0.08, -0.13, -0.1, -0.03, -0.06]
+    },
+    {
+      "form": "freeHeight",
+      "sizes": "heavyTail",
+      "count": 100,
+      "max": 0.37,
+      "worst": 0.22,
+      "spread": 0.14,
+      "values": [0.09, 0.08, 0.14, 0.08, 0.18, 0.17, 0.11, 0.12, 0.22, 0.1, 0.17, 0.11, 0.22, 0.2]
+    },
+    {
+      "form": "freeHeight",
+      "sizes": "heavyTail",
+      "count": 1000,
+      "max": 0.15,
+      "worst": 0.08,
+      "spread": 0.06,
+      "values": [0.06, 0.08, 0.06, 0.06, 0.02, 0.02, 0.04, 0.02, 0.02, 0.02, 0.02, 0.03, 0.02, 0.02]
+    },
+    {
+      "form": "freeArea",
+      "sizes": "uniform",
+      "count": 10,
+      "max": 0.33,
+      "worst": 0.14,
+      "spread": 0.18,
+      "values": [-0.04, 0.13, -0.02, 0, 0.06, 0.03, 0.01, 0.02, 0.03, -0.02, 0.04, 0.01, 0.01, 0.14]
+    },
+    {
+      "form": "freeArea",
+      "sizes": "uniform",
+      "count": 100,
+      "max": 0.08,
+      "worst": 0.03,
+      "spread": 0.04,
+      "values": [0.02, 0.01, -0.01, 0.03, 0.01, 0.01, 0.01, 0.02, 0.02, 0.02, 0.02, 0, 0.02, 0.02]
+    },
+    {
+      "form": "freeArea",
+      "sizes": "uniform",
+      "count": 1000,
+      "max": 0.05,
+      "worst": 0.02,
+      "spread": 0.02,
+      "values": [0.02, 0.02, 0, 0.02, 0.02, 0.01, 0, 0.02, 0.01, 0.02, 0.01, 0.02, 0.01, 0.01]
+    },
+    {
+      "form": "freeArea",
+      "sizes": "heavyTail",
+      "count": 10,
+      "max": 0.33,
+      "worst": 0.18,
+      "spread": 0.14,
+      "values": [0.05, 0.06, 0.07, 0.04, 0.18, 0.04, 0.1, 0.08, 0.04, 0.07, 0.07, 0.04, 0.09, 0.04]
+    },
+    {
+      "form": "freeArea",
+      "sizes": "heavyTail",
+      "count": 100,
+      "max": 0.1,
+      "worst": 0.05,
+      "spread": 0.04,
+      "values": [0.02, 0.02, 0.02, 0.05, 0.02, 0.02, 0.02, 0.02, 0.03, 0.03, 0.02, 0.02, 0.02, 0.01]
+    },
+    {
+      "form": "freeArea",
+      "sizes": "heavyTail",
+      "count": 1000,
+      "max": 0.06,
+      "worst": 0.04,
+      "spread": 0.01,
+      "values": [0.03, 0.03, 0.03, 0.03, 0.03, 0.04, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03]
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 // The condition of the job snapshot of site-data.yml (k185). A filter on the event of the weekly run lost the point of
@@ -13,6 +13,49 @@ function snapshotCondition(text: string): string {
   const m = /\n {4}if: >-\n((?: {6}.*\n)+)/.exec(job);
   if (m === null) throw new Error("The job snapshot of site-data.yml has no condition `if: >-`.");
   return m[1]!.split("\n").map((line) => line.trim()).filter((line) => line !== "").join(" ");
+}
+
+/** This function gives the condition of the job publish. */
+function publishCondition(text: string): string {
+  const job = text.slice(text.indexOf("\n  publish:\n"));
+  const m = /\n {4}if: (?!>)(.*)\n/.exec(job);
+  if (m === null) throw new Error("The job publish of site-data.yml has no condition `if:`.");
+  return m[1]!;
+}
+
+/** One start of the workflow: the ref, the event, and the output of the job snapshot. */
+interface Start {
+  readonly ref: string;
+  readonly event: "workflow_dispatch" | "workflow_run";
+  readonly head?: string;
+  readonly written?: "true" | "";
+}
+
+/**
+ * This function tells if a condition of the workflow holds for a start. It knows only the form of the two conditions: comparisons
+ * with a text, `&&`, `||` and brackets. Another name or sign throws, so a new form of a condition cannot pass without a read.
+ */
+function holds(condition: string, start: Start): boolean {
+  const values: Readonly<Record<string, string>> = {
+    "github.ref": start.ref,
+    "github.event_name": start.event,
+    "github.event.workflow_run.head_branch": start.head ?? "",
+    "github.event.workflow_run.conclusion": "success",
+    "needs.snapshot.outputs.written": start.written ?? "",
+  };
+  let text = condition.replace(/([a-z_.]+) (==|!=) '([^']*)'/g, (_, name: string, op: string, value: string) => {
+    const own = values[name];
+    if (own === undefined) throw new Error(`The condition reads the unknown name ${name}.`);
+    return (own === value) === (op === "==") ? "T" : "F";
+  });
+  // The brackets and `&&` come before `||`, as in the expressions of GitHub
+  for (let last = ""; last !== text; ) {
+    last = text;
+    text = text.replace(/\(([TF])\)/g, "$1").replace(/([TF]) && ([TF])/g, (_, a: string, b: string) => (a === "T" && b === "T" ? "T" : "F"));
+    if (last === text) text = text.replace(/([TF]) \|\| ([TF])/, (_, a: string, b: string) => (a === "T" || b === "T" ? "T" : "F"));
+  }
+  if (text !== "T" && text !== "F") throw new Error(`The condition has a form that this test does not know: ${text}`);
+  return text === "T";
 }
 
 /** This function gives the names of the triggers of a workflow: the keys under `on:`. */
@@ -59,6 +102,42 @@ describe("the condition of the site data job", () => {
   it("starts from the two weekly workflows, which start only from the schedule or a dispatch", () => {
     expect(/workflows: \["Coverage nightly", "Site rerun"\]/.test(siteData)).toBe(true);
     for (const name of ["coverage-nightly.yml", "site-rerun.yml"]) expect(triggersOf(workflow(name)).sort(), name).toEqual(["schedule", "workflow_dispatch"]);
+  });
+});
+
+describe("the refs that can write the served branch", () => {
+  const main: Start = { ref: "refs/heads/main", event: "workflow_dispatch", written: "true" };
+  const other: Start = { ...main, ref: "refs/heads/some-branch" };
+
+  it("lets main measure and write, from a manual start and from a weekly run", () => {
+    for (const start of [main, { ...main, event: "workflow_run", head: "main" } as const]) {
+      expect(holds(snapshotCondition(siteData), start)).toBe(true);
+      expect(holds(publishCondition(siteData), start)).toBe(true);
+    }
+  });
+
+  it("stops each of the two jobs on another ref", () => {
+    expect(holds(snapshotCondition(siteData), other)).toBe(false);
+    expect(holds(publishCondition(siteData), other)).toBe(false);
+    expect(holds(snapshotCondition(siteData), { ...main, event: "workflow_run", head: "some-branch" })).toBe(false);
+  });
+
+  it("does not write when the run gives no change", () => {
+    expect(holds(publishCondition(siteData), { ...main, written: "" })).toBe(false);
+  });
+
+  it("finds a job with no limit on the ref", () => {
+    const open = "needs.snapshot.outputs.written == 'true'";
+    expect(holds(open, other)).toBe(true);
+    expect(() => holds("github.actor == 'x'", main)).toThrow(/unknown name/);
+    expect(() => holds("always()", main)).toThrow(/does not know/);
+    expect(() => publishCondition("jobs:\n  publish:\n    runs-on: ubuntu-latest\n")).toThrow(/no condition/);
+  });
+
+  it("is the only workflow that pushes to the branch", () => {
+    const folder = new URL("../../../.github/workflows/", import.meta.url);
+    const writers = readdirSync(folder).filter((name) => workflow(name).includes("refs/heads/site-data"));
+    expect(writers).toEqual(["site-data.yml"]);
   });
 });
 

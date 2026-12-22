@@ -155,7 +155,17 @@ const moved = pushCascade(dropped, cards, { gap: 8 });
 ```
 
 - Each shove takes the axis of the smaller overlap, away from the pusher. The cascade goes outward, and a rectangle does not go past 0.
-- The placed rectangle and each `locked` rectangle stay. `maxShoves` limits the work.
+- A shove that goes past 0 or onto a rectangle that stays takes the opposite sign or the other axis, when that place is free.
+- The placed rectangle and each `locked` rectangle stay. `maxShoves` limits the work: a finite number of 0 or more.
+
+An overlap can stay when no such place is free, or at the limit `maxShoves`. `pushCascadeReport` does the same cascade and tells what stays:
+
+```ts
+const { moved, overlaps, stopped } = pushCascadeReport(dropped, cards, { gap: 8 });
+```
+
+- `overlaps` has each pair that still overlaps, when the cascade touched one of the two.
+- `stopped` is `true` when the cascade stopped at `maxShoves`.
 
 `packingMetrics` measures a packing: the hull and its aspect, the rows and the raggedness of the right side. It also gives the part of the hull that the rectangles cover (`utilization`), and the widest rectangle against the median.
 

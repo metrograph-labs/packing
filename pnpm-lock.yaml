@@ -278,6 +278,9 @@ importers:
       '@mark1russell7/site-pages':
         specifier: ^0.9.2
         version: 0.9.9
+      '@mark1russell7/strategy-space':
+        specifier: ^0.1.2
+        version: 0.1.2
       '@mark1russell7/text':
         specifier: ^0.0.40
         version: 0.0.40

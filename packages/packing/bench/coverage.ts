@@ -423,7 +423,8 @@ const Z95 = 1.959964;
 
 /**
  * This function gives the Wilson score interval of a share: `k` hits of `n` trials. The default `z` gives a 95% interval.
- * The ends are from 0 to 1, with 4 decimals. No trial gives the interval from 0 to 1.
+ * The ends are from 0 to 1, with 4 decimals. No trial gives the interval from 0 to 1. The effective count of a weighted share is
+ * not a whole number, and `wilson` of `@mark1russell7/rigor-statistics` reads only whole counts. Thus this copy stays.
  */
 export function wilson(k: number, n: number, z = Z95): Interval {
   if (n === 0) return { low: 0, high: 1 };

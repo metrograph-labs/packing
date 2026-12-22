@@ -1,3 +1,4 @@
+import { EPS } from "@mark1russell7/layout-contract";
 import { countMove, MOVES } from "./moves.ts";
 import { orderRects, type ItemLink, type ItemOrder } from "./order.ts";
 import type { Rect } from "./rect.ts";
@@ -43,7 +44,7 @@ interface Box {
 
 /**
  * This function gives the first x from `start` where a rectangle of width `w` crosses no obstacle in the band from
- * `top` to `bottom`.
+ * `top` to `bottom`. A rectangle can go over the left or the top edge of an obstacle by `EPS`, for the rounding error of a sum.
  */
 function firstFreeX(obstacles: readonly Box[], start: number, w: number, top: number, bottom: number): number {
   let x = start;
@@ -51,7 +52,7 @@ function firstFreeX(obstacles: readonly Box[], start: number, w: number, top: nu
   while (moved) {
     moved = false;
     for (const o of obstacles) {
-      if (o.top < bottom && top < o.bottom && o.left < x + w && x < o.right) {
+      if (o.top < bottom - EPS && top < o.bottom && o.left < x + w - EPS && x < o.right) {
         x = o.right;
         moved = true;
       }
@@ -74,10 +75,11 @@ function nextTop(obstacles: readonly Box[], top: number, bottom: number): number
  * - With the sort order `input`, the rows read in the order of the array: left to right, and top to bottom.
  * - With `height-desc` (the default), it is the classic Next-Fit Decreasing Height packing.
  * - A rectangle goes to the first x in the row where it crosses no locked rectangle. If no such x is in the width,
- *   a new row starts under the current row.
+ *   a new row starts under the current row. A rectangle that finds no place in a fixed size does not close the open row.
  * - A rectangle wider than the outer rectangle goes on its own row, at the left edge, and overflows.
  * - It does not change the width. Without `fixedSize`, the height grows to the content. With `fixedSize`, a
  *   rectangle that does not fit is not packed: its `wasPacked` stays `false`.
+ * - Each fit test has the tolerance `EPS`. Thus a row takes the rectangles whose widths have the width of the row as their sum.
  * - With a space that is not plain, `packRowsInSpace` packs the rows into the outline of the space and around its holes.
  * - With `fit`, `packShelvesInSpace` packs the rectangles, in each container shape. A `fit` that is not in `SHELF_FITS` throws a `RangeError`.
  */
@@ -106,32 +108,27 @@ export function packShelf<T>(rects: Rect<T>[], outer: Rect<T>, options: ShelfOpt
     const w = rect.size.x;
     const h = rect.size.y;
     if (!(w > 0 && h > 0)) continue;
-    const overflows = w > width;
+    const overflows = w > width + EPS;
     if (overflows && outer.fixedSize) continue;
 
+    // The place of the rectangle. The state of the row changes only when the rectangle gets this place.
     // An overflowing rectangle starts a row of its own
-    if (overflows && !rowEmpty) {
-      rowTop = rowBottom;
-      cursor = 0;
-      rowEmpty = true;
-    }
-
-    let x = firstFreeX(obstacles, cursor, w, rowTop, rowTop + h);
-    while (!overflows && x + w > width) {
+    let fresh = rowEmpty || overflows;
+    let top = overflows && !rowEmpty ? rowBottom : rowTop;
+    let x = firstFreeX(obstacles, fresh ? 0 : cursor, w, top, top + h);
+    while (overflows ? x !== 0 : x + w > width + EPS) {
       // Start a new row under the current one, or under the obstacles that block an empty row
-      rowTop = rowEmpty ? nextTop(obstacles, rowTop, rowTop + h) : rowBottom;
-      rowBottom = rowTop;
-      cursor = 0;
-      rowEmpty = true;
-      x = firstFreeX(obstacles, cursor, w, rowTop, rowTop + h);
-    }
-    while (overflows && x !== 0) {
-      rowTop = nextTop(obstacles, rowTop, rowTop + h);
-      rowBottom = rowTop;
-      x = firstFreeX(obstacles, 0, w, rowTop, rowTop + h);
+      top = fresh ? nextTop(obstacles, top, top + h) : rowBottom;
+      fresh = true;
+      x = firstFreeX(obstacles, 0, w, top, top + h);
     }
 
-    if (outer.fixedSize && rowTop + h > outer.size.y) continue;
+    if (outer.fixedSize && top + h > outer.size.y + EPS) continue;
+    if (top !== rowTop) {
+      rowTop = top;
+      rowBottom = top;
+      rowEmpty = true;
+    }
 
     // The move of a shelf: the rectangle joins an open shelf that a taller rectangle made
     if (!rowEmpty && rowTop + h < rowBottom) countMove(MOVES.shelf);
@@ -154,13 +151,13 @@ export function packShelf<T>(rects: Rect<T>[], outer: Rect<T>, options: ShelfOpt
 
 /**
  * This function gives the first x from `start` where a rectangle of width `w` fits. There, it crosses no locked rectangle,
- * and it is in a free span of its band. It takes `firstFreeX` and `firstFit` in turn until they agree. It gives `Infinity` when no x fits.
+ * and it is in a free span of its band. The end of the span has the tolerance `EPS`. It takes `firstFreeX` and `firstFit` in turn until they agree. It gives `Infinity` when no x fits.
  */
 function placeInBand(obstacles: readonly Box[], spans: readonly FreeSpan[], start: number, w: number, top: number, bottom: number): number {
   let x = start;
   for (;;) {
     const free = firstFreeX(obstacles, x, w, top, bottom);
-    const fit = firstFit(spans, free, w);
+    const fit = firstFit(spans, free, w - EPS);
     if (fit === free || !Number.isFinite(fit)) return fit;
     x = fit;
   }
@@ -172,7 +169,7 @@ function placeInBand(obstacles: readonly Box[], spans: readonly FreeSpan[], star
  *
  * - A rectangle goes to the first x from the row cursor where it fits in the space and crosses no locked rectangle.
  * - When it does not fit, a new row starts under the current row. An empty row steps down to `nextY` of the space.
- * - When the steps of an empty row find no place, the row goes back to its last top edge. Later rectangles can use it.
+ * - When a rectangle finds no place, the open row keeps its top edge and its cursor. Later rectangles can use it.
  * - A rectangle wider than the outer rectangle overflows. Without `fixedSize`, it goes on its own row at the left edge.
  */
 export function packRowsInSpace<T>(rects: Rect<T>[], outer: Rect<T>, order: ItemOrder, space: FreeSpace, links?: readonly ItemLink[]): Rect<T> {
@@ -205,7 +202,7 @@ export function packRowsInSpace<T>(rects: Rect<T>[], outer: Rect<T>, order: Item
     const w = rect.size.x;
     const h = rect.size.y;
     if (!(w > 0 && h > 0)) continue;
-    if (w > width) {
+    if (w > width + EPS) {
       if (outer.fixedSize) continue;
       const top = rowEmpty ? rowTop : rowBottom;
       rect.position.set(ox, top + oy);
@@ -218,22 +215,21 @@ export function packRowsInSpace<T>(rects: Rect<T>[], outer: Rect<T>, order: Item
       continue;
     }
 
-    let x = place(cursor, w, rowTop, h);
-    if (!(x + w <= width) && !rowEmpty) {
-      rowTop = rowBottom;
-      cursor = 0;
-      rowEmpty = true;
-      x = place(0, w, rowTop, h);
-    }
-    // The steps of an empty row. They stay only when the rectangle finds a place.
+    // The state of the row changes only when the rectangle finds a place
     let top = rowTop;
-    while (!(x + w <= width) && top + h <= limit) {
+    let x = place(cursor, w, top, h);
+    if (!(x + w <= width + EPS) && !rowEmpty) {
+      top = rowBottom;
+      x = place(0, w, top, h);
+    }
+    // The steps of an empty row
+    while (!(x + w <= width + EPS) && top + h <= limit + EPS) {
       const next = Math.min(space.nextY(top + oy, top + h + oy, w) - oy, nextTop(obstacles, top, top + h));
       if (!Number.isFinite(next)) break;
       top = next;
       x = place(0, w, top, h);
     }
-    if (!(x + w <= width) || top + h > limit) continue;
+    if (!(x + w <= width + EPS) || top + h > limit + EPS) continue;
     if (top !== rowTop) {
       rowTop = top;
       rowBottom = top;
@@ -333,7 +329,7 @@ function packShelvesInSpace<T>(rects: Rect<T>[], outer: Rect<T>, order: ItemOrde
         if (w <= strip.w && strip.bottom + h <= ceiling) spots.push({ shelf, x: strip.x, y: strip.bottom, left: ceiling - strip.bottom - h, strip });
       }
     }
-    const tall = grow ? h > shelf.height && shelf.top + h <= limit : h <= shelf.height;
+    const tall = grow ? h > shelf.height && shelf.top + h <= limit + EPS : h <= shelf.height;
     if (Number.isFinite(shelf.cursor) && tall) spots.push({ shelf, x: shelf.cursor, y: shelf.top, left: grow ? 0 : shelf.height - h, ...(grow ? { grow } : {}) });
     return spots.toSorted((a, b) => a.left - b.left);
   };
@@ -341,7 +337,7 @@ function packShelvesInSpace<T>(rects: Rect<T>[], outer: Rect<T>, order: ItemOrde
   const verify = (spot: Spot, w: number, h: number): Spot | undefined => {
     const x = place(spot.x, w, spot.y, h);
     if (spot.strip !== undefined) return x === spot.x ? spot : undefined;
-    return x + w <= width ? { ...spot, x } : undefined;
+    return x + w <= width + EPS ? { ...spot, x } : undefined;
   };
   const firstOn = (shelf: Shelf, w: number, h: number): Spot | undefined => {
     for (const spot of spotsOn(shelf, w, h, false)) {
@@ -360,7 +356,7 @@ function packShelvesInSpace<T>(rects: Rect<T>[], outer: Rect<T>, order: ItemOrde
     const open = shelves.at(-1);
     const floor = open === undefined ? 0 : open.top + open.height;
 
-    if (w > width) {
+    if (w > width + EPS) {
       if (outer.fixedSize) continue;
       // An overflowing rectangle goes on a closed shelf of its own, under the locked rectangles at the left edge
       let top = floor;
@@ -399,13 +395,13 @@ function packShelvesInSpace<T>(rects: Rect<T>[], outer: Rect<T>, order: ItemOrde
     if (spot === undefined) {
       let top = floor;
       let x = place(0, w, top, h);
-      while (!(x + w <= width) && top + h <= limit) {
+      while (!(x + w <= width + EPS) && top + h <= limit + EPS) {
         const next = stepDown(top, w, h);
         if (!Number.isFinite(next)) break;
         top = next;
         x = place(0, w, top, h);
       }
-      if (!(x + w <= width) || top + h > limit) continue;
+      if (!(x + w <= width + EPS) || top + h > limit + EPS) continue;
       const shelf: Shelf = { top, height: h, cursor: x, strips: [] };
       shelves.push(shelf);
       spot = { shelf, x, y: top, left: 0 };

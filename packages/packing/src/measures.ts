@@ -664,6 +664,8 @@ export function pairedRatio(candidate: number, current: number, direction: Direc
 /**
  * This function gives the quantile `q` of a list of numbers, with linear interpolation between the sorted values. The
  * position in the sorted list is `(n - 1) * q`. An empty list or a `q` outside 0 to 1 throws a `RangeError`.
+ * The values are those of `quantile` of `@mark1russell7/rigor-statistics`. That package has one entry, and a page that
+ * calls it loads 7 KB more. Thus this copy stays, and `bench/home-moves.test.ts` compares the two.
  */
 export function quantile(values: readonly number[], q: number): number {
   if (values.length === 0) throw new RangeError("A quantile needs one value or more.");

@@ -1,5 +1,6 @@
 // The row packing of `pack`: `packRows` and its gap fill. The strategy `rows` uses this module without the other packers.
 
+import { EPS } from "@mark1russell7/layout-contract";
 import { clearMoves, countMove, moveCount, MOVES } from "./moves.ts";
 import { orderRects, type ItemLink, type ItemOrder } from "./order.ts";
 import { Rect } from "./rect.ts";
@@ -66,6 +67,9 @@ function packInto<T>(byOrder: Rect<T>[], region: Rect<T>, offset: Vector, order:
  * The rest of the loop places nothing.
  *
  * `lowest` holds the bounds only when no size is less than 0.
+ *
+ * Each fit test has the tolerance `EPS`, for the rounding error of the sum of the widths. A free height has no tolerance, so it grows
+ * to the content. A gap region ends at the edge of `outer` or before it, so a gap fill in a gap fill does not add the tolerances.
  */
 function packRow<T>(byOrder: Rect<T>[], outer: Rect<T>, order: ItemOrder, checks?: number[]): boolean {
   const row: Rect<T>[] = [];
@@ -73,20 +77,26 @@ function packRow<T>(byOrder: Rect<T>[], outer: Rect<T>, order: ItemOrder, checks
   const fillGaps = order !== "input";
   const low = outer.fixedSize && lowest?.list === byOrder ? lowest : undefined;
 
+  const right = outer.size.x + EPS;
+  const bottom = outer.fixedSize ? outer.size.y + EPS : outer.size.y;
+
   const rowRect = new Rect<T>();
   rowRect.size.set(outer.size.x, 0);
 
   for (let i = 0; i < byOrder.length; i++) {
-    if (low !== undefined && (rowRect.position.y + low.height[i]! > outer.size.y || low.width[i]! > outer.size.x)) break;
+    if (low !== undefined && (rowRect.position.y + low.height[i]! > bottom || low.width[i]! > right)) break;
     const rect = byOrder[i]!;
     if (rect.wasPacked) continue;
 
-    if (rect.size.x > rowRect.size.x) {
-      if (outer.fixedSize && rect.size.x > outer.size.x) continue;
+    // The left edge of the row is the sum of the widths, and `packShelf` compares the same sum
+    if (rowRect.position.x + rect.size.x > right) {
+      if (outer.fixedSize && rect.size.x > right) continue;
+      // With no gap fill, the open row stays for a later rectangle when this one also has no place in a new row
+      if (outer.fixedSize && !fillGaps && rowRect.bottom() + rect.size.y > bottom) continue;
 
       const outerLeft = new Rect<T>();
       outerLeft.position.setTo(rowRect.position);
-      outerLeft.size.set(outer.size.x - rowRect.position.x, rowRect.size.y);
+      outerLeft.size.set(outer.size.x - rowRect.position.x, regionHeight(outer, rowRect, 0));
       outerLeft.fixedSize = true;
       if (fillGaps) packInto(byOrder, outerLeft, outer.position, order);
 
@@ -96,7 +106,7 @@ function packRow<T>(byOrder: Rect<T>[], outer: Rect<T>, order: ItemOrder, checks
     }
 
     checks?.push(rowRect.position.y, rect.size.y);
-    if (rowRect.position.y + rect.size.y > outer.size.y) {
+    if (rowRect.position.y + rect.size.y > bottom) {
       if (outer.fixedSize) continue;
       outer.size.y += rect.size.y;
       if (!outer.fixedWidth && !outer.size.x) outer.size.x = rect.size.x;
@@ -117,13 +127,20 @@ function packRow<T>(byOrder: Rect<T>[], outer: Rect<T>, order: ItemOrder, checks
       const outerLeft = new Rect<T>();
       // The position of the region is relative to the outer rectangle, as packInto adds the position of the outer rectangle
       outerLeft.position.set(rectInRow.position.x - outer.position.x, rectInRow.bottom() - outer.position.y);
-      outerLeft.size.set(rectInRow.size.x, rowRect.size.y - rectInRow.size.y);
+      const left = outer.fixedSize ? Math.min(rectInRow.size.x, outer.size.x - outerLeft.position.x) : rectInRow.size.x;
+      outerLeft.size.set(left, regionHeight(outer, rowRect, rectInRow.size.y));
       outerLeft.fixedWidth = true;
       outerLeft.fixedSize = true;
       packInto(byOrder, outerLeft, outer.position, order);
     }
   }
   return true;
+}
+
+/** This function gives the height of a gap region under a height `used` of the row. In a fixed size, the region ends at the bottom edge of `outer` or before it. */
+function regionHeight(outer: Rect, rowRect: Rect, used: number): number {
+  const height = outer.fixedSize ? Math.min(rowRect.size.y, outer.size.y - rowRect.position.y) : rowRect.size.y;
+  return height - used;
 }
 
 /** This function gives the smallest height and width from each index of a list to its end, or `undefined` for a size less than 0. */

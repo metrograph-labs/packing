@@ -1,16 +1,16 @@
 // The calculations of the compare page: the input, one packing for each named entry, the best value of each measure and
 // the sort. The list of the entries is `ENTRIES` of the benchmark. The sync test fails when the page list differs from it.
 
-import type { CorpusFamily, LayoutInput } from "@mark1russell7/layout-contract";
+import { boundsOf, type CorpusFamily, type LayoutInput } from "@mark1russell7/layout-contract";
 import { cellOf, measure, MEASURE_SPECS, packWith, shapeStrategies, type MeasureId, type PackInput, type PackOutput } from "@mark1russell7/packing";
 import { ENTRIES, type BenchEntry } from "@mark1russell7/packing/bench/entries";
 import { generateInput, MAX_SITE_COUNT, SITE_FAMILIES, type DimensionValues } from "./corpus-input.ts";
 import { COMPARE_LABELS } from "./data.ts";
 import { errorText, inputOf, makeItems } from "./model.ts";
-import { regionBounds, regionSvg } from "./region.ts";
+import { regionSvg } from "./region.ts";
 import { partnerOrder } from "./results-model.ts";
 
-export { regionBounds, regionSvg } from "./region.ts";
+export { regionSvg } from "./region.ts";
 
 /** This constant lists each entry of the compare page: `ENTRIES` of the benchmark, in its order. */
 export const COMPARE_ENTRIES: readonly BenchEntry[] = ENTRIES;
@@ -327,7 +327,7 @@ export function frontSvg(points: readonly FrontPoint[]): string {
  */
 export function drawingSvg(input: PackInput, output: PackOutput, label: string): string {
   const shape = input.container.shape;
-  const box = shape === undefined ? { x: 0, y: 0, w: output.size.w, h: output.size.h } : regionBounds(shape);
+  const box = shape === undefined ? { x: 0, y: 0, w: output.size.w, h: output.size.h } : boundsOf(shape);
   const items = new Map(input.items.map((item, i) => [item.id, { item, i }]));
   const n = Math.max(1, input.items.length - 1);
   let right = box.x + box.w;
@@ -351,7 +351,7 @@ export function drawingSvg(input: PackInput, output: PackOutput, label: string):
   const obstacles = (input.obstacles ?? []).map((o) => {
     const at = moved.get(o.id);
     if (at === undefined) return regionSvg(o.region, "obstacle");
-    const b = regionBounds(o.region);
+    const b = boundsOf(o.region);
     return `<g transform="translate(${at.x - b.x} ${at.y - b.y})">${regionSvg(o.region, "obstacle")}</g>`;
   });
   const vx = Math.min(0, box.x);

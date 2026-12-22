@@ -46,6 +46,7 @@ import { esc, msText } from "./format.ts";
 import { PRESETS, presetOf } from "./model.ts";
 import { verdictHash, verdictSnapshot } from "./results-model.ts";
 import "./style.css";
+import "./chrome.css";
 import "./pages.css";
 
 const $ = <T extends HTMLElement>(id: string): T => {
