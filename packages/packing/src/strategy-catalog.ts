@@ -32,7 +32,7 @@ import type { GuillotineStrategyOptions, LayoutStrategyOptions, MaxRectsStrategy
 import { MAXRECTS_RULES } from "./maxrects.ts";
 import { OUTPUT_READ_VERSION, OUTPUT_SOURCE, STRATEGY_OUTPUT, type GridCount, type OutputRead } from "./strategy-output.ts";
 import type { NearRectsOptions } from "./near-rects.ts";
-import { GRAPH_ORDERS, SORT_ORDERS } from "./order.ts";
+import { BIN_ORDERS, GRAPH_ORDERS, SORT_ORDERS } from "./order.ts";
 import type { AnnealStrategyOptions, GeneticStrategyOptions, TabuStrategyOptions } from "./order-search.ts";
 import type { OverlapMinStrategyOptions } from "./overlap-min.ts";
 import type { PortfolioStrategyOptions } from "./portfolio-strategy.ts";
@@ -77,7 +77,7 @@ const MEMBER_ITEM = { type: "strategy", kinds: ["single"], inlineOptions: true, 
 const MEMBER = { ...MEMBER_ITEM, describe: "The strategy that the composite packs with.", default: MAXRECTS_BL } as const;
 
 /** The declaration of the option `sortOrder` with the orders of the items and the graph orders. */
-const SORT_ORDER = { type: "enum", describe: "The order of the items before the packing.", values: [...SORT_ORDERS, ...GRAPH_ORDERS] } as const;
+const SORT_ORDER = { type: "enum", describe: "The order of the items before the packing.", values: [...SORT_ORDERS, ...GRAPH_ORDERS, ...BIN_ORDERS] } as const;
 
 /** The declaration of the option `samples`. */
 const SAMPLES = { type: "integer", describe: "The number of widths that the first pass of the size search tries.", min: 12, max: 192, scale: "log" } as const;

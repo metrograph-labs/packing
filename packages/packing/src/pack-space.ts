@@ -39,7 +39,7 @@ import type { RelaxStrategyOptions } from "./relax.ts";
 import { MAXRECTS_RULES } from "./maxrects.ts";
 import { SKYLINE_RULES } from "./skyline.ts";
 import { MEASURE_SPECS } from "./measures.ts";
-import { GRAPH_ORDERS, SORT_ORDERS } from "./order.ts";
+import { BIN_ORDERS, GRAPH_ORDERS, SORT_ORDERS } from "./order.ts";
 import type { PackLayoutOptions } from "./pack.ts";
 import type { PortfolioEntry } from "./portfolio.ts";
 import { PORTFOLIO_FRAME_MS } from "./portfolio-cell.ts";
@@ -281,7 +281,7 @@ const pool: readonly StrategyConfig[] = Object.values(POOL);
 
 /** The stages of `packSpace`, in the order of the pipeline. Each option has `supports` with only the shape kind `rect`. */
 const STAGES: readonly SpaceStage[] = [
-  { name: "order", options: [...SORT_ORDERS, ...GRAPH_ORDERS].map((id) => (id === "input" ? { id, params: [], supports: PASS_THROUGH, identity: true } : { id, params: [], supports: RECT_ONLY })) },
+  { name: "order", options: [...SORT_ORDERS, ...GRAPH_ORDERS, ...BIN_ORDERS].map((id) => (id === "input" ? { id, params: [], supports: PASS_THROUGH, identity: true } : { id, params: [], supports: RECT_ONLY })) },
   {
     name: "size-search",
     options: [
@@ -456,6 +456,7 @@ const single = (id: string): StrategyConfig => SINGLE[id]!;
  * `local-search` and `combine`. Each entry of the benchmark and each id of the registry is a named config.
  *
  * - The order `graph-bfs` reads `input.links`. Without links it gives `area-desc`. The placement `push` does not read links, so it does not go with this order.
+ * - The order `area-bins` puts the items into bins by area. The placement `push` takes only a sort order, so it does not go with this order.
  * - `size-search` acts only on a container of free size. The option `none` goes with `push`, `hole-degree` and `circle-quasi-physical` only.
  * - `hole-degree` of roadmap item k90 goes with the order `input` and the size search `none`. It does its own height search.
  * - `circle-quasi-physical` of roadmap item k94 goes with the order `input` and the size search `none`. It does its own radius search, in a circle container only.
@@ -490,7 +491,8 @@ export const packSpace: StrategySpace = Object.freeze({
       { if: { stage: "placement", option }, then: { stage: "order", option: "input" } },
     ]),
     // The placement `push` does not read `input.links`, so a graph order has no effect on it.
-    ...GRAPH_ORDERS.map((option) => ({ if: { stage: "placement", option: "push" }, then: { not: { stage: "order", option } } })),
+    // Its option `sortOrder` takes only a sort order, so a bin order does not go with it.
+    ...[...GRAPH_ORDERS, ...BIN_ORDERS].map((option) => ({ if: { stage: "placement", option: "push" }, then: { not: { stage: "order", option } } })),
     // The size search `none` goes only with the placements of `NO_SIZE_SEARCH`. Each other placement (rows to guillotine) needs `log-sweep`.
     ...placementIds.filter((option) => !NO_SIZE_SEARCH.includes(option)).map((option) => ({ if: { stage: "size-search", option: "none" }, then: { not: { stage: "placement", option } } })),
   ],

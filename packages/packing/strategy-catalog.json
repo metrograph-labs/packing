@@ -697,8 +697,12 @@
             "side-diff-desc",
             "ratio-desc",
             "diagonal-desc",
+            "height-width-desc",
+            "long-short-desc",
+            "short-long-desc",
             "input",
-            "graph-bfs"
+            "graph-bfs",
+            "area-bins"
           ],
           "default": "height-desc"
         },
@@ -924,8 +928,12 @@
             "side-diff-desc",
             "ratio-desc",
             "diagonal-desc",
+            "height-width-desc",
+            "long-short-desc",
+            "short-long-desc",
             "input",
-            "graph-bfs"
+            "graph-bfs",
+            "area-bins"
           ],
           "default": "width-desc"
         },
@@ -1576,8 +1584,12 @@
             "side-diff-desc",
             "ratio-desc",
             "diagonal-desc",
+            "height-width-desc",
+            "long-short-desc",
+            "short-long-desc",
             "input",
-            "graph-bfs"
+            "graph-bfs",
+            "area-bins"
           ],
           "default": "height-desc"
         },
@@ -2074,8 +2086,12 @@
             "side-diff-desc",
             "ratio-desc",
             "diagonal-desc",
+            "height-width-desc",
+            "long-short-desc",
+            "short-long-desc",
             "input",
-            "graph-bfs"
+            "graph-bfs",
+            "area-bins"
           ],
           "default": "height-desc"
         },
@@ -2705,6 +2721,9 @@
             "side-diff-desc",
             "ratio-desc",
             "diagonal-desc",
+            "height-width-desc",
+            "long-short-desc",
+            "short-long-desc",
             "input"
           ],
           "default": "height-desc"
@@ -3323,8 +3342,12 @@
             "side-diff-desc",
             "ratio-desc",
             "diagonal-desc",
+            "height-width-desc",
+            "long-short-desc",
+            "short-long-desc",
             "input",
-            "graph-bfs"
+            "graph-bfs",
+            "area-bins"
           ],
           "default": "height-desc"
         },
@@ -3810,8 +3833,12 @@
             "side-diff-desc",
             "ratio-desc",
             "diagonal-desc",
+            "height-width-desc",
+            "long-short-desc",
+            "short-long-desc",
             "input",
-            "graph-bfs"
+            "graph-bfs",
+            "area-bins"
           ],
           "default": "height-desc"
         },
@@ -4467,8 +4494,12 @@
             "side-diff-desc",
             "ratio-desc",
             "diagonal-desc",
+            "height-width-desc",
+            "long-short-desc",
+            "short-long-desc",
             "input",
-            "graph-bfs"
+            "graph-bfs",
+            "area-bins"
           ],
           "default": "height-desc"
         },

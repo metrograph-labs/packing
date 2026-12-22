@@ -29,6 +29,7 @@ BEASLEY_GCUT_SIDES: build/index.d.ts#BEASLEY_GCUT_SIDES
 BERKEY_WANG_RULES: build/index.d.ts#BERKEY_WANG_RULES
 BEST_FIT_SIDES: build/index.d.ts#BEST_FIT_SIDES
 BINARY_HEIGHT_STAGE: build/index.d.ts#BINARY_HEIGHT_STAGE
+BIN_ORDERS: build/order.d.ts#BIN_ORDERS
 BL_TRAP_WIDTH: build/index.d.ts#BL_TRAP_WIDTH
 BL_TRAP_WIDTHS: build/index.d.ts#BL_TRAP_WIDTHS
 BOTTOM_LEFT_RULES: build/index.d.ts#BOTTOM_LEFT_RULES
@@ -43,6 +44,7 @@ type BerkeyWangParams: build/index.d.ts#BerkeyWangParams
 type BerkeyWangRule: build/index.d.ts#BerkeyWangRule
 type BestFitSide: build/index.d.ts#BestFitSide
 type BestFitStrategyOptions: build/index.d.ts#BestFitStrategyOptions
+type BinOrder: build/order.d.ts#BinOrder
 type BinaryHeightOptions: build/index.d.ts#BinaryHeightOptions
 type BinaryHeightResult: build/index.d.ts#BinaryHeightResult
 type BlTrapParams: build/index.d.ts#BlTrapParams
@@ -52,6 +54,7 @@ type BoundKind: build/index.d.ts#BoundKind
 type BoundMeasures: build/index.d.ts#BoundMeasures
 type BoundObjective: build/index.d.ts#BoundObjective
 type BoundOptions: build/index.d.ts#BoundOptions
+type BoxSize: build/order.d.ts#BoxSize
 type BurkeKendallWhitwellParams: build/index.d.ts#BurkeKendallWhitwellParams
 type BurkeKendallWhitwellProblem: build/index.d.ts#BurkeKendallWhitwellProblem
 CHANGE_WALK_KINDS: build/index.d.ts#CHANGE_WALK_KINDS
@@ -317,6 +320,7 @@ anchorGenerators: build/index.d.ts#anchorGenerators
 anchorStability: build/index.d.ts#anchorStability
 anchorStep: build/index.d.ts#anchorStep
 annealStrategy: build/index.d.ts#annealStrategy
+areaBins: build/order.d.ts#areaBins
 aspectError: build/index.d.ts#aspectError
 aspectFit: build/index.d.ts#aspectFit
 aspectFitStrategy: build/index.d.ts#aspectFitStrategy
@@ -432,6 +436,7 @@ objectiveBound: build/index.d.ts#objectiveBound
 objectiveResult: build/index.d.ts#objectiveResult
 obstacleCuts: build/index.d.ts#obstacleCuts
 oneRegion: build/index.d.ts#oneRegion
+orderIndexes: build/order.d.ts#orderIndexes
 orderRects: build/order.d.ts#orderRects
 outputHash: build/index.d.ts#outputHash
 overlapMinStrategy: build/index.d.ts#overlapMinStrategy
@@ -2737,6 +2742,18 @@ declare function packSkyline<T>(rects: Rect<T>[], outer: Rect<T>, options?: Skyl
 ### build/maxrects-strategy.d.ts#maxrects
 declare const maxrects: Strategy<MaxRectsStrategyOptions>;
 
+### build/order.d.ts#BIN_ORDERS
+declare const BIN_ORDERS: readonly BinOrder[];
+
+### build/order.d.ts#BinOrder
+type BinOrder = "area-bins";
+
+### build/order.d.ts#BoxSize
+interface BoxSize {
+  readonly w: number;
+  readonly h: number;
+}
+
 ### build/order.d.ts#GRAPH_ORDERS
 declare const GRAPH_ORDERS: readonly GraphOrder[];
 
@@ -2747,7 +2764,7 @@ type GraphOrder = "graph-bfs";
 type ItemLink = PackLink;
 
 ### build/order.d.ts#ItemOrder
-type ItemOrder = SortOrder | GraphOrder;
+type ItemOrder = SortOrder | GraphOrder | BinOrder;
 
 ### build/order.d.ts#Rect
 declare class Rect<T = unknown> {
@@ -2774,7 +2791,7 @@ declare class Rect<T = unknown> {
 declare const SORT_ORDERS: readonly SortOrder[];
 
 ### build/order.d.ts#SortOrder
-type SortOrder = "height-desc" | "height-asc" | "width-desc" | "area-desc" | "perimeter-desc" | "long-side-desc" | "short-side-desc" | "side-diff-desc" | "ratio-desc" | "diagonal-desc" | "input";
+type SortOrder = "height-desc" | "height-asc" | "width-desc" | "area-desc" | "perimeter-desc" | "long-side-desc" | "short-side-desc" | "side-diff-desc" | "ratio-desc" | "diagonal-desc" | "height-width-desc" | "long-short-desc" | "short-long-desc" | "input";
 
 ### build/order.d.ts#Vector
 declare class Vector {
@@ -2795,6 +2812,9 @@ declare class Vector {
   static get Infinity(): Vector;
 }
 
+### build/order.d.ts#areaBins
+declare function areaBins(sizes: readonly BoxSize[]): number[];
+
 ### build/order.d.ts#compareRects
 declare function compareRects(order: SortOrder): <T>(a: Rect<T>, b: Rect<T>) => number;
 
@@ -2803,6 +2823,9 @@ declare function graphOrder<T>(rects: readonly Rect<T>[], links?: readonly ItemL
 
 ### build/order.d.ts#isGraphOrder
 declare function isGraphOrder(order: ItemOrder): order is GraphOrder;
+
+### build/order.d.ts#orderIndexes
+declare function orderIndexes(sizes: readonly BoxSize[], order: ItemOrder, links?: readonly ItemLink[]): number[];
 
 ### build/order.d.ts#orderRects
 declare function orderRects<T>(rects: readonly Rect<T>[], order: ItemOrder, links?: readonly ItemLink[]): Rect<T>[];

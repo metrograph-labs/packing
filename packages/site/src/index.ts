@@ -75,6 +75,9 @@ const ORDER_LABELS: Record<SortOrder, string> = {
   "side-diff-desc": "Most uneven sides first",
   "ratio-desc": "Most elongated first",
   "diagonal-desc": "Longest diagonal first",
+  "height-width-desc": "Tallest first, then widest",
+  "long-short-desc": "Longest side first, then the short side",
+  "short-long-desc": "Longest short side first, then the long side",
   input: "List order",
 };
 /** The names of the strategies on the page. An id without a name shows the id. */

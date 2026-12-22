@@ -8,6 +8,7 @@ import type { Rect } from "./rect.ts";
  *
  * - The keys `perimeter-desc`, `long-side-desc`, `short-side-desc`, `side-diff-desc` and `ratio-desc` come from
  *   Jylänki 2010 (roadmap item k210). `diagonal-desc` sorts by the length of the diagonal.
+ * - `height-width-desc`, `long-short-desc` and `short-long-desc` have two keys. The second key orders the items with an equal first key.
  * - Each key of a sort order gives the item with the larger key first. Equal keys keep the input order.
  */
 export type SortOrder =
@@ -21,6 +22,9 @@ export type SortOrder =
   | "side-diff-desc"
   | "ratio-desc"
   | "diagonal-desc"
+  | "height-width-desc"
+  | "long-short-desc"
+  | "short-long-desc"
   | "input";
 
 /** This constant lists each sort order. The first one is the default. */
@@ -35,6 +39,9 @@ export const SORT_ORDERS: readonly SortOrder[] = [
   "side-diff-desc",
   "ratio-desc",
   "diagonal-desc",
+  "height-width-desc",
+  "long-short-desc",
+  "short-long-desc",
   "input",
 ];
 
@@ -50,14 +57,38 @@ const KEYS: Readonly<Record<SortOrder, (w: number, h: number) => number>> = {
   "side-diff-desc": (w, h) => Math.abs(w - h),
   "ratio-desc": (w, h) => (Math.min(w, h) > 0 ? Math.max(w, h) / Math.min(w, h) : Number.MAX_VALUE),
   "diagonal-desc": (w, h) => w * w + h * h,
+  "height-width-desc": (_w, h) => h,
+  "long-short-desc": (w, h) => Math.max(w, h),
+  "short-long-desc": (w, h) => Math.min(w, h),
   input: () => 0,
 };
+
+/** The second key of each order with two keys. The item with the larger second key comes first. */
+const SECOND_KEYS: Readonly<Partial<Record<SortOrder, (w: number, h: number) => number>>> = {
+  "height-width-desc": (w) => w,
+  "long-short-desc": (w, h) => Math.min(w, h),
+  "short-long-desc": (w, h) => Math.max(w, h),
+};
+
+/** The width and the height of a box */
+export interface BoxSize {
+  readonly w: number;
+  readonly h: number;
+}
+
+/** This function gives the comparator of the sizes of a sort order. */
+function compareSizes(order: SortOrder): (a: BoxSize, b: BoxSize) => number {
+  const key = KEYS[order];
+  const second = SECOND_KEYS[order];
+  if (second === undefined) return (a, b) => key(b.w, b.h) - key(a.w, a.h);
+  return (a, b) => key(b.w, b.h) - key(a.w, a.h) || second(b.w, b.h) - second(a.w, a.h);
+}
 
 /**
  * This function gives the key of a sort order for a box of the width `w` and the height `h`. The item with the larger key
  * comes first. The key of `input` is 0 for each box. The key of `ratio-desc` is the longer side over the shorter side, and
  * `Number.MAX_VALUE` for a side of 0. The keys of `perimeter-desc` and `diagonal-desc` keep the order of the perimeter
- * and of the diagonal: they are `w + h` and `w * w + h * h`.
+ * and of the diagonal: they are `w + h` and `w * w + h * h`. An order with two keys gives its first key.
  */
 export function sortKey(order: SortOrder, w: number, h: number): number {
   return KEYS[order](w, h);
@@ -65,8 +96,8 @@ export function sortKey(order: SortOrder, w: number, h: number): number {
 
 /** This function gives the comparator of a sort order. The sort is stable, so `input` and equal keys keep the order. */
 export function compareRects(order: SortOrder): <T>(a: Rect<T>, b: Rect<T>) => number {
-  const key = KEYS[order];
-  return (a, b) => key(b.size.x, b.size.y) - key(a.size.x, a.size.y);
+  const compare = compareSizes(order);
+  return (a, b) => compare({ w: a.size.x, h: a.size.y }, { w: b.size.x, h: b.size.y });
 }
 
 /**
@@ -104,8 +135,20 @@ export type GraphOrder = "graph-bfs";
 /** This constant lists each graph order. */
 export const GRAPH_ORDERS: readonly GraphOrder[] = ["graph-bfs"];
 
-/** An order of the items: a sort order, or a graph order. */
-export type ItemOrder = SortOrder | GraphOrder;
+/**
+ * An order that puts the items into bins by their area. The largest area gives the scale, so the order is not a sort by one key of an item.
+ *
+ * - The first bin of `area-bins` has the areas above 1/4 of the largest area. Each next bin has the areas above 1/4 of the bin before it.
+ * - The bins come from the largest areas to the smallest. In a bin, the tallest item comes first, and equal heights keep the input order.
+ * - Thus the large items come first, as in `area-desc`, and items of near areas form rows of near heights, as in `height-desc`.
+ */
+export type BinOrder = "area-bins";
+
+/** This constant lists each bin order. */
+export const BIN_ORDERS: readonly BinOrder[] = ["area-bins"];
+
+/** An order of the items: a sort order, a graph order or a bin order. */
+export type ItemOrder = SortOrder | GraphOrder | BinOrder;
 
 /** This function tells if an order is a graph order. */
 export function isGraphOrder(order: ItemOrder): order is GraphOrder {
@@ -130,10 +173,34 @@ export function graphOrderOf(area: readonly number[], links: readonly ItemLink[]
 }
 
 /**
+ * This function gives the bin of each size for the order `area-bins`: 0 for an area above 1/4 of the largest area, 1 for an area
+ * above 1/16 of it, and so on. An area of 0 has the bin `Infinity`.
+ */
+export function areaBins(sizes: readonly BoxSize[]): number[] {
+  const largest = sizes.reduce((max, s) => Math.max(max, s.w * s.h), 0);
+  return sizes.map((s) => (s.w * s.h > 0 ? Math.floor(Math.log2(largest / (s.w * s.h)) / 2) : Infinity));
+}
+
+/**
+ * This function gives an order of boxes, as indexes into `sizes`. `orderRects` and the member order of the searches read this one function.
+ * A sort order gives a stable sort, a graph order gives `graphOrderOf`, and the order `area-bins` gives its bins.
+ */
+export function orderIndexes(sizes: readonly BoxSize[], order: ItemOrder, links?: readonly ItemLink[]): number[] {
+  if (isGraphOrder(order)) return graphOrderOf(sizes.map((s) => s.w * s.h), links);
+  const indexes = sizes.map((_, i) => i);
+  if (order === "area-bins") {
+    const bins = areaBins(sizes);
+    return indexes.toSorted((a, b) => (bins[a] === bins[b] ? sizes[b]!.h - sizes[a]!.h : bins[a]! < bins[b]! ? -1 : 1));
+  }
+  const compare = compareSizes(order);
+  return indexes.toSorted((a, b) => compare(sizes[a]!, sizes[b]!));
+}
+
+/**
  * This function gives a copy of the rectangles in an order. A sort order gives the stable sort of `compareRects`. A
- * graph order gives `graphOrder` of `rects` and `links`.
+ * graph order gives `graphOrder` of `rects` and `links`, and a bin order gives its bins (`orderIndexes`).
  */
 export function orderRects<T>(rects: readonly Rect<T>[], order: ItemOrder, links?: readonly ItemLink[]): Rect<T>[] {
-  if (!isGraphOrder(order)) return rects.toSorted(compareRects(order));
-  return graphOrder(rects, links).map((i) => rects[i]!);
+  if (!isGraphOrder(order) && order !== "area-bins") return rects.toSorted(compareRects(order));
+  return orderIndexes(rects.map((r) => ({ w: r.size.x, h: r.size.y })), order, links).map((i) => rects[i]!);
 }
