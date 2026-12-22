@@ -163,6 +163,7 @@ The tricks obey the hard rules, and `fill-trick` drops no more items than its be
 - `bench/fixtures/fill-trick-widths.json` holds the replay of the runs 42074008497 (`pack-free-v1`) and 42074060697 (`pack-classes-v1`), at commit `aed4626`. All 1220 inputs agree with their records.
 - On a fixed width, the output keeps the width of the container. Thus `pack.area` does not show the tried width, and only `choice` and the file show it.
 - The test of the file packs each input again in CI. A different member, width or output fails it, so each change of the control shows.
+- `bench/fixtures/fill-trick-drift.json` names each row that a change of the code moved, with its day and its reason. The test accepts only these rows.
 - On `pack-free-v1`, the control kept a tried width on 56 of 720 inputs. On `pack-classes-v1`, it kept one on 155 of 500.
 
 ## The jobs
@@ -871,6 +872,8 @@ The same two checks of version 1 hold the corpus. The test of `--rows` reads the
 A change of a strategy can move a row for a good reason. The list `kept` of a version records each such row, with the date, the reason and the hash of the new line. `--check` accepts only that line, so a change of the draws still fails.
 
 On 2026-12-22, three rows of `select-rows-bl` to `best` have a record: `tall-row.fixed`, `berkey-wang.fixed` and `martello-vigo.fixed`. A box with no place in a fixed size does not close the open row any more. With the old code of `rows.ts` and `shelf.ts`, the search finds the stored rows again. The loss of `berkey-wang.fixed` goes from 0.477 to 0.607, on another input. The other two losses stay.
+
+On the same day, 22 rows of the cells `freeAspect` and `freeArea` got a record too. The size search does not round a width to a whole number any more, so the packs of the free forms change. The rows of the other forms do not move. Some losses go up and some go down. The largest change is `martello-vigo.freeArea` of `shelf-best` to `maxrects-bl`: from 0.294 to 0.628.
 
 ### The adversarial search, version 3
 
