@@ -1687,11 +1687,13 @@ The function `shelfOnline` packs a strip online, with the shelf algorithms of Ba
 
 Two shelves of one class that follow each other hold items of more than the width together. Each item is taller than `r` times its shelf. Thus the height is less than `2 / r` times the area over the width, plus `hmax / (r (1 - r))`. The test of `src/shelf-online.test.ts` examines this bound, and each prefix of an input gives the same places to its items.
 
+A value of `r` near 0 or 1 can give no class to a height. Then the class index is not a safe whole number, or the shelf height is not finite. The function throws a `RangeError` that names `r` and the height.
+
 The defaults are `r: 0.5` and `fit: "first"`. The read `bench/online.ts` compares the height with the bound and with the greedy shelf. Refer to "The online shelf" in `docs/BENCH.md`.
 
 ## The level packers
 
-The functions `shelfSplitFit`, `shelfFloorCeiling` and `shelfKnapsack` pack a strip on levels (roadmap item k211). The strategies `shelf-split-fit`, `shelf-floor-ceiling` and `shelf-knapsack` wrap them. No default uses them. Each function accepts the same inputs as `sleatorStrip`. The items come in the order of decreasing height, and a tie keeps the order of `byRank`.
+The functions `shelfSplitFit`, `shelfFloorCeiling` and `shelfKnapsack` pack a strip on levels (roadmap item k211). The strategies `shelf-split-fit`, `shelf-floor-ceiling` and `shelf-knapsack` wrap them. No default uses them. Each function accepts the same inputs as `sleatorStrip`, with one more limit. The count of the widest items in one row of the strip must be a safe whole number (below 2^53), or the function refuses the strip. The items come in the order of decreasing height, and a tie keeps the order of `byRank`.
 
 - `shelfSplitFit` is the split-fit algorithm of Coffman 1980. The value `m` is the largest integer with `m` times the largest width at most the width of the strip.
   - An item is wide when `m + 1` copies of its width are more than the width of the strip. The wide items go on levels by first fit.
