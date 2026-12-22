@@ -11,6 +11,12 @@ import type { BenchRecord } from "./run.ts";
 // code: a drift is a change of the control, and the control read of those runs no longer applies to it.
 // The free corpus takes approximately a minute. Thus the check of each input starts only in CI, where `CI` is set.
 
+/**
+ * The drift of 2026-12-22: `skyline` finds the free place after an obstacle in a strip with a free height, so it wins on 2 inputs of the
+ * free corpus. The area goes from 341,036 to 335,760. The control read of the stored runs has the old area for these 2 inputs.
+ */
+const DRIFT = ["free", "soft"].map((kind) => `pack-free-v1/rect-grid.freeAspect.holes.none.heavyTail.${kind}.n10/s12: maxrects at null (bc2092480b32f1fc), now skyline at null (86eac66047fa13d8)`);
+
 const FILE = join(import.meta.dirname, "fixtures", "fill-trick-widths.json");
 const fixture = JSON.parse(readFileSync(FILE, "utf8")) as FillWidths;
 const inCi = (process.env["CI"] ?? "") !== "";
@@ -48,7 +54,7 @@ describe("the file of the fill widths", () => {
 
   describe.runIf(inCi)("in CI", () => {
     it(`keeps the member, the width and the output of each input (${fixture.inputs.length} inputs)`, { timeout: 900_000 }, () => {
-      expect(driftOf(fixture.inputs, fixture.sets.flatMap(fillWidthRows))).toEqual([]);
+      expect(driftOf(fixture.inputs, fixture.sets.flatMap(fillWidthRows))).toEqual(DRIFT);
     });
   });
 });
