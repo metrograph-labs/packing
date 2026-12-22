@@ -1681,7 +1681,31 @@ The size limit comes from counts of nodes, because a count of nodes does not cha
 
 Thus `exactStrip` is a baseline for 8 items, and for 10 items in most families. At 12 items, the limit stopped 8 of 18 inputs in a test with 2 seeds of each family. `EXACT_STRIP_MAX_ITEMS` is 16 only to keep the arrays small, and it is not a promise of a proof. The workflow `Exact` measures this with the default limit: see "The gap to a proved optimum" in `docs/BENCH.md`.
 
-The function is the branch and bound half of k10. The constraint solver half is planned. Bins with a fixed container have no exact search yet.
+The function is the branch and bound half of k10. The next section has the constraint search half. Bins with a fixed container have no exact search yet.
+
+### The two-step search
+
+The function `exactStripTwoStep` solves the same problem with a constraint search (roadmap item k10). It is the method of Clautiaux 2007: choose each x first, then examine the y axis. It accepts the same inputs, it has the same node limit, and its result makes the same claims.
+
+1. The first step goes from left to right. At each x, it chooses the items that start there. The next x is the nearest right side of an open item, because each item goes left until it stops.
+2. The sum of the heights over a column stays in the longest sum of heights up to the target, which is a raster of Herz 1972.
+3. The free area has a limit: the area of the target less the area of the items. A choice that wastes more ends the branch.
+4. The items that are left must fit right of the next x. Items wider than half of that length all cross its middle, so their heights add up.
+5. The second step puts the items in the order of their y, with each x fixed. A column whose top plus the heights that are left is above the target ends the branch.
+
+Column sums in the target do not prove a layout. A test has 7 items with column sums of 4 or less, and no y puts them in the height 4. Thus the second step is necessary.
+
+The two searches share the range of the target, the first layout and the k51 bound. They share no branch and no cut, so each one is a check of the other. In the test with 1,000,000 nodes and 4 seeds of each family, no pair of claims disagrees:
+
+| Items | Proved by the two-step search | Proved by the staircase |
+|---|---|---|
+| 8 | 36 of 36 | 36 of 36 |
+| 10 | 36 of 36 | 28 of 36 |
+| 12 | 28 of 36 | not measured |
+
+The two-step search needs fewer nodes on most inputs with free space. On a perfect cut of 6 pieces, the staircase needs fewer nodes. The bench keeps the claim of each search, and it takes the proof that exists.
+
+The strategy `exact-strip` still uses `exactStrip`, so its layouts do not change. The search has no outside solver. A model for a general solver, for example `cp-sat-no-overlap-2d` of the catalog, needs a program that this repository does not have.
 
 ## The Sleator strip
 

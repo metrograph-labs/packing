@@ -44,7 +44,7 @@ export interface ExactStripResult {
 }
 
 /** A class of equal items. Equal items are not different branches. */
-interface Kind {
+export interface Kind {
   readonly w: number;
   readonly h: number;
   /** The value `true` tells that the kind also has the sizes `h` by `w`. */
@@ -63,7 +63,7 @@ export interface Stairs {
 }
 
 /** One placed item of a kind. */
-interface Placed {
+export interface Placed {
   readonly kind: number;
   readonly x: number;
   readonly y: number;
@@ -170,7 +170,7 @@ function lowestTop(stairs: Stairs, w: number, h: number, width: number): number 
  * This function gives the longest sum of some of the sizes, up to each length: the raster of Herz 1972.
  * Each size in `sides` is a pair, and an item uses one side of its pair or none. A line across the strip meets a set of items, so it holds such a sum.
  */
-function rasterOf(sides: readonly (readonly number[])[], limit: number): Int32Array {
+export function rasterOf(sides: readonly (readonly number[])[], limit: number): Int32Array {
   const reach = new Uint8Array(limit + 1);
   reach[0] = 1;
   for (const pair of sides) {
@@ -295,6 +295,53 @@ function outputOf(input: PackInput, kinds: readonly Kind[], placed: readonly Pla
   return { placements: input.items.map((_, index) => places.get(index)!), overflow: [], size: { w: width, h: topOf(placed, kinds) }, moved: [] };
 }
 
+/** The facts that a search gets for one input. */
+export interface StripTask {
+  readonly kinds: readonly Kind[];
+  readonly width: number;
+  /** The height of the first layout. No target is above it. */
+  readonly ceiling: number;
+  /** This function counts one node. The value `false` tells that the node limit stops the search. */
+  readonly count: () => boolean;
+}
+
+/** The answer of one pass: a layout up to the target, `none` for a proof that no layout has that height, or `stopped`. */
+export type StripPass = readonly Placed[] | "none" | "stopped";
+
+/**
+ * This function finds the least height with a search that answers one target at a time. `exactStrip` and `exactStripTwoStep` share it.
+ * The range goes from the k51 bound to the height of a first layout. The first target is the bound, and the next targets halve the range.
+ */
+export function narrowStrip(name: string, input: PackInput, options: ExactStripOptions, searchOf: (task: StripTask) => (target: number) => StripPass): ExactStripResult {
+  const refusal = exactStripRefusal(input);
+  if (refusal !== null) throw new RangeError(`${name} refuses the input: ${refusal}.`);
+  const nodeLimit = options.nodeLimit ?? EXACT_STRIP_NODE_LIMIT;
+  if (!positiveWhole(nodeLimit)) throw new RangeError("The option nodeLimit needs a whole number of 1 or more.");
+  const width = input.container.w!;
+  if (input.items.length === 0) return { status: "optimal", proof: "bound", height: 0, lowerBound: 0, output: { placements: [], overflow: [], size: { w: width, h: 0 }, moved: [] }, nodes: 0 };
+
+  const kinds = kindsOf(input.items);
+  let best: readonly Placed[] = firstLayout(kinds, width);
+  let high = topOf(best, kinds);
+  const root = objectiveBound(input, { tolerance: 0 })!.value;
+  let low = root;
+  let nodes = 0;
+  const count = (): boolean => nodes < nodeLimit && ++nodes > 0;
+  const search = searchOf({ kinds, width, ceiling: high, count });
+  while (low < high) {
+    // The first target is the bound itself: an input with no free space ends here. Then the targets halve the range.
+    const target = low === root ? low : low + Math.floor((high - 1 - low) / 2);
+    const found = search(target);
+    if (found === "stopped") return { status: "limit", proof: null, height: high, lowerBound: low, output: outputOf(input, kinds, best, width), nodes };
+    if (found === "none") low = target + 1;
+    else {
+      best = found;
+      high = topOf(best, kinds);
+    }
+  }
+  return { status: "optimal", proof: high === root ? "bound" : "exhausted", height: high, lowerBound: high, output: outputOf(input, kinds, best, width), nodes };
+}
+
 /**
  * This function gives the least height of a strip for an input. When the node limit stops it, it gives the best height and a lower bound.
  * It throws a `RangeError` for an input that `exactStripRefusal` refuses, or for a limit that is not a whole number of 1 or more.
@@ -328,38 +375,28 @@ function outputOf(input: PackInput, kinds: readonly Kind[], placed: readonly Pla
  * ```
  */
 export function exactStrip(input: PackInput, options: ExactStripOptions = {}): ExactStripResult {
-  const refusal = exactStripRefusal(input);
-  if (refusal !== null) throw new RangeError(`exactStrip refuses the input: ${refusal}.`);
-  const nodeLimit = options.nodeLimit ?? EXACT_STRIP_NODE_LIMIT;
-  if (!positiveWhole(nodeLimit)) throw new RangeError("The option nodeLimit needs a whole number of 1 or more.");
-  const width = input.container.w!;
-  if (input.items.length === 0) return { status: "optimal", proof: "bound", height: 0, lowerBound: 0, output: { placements: [], overflow: [], size: { w: width, h: 0 }, moved: [] }, nodes: 0 };
+  return narrowStrip("exactStrip", input, options, staircaseSearch);
+}
 
-  const kinds = kindsOf(input.items);
+/** This function gives the staircase search of `exactStrip` for one input. The memo and the rasters stay from one target to the next. */
+function staircaseSearch({ kinds, width, ceiling, count }: StripTask): (target: number) => StripPass {
   const counts = kinds.map((k) => k.items.length);
-  let best = firstLayout(kinds, width);
-  let high = topOf(best, kinds);
-  const ceiling = high;
-  const root = objectiveBound(input, { tolerance: 0 })!.value;
-  let low = root;
-  let target = low;
-  let nodes = 0;
-  let stopped = false;
   const failed = new Map<string, number>();
   const rasters = new Map<string, Rasters>();
   const rasterLimit = Math.floor(RASTER_CELLS / (width + ceiling + 2));
   const path: Placed[] = [];
+  let stopped = false;
+  let target = 0;
 
   const search = (stairs: Stairs, rest: number): boolean => {
     if (rest === 0) return true;
     const left = counts.join();
     const key = `${left}|${stairs.xs.join()}|${stairs.ys.join()}`;
     if ((failed.get(key) ?? -1) >= target) return false;
-    if (nodes >= nodeLimit) {
+    if (!count()) {
       stopped = true;
       return false;
     }
-    nodes += 1;
     let raster = rasters.get(left);
     if (raster === undefined) {
       raster = rastersOf(kinds, counts, width, ceiling);
@@ -389,16 +426,9 @@ export function exactStrip(input: PackInput, options: ExactStripOptions = {}): E
   };
 
   const area = kinds.reduce((sum, k) => sum + k.w * k.h * k.items.length, 0);
-  while (low < high) {
-    // The first target is the bound itself: an input with no free space ends here. Then the targets halve the range.
-    target = low === root ? low : low + Math.floor((high - 1 - low) / 2);
-    if (search({ xs: [0], ys: [0] }, area)) {
-      best = path.splice(0);
-      high = topOf(best, kinds);
-    } else if (stopped) {
-      path.length = 0;
-      return { status: "limit", proof: null, height: high, lowerBound: low, output: outputOf(input, kinds, best, width), nodes };
-    } else low = target + 1;
-  }
-  return { status: "optimal", proof: high === root ? "bound" : "exhausted", height: high, lowerBound: high, output: outputOf(input, kinds, best, width), nodes };
+  return (next) => {
+    target = next;
+    if (search({ xs: [0], ys: [0] }, area)) return path.splice(0);
+    return stopped ? "stopped" : "none";
+  };
 }

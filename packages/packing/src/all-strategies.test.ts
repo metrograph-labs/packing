@@ -55,6 +55,7 @@ const WRAPPED: Readonly<Record<string, string>> = {
 
 /** Each exported function that gives a layout and is not a strategy, with the reason. */
 const NOT_STRATEGIES: Readonly<Record<string, string>> = {
+  exactStripTwoStep: "It is the second exact search. It checks the proofs of exactStrip in the bench.",
   packConfig: "It packs a point of packSpace, so it reads each strategy.",
   packDefault: "It packs with the default strategy of the registry.",
   packFree: "It searches the width around the strategy of an option.",

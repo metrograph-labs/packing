@@ -1,5 +1,5 @@
 // Roadmap item k10: the gap of each named entry to a proved optimum (`docs/BENCH.md`, "The gap to a proved optimum").
-// The script solves small generated strips with `exactStrip`, and it packs each input with each entry. A gap counts only on a proved optimum.
+// The script solves small generated strips with `exactStripTwoStep` and `exactStrip`, and it packs each input with each entry. A gap counts only on a proved optimum.
 // The script is not a command of `bench/main.ts`. The workflow `exact.yml` starts it, because it does not fit a time on a shared machine.
 
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -13,6 +13,7 @@ import {
   checkHard,
   EXACT_STRIP_NODE_LIMIT,
   exactStrip,
+  exactStripTwoStep,
   martelloVigo,
   objectiveBound,
   objectiveResult,
@@ -42,7 +43,18 @@ export const EXACT_FAMILIES: readonly ExactFamily[] = Object.freeze([
   ...(["guillotine", "free"] as const).map((cut) => ({ name: `perfect-cut.${cut}`, make: (seed: number, count: number): PackInput => toPackInput(perfectCut.generate(seed, { cut, containerSize: "freeHeight", count }, "exact")) })),
 ]);
 
-/** The record of one exact search. */
+/** The two exact searches: `exactStripTwoStep` and `exactStrip`. They share no cut, so each one is a check of the other. */
+export type ExactSearch = "two-step" | "staircase";
+
+/** The claim of one search on one input: the optimum is from `lowerBound` to `height`. */
+export interface ExactClaim {
+  status: ExactStripResult["status"];
+  height: number;
+  lowerBound: number;
+  nodes: number;
+}
+
+/** The record of the exact searches of one input. */
 export interface ExactCaseRecord {
   kind: "exact";
   family: string;
@@ -54,8 +66,13 @@ export interface ExactCaseRecord {
   lowerBound: number;
   /** The k51 bound with no tolerance. */
   bound: number;
+  /** The search that gave the status, the height and the lower bound. The two-step search has the claim unless only the staircase has a proof. */
+  search: ExactSearch;
+  /** The claim of each search. Two claims with ranges that do not meet are a break. */
+  claims: Readonly<Record<ExactSearch, ExactClaim>>;
+  /** The nodes of the two searches. */
   nodes: number;
-  /** The time of the search in milliseconds. It is a record only. No test reads it. */
+  /** The time of the two searches in milliseconds. It is a record only. No test reads it. */
   ms: number;
   /** The value `true` tells that a second search gave the same bytes. */
   sameBytes: boolean;
@@ -106,7 +123,10 @@ export interface ExactProofLine {
 export interface ExactCountLine {
   n: number;
   cases: number;
+  /** The inputs that a search or the two proved. */
   proved: number;
+  /** The inputs that each search proved. */
+  provedBy: Record<ExactSearch, number>;
   /** The entry with the lowest mean gap at this count, with its gap, or `null` with no proof. */
   bestEntry: string | null;
   bestGap: number | null;
@@ -124,12 +144,16 @@ export interface ExactBreak {
 export const breakCount = (input: PackInput, output: PackOutput, tolerance?: { overlap: number }): number =>
   Object.values(checkHard(input, output, tolerance)).reduce<number>((sum, v) => sum + (typeof v === "number" ? v : 0), 0);
 
-/** This function solves one input two times, and it gives its record. */
+/** This function solves one input with each search, two times, and it gives its record. */
 export function solveCase(family: string, n: number, seed: number, input: PackInput, nodeLimit: number, now: () => number): ExactCaseRecord {
   const start = now();
-  const result = exactStrip(input, { nodeLimit });
+  const solve = (): Record<ExactSearch, ExactStripResult> => ({ "two-step": exactStripTwoStep(input, { nodeLimit }), staircase: exactStrip(input, { nodeLimit }) });
+  const results = solve();
   const ms = now() - start;
-  const again = exactStrip(input, { nodeLimit });
+  const again = solve();
+  const search = results["two-step"].status === "limit" && results.staircase.status === "optimal" ? "staircase" : "two-step";
+  const result = results[search];
+  const claimOf = ({ status, height, lowerBound, nodes }: ExactStripResult): ExactClaim => ({ status, height, lowerBound, nodes });
   return {
     kind: "exact",
     family,
@@ -140,10 +164,12 @@ export function solveCase(family: string, n: number, seed: number, input: PackIn
     height: result.height,
     lowerBound: result.lowerBound,
     bound: objectiveBound(input, { tolerance: 0 })!.value,
-    nodes: result.nodes,
+    search,
+    claims: { "two-step": claimOf(results["two-step"]), staircase: claimOf(results.staircase) },
+    nodes: results["two-step"].nodes + results.staircase.nodes,
     ms,
-    sameBytes: JSON.stringify(result) === JSON.stringify(again),
-    breaks: breakCount(input, result.output, { overlap: 0 }),
+    sameBytes: JSON.stringify(results) === JSON.stringify(again),
+    breaks: breakCount(input, results["two-step"].output, { overlap: 0 }) + breakCount(input, results.staircase.output, { overlap: 0 }),
   };
 }
 
@@ -174,6 +200,8 @@ export function breaksOf(cases: readonly ExactCaseRecord[], entries: readonly Ex
   for (const c of cases) {
     if (!c.sameBytes) add(c, "two searches gave different bytes");
     if (c.breaks > 0) add(c, `the exact layout has ${c.breaks} hard breaks`);
+    const { "two-step": a, staircase: b } = c.claims;
+    if (a.lowerBound > b.height || b.lowerBound > a.height) add(c, `the searches disagree: the two-step search has ${a.lowerBound} to ${a.height}, and the staircase has ${b.lowerBound} to ${b.height}`);
     if (c.lowerBound < c.bound) add(c, "the lower bound fell below the k51 bound");
     if (c.status === "optimal" && c.bound > c.height) add(c, "the k51 bound is above a proved optimum");
   }
@@ -217,7 +245,8 @@ export function countLines(cases: readonly ExactCaseRecord[], records: readonly 
   return counts.map((n) => {
     const here = cases.filter((c) => c.n === n);
     const best = entryLines(records.filter((r) => r.n === n))[0];
-    return { n, cases: here.length, proved: here.filter((c) => c.status === "optimal").length, bestEntry: best?.entry ?? null, bestGap: best?.meanGap ?? null };
+    const by = (search: ExactSearch): number => here.filter((c) => c.claims[search].status === "optimal").length;
+    return { n, cases: here.length, proved: here.filter((c) => c.status === "optimal").length, provedBy: { "two-step": by("two-step"), staircase: by("staircase") }, bestEntry: best?.entry ?? null, bestGap: best?.meanGap ?? null };
   });
 }
 
@@ -234,8 +263,8 @@ export interface ExactCosts {
 
 /** This function gives the Markdown of the summary. */
 export function summaryOf(cases: readonly ExactCaseRecord[], records: readonly ExactEntryRecord[], broken: readonly ExactBreak[], costs: ExactCosts): string {
-  const out = ["# The gap to a proved optimum", "", "| n | Inputs | Proved | Best entry | Its mean gap |", "|---|---|---|---|---|"];
-  for (const l of countLines(cases, records)) out.push(`| ${l.n} | ${l.cases} | ${l.proved} | ${l.bestEntry ?? "none"} | ${l.bestGap === null ? "none" : percent(l.bestGap)} |`);
+  const out = ["# The gap to a proved optimum", "", "| n | Inputs | Proved | By the two-step search | By the staircase | Best entry | Its mean gap |", "|---|---|---|---|---|---|---|"];
+  for (const l of countLines(cases, records)) out.push(`| ${l.n} | ${l.cases} | ${l.proved} | ${l.provedBy["two-step"]} | ${l.provedBy.staircase} | ${l.bestEntry ?? "none"} | ${l.bestGap === null ? "none" : percent(l.bestGap)} |`);
   out.push("", `Costs: ${costs.nodes} nodes in ${Math.round(costs.ms)} ms, ${Math.round(costs.ms === 0 ? 0 : (costs.nodes / costs.ms) * 1000)} nodes each second, peak memory ${Math.round(costs.peakRss / 2 ** 20)} MiB.`);
   const below = records.filter((r) => r.strictBreaks === 0 && r.gap !== null && r.gap < 0).length;
   out.push("", `Breaks: ${broken.length}. Entries below a proved optimum: ${below}. Entry layouts with a hard break, not in the tables: ${records.filter((r) => r.breaks > 0).length}.`);

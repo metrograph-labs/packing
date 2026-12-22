@@ -279,7 +279,7 @@ An exact method finds the best layout or proves that no layout fits. Its time gr
 | `exact-benders` | Combinatorial Benders cuts | A master problem cuts the boxes into vertical slices. A check of the order of the slices adds cuts. | Côté 2014 | density | exponential | exact: `OPT` | planned | k10 |
 | `exact-benders-logic` | Logic-based Benders | Do `exact-benders` with a logic check. | Delorme 2017 | density | exponential | exact: `OPT` | planned | k10 |
 | `exact-opp-graphs` | Packing classes | Search the interval graphs of the two axes, not the places. | Fekete 2004 | density | exponential | exact: `OPT` | planned | k10 |
-| `exact-opp-clautiaux` | Two-step orthogonal packing | Branch on the places on the x axis first, then check the y axis. | Clautiaux 2007 | density | exponential | exact: `OPT` | planned | k10 |
+| `exact-opp-clautiaux` | Two-step orthogonal packing | Branch on the places on the x axis first, then check the y axis. | Clautiaux 2007 | density | exponential | exact: `OPT` | implemented | k10 |
 | `exact-tree-beasley` | Tree search on grid points | Search over the places on a grid of the possible coordinates. | Beasley 1985a | density | exponential | exact: `OPT` | planned | k10 |
 | `milp-relative` | Mixed integer program with relative places | For each pair of boxes, a set of binary variables chooses left, right, above or below. "Big M" rules keep the pair apart. | Chen 1995 | density | exponential | exact: `OPT` | planned | k10 |
 | `cp-diffn` | Constraint model with `diffn` and `cumulative` | The global constraint `diffn` keeps the boxes apart. A `cumulative` on each axis cuts the search. | Beldiceanu 1994 | density | exponential | exact: `OPT` | planned | k10 |
@@ -301,7 +301,8 @@ Notes:
 - `exact-bb-strip` is the function `exactStrip`, and it is not a registered strategy. It uses the staircase placement of Scheithauer 1997, as Iori 2021 tells of Martello 2003. It does not copy the rule of Martello 2003 against symmetric layouts: a memo of failed states does that work. We did not read the full text of Martello 2003, and we do not compare with its tables.
 - The three-dimensional branch and bound of Martello 2000 uses corner places. The exact strip method of Martello 2003 uses the same idea. The brief of k6 named a "Martello, Pisinger and Vigo" strip method. We found only the three-dimensional paper by these authors, and the strip method by Martello, Monaci and Vigo.
 - `dp-guillotine` is exact only for guillotine layouts. It gives a lower bound on the waste of other layouts only with a relaxation.
-- A solver for `cp-diffn` or `milp-relative` is a new dependency. The item k10 decides which solver to use.
+- `exact-opp-clautiaux` is the function `exactStripTwoStep`, and it is not a registered strategy. We did not read the full text of Clautiaux 2007. The two steps come from the row of this table, and the cuts are in `docs/PACKER.md`, "The two-step search". We do not compare with the tables of the paper.
+- A solver for `cp-diffn` or `milp-relative` is a new dependency. The item k10 uses none: its constraint search is code of this repository.
 
 ## Free width: the smallest enclosing rectangle
 
