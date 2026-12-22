@@ -1348,6 +1348,17 @@ node bench/raster-nofit.ts --out out.json --instances <dir> --seeds 30 --trials 
 - `crossings` is a float audit that does not read a grid. Each row must have 0. It looks for an edge crossing or a probe point inside the other shape.
 - The density does not depend on the machine. `ms` does, so read it only from a CI run.
 
+The family gives these densities with 30 seeds, 30 items and 64 trials. No row has a crossing or an overflow.
+
+| Cell, as a part of the mean box side | Median density | Mean density | Area of the shapes over the area of their cells | Median gain of the finest cell |
+| --- | --- | --- | --- | --- |
+| 1/8 | 67.11 % | 67.29 % | 0.798 | 11.92 % |
+| 1/16 | 71.97 % | 71.91 % | 0.888 | 4.42 % |
+| 1/32 | 75.15 % | 75.11 % | 0.940 | 0 |
+
+- A coarse cell costs density, because each shape blocks each cell that it touches.
+- The rows of the 12 instances come only from the workflow, because it fetches the files.
+
 ## A paired time test
 
 Two bench runs often go on two runners with different CPUs, and their times do not compare. The workflow `Paired` (`.github/workflows/paired.yml`) times two refs of the repository in one job. Start it with the GitHub CLI:
