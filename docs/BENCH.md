@@ -1837,6 +1837,7 @@ The workflow `site-rerun.yml` reruns the other six corpora of the site each Wedn
 - An entry that loses its row breaks the line of a list that has it. The earlier run has no share without that entry in the file.
 - The job `snapshot` writes the files, starts the tests of the site on them and builds the site. It has no write permission.
 - The job `publish` pushes the files to the branch `site-data`, and it starts `pages.yml`. It does not push to `main`.
+- Both jobs start only on `main`. `bench/site-data-trigger.test.ts` reads their conditions on `main` and on another ref, and it goes red when a limit goes.
 - The script `check:data` of the site reads each data file through the reader of the page. A fault stops it, with the file and the field. The shape of each file comes from its TypeScript type.
 - Three workflows start that script. `site-data.yml` starts it before a push to the branch. `pages.yml` starts it before each build, each day and after each run of `Site data`.
 - `site-check.yml` starts it over the files of the branch on each push to `main`, and on a pull request that changes the reader. Other pull requests cannot change the result, so they do not wait for a queued run.

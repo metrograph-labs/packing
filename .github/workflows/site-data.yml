@@ -203,7 +203,9 @@ jobs:
 
   publish:
     needs: snapshot
-    if: needs.snapshot.outputs.written == 'true'
+    # Only main writes the branch that the page serves. The job snapshot has the same limit, and this job does not depend on it.
+    # bench/site-data-trigger.test.ts reads both conditions on main and on another ref.
+    if: github.ref == 'refs/heads/main' && needs.snapshot.outputs.written == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     # Only this job writes, and it starts no code of the repository.
