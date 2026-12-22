@@ -567,8 +567,8 @@ These methods come from the placement of cells on chips. A global placer spreads
 |---|---|---|---|---|---|---|---|---|
 | `place-electrostatic` | Electrostatic global placement (ePlace) | Each box is a charge. The density penalty is the energy of the field, solved with a fast Fourier transform. Nesterov's method moves the boxes. | Lu 2015 | density, edges | iterations x `O(n log n)` | — | implemented | k86 |
 | `place-gpu` | Analytical placement as training (DREAMPlace) | Do `place-electrostatic` as the training of a neural network, with kernels for a graphics processor. | Lin 2019, Lin 2021 | speed, edges | iterations x `O(n log n)` | — | planned | new item |
-| `legalize-greedy` | Greedy legalization | Sort the boxes by their x place. Put each box, in that order, in the free place nearest to its target. | Hill 2002 (the name "Tetris" for it is unverified) | stability | `O(n log n + n F)` | — | planned | new item |
-| `legalize-abacus` | Abacus | Take the boxes in order of x. Test each row: put the box at its end and move the clusters of the row to the least squared movement. Keep the best row. | Spindler 2008 | stability, order | `O(n r)` for `r` rows | — | planned | new item |
+| `legalize-greedy` | Greedy legalization | Sort the boxes by their x place. Put each box, in that order, in the free place nearest to its target. | Hill 2002 (the name "Tetris" for it is unverified) | stability | `O(n log n + n F)` | — | implemented: `legalizeNear`, with the exact nearest place, obstacles, locks and gaps. The cost here is `O(n^3 log n)` at worst. | k82 |
+| `legalize-abacus` | Abacus | Take the boxes in order of x. Test each row: put the box at its end and move the clusters of the row to the least squared movement. Keep the best row. | Spindler 2008 | stability, order | `O(n r)` for `r` rows | — | implemented: `legalizeRows`, for a strip of rows with many heights. `placeRow` gives the least squared movement of one row. | k82 |
 
 Notes:
 

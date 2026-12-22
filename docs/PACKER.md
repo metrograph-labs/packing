@@ -2729,7 +2729,23 @@ These parts are not in the paper:
 - The cells of the gap fill are new. They keep the layout of `rows` on a chain.
 - A row that keeps its top can leave a gap above it.
 
-The first slice takes a strip of a fixed width, with no shape. It refuses obstacles, gaps, margins, locks, parents, turns and a base layout with overflow. `docs/BENCH.md`, "The row legalizer", has the measures.
+`legalizeRows` takes a strip of a fixed width, with no shape. With a gap or a margin, each box takes its margins and one gap in its size, and the strip is one gap wider. It refuses obstacles, pair gaps, locks, parents, turns and a base layout with overflow. `docs/BENCH.md`, "The row legalizer", has the measures.
+
+### The nearest free place
+
+`legalizeNear(input, previous, options)` takes each input with a rectangle container (roadmap item k82). It needs no rows. It is the greedy legalizer: each box goes to the free place nearest to its target.
+
+1. The target of a box is its place in `previous`. Without that place, the target is the `x` and the `y` of the item.
+2. The obstacles and the locked items block their places. An obstacle counts as its bounding box.
+3. The boxes with a target go first. The option `order` sorts them by `x` (Hill 2002), by `y`, by `area` or by `rank`.
+4. Then each new box goes near the box before it in the rank order: at its right, or at the start of the next row.
+
+`nearestPlace` finds the nearest free place exactly. The left edge of that place is the target, a wall or an edge of a blocked rectangle. The function reads these edges from near to far. For each edge it finds the nearest free top. It stops when the distance in `x` alone is too large.
+
+- A box whose target is free does not move, so an unchanged input keeps each place to the last bit.
+- It keeps the gap, the margins, the pair gaps, the inset and the turn of a turnable box.
+- A free side always has room. In a container with two fixed sides, a box with no free place goes to the overflow. The legalizer does not close the gaps, so a full container can lose a box that a fresh packing places.
+- The trace stage `legalize` has `legalize.moved`, `legalize.distance` and `legalize.new`. The first two do not count a new box.
 
 ## The standalone strategies
 

@@ -2801,11 +2801,12 @@ The section `#coverage` of the results page reads `packages/site/data/coverage.j
 
 ## The row legalizer
 
-`bench/legalize.ts` compares three arms on the chains of `change-walk` (roadmap item k82). The counts are 20 and 60, the steps are 1 to 5, and the seeds are 1 to 10. Each arm starts from `rows` on step 0.
+`bench/legalize.ts` compares seven arms on the chains of `change-walk` (roadmap item k82). The counts are 20 and 60, the steps are 1 to 5, and the seeds are 1 to 10. Each arm starts from `rows` on step 0.
 
 - `fresh` packs each step again with `rows`.
 - `legalizeRows` starts each step from the layout of the step before it.
 - `Tetris` is the same code with `placeRow: false`.
+- `near-x`, `near-y`, `near-area` and `near-rank` are `legalizeNear` with each order.
 
 A value of this table is the mean of the 100 chains of a kind. `moved` and `distance` come from `pack.stability.*`. The height is the height at step 5.
 
@@ -2823,9 +2824,18 @@ A value of this table is the mean of the 100 chains of a kind. `moved` and `dist
 | `Tetris` | remove | 0 | 0 | 125.6 |
 | `Tetris` | resize | 0.104 | 0.0031 | 159.2 |
 | `Tetris` | reorder | 0 | 0 | 126.7 |
+| `near-x` | resize | 0.088 | 0.0029 | 145.4 |
+| `near-y` | resize | 0.052 | 0.0020 | 146.2 |
+| `near-area` | resize | 0.040 | 0.0023 | 143.8 |
+| `near-rank` | resize | 0.035 | 0.0026 | 152.5 |
+| each `near` | add | 0 | 0 | 171.9 |
+| each `near` | remove | 0 | 0 | 125.6 |
+| each `near` | reorder | 0 | 0 | 126.7 |
 
 - Over add, remove and resize, `legalizeRows` moves 0.267 of the share of `fresh`.
-- All 400 steps have 0 breaks and no overflow.
+- All 400 steps of each legalizer have 0 breaks and no overflow.
+- `legalizeNear` moves no box for a new box, because a new box goes in the free space or under the layout. Its height after add is that of `legalizeRows` within 1 %.
+- After a resize, each order of `legalizeNear` moves a smaller share of the boxes than `legalizeRows`, and three of the four orders are also lower. `area` has the least height and `y` the least distance.
 - `placeRow` gives 0.963 of the distance of `Tetris`. The paper reports 0.68 on circuits, and that claim does not transfer here. The main gain of `placeRow` here is the height after add: 170.7 against 232.6.
 - The mean height over the four edits is 1.142 times the height of `fresh`. Add is the largest cost: 1.240 times `fresh`.
 
