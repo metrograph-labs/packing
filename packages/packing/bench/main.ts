@@ -10,6 +10,7 @@
 //   node bench/main.ts merge --out <dir> <job dir>...
 //   node bench/main.ts check <dir>
 //   node bench/main.ts control-read --as-of <YYYY-MM-DD> [--out file] <run dir>...
+//   node bench/main.ts cost --corpus <name> [--strategies a,b|all] [--repeats 5] [--warmup 2] [--budget] [--baseline-arm] [--overhead 1] [--job-minutes 0] <run dir>...
 //   node bench/main.ts fill-widths --out <file> [--runs <corpus>=<run id>,...] <run dir>...
 //
 // The times of a run on a local computer do not count. Only the times of CI compare.
@@ -47,6 +48,7 @@ import { controlRead, controlReadText } from "./control-read.ts";
 import { fillWidthsJson, fillWidthsOfRuns, fillWidthsText } from "./fill-widths.ts";
 import { measureIsolated, pairedMarkdown, type Arm, type PairedReport } from "./paired-time.ts";
 import { dumpPredicates, NEAR, parseShard } from "./predicates.ts";
+import { corpusRunCost, runCostMarkdown } from "./run-cost.ts";
 import { deriveSizeGate, measureSizes, parseSizeGate, publishedExports, sizeCoverage, sizeMarkdown, sizeVerdict, type PublishedPackage, type SizeBundler } from "./size-gate.ts";
 import { parseRecords, smokeCheck, smokeMarkdown } from "./smoke-check.ts";
 import { BUDGET_POLICY, budgetMarkdown, timeBudget, type BudgetInput } from "./time-budget.ts";
@@ -474,6 +476,34 @@ function main(): number | Promise<number> {
       process.stdout.write(fillWidthsText(file));
       return 0;
     }
+    case "cost": {
+      // The job minutes of a run before it starts, from the records of earlier runs (roadmap item k207)
+      const named = new Set(["--corpus", "--strategies", "--repeats", "--warmup", "--overhead", "--job-minutes"]);
+      const dirs = rest.filter((arg, i) => !arg.startsWith("--") && !named.has(rest[i - 1] ?? ""));
+      if (dirs.length === 0) throw new Error("A cost needs the folder of one earlier run or more.");
+      const factor = (name: string): number | undefined => {
+        const text = opt(name);
+        if (text === undefined) return undefined;
+        if (!/^\d+(\.\d+)?$/.test(text)) throw new Error(`The option ${name} is a number of 0 or more, not "${text}".`);
+        return Number(text);
+      };
+      const overhead = factor("--overhead");
+      const jobMinutes = factor("--job-minutes");
+      const records = dirs.flatMap((dir) => parseRecords(readFileSync(join(dir, "records.jsonl"), "utf8")));
+      process.stdout.write(
+        runCostMarkdown(
+          corpusRunCost(corpusOpt().corpus, strategyIds(opt("--strategies")), records, {
+            repeats: count("--repeats", DEFAULT_REPEATS),
+            warmup: count("--warmup", DEFAULT_WARMUP),
+            budget: rest.includes("--budget"),
+            baseline: rest.includes("--baseline-arm"),
+            ...(overhead === undefined ? {} : { overhead }),
+            ...(jobMinutes === undefined ? {} : { jobMinutes }),
+          }),
+        ),
+      );
+      return 0;
+    }
     case "control-read": {
       // The read of the controls: the pooled result and the result by stratum. It only reports, so its exit code does not read the result.
       const asOf = opt("--as-of");
@@ -489,7 +519,7 @@ function main(): number | Promise<number> {
       return 0;
     }
     default:
-      process.stderr.write("Usage: node bench/main.ts run|list|merge|check|control-read|fill-widths|paired|predicates. docs/BENCH.md gives the options.\n");
+      process.stderr.write("Usage: node bench/main.ts run|list|merge|check|cost|control-read|fill-widths|paired|predicates. docs/BENCH.md gives the options.\n");
       return 2;
   }
 }

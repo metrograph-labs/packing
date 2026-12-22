@@ -209,7 +209,7 @@ Status: done, done, waiting, next, done.
 | k175 | A run of `site-data.yml` for one corpus rewrote the file of each corpus from the overlay. Since the fix, a run writes only the files that it changes, and the job `publish` removes nothing from the branch. | site | done | |
 | k176 | A file of the data branch replaced the file of `main` at any age. The overlay takes a file of the branch only if its own record is later, a tie goes to `main`, and a file with no readable time stops the build. | site | done | |
 | k206 | Measure why the budgeted runs cost 0.6 of the model | measure | done | k151 |
-| k207 | A run-cost model in `rigor-bench`, for each supported cell and CPU model | measure | active | k206 |
+| k207 | A run-cost model in `rigor-bench`, for each supported cell and CPU model | measure | done | k206 |
 | k208 | Raise `@mark1russell7/layout-contract` to `^0.6.0` | core | done | k204 |
 | k209 | The plan of the rectangle pilot: operators for each stage, a screen, measures with targets, and generated views | strategies | done |  |
 | k210 | Order operators: each sort key with its own mechanism. A direction or a tie-break counts as a variant. The first slice adds 6 sort keys: perimeter, longer side, shorter side, side difference, ratio and diagonal | strategies | in progress |  |

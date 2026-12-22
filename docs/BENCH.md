@@ -449,16 +449,34 @@ A chain corpus goes with `--budget`. The rules for an input with a `base` are th
 
 With `--baseline`, each pair has 2 arms, so each wall budget is 2 times the value of the table. `run.json` states the values that the run used.
 
-The estimate of the first run comes from a power law over the times of workflows `41897623562` and `41942254149`. Each has at most 100 items, so the estimate is not a measurement:
+### The cost of a run
 
-| Corpus | Estimate of the job minutes |
-|---|---:|
-| `pack-classes-v1` | 125 |
-| `pack-free-v1` | 160 |
-| `pack-screen-v1` | 672 |
-| `pack-select-v1` | 832 |
-| `pack-select-v2` | 832 |
-| `pack-known-v1` | 56 |
+`main.ts cost` gives the job minutes of a run before it starts (roadmap item k207). It uses `runCost` of `@mark1russell7/rigor-bench`. A document, a prediction or a pull request that states the cost of a run takes the number from this command.
+
+```
+node bench/main.ts cost --corpus pack-screen-v1 --strategies all --budget --overhead 1.4 <run dir>...
+```
+
+- A folder holds the `records.jsonl` of an earlier run. Each measured record is a probe: the time of one pack at the size of its input, on the CPU model of its runner.
+- The command counts only the pairs that the run measures. It takes out each cell that an entry does not support, and each pair that an entry refused in the records.
+- A pair has 3 packs, the warm-up passes and the timed passes. With `--budget`, a slow pair has 4 packs, a pair costs at most its wall budget, and 2 overruns stop an entry.
+- `--baseline-arm` adds the packs of the arm of `--baseline`.
+- `--overhead` is the minutes of the bench step for each minute of packs, from an earlier run. `--job-minutes` is the fixed time of each job, for example the installation.
+- The result has one row for each CPU model, because the time of one pack changes with the model. The range over the models is the cost.
+- Use the records of the same corpus when they exist. The command names each entry whose time comes from outside the sizes of its probes.
+
+The first estimate of the job minutes for `all` came from a power law, before this command. It used the times of workflows `41897623562` and `41942254149`, with at most 100 items in each input. The pairs are a count of the 72 entries on 2026-12-22.
+
+| Corpus | Pairs that a run of `all` measures | First estimate of the job minutes |
+|---|---:|---:|
+| `pack-classes-v1` | 27750 | 125 |
+| `pack-free-v1` | 27540 | 160 |
+| `pack-screen-v1` | 49845 | 672 |
+| `pack-select-v1` | 77385 | 832 |
+| `pack-select-v2` | 77385 | 832 |
+| `pack-known-v1` | 15696 | 56 |
+
+The first estimate had fewer entries than the count of the pairs. Thus do not divide one column by the other. Before the next run of `all`, get a new cost with the command from the records of the last run.
 
 ## The baseline arm
 
