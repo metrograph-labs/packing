@@ -155,7 +155,7 @@ describe("the types of packing and of the contract", () => {
     expectTypeOf<B.SkippedRecord>().toExtend<C.LayoutRecord>();
     expectTypeOf<B.BenchRecord>().toExtend<C.LayoutRecord>();
     expectTypeOf<Exclude<keyof C.LayoutRecord, keyof B.MeasuredRecord>>().toEqualTypeOf<never>();
-    expectTypeOf<Exclude<keyof B.MeasuredRecord, keyof C.LayoutRecord>>().toEqualTypeOf<"allocBytes" | "baseline">();
+    expectTypeOf<Exclude<keyof B.MeasuredRecord, keyof C.LayoutRecord>>().toEqualTypeOf<"allocBytes" | "baseline" | "choice">();
     expectTypeOf<Exclude<keyof B.SkippedRecord, keyof C.LayoutRecord>>().toEqualTypeOf<never>();
     expectTypeOf<B.SkippedRecord["skipped"]>().toEqualTypeOf<NonNullable<C.LayoutRecord["skipped"]>>();
     expectTypeOf<B.BenchEnv>().toExtend<C.RunEnv>();

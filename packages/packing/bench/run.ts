@@ -36,7 +36,7 @@ import { portfolioWith } from "../src/portfolio.ts";
 import { refusalRecord } from "../src/standalone-strategies.ts";
 import { abbaOrder, type BaselineArm, type BaselineTimes } from "./baseline.ts";
 import { assertClaim, declaredCounts, DECLARED_IDS } from "./claims.ts";
-import { benchEntry, benchPack, benchStrategy, isControl } from "./controls.ts";
+import { benchEntry, benchPack, benchStrategy, choiceOf, isControl, type ControlChoice } from "./controls.ts";
 import { COMPOSITE_IDS, ENTRIES, type BenchEntry } from "./entries.ts";
 import { gapToBound, GAP_TO_BOUND } from "./gap-to-bound.ts";
 import { allocatedBytes, allocOfPass } from "./heap.ts";
@@ -127,6 +127,8 @@ export interface MeasuredRecord extends BenchRecordHead {
   allocBytes?: number;
   /** The times of the baseline arm, and the ratio of the two arms. Only a run with a baseline has it, on a pair that the baseline packs. */
   baseline?: BaselineTimes;
+  /** The member and the width that the control `fill-trick` chose (roadmap item k178). Each other entry has no choice. */
+  choice?: ControlChoice;
   /** A measured record has no budget of a stopped pair. Only a skipped record has it. */
   budgetMs?: never;
   /** A measured record has no lower bound of a stopped pair. Only a skipped record has it. */
@@ -911,6 +913,7 @@ function pairPacker(options: BenchOptions, ids: readonly string[], manifest: Cor
         kept.set(file.id, first);
       }
 
+      const choice = choiceOf(first);
       const record: MeasuredRecord = {
         ...head,
         measures: roundMeasures(finite(values)),
@@ -925,6 +928,7 @@ function pairPacker(options: BenchOptions, ids: readonly string[], manifest: Cor
         ...(allocBytes === undefined ? {} : { allocBytes }),
         ...(baseline === undefined ? {} : { baseline }),
         outputHash: outputHash(first),
+        ...(choice === undefined ? {} : { choice }),
         env: options.env,
       };
       if (options.commit !== undefined) record.commit = options.commit;

@@ -136,11 +136,11 @@ The tricks obey the hard rules, and `fill-trick` drops no more items than its be
 - A pair that a budget stopped gives a censored row. A refused pair gives no row.
 - The read only reports. No gate reads its result at this time.
 
-`main.ts fill-widths --out <file> [--runs <corpus>=<run id>,...] <run dir>...` replays the width that `fill-trick` chose on each input. A record does not hold this width.
+`main.ts fill-widths --out <file> [--runs <corpus>=<run id>,...] <run dir>...` replays the width that `fill-trick` chose on each input. A measured record of `fill-trick` holds the same choice in the field `choice`: the member, and the tried width or `null`. A record of a run before 2026-12-22 does not have the field.
 
-- The command packs the control again on each input of each run. It stops when `pack.area` or `outputHash` differs from the record.
+- The command packs the control again on each input of each run. It stops when `pack.area`, `outputHash` or `choice` differs from the record.
 - `bench/fixtures/fill-trick-widths.json` holds the replay of the runs 42074008497 (`pack-free-v1`) and 42074060697 (`pack-classes-v1`), at commit `aed4626`. All 1220 inputs agree with their records.
-- On a fixed width, the output keeps the width of the container. Thus `pack.area` does not show the tried width, and only the file shows it.
+- On a fixed width, the output keeps the width of the container. Thus `pack.area` does not show the tried width, and only `choice` and the file show it.
 - The test of the file packs each input again in CI. A different member, width or output fails it, so each change of the control shows.
 - On `pack-free-v1`, the control kept a tried width on 56 of 720 inputs. On `pack-classes-v1`, it kept one on 155 of 500.
 
