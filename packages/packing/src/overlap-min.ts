@@ -100,25 +100,32 @@ export const overlapMinStrategy: Strategy<OverlapMinStrategyOptions> = {
   pack(input: PackInput, options: OverlapMinStrategyOptions, context: PackContext): PackOutput {
     assertSupported(overlapMinStrategy.supports, input);
     const member = checked(options);
-    const iterations = options.iterations ?? 8192;
-    const step = options.step ?? 0.01;
-    const base = packWith(member.strategy, input, member.options, context.seed);
-    const strip = new Strip(input, base);
-    const counts: Counts = { moves: 0, tries: 0, cuts: 0, raises: 0 };
-    const output = strip.search(iterations, step, context.seed, counts);
-    const measures = {
-      "move.overlapMin": counts.cuts,
-      "overlap-min.iterations": counts.moves,
-      "overlap-min.tries": counts.tries,
-      "overlap-min.cuts": counts.cuts,
-      "overlap-min.raises": counts.raises,
-      "overlap-min.length": strip.ratio(),
-    };
-    const stage = { id: OVERLAP_MIN_STAGE, measures };
-    if (output === undefined) return { ...base, trace: [...(base.trace ?? []), stage] };
-    return { ...output, trace: [stage] };
+    return overlapMinOutput(input, packWith(member.strategy, input, member.options, context.seed), options, context.seed);
   },
 };
+
+/**
+ * This function is the search of the strategy `overlap-min` on a layout. It does not read `options.member`. The caller checks
+ * the input and the options. The stage `refine` of `packSpace` gives it the output of any placement (roadmap item k213).
+ */
+export function overlapMinOutput(input: PackInput, base: PackOutput, options: Pick<OverlapMinStrategyOptions, "iterations" | "step">, seed: number): PackOutput {
+  const iterations = options.iterations ?? 8192;
+  const step = options.step ?? 0.01;
+  const strip = new Strip(input, base);
+  const counts: Counts = { moves: 0, tries: 0, cuts: 0, raises: 0 };
+  const output = strip.search(iterations, step, seed, counts);
+  const measures = {
+    "move.overlapMin": counts.cuts,
+    "overlap-min.iterations": counts.moves,
+    "overlap-min.tries": counts.tries,
+    "overlap-min.cuts": counts.cuts,
+    "overlap-min.raises": counts.raises,
+    "overlap-min.length": strip.ratio(),
+  };
+  const stage = { id: OVERLAP_MIN_STAGE, measures };
+  if (output === undefined) return { ...base, trace: [...(base.trace ?? []), stage] };
+  return { ...output, trace: [stage] };
+}
 
 /**
  * The state of one search of `overlap-min` on one input. The boxes are the rectangles of the frame: each item grows by its

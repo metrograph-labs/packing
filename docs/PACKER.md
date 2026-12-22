@@ -1901,6 +1901,23 @@ The function `compactLeft` is the first slice of roadmap item k213. It is the sa
 - On made-up packs, `compactLeft` gives the same places as `compactUp` of the transposed layout. A second pass moves no box.
 - The stage `compact` of `packSpace` comes in a later slice of k213. It holds `up`, `left` and both.
 
+## The stage refine
+
+The function `refineWith` is a slice of roadmap item k213. It takes a finished layout and gives it one refinement pass. The layout can come from each packer. No default uses it.
+
+| Refiner | The pass | The same pass as a composite |
+| --- | --- | --- |
+| `relax` | The slack of each fixed side spreads evenly. | `relax` |
+| `relax-pull` | Each box moves toward the balance point of its links. | `relax` with `strength` 0 and `pull` 1 |
+| `force` | Forces move the boxes to a target gap. | `force` |
+| `overlap-min` | The strip gets shorter, with at most 1024 moves. | `overlap-min` |
+
+- A composite takes only a member of the registry. The optional stage `refine` of `packSpace` gives the same passes to the standalone placements, for example `corner-points` and `beam`.
+- For each other placement, use the composite. Thus one layout has one config, and the space does not count it two times.
+- A meta option replaces the other stages of its config. To refine the output of a composite, call `refineWith` on it.
+- A pass takes the inputs of its composite: a rectangle container, and a free side for `overlap-min`. Each other input gives `UnsupportedCell` before the placement packs.
+- A config without the stage keeps its `configId`.
+
 ## Repack and match
 
 The function `matchPlaces` is a slice of roadmap item k31, the idea `new-move-matching`. It takes a fresh layout and gives each box of one size the place of that size that is nearest to its old place. No default uses it.

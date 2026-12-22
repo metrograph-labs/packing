@@ -219,6 +219,43 @@ function hardSum(input: PackInput, output: PackOutput): number {
 }
 
 /**
+ * This function is the pass of the strategy `relax` on a layout. It does not read `options.member`. The caller checks the input
+ * and the options. The stage `refine` of `packSpace` gives it the output of any placement (roadmap item k213).
+ */
+export function relaxOutput(input: PackInput, base: PackOutput, options: Pick<RelaxStrategyOptions, "strength" | "pull">): PackOutput {
+  const strength = options.strength ?? 1;
+  const pull = options.pull ?? 0;
+  const measures: Record<string, number> = { "move.relax": 0, "relax.constraints": 0, "relax.moved": 0, "relax.fallback": 0 };
+  if (pull > 0) Object.assign(measures, { "relax.pull.rounds": 0, "relax.pull.before": 0, "relax.pull.after": 0 });
+  const keep = (fallback: number): PackOutput => ({ ...base, trace: [...(base.trace ?? []), { id: RELAX_STAGE, measures: { ...measures, "relax.fallback": fallback } }] });
+  if ((strength === 0 && pull === 0) || base.placements.length === 0) return keep(0);
+  const boxes = new Boxes(input, base);
+  if (boxes.n === 0 || !boxes.clean()) return keep(1);
+  const targets = ([0, 1] as const).map((axis) => (Number.isFinite(boxes.span[axis]) ? targetsOf(boxes, axis, strength) : undefined));
+  for (const axis of [0, 1] as const) {
+    const t = targets[axis];
+    if (t === undefined || strength === 0) continue;
+    const constraints = boxes.separate(axis, t, RELAX_MAX_CONSTRAINTS);
+    if (constraints === undefined) return keep(1);
+    measures["relax.constraints"]! += constraints;
+  }
+  if (pull > 0 && boxes.pos[0].length <= RELAX_PULL_MAX_BOXES) {
+    boxes.closeFreeSides(input, base);
+    if (!boxes.clean()) return keep(1);
+    const pulls = pullsOf(input, boxes);
+    if (pulls.some((list) => list.length > 0)) pullLinks(boxes, pulls, pull, measures);
+  }
+  const moved = boxes.output();
+  const byId = new Map(moved.map((p) => [p.id, p]));
+  const placements = base.placements.map((p) => byId.get(p.id) ?? p);
+  measures["relax.moved"] = moved.filter((p, i) => Math.abs(p.x - boxes.placements[i]!.x) > TOUCH || Math.abs(p.y - boxes.placements[i]!.y) > TOUCH).length;
+  measures["move.relax"] = measures["relax.moved"];
+  const output: PackOutput = { ...base, placements, trace: [...(base.trace ?? []), { id: RELAX_STAGE, measures }] };
+  if (hardSum(input, output) > hardSum(input, base)) return keep(1);
+  return output;
+}
+
+/**
  * The composite strategy `relax` of roadmap item k124. The member packs the input. Then the pass moves the boxes on
  * each fixed side, so that the slack is even. The placed set and the size do not change. A free side does not move.
  *
@@ -239,36 +276,6 @@ export const relaxStrategy: Strategy<RelaxStrategyOptions> = {
   pack(input: PackInput, options: RelaxStrategyOptions, context: PackContext): PackOutput {
     assertSupported(relaxStrategy.supports, input);
     const member = checked(options);
-    const strength = options.strength ?? 1;
-    const base = packWith(member.strategy, input, member.options, context.seed);
-    const pull = options.pull ?? 0;
-    const measures: Record<string, number> = { "move.relax": 0, "relax.constraints": 0, "relax.moved": 0, "relax.fallback": 0 };
-    if (pull > 0) Object.assign(measures, { "relax.pull.rounds": 0, "relax.pull.before": 0, "relax.pull.after": 0 });
-    const keep = (fallback: number): PackOutput => ({ ...base, trace: [...(base.trace ?? []), { id: RELAX_STAGE, measures: { ...measures, "relax.fallback": fallback } }] });
-    if ((strength === 0 && pull === 0) || base.placements.length === 0) return keep(0);
-    const boxes = new Boxes(input, base);
-    if (boxes.n === 0 || !boxes.clean()) return keep(1);
-    const targets = ([0, 1] as const).map((axis) => (Number.isFinite(boxes.span[axis]) ? targetsOf(boxes, axis, strength) : undefined));
-    for (const axis of [0, 1] as const) {
-      const t = targets[axis];
-      if (t === undefined || strength === 0) continue;
-      const constraints = boxes.separate(axis, t, RELAX_MAX_CONSTRAINTS);
-      if (constraints === undefined) return keep(1);
-      measures["relax.constraints"]! += constraints;
-    }
-    if (pull > 0 && boxes.pos[0].length <= RELAX_PULL_MAX_BOXES) {
-      boxes.closeFreeSides(input, base);
-      if (!boxes.clean()) return keep(1);
-      const pulls = pullsOf(input, boxes);
-      if (pulls.some((list) => list.length > 0)) pullLinks(boxes, pulls, pull, measures);
-    }
-    const moved = boxes.output();
-    const byId = new Map(moved.map((p) => [p.id, p]));
-    const placements = base.placements.map((p) => byId.get(p.id) ?? p);
-    measures["relax.moved"] = moved.filter((p, i) => Math.abs(p.x - boxes.placements[i]!.x) > TOUCH || Math.abs(p.y - boxes.placements[i]!.y) > TOUCH).length;
-    measures["move.relax"] = measures["relax.moved"];
-    const output: PackOutput = { ...base, placements, trace: [...(base.trace ?? []), { id: RELAX_STAGE, measures }] };
-    if (hardSum(input, output) > hardSum(input, base)) return keep(1);
-    return output;
+    return relaxOutput(input, packWith(member.strategy, input, member.options, context.seed), options);
   },
 };

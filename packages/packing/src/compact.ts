@@ -87,7 +87,7 @@ const SPAN_NOISE = 1e-6;
 
 /**
  * This function gives the near end of the free span that holds a box, along an axis. A box that is in no free span
- * stays at its place: the space is then narrower than the hard rules by the float noise, or the layout is not legal.
+ * stays at its place. Then the space is narrower than the hard rules by the float noise, or the layout is not legal.
  */
 function spanStart({ space, origin }: Room, box: Box, axis: Axis): number {
   const [p, s, q, t] = FIELDS[axis];

@@ -216,6 +216,8 @@ type PushStrategyOptions: build/push-strategy.d.ts#PushStrategyOptions
 RASTER_NOFIT_MAX_CELLS: build/index.d.ts#RASTER_NOFIT_MAX_CELLS
 RASTER_NOFIT_STAGE: build/index.d.ts#RASTER_NOFIT_STAGE
 RECORD_EPS: @mark1russell7/layout-contract#RECORD_EPS (external)
+REFINERS: build/index.d.ts#REFINERS
+REFINE_OVERLAP_MOVES: build/index.d.ts#REFINE_OVERLAP_MOVES
 RELAX_MAX_CONSTRAINTS: build/index.d.ts#RELAX_MAX_CONSTRAINTS
 RELAX_PULL_MAX_BOXES: build/index.d.ts#RELAX_PULL_MAX_BOXES
 RELAX_STAGE: build/index.d.ts#RELAX_STAGE
@@ -229,6 +231,7 @@ Rect: build/order.d.ts#Rect
 type RectGridParams: build/index.d.ts#RectGridParams
 type RectGridV2Params: build/index.d.ts#RectGridV2Params
 type RectScatteredParams: build/index.d.ts#RectScatteredParams
+type Refiner: build/index.d.ts#Refiner
 type Region: @mark1russell7/layout-contract#Region (external)
 type RelaxStrategyOptions: build/index.d.ts#RelaxStrategyOptions
 type RepackMethod: build/index.d.ts#RepackMethod
@@ -489,6 +492,7 @@ rectGridFamily: build/index.d.ts#rectGridFamily
 rectGridV2: build/index.d.ts#rectGridV2
 rectGridV2Family: build/index.d.ts#rectGridV2Family
 rectScattered: build/index.d.ts#rectScattered
+refineWith: build/index.d.ts#refineWith
 relaxStrategy: build/index.d.ts#relaxStrategy
 repackPinned: build/index.d.ts#repackPinned
 restartsStrategy: build/index.d.ts#restartsStrategy
@@ -1570,6 +1574,12 @@ export declare const RASTER_NOFIT_MAX_CELLS: number;
 ### build/index.d.ts#RASTER_NOFIT_STAGE
 export declare const RASTER_NOFIT_STAGE = "raster-nofit";
 
+### build/index.d.ts#REFINERS
+export declare const REFINERS: readonly ["relax", "relax-pull", "force", "overlap-min"];
+
+### build/index.d.ts#REFINE_OVERLAP_MOVES
+export declare const REFINE_OVERLAP_MOVES = 1024;
+
 ### build/index.d.ts#RELAX_MAX_CONSTRAINTS
 export declare const RELAX_MAX_CONSTRAINTS = 2e5;
 
@@ -1627,6 +1637,9 @@ type RectGridV2Params = RectGridParams & {
 type RectScatteredParams = {
   count: number;
 };
+
+### build/index.d.ts#Refiner
+type Refiner = (typeof REFINERS)[number];
 
 ### build/index.d.ts#RelaxStrategyOptions
 interface RelaxStrategyOptions {
@@ -2426,6 +2439,9 @@ export declare const rectGridV2Family: CorpusFamily<GeneratedInput>;
 
 ### build/index.d.ts#rectScattered
 export declare const rectScattered: CorpusGenerator<RectScatteredParams>;
+
+### build/index.d.ts#refineWith
+export declare function refineWith(input: PackInput, output: PackOutput, refiner: Refiner, seed?: number): PackOutput;
 
 ### build/index.d.ts#relaxStrategy
 export declare const relaxStrategy: Strategy<RelaxStrategyOptions>;

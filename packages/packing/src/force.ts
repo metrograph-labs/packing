@@ -303,7 +303,7 @@ function startOutput(base: PackOutput, previous: PackOutput): PackOutput {
  * with no overlap, or after `iterations` steps. Then PRISM and VPSC remove the overlaps that are left. It gives the
  * output, or `undefined` when the start cannot settle. Then `force` packs from the member output.
  */
-function fromStart(input: PackInput, base: PackOutput, context: PackContext, iterations: number, rounds: number, measures: Record<string, number>): PackOutput | undefined {
+function fromStart(input: PackInput, base: PackOutput, context: Omit<PackContext, "seed" | "rng">, iterations: number, rounds: number, measures: Record<string, number>): PackOutput | undefined {
   const previous = context.previous!;
   const start = startOutput(base, previous);
   const b = framed(input, start);
@@ -347,6 +347,47 @@ function hardSum(input: PackInput, output: PackOutput): number {
 }
 
 /**
+ * This function is the pass of the strategy `force` on a layout. It does not read `options.member`. The caller checks the input
+ * and the options. The stage `refine` of `packSpace` gives it the output of any placement (roadmap item k213).
+ */
+export function forceOutput(input: PackInput, base: PackOutput, options: Pick<ForceStrategyOptions, "iterations" | "rounds">, context: Omit<PackContext, "seed" | "rng">): PackOutput {
+  const iterations = options.iterations ?? 60;
+  const rounds = options.rounds ?? 10;
+  const measures: Record<string, number> = { "move.force": 0, "force.gap": 0, "force.tries": 0, "force.overlaps": 0, "force.rounds": 0, "force.vpsc": 0, "force.fallback": 0, "force.capped": 0 };
+  const keep = (fallback: number, capped = 0): PackOutput => ({ ...base, trace: [...(base.trace ?? []), { id: FORCE_STAGE, measures: { ...measures, "force.fallback": fallback, "force.capped": capped } }] });
+  if (iterations === 0 || base.placements.length === 0) return keep(0);
+  if (context.previous !== undefined) {
+    const started = fromStart(input, base, context, iterations, rounds, { ...measures });
+    if (started !== undefined) return started;
+  }
+  const start = framed(input, base);
+  // Each cap bounds the work that it counts: the moving boxes, and the fixed boxes that each moving box examines
+  if (start.n > FORCE_MAX_BOXES || start.pos[0].length - start.n > FORCE_MAX_FIXED) return keep(1, 1);
+  if (start.n === 0 || !start.clean()) return keep(1);
+  const gap = targetGap(start);
+  measures["force.gap"] = gap;
+  // The tries: the full gap, then half of the gap, then the blocked steps. A blocked step makes no overlap.
+  const tries: readonly [number, boolean][] = [[gap, false], [gap / 2, false], [gap, true]];
+  let boxes: Boxes | undefined;
+  for (const [t, [g, block]] of tries.entries()) {
+    const b = framed(input, base);
+    if (settle(b, g, block, iterations, rounds, measures)) {
+      boxes = b;
+      measures["force.tries"] = t + 1;
+      break;
+    }
+  }
+  if (boxes === undefined) return keep(1);
+  const moved = boxes.output();
+  const byId = new Map(moved.map((p) => [p.id, p]));
+  const placements = base.placements.map((p) => byId.get(p.id) ?? p);
+  measures["move.force"] = moved.filter((p, i) => Math.abs(p.x - boxes.placements[i]!.x) > TOUCH || Math.abs(p.y - boxes.placements[i]!.y) > TOUCH).length;
+  const output: PackOutput = { ...base, placements, trace: [...(base.trace ?? []), { id: FORCE_STAGE, measures }] };
+  if (hardSum(input, output) > hardSum(input, base)) return keep(1);
+  return output;
+}
+
+/**
  * The composite strategy `force` of roadmap item k125. The member packs the input. Then the boxes push each other and
  * the walls, and the overlap removal of PRISM and the satisfy step of VPSC make the layout legal. The placed set and
  * the size do not change. The origin is not part of the contract: a lone box stops at half of the target gap from a wall.
@@ -369,40 +410,6 @@ export const forceStrategy: Strategy<ForceStrategyOptions> = {
   pack(input: PackInput, options: ForceStrategyOptions, context: PackContext): PackOutput {
     assertSupported(forceStrategy.supports, input);
     const member = checked(options);
-    const iterations = options.iterations ?? 60;
-    const rounds = options.rounds ?? 10;
-    const base = packWith(member.strategy, input, member.options, context.seed);
-    const measures: Record<string, number> = { "move.force": 0, "force.gap": 0, "force.tries": 0, "force.overlaps": 0, "force.rounds": 0, "force.vpsc": 0, "force.fallback": 0, "force.capped": 0 };
-    const keep = (fallback: number, capped = 0): PackOutput => ({ ...base, trace: [...(base.trace ?? []), { id: FORCE_STAGE, measures: { ...measures, "force.fallback": fallback, "force.capped": capped } }] });
-    if (iterations === 0 || base.placements.length === 0) return keep(0);
-    if (context.previous !== undefined) {
-      const started = fromStart(input, base, context, iterations, rounds, { ...measures });
-      if (started !== undefined) return started;
-    }
-    const start = framed(input, base);
-    // Each cap bounds the work that it counts: the moving boxes, and the fixed boxes that each moving box examines
-    if (start.n > FORCE_MAX_BOXES || start.pos[0].length - start.n > FORCE_MAX_FIXED) return keep(1, 1);
-    if (start.n === 0 || !start.clean()) return keep(1);
-    const gap = targetGap(start);
-    measures["force.gap"] = gap;
-    // The tries: the full gap, then half of the gap, then the blocked steps. A blocked step makes no overlap.
-    const tries: readonly [number, boolean][] = [[gap, false], [gap / 2, false], [gap, true]];
-    let boxes: Boxes | undefined;
-    for (const [t, [g, block]] of tries.entries()) {
-      const b = framed(input, base);
-      if (settle(b, g, block, iterations, rounds, measures)) {
-        boxes = b;
-        measures["force.tries"] = t + 1;
-        break;
-      }
-    }
-    if (boxes === undefined) return keep(1);
-    const moved = boxes.output();
-    const byId = new Map(moved.map((p) => [p.id, p]));
-    const placements = base.placements.map((p) => byId.get(p.id) ?? p);
-    measures["move.force"] = moved.filter((p, i) => Math.abs(p.x - boxes.placements[i]!.x) > TOUCH || Math.abs(p.y - boxes.placements[i]!.y) > TOUCH).length;
-    const output: PackOutput = { ...base, placements, trace: [...(base.trace ?? []), { id: FORCE_STAGE, measures }] };
-    if (hardSum(input, output) > hardSum(input, base)) return keep(1);
-    return output;
+    return forceOutput(input, packWith(member.strategy, input, member.options, context.seed), options, context);
   },
 };

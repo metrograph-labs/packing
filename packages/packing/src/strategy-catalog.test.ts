@@ -244,6 +244,7 @@ const SPACE_ONLY_REASONS: Readonly<Record<string, string>> = {
   "combine/portfolio.limitTime": "This flag of the space turns on the param `budgetMs`.",
   "combine/portfolio.limitWork": WORK_FLAG,
   "combine/portfolio.targetAspect": "This param goes to the strategy `aspect-fit` around the portfolio.",
+  "refine/relax-pull": "The stage `refine` runs the pass of `relax` with the strength 0 and the option `pull` on a standalone placement.",
   "combine/relax-pull": "This option of the space is `relax` with the strength 0 and the option `pull`.",
   "combine/restarts.limitWork": WORK_FLAG,
   "combine/tabu.limitWork": WORK_FLAG,
