@@ -1,7 +1,7 @@
 import { canonicalInput, documentHash, packHard, type LayoutInput, type PairGap } from "@mark1russell7/layout-contract";
 import { describe, expect, it } from "vitest";
 import { canonicalJson, checkHard, hashInput, outputHash, packWith, toPackInput, type Item, type PackInput, type PackOutput } from "./index.ts";
-import { sha256Hex } from "./sha256.ts";
+import { sha256Hex } from "@mark1russell7/rigor-generators";
 
 // Roadmap item k77: the pair gaps of the contract 0.2.14. Made-up inputs only.
 

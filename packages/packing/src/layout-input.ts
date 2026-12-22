@@ -1,11 +1,10 @@
 // The input file `layout-input/1` of `docs/FORMAT.md`: its types, its numbers, its canonical form and its hash.
 
 import { canonicalInput, type LayoutContainer, type LayoutEdge, type LayoutGenerator, type LayoutInput } from "@mark1russell7/layout-contract";
-import { canonicalJson as homeCanonicalJson, fnv1a32 as homeFnv1a32 } from "@mark1russell7/rigor-generators";
+import { canonicalJson as homeCanonicalJson, fnv1a32 as homeFnv1a32, sha256Hex } from "@mark1russell7/rigor-generators";
 import type { PackInput, PackOutput } from "./contract.ts";
 import { predicates } from "./probe.ts";
 import { round3 } from "./round.ts";
-import { sha256Hex } from "./sha256.ts";
 import type { Cell } from "./strategy.ts";
 
 export type { LayoutEdge, LayoutInput } from "@mark1russell7/layout-contract";
