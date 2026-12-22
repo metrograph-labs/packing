@@ -2698,6 +2698,60 @@ With 256 starts, the search takes near 10 times as long:
 
 The raster no-fit had 64 trials in both runs, so the row with 256 starts does not compare at an equal time.
 
+## The learned order
+
+`bench/pointer-train.ts` trains the pointer network of `packLearnedOrder` (roadmap item `k89`) and reads it. The weights and the heights do not depend on the clock. The program has no gate and no workflow.
+
+```bash
+node bench/pointer-train.ts --out <file.json> --steps 6000 --batch 16 --samples 16 --rate 0.001 --max-items 200 --gain best [--write]
+node bench/pointer-train.ts --out <file.json> --read [--fresh 300]
+```
+
+- The strips come from the free-height specs of `pack-strip-v1`. The training, the choice of the weights and the read with `--fresh` each have their own seeds.
+- Each step draws 16 orders of 16 strips. The rule `best` raises the chance of the lowest order of each strip (REINFORCE, with Adam).
+- 160 validation strips choose the weights: the lowest mean height with 16 orders. The option `--write` writes them to `src/pointer-weights.ts`.
+- `start` is the control: the network before its training, with the same decoder and the same draws. Its first order is near `height-desc`.
+- `sorts` is the best of the 11 sort orders, and `restarts` has 16 iterations. Each method packs with the rule `bl`, but `restarts` has its own rules.
+
+These values are from a run of 2026-12-22, over 300 strips that no training and no choice read. A value is the mean height over the objective bound:
+
+| Method | Packs | All 300 strips | 182 strips to 60 items | 118 strips above 60 items |
+|---|---|---|---|---|
+| `height-desc` | 1 | 1.1226 | 1.1565 | 1.0703 |
+| `learned`, one order | 1 | 1.1208 | 1.1393 | 1.0922 |
+| `start`, 16 orders | 16 | 1.0962 | 1.1109 | 1.0736 |
+| `restarts` | 16 | 1.1011 | 1.1276 | 1.0602 |
+| `sorts` | 11 | 1.0919 | 1.1072 | 1.0682 |
+| `learned`, 16 orders | 16 | 1.0925 | 1.1006 | 1.0800 |
+
+The sign tests are two-sided. The wins are strips where the learned order is lower:
+
+| Strips | Against | Wins and losses | p |
+|---|---|---|---|
+| All | `start`, 16 orders | 135 and 99 | 0.022 |
+| All | `sorts` | 103 and 130 | 0.088 |
+| All | `restarts` | 108 and 127 | 0.24 |
+| To 60 items | `start`, 16 orders | 98 and 32 | below 0.00001 |
+| To 60 items | `sorts` | 78 and 54 | 0.045 |
+| To 60 items | `restarts` | 98 and 29 | below 0.00001 |
+| Above 60 items | `sorts` | 25 and 76 | below 0.00001 |
+| Above 60 items | `restarts` | 10 and 98 | below 0.00001 |
+
+- Over all strips, the learned order does not separate from the best of the sort orders, and it packs 16 times against 11.
+- To 60 items it is the lowest method of the table. Above 60 items it loses to each other method with more than one pack.
+- On the 264 strips of the corpus it loses to `sorts`: 1.0977 against 1.0894, with 63 wins and 131 losses.
+- A read of the corpus with earlier weights showed the limit of 60 items first. Those weights came from strips of 60 items or fewer. The new strips confirm the limit, also with weights from strips to 200 items.
+- A network of width 32 was 0.5 % lower on the validation strips to 60 items. It has near 3.7 times the parameters, so the package has the width 16.
+
+The cost of the network does not depend on the machine. The time needs a CI run:
+
+| Items | Parameters | Multiplications of one order |
+|---|---|---|
+| 20 | 1,222 | 22,476 |
+| 50 | 1,222 | 72,306 |
+| 100 | 1,222 | 199,356 |
+| 200 | 1,222 | 618,456 |
+
 ## The evolved place score
 
 The workflow `GP score` (`.github/workflows/gp-score.yml`, roadmap item k83) searches for a place score of `maxrects` with genetic programming. It has no gate.

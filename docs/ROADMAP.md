@@ -95,7 +95,7 @@ Status: done, done, waiting, next, done.
 | k86 | Global placement for large inputs (idea R16 of the survey) | strategies | later | k6, k7 |
 | k87 | Dynamic reduction of the width (idea R17 of the survey) | strategies | later | k33 |
 | k88 | Identical boxes in five blocks (idea R19 of the survey) | strategies | later | k6, k7 |
-| k89 | A learned order (idea R20 of the survey) | strategies | later | k6, k7 |
+| k89 | A learned order (idea R20 of the survey): `packLearnedOrder`, a pointer network with 1,222 parameters that gives the order to `maxrects` with the rule `bl`. On new strips to 60 items it is lower than the best of the 11 sort orders. Above 60 items it is higher, so no default uses it | strategies | done | k6, k7 |
 | k90 | Circles by the maximum hole degree (idea S1 of the survey) | strategies | done | k75 |
 | k91 | Shapes by their bounding boxes (idea S2 of the survey) | strategies | done | k75 |
 | k92 | A raster no-fit for free forms (idea S3 of the survey): `packRasterNofit` and the strategy `raster-nofit`. On the family `raster-k92` the median density is 75.2 % with cells of 1/32 of the mean box side | strategies | done | k75 |

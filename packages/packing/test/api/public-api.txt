@@ -132,6 +132,8 @@ type KnownBest: build/index.d.ts#KnownBest
 LADDER_RUNGS: build/index.d.ts#LADDER_RUNGS
 LADDER_SIDE: build/index.d.ts#LADDER_SIDE
 LADDER_WIDTH: build/index.d.ts#LADDER_WIDTH
+LEARNED_ORDER_SAMPLES: build/index.d.ts#LEARNED_ORDER_SAMPLES
+LEARNED_ORDER_STAGE: build/index.d.ts#LEARNED_ORDER_STAGE
 LEVEL_COUNTS: build/index.d.ts#LEVEL_COUNTS
 type LadderAxis: build/index.d.ts#LadderAxis
 type LadderParams: build/index.d.ts#LadderParams
@@ -140,6 +142,7 @@ type LayoutEdge: @mark1russell7/layout-contract#LayoutEdge (external)
 type LayoutInput: @mark1russell7/layout-contract#LayoutInput (external)
 type LayoutMeasures: build/index.d.ts#LayoutMeasures
 type LayoutStrategyOptions: build/layout-strategy.d.ts#LayoutStrategyOptions
+type LearnedOrderOptions: build/index.d.ts#LearnedOrderOptions
 type LegalizeOptions: build/index.d.ts#LegalizeOptions
 type LockWall: build/index.d.ts#LockWall
 MARTELLO_VIGO_BIN: build/index.d.ts#MARTELLO_VIGO_BIN
@@ -165,6 +168,7 @@ type MeasureOptions: build/index.d.ts#MeasureOptions
 type MeasureSpec: build/index.d.ts#MeasureSpec
 type MemberTrace: @mark1russell7/layout-contract#MemberTrace (external)
 type MetricsOptions: build/index.d.ts#MetricsOptions
+NEAR_RECTS_RULES: build/index.d.ts#NEAR_RECTS_RULES
 NEAR_RECTS_STAGE: build/index.d.ts#NEAR_RECTS_STAGE
 type NearRectsOptions: build/index.d.ts#NearRectsOptions
 OVERLAP_MIN_STAGE: build/index.d.ts#OVERLAP_MIN_STAGE
@@ -176,6 +180,8 @@ type OverlapMinStrategyOptions: build/index.d.ts#OverlapMinStrategyOptions
 PACK_DEFAULT_TABLE: build/index.d.ts#PACK_DEFAULT_TABLE
 PACK_SPACE_LEFT_OUT: build/index.d.ts#PACK_SPACE_LEFT_OUT
 PACK_SPACE_OPTIONS: build/index.d.ts#PACK_SPACE_OPTIONS
+PHI_DEFAULT_STARTS: build/index.d.ts#PHI_DEFAULT_STARTS
+PHI_STAGE: build/index.d.ts#PHI_STAGE
 PORTFOLIO_FRAME_MS: build/index.d.ts#PORTFOLIO_FRAME_MS
 PORTFOLIO_LEVELS: build/index.d.ts#PORTFOLIO_LEVELS
 PORTFOLIO_SETS: build/index.d.ts#PORTFOLIO_SETS
@@ -193,6 +199,8 @@ type PackingMetrics: build/index.d.ts#PackingMetrics
 type Part: build/index.d.ts#Part
 type PerfectCutParams: build/index.d.ts#PerfectCutParams
 type PerfectStripRule: build/index.d.ts#PerfectStripRule
+type PhiOptions: build/index.d.ts#PhiOptions
+type PhiPiece: build/index.d.ts#PhiPiece
 type PinnedInput: build/index.d.ts#PinnedInput
 type Placement: @mark1russell7/layout-contract#Placement (external)
 type Port: @mark1russell7/layout-contract#Port (external)
@@ -442,10 +450,12 @@ packDefault: build/default.d.ts#packDefault
 packFrames: build/index.d.ts#packFrames
 packFree: build/index.d.ts#packFree
 packGuillotine: build/layout-strategy.d.ts#packGuillotine
+packLearnedOrder: build/index.d.ts#packLearnedOrder
 packMaxRects: build/layout-strategy.d.ts#packMaxRects
 packNearRects: build/index.d.ts#packNearRects
 packOperators: build/index.d.ts#packOperators
 packParts: build/index.d.ts#packParts
+packPhi: build/index.d.ts#packPhi
 packPortfolio: build/index.d.ts#packPortfolio
 packRasterNofit: build/index.d.ts#packRasterNofit
 packRows: build/layout-strategy.d.ts#packRows
@@ -460,6 +470,8 @@ pairedRatio: build/index.d.ts#pairedRatio
 perfectCut: build/index.d.ts#perfectCut
 perfectCutFamily: build/index.d.ts#perfectCutFamily
 perfectCutOf: build/index.d.ts#perfectCutOf
+phiFunction: build/index.d.ts#phiFunction
+phiPieces: build/index.d.ts#phiPieces
 pinUnchanged: build/index.d.ts#pinUnchanged
 placeRow: build/index.d.ts#placeRow
 portPoint: @mark1russell7/layout-contract#portPoint (external)
@@ -1242,6 +1254,12 @@ export declare const LADDER_SIDE = 256;
 ### build/index.d.ts#LADDER_WIDTH
 export declare const LADDER_WIDTH = 1024;
 
+### build/index.d.ts#LEARNED_ORDER_SAMPLES
+export declare const LEARNED_ORDER_SAMPLES = 16;
+
+### build/index.d.ts#LEARNED_ORDER_STAGE
+export declare const LEARNED_ORDER_STAGE = "learned-order";
+
 ### build/index.d.ts#LEVEL_COUNTS
 export declare const LEVEL_COUNTS: readonly number[];
 
@@ -1284,6 +1302,12 @@ interface LayoutMeasures {
   "pack.balance.side.bottom": number;
   "pack.balance.side.left": number;
   "pack.balance.sideRange": number;
+}
+
+### build/index.d.ts#LearnedOrderOptions
+interface LearnedOrderOptions {
+  samples?: number;
+  seed?: number;
 }
 
 ### build/index.d.ts#LegalizeOptions
@@ -1359,6 +1383,9 @@ interface MetricsOptions {
   rowTolerance?: number;
 }
 
+### build/index.d.ts#NEAR_RECTS_RULES
+export declare const NEAR_RECTS_RULES: readonly ["bl", "bssf", "baf", "cp"];
+
 ### build/index.d.ts#NEAR_RECTS_STAGE
 export declare const NEAR_RECTS_STAGE = "near-rects";
 
@@ -1367,6 +1394,7 @@ interface NearRectsOptions {
   cell?: number;
   rounds?: number;
   seed?: number;
+  keep?: "last" | "best";
 }
 
 ### build/index.d.ts#OVERLAP_MIN_STAGE
@@ -1404,6 +1432,12 @@ export declare const PACK_SPACE_LEFT_OUT: Readonly<Record<string, string>>;
 
 ### build/index.d.ts#PACK_SPACE_OPTIONS
 export declare const PACK_SPACE_OPTIONS: Readonly<Record<string, Readonly<Record<string, OptionPlace>>>>;
+
+### build/index.d.ts#PHI_DEFAULT_STARTS
+export declare const PHI_DEFAULT_STARTS = 32;
+
+### build/index.d.ts#PHI_STAGE
+export declare const PHI_STAGE = "phi-nlp";
 
 ### build/index.d.ts#PORTFOLIO_FRAME_MS
 export declare const PORTFOLIO_FRAME_MS = 50;
@@ -1474,6 +1508,23 @@ interface PerfectStripRule {
   readonly h: number;
   readonly count: number;
 }
+
+### build/index.d.ts#PhiOptions
+interface PhiOptions {
+  starts?: number;
+  seed?: number;
+}
+
+### build/index.d.ts#PhiPiece
+type PhiPiece = {
+  readonly kind: "disc";
+  readonly x: number;
+  readonly y: number;
+  readonly r: number;
+} | {
+  readonly kind: "ring";
+  readonly points: readonly Spot[];
+};
 
 ### build/index.d.ts#PinnedInput
 interface PinnedInput {
@@ -2297,6 +2348,9 @@ export declare function packFrames(id: string, input: PackInput, options?: unkno
 ### build/index.d.ts#packFree
 export declare function packFree<T>(rects: Rect<T>[], outer?: Rect<T>, options?: FreeWidthOptions): FreeWidthResult<T>;
 
+### build/index.d.ts#packLearnedOrder
+export declare function packLearnedOrder(input: PackInput, options?: LearnedOrderOptions): PackOutput;
+
 ### build/index.d.ts#packNearRects
 export declare function packNearRects(input: PackInput, options?: NearRectsOptions): PackOutput;
 
@@ -2305,6 +2359,9 @@ export declare const packOperators: OperatorSet;
 
 ### build/index.d.ts#packParts
 export declare function packParts(input: PackInput, split: Split, place: Strategy, options: unknown, context: PackContext): PackOutput;
+
+### build/index.d.ts#packPhi
+export declare function packPhi(input: PackInput, options?: PhiOptions): PackOutput;
 
 ### build/index.d.ts#packPortfolio
 export declare function packPortfolio(members: readonly (string | PortfolioEntry)[] | ((input: PackInput) => readonly (string | PortfolioEntry)[]), options?: PackPortfolioOptions): Portfolio$1<PackInput, PackOutput>;
@@ -2342,6 +2399,12 @@ export declare function perfectCutOf(seed: number, params?: Partial<PerfectCutPa
   h: number;
   pieces: CutPiece[];
 };
+
+### build/index.d.ts#phiFunction
+export declare function phiFunction(a: Region, b: Region): (dx: number, dy: number) => number;
+
+### build/index.d.ts#phiPieces
+export declare function phiPieces(region: Region): PhiPiece[];
 
 ### build/index.d.ts#pinUnchanged
 export declare function pinUnchanged(baseInput: PackInput, baseOutput: PackOutput, changeInput: PackInput): PinnedInput;

@@ -145,6 +145,7 @@ export { keepPrefix, pinUnchanged, repackPinned, type PinnedInput, type Repacked
 export { NEAR_RECTS_RULES, NEAR_RECTS_STAGE, packNearRects, type NearRectsOptions } from "./near-rects.ts";
 export { phiFunction, phiPieces, type PhiPiece } from "./phi-functions.ts";
 export { packPhi, PHI_DEFAULT_STARTS, PHI_STAGE, type PhiOptions } from "./phi-nlp.ts";
+export { LEARNED_ORDER_SAMPLES, LEARNED_ORDER_STAGE, packLearnedOrder, type LearnedOrderOptions } from "./learned-order.ts";
 export { packRasterNofit, RASTER_NOFIT_MAX_CELLS, RASTER_NOFIT_STAGE, rasterCell, rasterCover, type RasterCover, type RasterNofitOptions } from "./raster-nofit.ts";
 export {
   ANNEAL_STAGE,

@@ -22,6 +22,8 @@ const INPUTS: readonly (readonly [string, PackInput])[] = [
   ["beam", strip],
   ["exact-strip", strip],
   ["binary-height", strip],
+  ["learned-order", strip],
+  ["learned-order", fixed],
   ["near-rects", strip],
   ["near-rects", fixed],
   ["phi-nlp", strip],
@@ -73,7 +75,7 @@ describe("the standalone strategies", () => {
   });
 
   it("gives an UnsupportedCell for an input outside the cells", () => {
-    for (const id of ["sleator", "shelf-breaks", "shelf-online", "shelf-split-fit", "shelf-floor-ceiling", "shelf-knapsack", "beam", "exact-strip", "binary-height"]) expect(() => packWith(id, free), id).toThrow(UnsupportedCell);
+    for (const id of ["sleator", "shelf-breaks", "shelf-online", "shelf-split-fit", "shelf-floor-ceiling", "shelf-knapsack", "beam", "exact-strip", "binary-height", "learned-order"]) expect(() => packWith(id, free), id).toThrow(UnsupportedCell);
     for (const id of ["masonry", "treemap"]) expect(() => packWith(id, strip), id).toThrow(UnsupportedCell);
   });
 
@@ -84,7 +86,7 @@ describe("the standalone strategies", () => {
 
   it("refuses a count of items above the limit of a search", () => {
     const many: PackInput = { ...strip, items: Array.from({ length: STANDALONE_MAX_ITEMS + 1 }, (_, i) => ({ id: `m${i}`, w: 1, h: 1 })) };
-    for (const id of ["binary-height", "near-rects", "phi-nlp", "raster-nofit"]) expect(() => packWith(id, many), id).toThrow(UnsupportedCell);
+    for (const id of ["binary-height", "learned-order", "near-rects", "phi-nlp", "raster-nofit"]) expect(() => packWith(id, many), id).toThrow(UnsupportedCell);
   });
 
   it("packs shapes with near-rects, phi-nlp and raster-nofit", () => {

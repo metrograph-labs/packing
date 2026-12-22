@@ -49,6 +49,7 @@ const OPERATORS: readonly Operator[] = [
   placement("exact-strip", { source: "literature", cite: "Scheithauer 1997, Martello 2003", test: test("exact-strip"), summary: "A branch and bound places one item at a time on the corners of a staircase." }),
   placement("binary-height", { source: "literature", cite: "Zhang 2013", test: test("binary-height"), summary: "A binary search on the height of the strip tests each height with fast packers." }),
   placement("near-rects", { source: "ours", cite: "near Yang 2023", test: test("near-rects"), summary: "Pairs of shapes join on a raster into groups with small boxes, and the member of bbox packs the boxes." }),
+  placement("learned-order", { source: "literature", cite: "Vinyals 2015, Fang 2023", test: test("learned-order"), summary: "A pointer network with trained weights gives the orders, and a bottom-left packer places the items." }),
   placement("phi-nlp", { source: "literature", cite: "Chernov 2010, Stoyan 2015", test: test("phi-nlp"), summary: "A quasi-Newton solve lowers the height while each phi-function of two shapes is 0 or more, from many starts." }),
   placement("raster-nofit", { source: "ours", test: test("raster-nofit"), summary: "Grid cells cover each shape, and each shape goes bottom-left on the free cells." }),
   placement("masonry", { source: "literature", cite: "Graham 1966", test: test("masonry"), summary: "The cards go into columns of one width, with the column rule of the method param." }),

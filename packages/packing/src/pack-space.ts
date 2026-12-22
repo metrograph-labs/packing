@@ -30,6 +30,7 @@ import { BOTTOM_LEFT_RULES } from "./bottom-left.ts";
 import type { ExactStripOptions } from "./exact-strip.ts";
 import { HOLE_DEGREE_MAX_STEPS, type HoleDegreeStrategyOptions } from "./hole-degree.ts";
 import type { NearRectsOptions } from "./near-rects.ts";
+import { LEARNED_ORDER_SAMPLES, type LearnedOrderOptions } from "./learned-order.ts";
 import { PHI_DEFAULT_STARTS, type PhiOptions } from "./phi-nlp.ts";
 import type { RasterNofitOptions } from "./raster-nofit.ts";
 import type { PackInput, PackOutput } from "./contract.ts";
@@ -175,7 +176,7 @@ const TABU_PARAMS: readonly SpaceParam[] = [
  * The placements of the standalone strategies of roadmap item k142. Each one goes with the order `input` and the size search `none`, because it does its own search.
  * A composite finds only a member of the registry, so `packConfig` refuses a composite with one of these members.
  */
-const STANDALONE_PLACEMENTS: readonly string[] = ["sleator", "shelf-breaks", "shelf-online", "shelf-split-fit", "shelf-floor-ceiling", "shelf-knapsack", "beam", "exact-strip", "binary-height", "near-rects", "phi-nlp", "raster-nofit", "masonry", "treemap"];
+const STANDALONE_PLACEMENTS: readonly string[] = ["sleator", "shelf-breaks", "shelf-online", "shelf-split-fit", "shelf-floor-ceiling", "shelf-knapsack", "beam", "exact-strip", "binary-height", "near-rects", "phi-nlp", "raster-nofit", "learned-order", "masonry", "treemap"];
 
 /** The values of the param `nodeLimit` of `exact-strip`. The largest value is the default of the strategy, so a draw costs no more than the named config. */
 const EXACT_NODE_LIMITS: readonly number[] = [1000, 10000, EXACT_STRATEGY_NODE_LIMIT];
@@ -348,6 +349,7 @@ const STAGES: readonly SpaceStage[] = [
       { id: "near-rects", params: [{ name: "rounds", kind: "int", min: 0, max: 4, default: 2 }], supports: OUTLINES },
       { id: "phi-nlp", params: [{ name: "starts", kind: "int", min: 1, max: 256, scale: "log", default: PHI_DEFAULT_STARTS }], supports: OUTLINES },
       { id: "raster-nofit", params: [{ name: "trials", kind: "int", min: 1, max: 256, scale: "log", default: 64 }], supports: OUTLINES },
+      { id: "learned-order", params: [{ name: "samples", kind: "int", min: 1, max: 256, scale: "log", default: LEARNED_ORDER_SAMPLES }], supports: RECT_ONLY },
       {
         id: "masonry",
         params: [
@@ -436,6 +438,7 @@ const SINGLE: Readonly<Record<string, StrategyConfig>> = {
   "exact-strip": baseConfig("exact-strip"),
   "binary-height": baseConfig("binary-height"),
   "near-rects": baseConfig("near-rects"),
+  "learned-order": baseConfig("learned-order"),
   "phi-nlp": baseConfig("phi-nlp"),
   "raster-nofit": baseConfig("raster-nofit"),
   masonry: baseConfig("masonry"),
@@ -680,6 +683,7 @@ export const PACK_SPACE_OPTIONS: Readonly<Record<string, Readonly<Record<string,
   "exact-strip": { nodeLimit: "placement.exact-strip.nodeLimit" } satisfies Places<ExactStripOptions>,
   "binary-height": { trials: "placement.binary-height.trials", seed: null, precision: null } satisfies Places<BinaryHeightOptions>,
   "near-rects": { rounds: "placement.near-rects.rounds", cell: null, seed: null, keep: null } satisfies Places<NearRectsOptions>,
+  "learned-order": { samples: "placement.learned-order.samples", seed: null } satisfies Places<LearnedOrderOptions>,
   "phi-nlp": { starts: "placement.phi-nlp.starts", seed: null } satisfies Places<PhiOptions>,
   "raster-nofit": { trials: "placement.raster-nofit.trials", cell: null, seed: null } satisfies Places<RasterNofitOptions>,
   masonry: { method: "placement.masonry.method", columns: "placement.masonry.columns", columnWidth: null } satisfies Places<MasonryStrategyOptions>,
@@ -720,6 +724,7 @@ export const PACK_SPACE_LEFT_OUT: Readonly<Record<string, string>> = Object.free
   "near-rects.seed": SEED_ARGUMENT,
   "near-rects.cell": CELL_OF_INPUT,
   "near-rects.keep": "It picks the shortest layout of other points. A param adds configs with the same kinds of layout.",
+  "learned-order.seed": SEED_ARGUMENT,
   "phi-nlp.seed": SEED_ARGUMENT,
   "raster-nofit.seed": SEED_ARGUMENT,
   "raster-nofit.cell": CELL_OF_INPUT,

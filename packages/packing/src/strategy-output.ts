@@ -81,6 +81,9 @@ export const STRATEGY_OUTPUT: OutputTable = {
   "hole-degree": [
     {"optionSet":"default","inputs":0,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
   ],
+  "learned-order": [
+    {"optionSet":"default","inputs":96,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
+  ],
   "masonry": [
     {"optionSet":"columns-linear-partition","inputs":96,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
     {"optionSet":"default","inputs":96,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},

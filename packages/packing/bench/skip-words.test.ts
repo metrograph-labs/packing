@@ -103,6 +103,7 @@ describe("the word of a skip", () => {
     // Roadmap item k27 adds the entries treemap-pivot-middle and treemap-pivot-size: 10 skips with the word "other algorithm", so 104 pairs become 114.
     // Roadmap item k211 adds 3 level packers. Each one has 2 skips of the free forms, each with the word "composition", so 114 pairs become 120.
     // Roadmap item k99 adds the entry phi-nlp. It has the same 2 skips, so 120 pairs become 122.
-    expect(counts).toEqual({ pairs: 122, done: 38, composition: 42, other: 40, meaning: 2 });
+    // Roadmap item k89 adds the entry learned-order. It has the same 2 skips, so 122 pairs become 124.
+    expect(counts).toEqual({ pairs: 124, done: 38, composition: 44, other: 40, meaning: 2 });
   });
 });

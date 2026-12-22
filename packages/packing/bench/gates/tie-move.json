@@ -56,6 +56,9 @@
     "hole-degree": [
       {"optionSet":"default","inputs":0,"refused":162,"ties":{"changes":0,"moved":0,"dropped":0,"maxMove":0},"none":{"changes":0,"moved":0,"dropped":0,"maxMove":0},"edge":{"changes":0,"moved":0,"dropped":0,"maxMove":0},"marginTies":{"changes":0,"moved":0,"dropped":0,"maxMove":0},"marginEdge":{"changes":0,"moved":0,"dropped":0,"maxMove":0},"fillLost":0}
     ],
+    "learned-order": [
+      {"optionSet":"default","inputs":60,"refused":54,"ties":{"changes":72,"moved":51,"dropped":0,"maxMove":200,"at":"equal-widths.freeHeight.n50/s2"},"none":{"changes":24,"moved":1,"dropped":0,"maxMove":64.762,"at":"no-ties.fixed.n50/s2"},"edge":{"changes":24,"moved":14,"dropped":0,"maxMove":202.002,"at":"edge.freeHeight.n50/s1"},"marginTies":{"changes":72,"moved":0,"dropped":0,"maxMove":0},"marginEdge":{"changes":24,"moved":22,"dropped":0,"maxMove":202.043,"at":"edge.freeHeight.n50/s1"},"fillLost":0.0091}
+    ],
     "masonry": [
       {"optionSet":"columns-linear-partition","inputs":30,"refused":108,"ties":{"changes":36,"moved":4,"dropped":0,"maxMove":243.311,"at":"equal-heights.freeArea.n50/s1"},"none":{"changes":12,"moved":0,"dropped":0,"maxMove":0.01,"at":"no-ties.freeArea.n8/s1"},"edge":{"changes":12,"moved":0,"dropped":0,"maxMove":0.03,"at":"edge.freeArea.n8/s1"},"marginTies":{"changes":36,"moved":0,"dropped":0,"maxMove":0},"marginEdge":{"changes":12,"moved":3,"dropped":0,"maxMove":249.476,"at":"edge.freeArea.n50/s1"},"fillLost":0.0352},
       {"optionSet":"default","inputs":30,"refused":108,"ties":{"changes":36,"moved":9,"dropped":0,"maxMove":80,"at":"equal-heights.freeArea.n50/s1"},"none":{"changes":12,"moved":0,"dropped":0,"maxMove":0.01,"at":"no-ties.freeArea.n20/s2"},"edge":{"changes":12,"moved":4,"dropped":0,"maxMove":82.99,"at":"edge.freeArea.n50/s1"},"marginTies":{"changes":36,"moved":0,"dropped":0,"maxMove":0},"marginEdge":{"changes":12,"moved":5,"dropped":0,"maxMove":83.006,"at":"edge.freeArea.n50/s1"},"fillLost":0.0368},

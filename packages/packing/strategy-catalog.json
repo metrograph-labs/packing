@@ -1701,6 +1701,95 @@
       }
     },
     {
+      "key": "learned-order",
+      "id": "learned-order",
+      "family": "learned-order",
+      "kind": "single",
+      "describe": "This strategy packs the orders of a trained pointer network with a bottom-left packer.",
+      "supports": {
+        "containerSize": [
+          "fixed",
+          "freeHeight"
+        ],
+        "containerShape": [
+          "rect"
+        ],
+        "obstacleMove": [],
+        "itemShape": [
+          "rect"
+        ],
+        "rotation": [
+          "none",
+          "quarter"
+        ],
+        "order": [
+          "free",
+          "soft"
+        ],
+        "groups": [
+          "none"
+        ],
+        "mode": [
+          "offline"
+        ]
+      },
+      "limits": {
+        "items": {
+          "max": 256,
+          "describe": "The strategy refuses an input with more items, because its search time grows fast."
+        }
+      },
+      "deterministic": true,
+      "optIn": true,
+      "output": [
+        {
+          "property": "position-grid",
+          "class": "whole",
+          "evidence": {
+            "inputs": 96,
+            "fractionalInputs": 0,
+            "nearWholeInputs": 0,
+            "source": "whole-positions/1",
+            "optionSet": "default",
+            "catalogVersion": "0.20.0"
+          }
+        },
+        {
+          "property": "size-grid",
+          "class": "whole",
+          "evidence": {
+            "inputs": 96,
+            "fractionalInputs": 0,
+            "nearWholeInputs": 0,
+            "source": "whole-positions/1",
+            "optionSet": "default",
+            "catalogVersion": "0.20.0"
+          }
+        }
+      ],
+      "fingerprint": "b6068c4de79c5e17",
+      "options": {
+        "samples": {
+          "type": "integer",
+          "describe": "The count of the orders that the decoder packs. The first one takes the best score at each step.",
+          "min": 1,
+          "max": 1024,
+          "scale": "log",
+          "default": 16
+        },
+        "seed": {
+          "type": "integer",
+          "describe": "The seed of the random stream.",
+          "min": 0,
+          "max": 4294967295,
+          "noDefault": {
+            "reason": "derived",
+            "describe": "Without a seed, the strategy uses the seed of the call."
+          }
+        }
+      }
+    },
+    {
       "key": "masonry",
       "id": "masonry",
       "family": "masonry",
