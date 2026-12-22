@@ -4,6 +4,7 @@
 //   node --no-warnings bench/ideas.ts        the read
 //   node --no-warnings bench/ideas.ts 20     the read with 20 seeds for each family
 
+import { rectCenter } from "@mark1russell7/layout-contract";
 import { mean } from "@mark1russell7/rigor-statistics";
 import { measure, mulberry32, packGroups, packWith, rankMaxRects, rowsStack, shelfLookahead, treemapShelf, type Item, type PackInput, type PackOutput } from "@mark1russell7/packing";
 
@@ -36,7 +37,7 @@ export function linkLength(input: PackInput, output: PackOutput): number {
   const places = new Map(output.placements.map((p) => [p.id, p] as const));
   const center = input.items.map((item) => {
     const p = places.get(item.id);
-    return p === undefined ? undefined : { x: p.x + item.w / 2, y: p.y + item.h / 2 };
+    return p === undefined ? undefined : rectCenter({ x: p.x, y: p.y, w: item.w, h: item.h });
   });
   return (input.links ?? []).reduce((sum, link) => {
     const a = center[link.a];
