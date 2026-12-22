@@ -62,7 +62,7 @@ Status: done, done, waiting, next, done.
 | k53 | Overlap removal: PRISM, VPSC, force-scan and the orthogonal order | strategies | later | k6, k7 |
 | k54 | Compaction: a constraint graph in one direction, mixed constraints and the exact form | strategies | later | k6, k7 |
 | k55 | Component packing: polyominoes and the placement of the parts of a graph | strategies | done | k6, k7 |
-| k56 | Labels and word clouds: greedy, annealing, four places, and the spiral | strategies | later | k6, k7 |
+| k56 | Labels and word clouds: greedy, annealing, four places, and the spiral | strategies | done | k6, k7 |
 | k57 | The types of packing fit `@mark1russell7/layout-contract`, then packing uses them | core | done | k7 |
 | k58 | Promotion: a winner of the catalog becomes the default or a rule of the selector, by the shared promotion rule. The first part is the win test of `docs/PROMOTION.md` on the records of two entries. | measure | done | k11, k20 |
 | k59 | Screen guards: overflow measures with a forced bound, an exact container test, fill ranked without overflow, distinct strategies, activation | measure | done | k11, k37 |

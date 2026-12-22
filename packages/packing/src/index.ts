@@ -242,6 +242,15 @@ export { reverseFit, REVERSE_FIT_STAGE } from "./reverse-fit.ts";
 export { steinbergHeight, steinbergStrip, STEINBERG_STAGE } from "./steinberg.ts";
 export { COMPONENTS_STAGE, componentsOf, packComponents, type ComponentOptions, type ComponentPacker, type DrawnBox, type DrawnGraph } from "./components.ts";
 export {
+  FOUR_PLACE_STAGE, fourPlaceLabels, LABEL_PLACES, LABELS_STAGE, placeLabels,
+  type FourPlaceResult, type LabelledPoint, type LabelOptions, type LabelPlace, type LabelPoint, type LabelResult, type PlacedLabel,
+} from "./labels.ts";
+export {
+  uiGrid, UI_GRID_NODE_LIMIT, UI_GRID_STAGE, uiGridGoals, uiGridProgram,
+  type UiElement, type UiGridConstraint, type UiGridGoals, type UiGridInput, type UiGridPlace, type UiGridProgram, type UiGridResult, type UiGridVariable, type UiGridWeights,
+} from "./ui-grid.ts";
+export { wordSpiral, WORD_SPIRAL_STAGE, wordSpiralRefusal, type WordSpiralOptions } from "./word-spiral.ts";
+export {
   columnBalance,
   columnReading,
   columnsCssBalance,

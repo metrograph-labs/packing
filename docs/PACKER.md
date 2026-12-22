@@ -2084,6 +2084,38 @@ The table gives the longer side of the whole over the root of the area of the bo
 
 Use `polyomino` when the drawings have bays, as trees and chains have. Use `boxes` when each drawing fills its bounding box.
 
+## The labels of points
+
+`src/labels.ts` (k56) puts a label at each point of a map or a chart. The corner of the label touches the point, so a label has four places. No default uses it.
+
+- **`placeLabels(points, options)`** keeps the size of each label, and it gives few overlaps. `greedy` takes the place with the fewest overlaps for each point in turn. `annealing` (Christensen 1995) starts there and changes one label at a time. Its result has no more overlaps than `greedy`.
+- **`fourPlaceLabels(points, { most })`** gives square labels of one side with no overlap (Formann 1991). The choice of the places is a 2-SAT problem. The side is at least half of the best side when no two points have the same `x` or the same `y`. With shared lines, the labels have no overlap, and the half is not proved. The tests compare the side with a full search on 150 small inputs.
+
+The table gives the overlaps, the mean of 10 seeds. The points are in a square of 400, with labels of 8 by 10 to 39.
+
+| Points | `greedy` | `annealing` |
+|---|---|---|
+| 50 | 0 | 0 |
+| 100 | 0.8 | 0 |
+| 200 | 17.8 | 3.3 |
+| 400 | 145.9 | 72.8 |
+
+## The spiral of a word cloud
+
+`wordSpiral(input, options)` (`src/word-spiral.ts`, k56) puts each item, from the largest, at the first place with no overlap along a spiral from the center. The container is free on both sides, and its `aspect` gives the ellipse. We did not read the rule of the source (Viégas 2009), so the step of the spiral is our own: half of the shortest side. No default uses it.
+
+The spiral is for the look and not for the density. On `word-cloud` inputs, the bounding box is 1.70 to 1.71 times the area of the items, and it is 1.15 to 1.20 times the area with `packDefault`. An ellipse fills 79 % of its bounding box, so a part of that space is the empty corners.
+
+## The grid of an interface
+
+`uiGrid(input)` (`src/ui-grid.ts`, k56) puts the elements of an interface on a grid of columns and rows. Each element has a list of sizes in cells. The goals are few edge lines (alignment), few empty cells and two halves of equal weight (balance). With `keepOrder`, the top left corners read in the order of the input. No default uses it.
+
+- `uiGridProgram(input)` writes the integer program as data: the variables, the constraints and the objective. An external solver can read it.
+- `uiGrid(input, { nodeLimit })` solves the same program with a search over the cells. The status `optimal` is a proof. The tests compare it with a full list of the layouts on 120 small inputs, and they check that the program accepts these layouts only.
+- `uiGridGoals(input, places)` gives the goals of any layout.
+
+A page of 12 by 6 cells with a bar, a menu, four cards and a list takes 45,176 nodes, and 1,111 nodes with `keepOrder`. The time grows fast with the count of the elements. Use a node limit above 8 elements. The source (Dayama 2020) has the idea of the program and the goals. The variables and the constraints here are our own.
+
 ## The kept prefix
 
 The function `keepPrefix` locks each box before the first change of the item list (roadmap item k30). It changes an input and does not pack, as `pinUnchanged` does. No default uses it.
