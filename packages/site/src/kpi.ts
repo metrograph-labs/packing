@@ -39,7 +39,37 @@ export const SCREENED_TARGETS: readonly SiteTarget[] = [
   { value: 5000, by: "2026-11-22" },
 ];
 
-/** One measure of the file. */
+/** The dates of the other targets. `docs/BENCH.md` gives each target ("The measures of the space"). */
+export const TARGET_DATES = Object.freeze({
+  /** The measures that must read their target at each build: the live pages, the text and the owed reads. */
+  held: "2026-12-31",
+  /** The gaps that a run of the bench closes. */
+  runs: "2027-01-31",
+  /** The first power of ten above the value of 2026-12-22. */
+  rung: "2027-03-31",
+});
+
+/** The cells of the 9 area laws and the 5 aspect laws of the corpora. */
+export const LAW_CELLS = 45;
+
+/** The pairs of two item laws (roadmap item k146). */
+export const LAW_PAIRS = 87;
+
+/** The reasons of the measures that have no target. */
+const NO_TARGET = Object.freeze({
+  stage: "The plan is on the measure operators. A stage has no plan of its own.",
+  grammar: "This count follows the declared params. A larger space is not better by itself. The plan is on screened-strategies.",
+  views: "This count is the product of the measures and the dimensions of the explorer. More views are not better by themselves.",
+  solved: "No plan names the regions that a solver closes next. The target comes with that plan.",
+  flight: "This measure is a state, not a quality. It reads 1 from a release commit to its tag.",
+  composition: "A named composition lifts these records, so no entry owes them. The plan is on skips-owed.",
+  measured: "This count follows the planned entries. The plan is on unmeasured-entries.",
+});
+
+/** This function gives a list with one target. */
+const target = (value: number, by: string): SiteTarget[] => [{ value, by }];
+
+/** One measure of the file. Each measure has `targets` or `noTarget`, and a test holds this rule. */
 export interface SiteMeasure {
   readonly id: string;
   readonly value: number;
@@ -49,6 +79,8 @@ export interface SiteMeasure {
   readonly notCounted?: string;
   /** The planned values, in the order of their dates. */
   targets?: SiteTarget[];
+  /** The reason that the measure has no target. */
+  readonly noTarget?: string;
 }
 
 /** The facts of the space of strategies: its operators, its reads and its views. Each time `at` is in UTC. */
@@ -87,17 +119,18 @@ export function fullEntries(rows: readonly { readonly entries: readonly { readon
   return { count: [...full.values()].filter(Boolean).length, of: full.size };
 }
 
-/** This function gives the measures of the space of strategies. Only a measure with a plan has targets. */
+/** This function gives the measures of the space of strategies. A measure with no plan gives its reason. */
 export function spaceMeasures(facts: SpaceFacts, commitAt: string): SiteMeasure[] {
   const { grammar, variants, screened, full, model, views, regions } = facts;
   return [
-    ...Object.entries(facts.byStage).map(([stage, value]) => ({ id: `operators-${stage}`, value, unit: "operators", at: commitAt })),
+    ...Object.entries(facts.byStage).map(([stage, value]) => ({ id: `operators-${stage}`, value, unit: "operators", at: commitAt, noTarget: NO_TARGET.stage })),
     {
       id: "distinct-variants",
       value: variants.distinct,
       unit: `of ${variants.examined} variants with one changed param, on ${variants.probes} probes`,
       at: variants.at,
       notCounted: "The count reads one param at a time, at 3 levels of each number param. It leaves out the params that read a clock.",
+      targets: target(1000, TARGET_DATES.rung),
     },
     {
       id: "grammar-strategies",
@@ -105,15 +138,16 @@ export function spaceMeasures(facts: SpaceFacts, commitAt: string): SiteMeasure[
       unit: `configs with no composite, at ${grammar.levels} levels of each number param`,
       at: commitAt,
       notCounted: "The count leaves out each config with a composite, because their count has no useful limit.",
+      noTarget: NO_TARGET.grammar,
     },
     { id: "screened-strategies", value: screened.count, unit: `of ${screened.of} strategies, with a record on each input of ${screened.corpus}`, at: screened.at, targets: [...SCREENED_TARGETS] },
-    { id: "fully-measured-strategies", value: full.count, unit: `of ${full.of} entries with a record, each owed record measured`, at: full.at },
-    { id: "fitted-model-share", value: share4(model.records), unit: `of the measured records, with pack.fill within ${model.tolerance} of the held-out prediction`, at: model.at },
+    { id: "fully-measured-strategies", value: full.count, unit: `of ${full.of} entries with a record, each owed record measured`, at: full.at, targets: target(full.of, TARGET_DATES.rung) },
+    { id: "fitted-model-share", value: share4(model.records), unit: `of the measured records, with pack.fill within ${model.tolerance} of the held-out prediction`, at: model.at, targets: target(0.9, TARGET_DATES.rung) },
     // The records are a small part of the space, so the share over the space has its own measure.
-    ...(model.space === null ? [] : [{ id: "fitted-model-share-space", value: share4(model.space), unit: `of a stratified sample of the space, with pack.fill within ${model.tolerance}`, at: model.at }]),
-    { id: "generated-views", value: views.measures * views.dimensions, unit: `views of ${views.measures} measures against ${views.dimensions} dimensions in the explorer`, at: views.at },
+    ...(model.space === null ? [] : [{ id: "fitted-model-share-space", value: share4(model.space), unit: `of a stratified sample of the space, with pack.fill within ${model.tolerance}`, at: model.at, targets: target(0.1, TARGET_DATES.rung) }]),
+    { id: "generated-views", value: views.measures * views.dimensions, unit: `views of ${views.measures} measures against ${views.dimensions} dimensions in the explorer`, at: views.at, noTarget: NO_TARGET.views },
     // With no region that reads, a share has no value. So the measure is not in the file.
-    ...(regions.read === 0 ? [] : [{ id: "solved-share", value: share4(regions.solved / regions.read), unit: `share: ${regions.solved} of ${regions.read} regions with a read`, at: regions.at }]),
+    ...(regions.read === 0 ? [] : [{ id: "solved-share", value: share4(regions.solved / regions.read), unit: `share: ${regions.solved} of ${regions.read} regions with a read`, at: regions.at, noTarget: NO_TARGET.solved }]),
   ];
 }
 
@@ -305,26 +339,27 @@ export function kpiInput(facts: KpiFacts, now: number): SiteKpi {
   const coverageAt = dates.length === 0 ? facts.coverageAt : `${[...dates].sort().at(-1)!}T00:00:00Z`;
   const releases = releaseReading(facts.shownReleases, { changelog: facts.changelogReleases, current: facts.release, tags: facts.tags, versionAt: facts.versionAt }, now);
   const measures: SiteMeasure[] = [
-    { id: "picker-strategies", value: facts.picker, unit: "strategies", at: facts.commitAt },
+    { id: "picker-strategies", value: facts.picker, unit: "strategies", at: facts.commitAt, targets: target(facts.strategies, TARGET_DATES.held) },
     { id: "operators", value: facts.operators, unit: "operators", at: facts.commitAt, notCounted: OPERATORS_NOT_COUNTED, targets: [...OPERATOR_TARGETS] },
     ...(facts.space === undefined ? [] : spaceMeasures(facts.space, facts.commitAt)),
-    { id: "stale-text", value: staleText(facts.pages, facts.strategies) + releases.gaps.length, unit: "places", at: facts.commitAt, notCounted: STALE_TEXT_NOT_COUNTED },
-    { id: "release-in-flight", value: releases.inFlight === undefined ? 0 : 1, unit: releases.inFlight === undefined ? "versions" : `version ${releases.inFlight}`, at: facts.commitAt },
+    { id: "stale-text", value: staleText(facts.pages, facts.strategies) + releases.gaps.length, unit: "places", at: facts.commitAt, notCounted: STALE_TEXT_NOT_COUNTED, targets: target(0, TARGET_DATES.held) },
+    { id: "release-in-flight", value: releases.inFlight === undefined ? 0 : 1, unit: releases.inFlight === undefined ? "versions" : `version ${releases.inFlight}`, at: facts.commitAt, noTarget: NO_TARGET.flight },
     // The measure counts the cells of the area and aspect laws, not the generators. The cells come from the law-cover file, so they have its time.
-    { id: "input-families", value: facts.families, unit: "area and aspect cells", at: facts.lawPairsAt },
-    { id: "law-pairs-covered", value: facts.lawPairs, unit: "pairs", at: facts.lawPairsAt },
+    { id: "input-families", value: facts.families, unit: "area and aspect cells", at: facts.lawPairsAt, targets: target(LAW_CELLS, TARGET_DATES.held) },
+    { id: "law-pairs-covered", value: facts.lawPairs, unit: "pairs", at: facts.lawPairsAt, targets: target(LAW_PAIRS, TARGET_DATES.runs) },
     // A trend counts only inside one line. The text tells which line gives the 1, because the count of points on one list is the claim.
     {
       id: "coverage-shown",
       value: weekly === undefined ? 0 : 1,
       ...(weekly?.strategies === undefined ? {} : { unit: `${weekly.dates.length} points on the same ${weekly.strategies}` }),
       at: coverageAt,
+      targets: target(1, TARGET_DATES.held),
     },
     ...(facts.entries === undefined
       ? []
       : [
-          { id: "measured-entries", value: facts.entries.measured, unit: `of ${facts.entries.planned} entries, over ${facts.entries.corpora.join(", ")}; rows that stop early: ${facts.entries.stopEarly}`, at: facts.entriesAt ?? coverageAt },
-          { id: "unmeasured-entries", value: facts.entries.notMeasured, unit: `of ${facts.entries.planned} entries with no measured record`, at: facts.entriesAt ?? coverageAt },
+          { id: "measured-entries", value: facts.entries.measured, unit: `of ${facts.entries.planned} entries, over ${facts.entries.corpora.join(", ")}; rows that stop early: ${facts.entries.stopEarly}`, at: facts.entriesAt ?? coverageAt, noTarget: NO_TARGET.measured },
+          { id: "unmeasured-entries", value: facts.entries.notMeasured, unit: `of ${facts.entries.planned} entries with no measured record`, at: facts.entriesAt ?? coverageAt, targets: target(0, TARGET_DATES.runs) },
         ]),
     // An entry counts in `measured-entries` with one measured record. This measure reads how far each entry reaches on its own records.
     // The text names each left-out word with its count, because the count of the denominator is part of the claim.
@@ -336,17 +371,18 @@ export function kpiInput(facts: KpiFacts, now: number): SiteKpi {
             value: facts.shares.underHalf,
             unit: `of ${facts.shares.read} entries with a read share measure under half of their records; left out: ${LEFT_OUT_WORDS.map((word) => `${word} ${facts.shares!.leftOut[word] ?? 0}`).join(", ")}`,
             at: facts.entriesAt ?? coverageAt,
+            targets: target(0, TARGET_DATES.runs),
           },
         ]),
     // A skip that the code can lift is coverage still owed. It counts apart, so it does not raise `measured-entries`.
     ...(facts.skips === undefined
       ? []
       : [
-          { id: "skips-owed", value: facts.skips.owed, unit: "skipped records that the entry itself can lift", at: facts.skipsAt ?? facts.commitAt },
-          { id: "skips-composition", value: facts.skips.composition, unit: "skipped records that a named composition of the entry lifts", at: facts.skipsAt ?? facts.commitAt },
-          { id: "skips-not-read", value: facts.skips.notRead, unit: "skipped records with no read", at: facts.skipsAt ?? facts.commitAt },
+          { id: "skips-owed", value: facts.skips.owed, unit: "skipped records that the entry itself can lift", at: facts.skipsAt ?? facts.commitAt, targets: target(0, TARGET_DATES.runs) },
+          { id: "skips-composition", value: facts.skips.composition, unit: "skipped records that a named composition of the entry lifts", at: facts.skipsAt ?? facts.commitAt, noTarget: NO_TARGET.composition },
+          { id: "skips-not-read", value: facts.skips.notRead, unit: "skipped records with no read", at: facts.skipsAt ?? facts.commitAt, targets: target(0, TARGET_DATES.runs) },
         ]),
-    { id: "explorer-live", value: facts.explorer ? 1 : 0, at: facts.commitAt },
+    { id: "explorer-live", value: facts.explorer ? 1 : 0, at: facts.commitAt, targets: target(1, TARGET_DATES.held) },
   ];
   return { project: KPI_PROJECT, at: measures.map((m) => m.at).sort()[0]!, measures };
 }

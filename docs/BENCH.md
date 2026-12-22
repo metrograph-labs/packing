@@ -407,17 +407,24 @@ The file `kpi.json` of the site has these measures of the space of strategies. T
 | Measure | What it counts | Targets |
 |---|---|---|
 | `operators` and `operators-<stage>` | The operators of `packOperators`, in total and by stage | 120 by 2026-11-15 and 250 by 2026-11-22 |
-| `distinct-variants` | The variants that the gate reads as distinct | none |
+| `distinct-variants` | The variants that the gate reads as distinct | 1000 by 2027-03-31 |
 | `grammar-strategies` | The configs with no composite, at 3 levels of each number param | none |
 | `screened-strategies` | The strategies with a record on each input of `pack-screen-v1` | 1000 by 2026-11-15 and 5000 by 2026-11-22 |
-| `fully-measured-strategies` | The entries of the bench with each owed record measured and no stop by a budget | none |
-| `input-families` | The pairs of an area law and an aspect law that the corpora have | none |
-| `fitted-model-share` | The share of the measured records with `pack.fill` within 0.02 of the held-out prediction | none |
-| `fitted-model-share-space` | The same share over a stratified sample of the space | none |
+| `fully-measured-strategies` | The entries of the bench with each owed record measured and no stop by a budget | Each entry with a record by 2027-03-31 |
+| `input-families` | The pairs of an area law and an aspect law that the corpora have | 45 by 2026-12-31, each cell of 9 area laws and 5 aspect laws |
+| `fitted-model-share` | The share of the measured records with `pack.fill` within 0.02 of the held-out prediction | 0.9 by 2027-03-31 |
+| `fitted-model-share-space` | The same share over a stratified sample of the space | 0.1 by 2027-03-31 |
 | `generated-views` | The pairs of a measure and a dimension that the explorer draws | none |
 | `solved-share` | The solved regions, as a share of the regions with a read | none |
 
-A target only rises. The two dates passed with no result at the target, and the file keeps them, so the gap stays in view.
+A target only rises. The two dates of 2026-11 passed with no result at the target, and the file keeps them, so the gap stays in view.
+
+The other measures of the file have these targets:
+
+- `picker-strategies` reads each strategy of the registry, and `coverage-shown` and `explorer-live` read 1. `stale-text` reads 0. The date is 2026-12-31.
+- `law-pairs-covered` reads 87 (k146). `unmeasured-entries`, `entries-under-half`, `skips-owed` and `skips-not-read` read 0. The date is 2027-01-31.
+
+A measure with no target gives its reason in the field `noTarget`. A test refuses a measure with no target and no reason. The published file shows the reason after the next release of `site-pages`.
 
 ## The home functions
 
