@@ -2,7 +2,7 @@
 "@mark1russell7/packing": minor
 ---
 
-`checkHard` counts more breaks. This change is MINOR (before 1.0.0, a breaking change), because an output that had 0 breaks can now have one.
+`checkHard` counts more breaks. This release has breaking changes, so its version is a MINOR, because an output that had 0 breaks can now have one.
 
 - A position, a moved obstacle or a `size` that is not finite is a break. Before, a placement at `NaN` was a legal output.
 - An obstacle that moved with no `move` or out of the container, a turned item with no `turnable`, and a turned locked item are breaks of `locked-kept`.
