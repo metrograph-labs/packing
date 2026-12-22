@@ -18,30 +18,41 @@ export const LABEL_PLACES: readonly LabelPlace[] = ["ne", "se", "nw", "sw"];
 
 /** A point. */
 export interface LabelPoint {
+  /** The id of the point. */
   readonly id: string;
+  /** The x coordinate of the point. */
   readonly x: number;
+  /** The y coordinate of the point. */
   readonly y: number;
 }
 
 /** A point with the size of its label. */
 export interface LabelledPoint extends LabelPoint {
+  /** The width of the label. */
   readonly w: number;
+  /** The height of the label. */
   readonly h: number;
 }
 
 /** The place of a label, with its top left corner. */
 export interface PlacedLabel {
+  /** The id of the point. */
   readonly id: string;
+  /** The place of the label at its point. */
   readonly place: LabelPlace;
+  /** The left edge of the label. */
   readonly x: number;
+  /** The top edge of the label. */
   readonly y: number;
 }
 
 /** The result of `placeLabels`. */
 export interface LabelResult {
+  /** The label of each point, in the order of the points. */
   readonly labels: readonly PlacedLabel[];
   /** The count of the pairs of labels that overlap, plus the count of the points that a label covers. */
   readonly overlaps: number;
+  /** The facts of each stage. */
   readonly trace: readonly StageTrace[];
 }
 
@@ -166,7 +177,9 @@ export function placeLabels(points: readonly LabelledPoint[], options: LabelOpti
 export interface FourPlaceResult {
   /** The side of each label. */
   readonly size: number;
+  /** The label of each point, in the order of the points. */
   readonly labels: readonly PlacedLabel[];
+  /** The facts of each stage. */
   readonly trace: readonly StageTrace[];
 }
 

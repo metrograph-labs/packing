@@ -71,7 +71,12 @@ export function packWith(id: string, input: PackInput, options?: unknown, seed =
 }
 
 /** This function packs an input with the strategy of an id, as `packWith` does, and gives the output and each frame of the run. */
-export function packFrames(id: string, input: PackInput, options?: unknown, seed = 0, run: Omit<PackRun, "onFrame"> = {}): { output: PackOutput; frames: LayoutFrame[] } {
+export function packFrames(id: string, input: PackInput, options?: unknown, seed = 0, run: Omit<PackRun, "onFrame"> = {}): {
+  /** The output of the strategy. */
+  output: PackOutput;
+  /** Each frame of the run, in its order. */
+  frames: LayoutFrame[];
+} {
   const s = strategy(id);
   const merged: unknown = { ...(s.defaults as object), ...(options as object | undefined) };
   const { output, frames } = framesOfRun(input, seed, run, (context) => s.pack(input, merged, context));

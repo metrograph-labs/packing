@@ -43,7 +43,9 @@ export interface CorpusManifest {
 
 /** A corpus: the manifest and the input files, in the order of the specs and the seeds. */
 export interface Corpus {
+  /** The manifest of the corpus. */
   manifest: CorpusManifest;
+  /** The inputs that the specs generate. */
   inputs: GeneratedInput[];
 }
 

@@ -14,9 +14,11 @@ export type SpreadBand = "identical" | "uniform" | "heavyTail";
 
 /** The cell of an input for the per-cell portfolio: the container shape, the band of the item count and the band of the size spread. */
 export interface PortfolioCell {
+  /** The shape of the container. */
   shape: DimensionValue<"containerShape">;
   /** The band of the item count, as `countCell` gives it: `1`, `10`, `100`, `1k` or `10k`. */
   count: CountScale;
+  /** The band of the size spread of the items. */
   spread: SpreadBand;
 }
 
@@ -73,7 +75,14 @@ export type { PortfolioCellSets, PortfolioSets, PortfolioSize, PortfolioTrainSco
 export type PortfolioSetSource = "cell" | "shape" | "default";
 
 /** This function gives the sets of an input from a table: the sets of its cell, or of its shape, or of all the inputs. */
-export function portfolioSetOf(input: PackInput, table: PortfolioSets = PORTFOLIO_SETS): { key: string; source: PortfolioSetSource; sets: PortfolioCellSets } {
+export function portfolioSetOf(input: PackInput, table: PortfolioSets = PORTFOLIO_SETS): {
+  /** The key of the cell of the input. */
+  key: string;
+  /** The part of the table that gave the sets. */
+  source: PortfolioSetSource;
+  /** The sets of the members. */
+  sets: PortfolioCellSets;
+} {
   const cell = portfolioCell(input);
   const key = cellKey(cell);
   const own = table.cells[key];
