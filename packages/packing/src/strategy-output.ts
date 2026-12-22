@@ -63,6 +63,9 @@ export const STRATEGY_OUTPUT: OutputTable = {
   "circle-threshold": [
     {"optionSet":"default","inputs":0,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
   ],
+  "compact": [
+    {"optionSet":"compact-maxrects-bl","inputs":240,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
+  ],
   "corner-points": [
     {"optionSet":"default","inputs":6,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
   ],
@@ -71,6 +74,9 @@ export const STRATEGY_OUTPUT: OutputTable = {
   ],
   "extreme-points": [
     {"optionSet":"default","inputs":6,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
+  ],
+  "five-block": [
+    {"optionSet":"default","inputs":0,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
   ],
   "force": [
     {"optionSet":"default","inputs":144,"position":{"fractional":144,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
@@ -210,6 +216,13 @@ export const STRATEGY_OUTPUT: OutputTable = {
     {"optionSet":"treemap-spiral","inputs":96,"position":{"fractional":96,"nearWhole":0},"size":{"fractional":92,"nearWhole":0}},
     {"optionSet":"treemap-squarified","inputs":96,"position":{"fractional":96,"nearWhole":0},"size":{"fractional":96,"nearWhole":0}},
     {"optionSet":"treemap-strip","inputs":96,"position":{"fractional":96,"nearWhole":0},"size":{"fractional":76,"nearWhole":0}},
+  ],
+  "walk": [
+    {"optionSet":"climb-maxrects-bl-k16","inputs":240,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
+    {"optionSet":"default","inputs":240,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
+    {"optionSet":"late-maxrects-bl-k16","inputs":240,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
+    {"optionSet":"record-maxrects-bl-k16","inputs":240,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
+    {"optionSet":"threshold-maxrects-bl-k16","inputs":240,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
   ],
   "width-reduction": [
     {"optionSet":"default","inputs":12,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},

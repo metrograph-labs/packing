@@ -125,7 +125,7 @@
           }
         }
       ],
-      "fingerprint": "0f080a90945b2d4f",
+      "fingerprint": "799b91d8101341df",
       "options": {
         "member": {
           "type": "strategy",
@@ -309,7 +309,7 @@
           }
         }
       ],
-      "fingerprint": "706c402b3a6234eb",
+      "fingerprint": "8e331181e33652c2",
       "options": {
         "strategy": {
           "type": "strategy",
@@ -472,7 +472,7 @@
           }
         }
       ],
-      "fingerprint": "95150bb941bc8b97",
+      "fingerprint": "c66f83b46e71b8e3",
       "options": {
         "member": {
           "type": "strategy",
@@ -558,7 +558,7 @@
           }
         }
       ],
-      "fingerprint": "f3cfb4d27e4f8781",
+      "fingerprint": "6a1b43fc5490ce0a",
       "options": {
         "width": {
           "type": "integer",
@@ -686,7 +686,7 @@
           }
         }
       ],
-      "fingerprint": "1a7f90492195e3e6",
+      "fingerprint": "1da40a682e756bc1",
       "options": {
         "sortOrder": {
           "type": "enum",
@@ -797,7 +797,7 @@
           }
         }
       ],
-      "fingerprint": "03f7666e83b58e4e",
+      "fingerprint": "81da1489f7c8f540",
       "options": {
         "trials": {
           "type": "integer",
@@ -922,7 +922,7 @@
           }
         }
       ],
-      "fingerprint": "cc0fd72d6921e246",
+      "fingerprint": "a5dd68667e867420",
       "options": {
         "sortOrder": {
           "type": "enum",
@@ -1029,7 +1029,7 @@
           }
         }
       ],
-      "fingerprint": "2163e7d2ca4322a2",
+      "fingerprint": "ae56cc676b6d9411",
       "options": {
         "iterations": {
           "type": "integer",
@@ -1103,7 +1103,7 @@
           }
         }
       ],
-      "fingerprint": "2163e7d2ca4322a2",
+      "fingerprint": "ae56cc676b6d9411",
       "options": {
         "iterations": {
           "type": "integer",
@@ -1111,6 +1111,141 @@
           "min": 0,
           "max": 1024,
           "default": 256
+        }
+      }
+    },
+    {
+      "key": "compact",
+      "id": "compact",
+      "family": "compact",
+      "kind": "composite",
+      "describe": "This strategy packs with the inner strategy, then it moves each free box up or left until it touches a box or a wall.",
+      "supports": {
+        "containerSize": [
+          "fixed",
+          "freeHeight",
+          "freeWidth",
+          "freeAspect",
+          "freeArea"
+        ],
+        "containerShape": [
+          "rect",
+          "convex",
+          "polygon",
+          "circle",
+          "ellipse",
+          "holes"
+        ],
+        "obstacleMove": [
+          "fixed",
+          "free"
+        ],
+        "itemShape": [
+          "rect"
+        ],
+        "rotation": [
+          "none",
+          "quarter"
+        ],
+        "order": [
+          "free",
+          "soft",
+          "hard"
+        ],
+        "groups": [
+          "none"
+        ],
+        "mode": [
+          "offline",
+          "incremental"
+        ]
+      },
+      "limits": {},
+      "deterministic": true,
+      "optIn": false,
+      "output": [
+        {
+          "property": "position-grid",
+          "class": "whole",
+          "evidence": {
+            "inputs": 240,
+            "fractionalInputs": 0,
+            "nearWholeInputs": 0,
+            "source": "whole-positions/1",
+            "optionSet": "compact-maxrects-bl",
+            "catalogVersion": "0.20.0"
+          }
+        },
+        {
+          "property": "size-grid",
+          "class": "whole",
+          "evidence": {
+            "inputs": 240,
+            "fractionalInputs": 0,
+            "nearWholeInputs": 0,
+            "source": "whole-positions/1",
+            "optionSet": "compact-maxrects-bl",
+            "catalogVersion": "0.20.0"
+          }
+        }
+      ],
+      "fingerprint": "2a7090f5ff48910b",
+      "options": {
+        "strategy": {
+          "type": "strategy",
+          "describe": "The inner strategy.",
+          "kinds": [
+            "single"
+          ],
+          "optionsKey": "options",
+          "optIn": false,
+          "noDefault": {
+            "reason": "required",
+            "describe": "The strategy refuses a call without this option."
+          }
+        },
+        "options": {
+          "type": "object",
+          "describe": "The options of the inner strategy.",
+          "noDefault": {
+            "reason": "unset",
+            "describe": "Without options, the inner strategy uses its defaults."
+          }
+        },
+        "direction": {
+          "type": "enum",
+          "describe": "The direction in which the boxes move.",
+          "values": [
+            "up",
+            "left",
+            "left-up"
+          ],
+          "default": "up"
+        },
+        "sortOrder": {
+          "type": "enum",
+          "describe": "The order of the inner strategy, over its options.",
+          "values": [
+            "height-desc",
+            "height-asc",
+            "width-desc",
+            "area-desc",
+            "perimeter-desc",
+            "long-side-desc",
+            "short-side-desc",
+            "side-diff-desc",
+            "ratio-desc",
+            "diagonal-desc",
+            "height-width-desc",
+            "long-short-desc",
+            "short-long-desc",
+            "input",
+            "graph-bfs"
+          ],
+          "noDefault": {
+            "reason": "derived",
+            "describe": "Without an order, the inner strategy uses its own order."
+          }
         }
       }
     },
@@ -1175,7 +1310,7 @@
           }
         }
       ],
-      "fingerprint": "e17874e9e0e74e15",
+      "fingerprint": "1b3085fac7d55ed8",
       "options": {}
     },
     {
@@ -1248,7 +1383,7 @@
           }
         }
       ],
-      "fingerprint": "f5988d3a12761692",
+      "fingerprint": "8f4e2dbb922f902b",
       "options": {
         "nodeLimit": {
           "type": "integer",
@@ -1326,8 +1461,82 @@
           }
         }
       ],
-      "fingerprint": "c42eba6391310ae7",
+      "fingerprint": "aaa1c01421ba539c",
       "options": {}
+    },
+    {
+      "key": "five-block",
+      "id": "five-block",
+      "family": "five-block",
+      "kind": "single",
+      "describe": "This strategy packs boxes of one size, with turns, in five blocks that split again.",
+      "supports": {
+        "containerSize": [
+          "fixed",
+          "freeHeight"
+        ],
+        "containerShape": [
+          "rect"
+        ],
+        "obstacleMove": [],
+        "itemShape": [
+          "rect"
+        ],
+        "rotation": [
+          "none",
+          "quarter"
+        ],
+        "order": [
+          "free",
+          "soft"
+        ],
+        "groups": [
+          "none"
+        ],
+        "mode": [
+          "offline"
+        ]
+      },
+      "limits": {},
+      "deterministic": true,
+      "optIn": true,
+      "output": [
+        {
+          "property": "position-grid",
+          "class": "untested",
+          "evidence": {
+            "inputs": 0,
+            "fractionalInputs": 0,
+            "nearWholeInputs": 0,
+            "source": "whole-positions/1",
+            "optionSet": "default",
+            "catalogVersion": "0.20.0"
+          }
+        },
+        {
+          "property": "size-grid",
+          "class": "untested",
+          "evidence": {
+            "inputs": 0,
+            "fractionalInputs": 0,
+            "nearWholeInputs": 0,
+            "source": "whole-positions/1",
+            "optionSet": "default",
+            "catalogVersion": "0.20.0"
+          }
+        }
+      ],
+      "fingerprint": "8a81347e2116f9ba",
+      "options": {
+        "nodeLimit": {
+          "type": "integer",
+          "describe": "The limit of the splits that the search examines.",
+          "min": 1,
+          "max": 100000000,
+          "scale": "log",
+          "default": 200000
+        }
+      }
     },
     {
       "key": "force",
@@ -1467,7 +1676,7 @@
           }
         }
       ],
-      "fingerprint": "ed1729b04e384a92",
+      "fingerprint": "3418bcd6356f8eb2",
       "options": {
         "member": {
           "type": "strategy",
@@ -1600,7 +1809,7 @@
           }
         }
       ],
-      "fingerprint": "1293faaa53404b83",
+      "fingerprint": "29c67e8bf4244225",
       "options": {
         "member": {
           "type": "strategy",
@@ -1721,7 +1930,7 @@
           }
         }
       ],
-      "fingerprint": "61c8169bd0a95eae",
+      "fingerprint": "bf573110edf6e306",
       "options": {
         "rounds": {
           "type": "integer",
@@ -1878,7 +2087,7 @@
           }
         }
       ],
-      "fingerprint": "2105636988d84bc9",
+      "fingerprint": "c09274e7d51aff89",
       "options": {
         "sortOrder": {
           "type": "enum",
@@ -2011,7 +2220,7 @@
           }
         }
       ],
-      "fingerprint": "aff3a1855df9dc85",
+      "fingerprint": "f0244c435a6244e1",
       "options": {
         "steps": {
           "type": "integer",
@@ -2161,7 +2370,7 @@
           }
         }
       ],
-      "fingerprint": "1f4f587cda130637",
+      "fingerprint": "eb58969dc4204c94",
       "options": {
         "method": {
           "type": "enum",
@@ -2385,7 +2594,7 @@
           }
         }
       ],
-      "fingerprint": "94df1c36e16082c6",
+      "fingerprint": "faa0896d5e373035",
       "options": {
         "sortOrder": {
           "type": "enum",
@@ -2510,7 +2719,7 @@
           }
         }
       ],
-      "fingerprint": "3131c06c59581af3",
+      "fingerprint": "29633e72042adfa9",
       "options": {
         "score": {
           "type": "enum",
@@ -2593,7 +2802,7 @@
           }
         }
       ],
-      "fingerprint": "4187c13a8f526ecf",
+      "fingerprint": "0bd4da2e2cf1d458",
       "options": {
         "cell": {
           "type": "number",
@@ -2622,6 +2831,15 @@
             "reason": "derived",
             "describe": "Without a seed, the strategy uses the seed of the call."
           }
+        },
+        "keep": {
+          "type": "enum",
+          "describe": "The layout to give: the one after the last round, or the shortest one of each round and rule.",
+          "values": [
+            "last",
+            "best"
+          ],
+          "default": "last"
         },
         "settle": {
           "type": "boolean",
@@ -2747,7 +2965,7 @@
           }
         }
       ],
-      "fingerprint": "7690fb7708489999",
+      "fingerprint": "7f71c6ceb3f1c5e7",
       "options": {
         "member": {
           "type": "strategy",
@@ -2853,7 +3071,7 @@
           }
         }
       ],
-      "fingerprint": "a28d44cc8b58642c",
+      "fingerprint": "a66591f58ecb7ce9",
       "options": {
         "starts": {
           "type": "integer",
@@ -3045,7 +3263,7 @@
           }
         }
       ],
-      "fingerprint": "35fc990f359064bd",
+      "fingerprint": "c3cdf733e636980e",
       "options": {
         "k": {
           "type": "integer",
@@ -3191,7 +3409,7 @@
           }
         }
       ],
-      "fingerprint": "5c0341ee88866405",
+      "fingerprint": "ecf8f2f2b7d14965",
       "options": {
         "sortOrder": {
           "type": "enum",
@@ -3296,7 +3514,7 @@
           }
         }
       ],
-      "fingerprint": "cd6d3c26b631fa32",
+      "fingerprint": "747dc51bb7698114",
       "options": {
         "cell": {
           "type": "number",
@@ -3471,7 +3689,7 @@
           }
         }
       ],
-      "fingerprint": "f95bf395752afee1",
+      "fingerprint": "12340bec8df6c3f7",
       "options": {
         "member": {
           "type": "strategy",
@@ -3653,7 +3871,7 @@
           }
         }
       ],
-      "fingerprint": "bdf11d4b2d29c449",
+      "fingerprint": "35977e06a921271c",
       "options": {
         "member": {
           "type": "strategy",
@@ -3817,7 +4035,7 @@
           }
         }
       ],
-      "fingerprint": "9abf01914d59f966",
+      "fingerprint": "3ebcc8bb022f6805",
       "options": {
         "sortOrder": {
           "type": "enum",
@@ -3972,7 +4190,7 @@
           }
         }
       ],
-      "fingerprint": "e3ca6104eefd849e",
+      "fingerprint": "6bdf3b3af2e946b5",
       "options": {
         "member": {
           "type": "strategy",
@@ -4102,7 +4320,7 @@
           }
         }
       ],
-      "fingerprint": "1b1681f6fcfa68fb",
+      "fingerprint": "b7f7901239b2e3c2",
       "options": {
         "members": {
           "type": "list",
@@ -4308,7 +4526,7 @@
           }
         }
       ],
-      "fingerprint": "0db588e789ca4225",
+      "fingerprint": "cde337293dc48277",
       "options": {
         "sortOrder": {
           "type": "enum",
@@ -4347,7 +4565,11 @@
           "values": [
             "next",
             "first",
-            "best"
+            "best",
+            "best-width",
+            "worst-width",
+            "best-area",
+            "worst-area"
           ],
           "noDefault": {
             "reason": "unset",
@@ -4417,7 +4639,7 @@
           }
         }
       ],
-      "fingerprint": "ff358866c819ad71",
+      "fingerprint": "54abd7b5b372d8f9",
       "options": {}
     },
     {
@@ -4481,7 +4703,7 @@
           }
         }
       ],
-      "fingerprint": "4e3e41b7b7d47154",
+      "fingerprint": "b19c0124a78ed1b8",
       "options": {}
     },
     {
@@ -4545,7 +4767,7 @@
           }
         }
       ],
-      "fingerprint": "eac0b7178079fc60",
+      "fingerprint": "0e884763c80b715b",
       "options": {}
     },
     {
@@ -4609,7 +4831,7 @@
           }
         }
       ],
-      "fingerprint": "dbd9f5ccd212584e",
+      "fingerprint": "f1a6e4f20426c604",
       "options": {
         "r": {
           "type": "number",
@@ -4690,7 +4912,7 @@
           }
         }
       ],
-      "fingerprint": "bd056818ec31e9bf",
+      "fingerprint": "d34bee8bae021b72",
       "options": {}
     },
     {
@@ -4780,7 +5002,7 @@
           }
         }
       ],
-      "fingerprint": "b2054ba6cb47114a",
+      "fingerprint": "d6ab979d5721430a",
       "options": {
         "first": {
           "type": "object",
@@ -4969,7 +5191,7 @@
           }
         }
       ],
-      "fingerprint": "799404a4b2bda60d",
+      "fingerprint": "378ef5ccba3dfb08",
       "options": {
         "sortOrder": {
           "type": "enum",
@@ -5084,7 +5306,7 @@
           }
         }
       ],
-      "fingerprint": "8dc4044560f2e116",
+      "fingerprint": "080dc02c0cc55328",
       "options": {}
     },
     {
@@ -5148,7 +5370,7 @@
           }
         }
       ],
-      "fingerprint": "ead53b36f9af6fa9",
+      "fingerprint": "95595c920377052e",
       "options": {}
     },
     {
@@ -5249,7 +5471,7 @@
           }
         }
       ],
-      "fingerprint": "3dc2dbc434f76a7b",
+      "fingerprint": "6b6b0f726fbfe1cd",
       "options": {
         "member": {
           "type": "strategy",
@@ -5587,7 +5809,7 @@
           }
         }
       ],
-      "fingerprint": "8561763e901d5d10",
+      "fingerprint": "2fc54cc527685eda",
       "options": {
         "method": {
           "type": "enum",
@@ -5618,6 +5840,259 @@
               "pivot-split"
             ]
           }
+        }
+      }
+    },
+    {
+      "key": "walk",
+      "id": "walk",
+      "family": "order-search",
+      "kind": "composite",
+      "describe": "This strategy walks over the orders of the items with one move and one acceptance rule.",
+      "supports": {
+        "containerSize": [
+          "fixed",
+          "freeHeight",
+          "freeWidth",
+          "freeAspect",
+          "freeArea"
+        ],
+        "containerShape": [
+          "rect",
+          "convex",
+          "polygon",
+          "circle",
+          "ellipse",
+          "holes"
+        ],
+        "obstacleMove": [
+          "fixed",
+          "free"
+        ],
+        "itemShape": [
+          "rect"
+        ],
+        "rotation": [
+          "none",
+          "quarter"
+        ],
+        "order": [
+          "free",
+          "soft"
+        ],
+        "groups": [
+          "none"
+        ],
+        "mode": [
+          "offline",
+          "incremental"
+        ]
+      },
+      "limits": {},
+      "deterministic": true,
+      "optIn": false,
+      "output": [
+        {
+          "property": "position-grid",
+          "class": "whole",
+          "evidence": {
+            "inputs": 240,
+            "fractionalInputs": 0,
+            "nearWholeInputs": 0,
+            "source": "whole-positions/1",
+            "optionSet": "climb-maxrects-bl-k16",
+            "catalogVersion": "0.20.0"
+          }
+        },
+        {
+          "property": "size-grid",
+          "class": "whole",
+          "evidence": {
+            "inputs": 240,
+            "fractionalInputs": 0,
+            "nearWholeInputs": 0,
+            "source": "whole-positions/1",
+            "optionSet": "climb-maxrects-bl-k16",
+            "catalogVersion": "0.20.0"
+          }
+        },
+        {
+          "property": "position-grid",
+          "class": "whole",
+          "evidence": {
+            "inputs": 240,
+            "fractionalInputs": 0,
+            "nearWholeInputs": 0,
+            "source": "whole-positions/1",
+            "optionSet": "default",
+            "catalogVersion": "0.20.0"
+          }
+        },
+        {
+          "property": "size-grid",
+          "class": "whole",
+          "evidence": {
+            "inputs": 240,
+            "fractionalInputs": 0,
+            "nearWholeInputs": 0,
+            "source": "whole-positions/1",
+            "optionSet": "default",
+            "catalogVersion": "0.20.0"
+          }
+        },
+        {
+          "property": "position-grid",
+          "class": "whole",
+          "evidence": {
+            "inputs": 240,
+            "fractionalInputs": 0,
+            "nearWholeInputs": 0,
+            "source": "whole-positions/1",
+            "optionSet": "late-maxrects-bl-k16",
+            "catalogVersion": "0.20.0"
+          }
+        },
+        {
+          "property": "size-grid",
+          "class": "whole",
+          "evidence": {
+            "inputs": 240,
+            "fractionalInputs": 0,
+            "nearWholeInputs": 0,
+            "source": "whole-positions/1",
+            "optionSet": "late-maxrects-bl-k16",
+            "catalogVersion": "0.20.0"
+          }
+        },
+        {
+          "property": "position-grid",
+          "class": "whole",
+          "evidence": {
+            "inputs": 240,
+            "fractionalInputs": 0,
+            "nearWholeInputs": 0,
+            "source": "whole-positions/1",
+            "optionSet": "record-maxrects-bl-k16",
+            "catalogVersion": "0.20.0"
+          }
+        },
+        {
+          "property": "size-grid",
+          "class": "whole",
+          "evidence": {
+            "inputs": 240,
+            "fractionalInputs": 0,
+            "nearWholeInputs": 0,
+            "source": "whole-positions/1",
+            "optionSet": "record-maxrects-bl-k16",
+            "catalogVersion": "0.20.0"
+          }
+        },
+        {
+          "property": "position-grid",
+          "class": "whole",
+          "evidence": {
+            "inputs": 240,
+            "fractionalInputs": 0,
+            "nearWholeInputs": 0,
+            "source": "whole-positions/1",
+            "optionSet": "threshold-maxrects-bl-k16",
+            "catalogVersion": "0.20.0"
+          }
+        },
+        {
+          "property": "size-grid",
+          "class": "whole",
+          "evidence": {
+            "inputs": 240,
+            "fractionalInputs": 0,
+            "nearWholeInputs": 0,
+            "source": "whole-positions/1",
+            "optionSet": "threshold-maxrects-bl-k16",
+            "catalogVersion": "0.20.0"
+          }
+        }
+      ],
+      "fingerprint": "72a17ddbc87aee10",
+      "options": {
+        "member": {
+          "type": "strategy",
+          "describe": "The strategy that the composite packs with.",
+          "kinds": [
+            "single"
+          ],
+          "inlineOptions": true,
+          "optIn": false,
+          "default": {
+            "id": "maxrects-bl",
+            "strategy": "maxrects",
+            "options": {
+              "rule": "bl"
+            }
+          }
+        },
+        "iterations": {
+          "type": "integer",
+          "describe": "The count of the steps of the search.",
+          "min": 1,
+          "max": 256,
+          "scale": "log",
+          "default": 64
+        },
+        "budgetWork": {
+          "type": "integer",
+          "describe": "The limit of the work, in work units of packWork. A cut by this limit is the same on each computer.",
+          "min": 4000,
+          "max": 256000,
+          "scale": "log",
+          "marks": [
+            4000,
+            16000,
+            64000,
+            256000
+          ],
+          "noDefault": {
+            "reason": "unset",
+            "describe": "Without a limit, each step starts."
+          }
+        },
+        "accept": {
+          "type": "enum",
+          "describe": "The rule that tells when a worse order replaces the current order.",
+          "values": [
+            "climb",
+            "threshold",
+            "record",
+            "late"
+          ],
+          "default": "climb"
+        },
+        "move": {
+          "type": "enum",
+          "describe": "The change of the order at each step.",
+          "values": [
+            "swap",
+            "insert",
+            "reverse",
+            "mixed"
+          ],
+          "default": "mixed"
+        },
+        "band": {
+          "type": "number",
+          "describe": "The largest loss that the rules threshold and record take, in the units of the key levels.",
+          "min": 0.0001,
+          "max": 1,
+          "scale": "log",
+          "default": 0.01
+        },
+        "history": {
+          "type": "integer",
+          "describe": "The count of the steps back that the rule late compares with.",
+          "min": 1,
+          "max": 64,
+          "scale": "log",
+          "default": 8
         }
       }
     },
@@ -5688,7 +6163,7 @@
           }
         }
       ],
-      "fingerprint": "6a8670be665b409e",
+      "fingerprint": "a7eb1dab8a1f6125",
       "options": {
         "widths": {
           "type": "integer",
