@@ -17,6 +17,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { corpus, corpusFamilies, packSpace, toPackInput, type CorpusSpec, type GeneratedInput, type PackInput } from "@mark1russell7/packing";
+import { wilson as homeWilson } from "@mark1russell7/rigor-statistics";
 import { canonicalConfig, configId, createFamilyRegistry, type StrategyConfig } from "@mark1russell7/layout-contract";
 import { inputFeatures } from "./input-features.ts";
 import { basisLines, BESIDE_PRIOR, corporaPrior, DEFAULT_PRIOR, DEFAULT_TEMPER, familyKey, PRIOR_KINDS, priorBasis, priorWeights, SAMPLER_FAMILIES, type FamilyPrior, type PriorBasis, type PriorKind } from "./prior.ts";
@@ -423,11 +424,18 @@ const Z95 = 1.959964;
 
 /**
  * This function gives the Wilson score interval of a share: `k` hits of `n` trials. The default `z` gives a 95% interval.
- * The ends are from 0 to 1, with 4 decimals. No trial gives the interval from 0 to 1.
+ * It is `wilson` of `@mark1russell7/rigor-statistics`, with the ends at 4 decimals. No trial gives the interval from 0 to 1.
  */
 export function wilson(k: number, n: number, z = Z95): Interval {
-  if (n === 0) return { low: 0, high: 1 };
-  const p = k / n;
+  const { low, high } = homeWilson(k, n, z);
+  return { low: r4(low), high: r4(high) };
+}
+
+/**
+ * This function gives the Wilson score interval of a weighted share with an effective count of trials. The count is not a whole
+ * number, and `wilson` of `@mark1russell7/rigor-statistics` reads only whole counts.
+ */
+export function wilsonOfShare(p: number, n: number, z = Z95): Interval {
   const z2 = z * z;
   const denominator = 1 + z2 / n;
   const center = (p + z2 / (2 * n)) / denominator;
@@ -1123,7 +1131,7 @@ function priorCore(hits: readonly boolean[], families: readonly string[], prior:
   if (covered === 0) return { share: null, wilson: null, nEff: 0, weighted, zero, covered: 0 };
   const share = sum / covered;
   const nEff = (covered * covered) / w2;
-  return { share: r4(share), wilson: wilson(share * nEff, nEff), nEff: Math.round(nEff * 10) / 10, weighted, zero, covered: r4(covered) };
+  return { share: r4(share), wilson: wilsonOfShare(share, nEff), nEff: Math.round(nEff * 10) / 10, weighted, zero, covered: r4(covered) };
 }
 
 /** This function gives the family of the generator of a sampled pair: the key `<name>@<version>` of the sampler (k119). */

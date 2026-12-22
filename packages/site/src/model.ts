@@ -1,3 +1,4 @@
+import { boundsOf } from "@mark1russell7/layout-contract";
 import {
   cellOf,
   measure,
@@ -20,7 +21,6 @@ import {
   type SortOrder,
 } from "@mark1russell7/packing";
 import { DEMO_IDS, packOptions, type OptionValues } from "./options.ts";
-import { regionBounds } from "./region.ts";
 
 /** An item of the demo. `key` identifies it. Its place in the list is its input rank. A circle has the same width and height. */
 export interface Item {
@@ -407,7 +407,7 @@ export function runPacking(
       ...(input.container.shape === undefined ? {} : { shape: input.container.shape }),
       obstacles: (input.obstacles ?? []).map((o) => {
         const at = moved.get(o.id);
-        const b = regionBounds(o.region);
+        const b = boundsOf(o.region);
         return { region: o.region, dx: at === undefined ? 0 : at.x - b.x, dy: at === undefined ? 0 : at.y - b.y };
       }),
     };

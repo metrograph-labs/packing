@@ -296,6 +296,24 @@ The file `kpi.json` of the site has these measures of the space of strategies. T
 
 A target only rises. The two dates passed with no result at the target, and the file keeps them, so the gap stays in view.
 
+## The home functions
+
+A scan of the code gave 18 functions that look like functions of a shared package. Each one got a compare with that package on 2026-12-22. `bench/home-moves.test.ts` holds the result.
+
+| Function | Result |
+|---|---|
+| `canonicalJson` | Moved: it rounds each number, then it calls `canonicalJson` of `@mark1russell7/rigor-generators` |
+| `quantile` | Moved to `quantile` of `@mark1russell7/rigor-statistics` |
+| `wilson` | Moved to `wilson` of `@mark1russell7/rigor-statistics`, with 4 decimals. `wilsonOfShare` stays, because the home reads only whole counts |
+| `regionBounds` of the site | Moved to `boundsOf` of `@mark1russell7/layout-contract` |
+| `bootstrapMedian` | Stays: a run with the median `Infinity` counts here, and the home leaves it out |
+| `corpus`, `anchorCorpusText`, `generateInput` of `bench/sample-space.ts` and of the site | Stay: the home `rigor-generators` has no corpus. They use the manifest and the family registry of `@mark1russell7/layout-contract` |
+| `strataOf` | Stays: no home function. The area that fits is `@mark1russell7/strategy-space` |
+| `coverage` | Stays: the home has no regression tree |
+| `randomTree`, `nodeAt`, `inputOf` of `bench/gp-score.ts` | Stay: they read the trees and the generators of this package |
+| `moved`, `seedsOf`, `inputOf` of the site | Stay: no home function |
+| `annotateDiff` | Stays: it is a file of the repository template, so a change goes to the template |
+
 ## The tie moves
 
 A tie decides a place. A very small change of one size can break the tie and move other boxes far (roadmap item k149).
