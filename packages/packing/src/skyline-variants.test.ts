@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { NO_BREAKS, readHard } from "../bench/hard-read.ts";
 import { checkHard, outputHash, packWith, rectGrid, toPackInput, type PackInput } from "./index.ts";
 
 // Roadmap item k22: the skyline rules bl and mw, the waste map and the turns. Made-up inputs of the generators only.
@@ -25,21 +26,14 @@ function inputOf(seed: number, size: (typeof SIZES)[number], shape: (typeof SHAP
   return { ...input, items };
 }
 
-/** The hard rules of the contract that each variant keeps: no overlap, in the container, and the locked items in place. */
-const hardOf = (input: PackInput, options: Record<string, unknown>): Record<string, number> => {
-  const hard = checkHard(input, packWith("skyline", input, options));
-  return { "no-overlap": hard["no-overlap"], "in-container": hard["in-container"], "locked-kept": hard["locked-kept"] };
-};
-
 describe("the skyline variants of k22", () => {
   it("pack with no overlap, in the container, and around the locked items and the holes", () => {
-    const zero = { "no-overlap": 0, "in-container": 0, "locked-kept": 0 };
     for (const size of SIZES) {
       for (const shape of SHAPES) {
         for (const obstacles of OBSTACLES) {
           for (let seed = 1; seed <= 2; seed++) {
             const input = inputOf(seed, size, shape, obstacles);
-            for (const options of VARIANTS) expect(hardOf(input, options), `${size} ${shape} ${obstacles} ${seed} ${JSON.stringify(options)}`).toEqual(zero);
+            for (const options of VARIANTS) expect(readHard(input, packWith("skyline", input, options)), `${size} ${shape} ${obstacles} ${seed} ${JSON.stringify(options)}`).toEqual(NO_BREAKS);
           }
         }
       }

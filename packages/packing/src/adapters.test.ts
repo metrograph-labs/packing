@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { NO_BREAKS, readHard } from "../bench/hard-read.ts";
 import {
+  cellOf,
   checkHard,
   createContext,
   fromRects,
@@ -9,6 +11,7 @@ import {
   pack,
   Rect,
   strategy,
+  supportsCell,
   toRects,
   type LayoutContainer,
   type Item,
@@ -28,6 +31,8 @@ interface Shape {
   locked: boolean;
   movable?: boolean;
   starts?: boolean;
+  /** With `true`, an input has a circle, an ellipse and a polygon obstacle, so its space is not plain. */
+  curves?: boolean;
 }
 
 /** This helper gives a whole number from lo to hi. */
@@ -58,6 +63,19 @@ function randomInput(seed: number, shape: Shape): PackInput {
       obstacles.push(obstacle);
       taken.push(box);
     }
+  }
+
+  if (shape.curves) {
+    const at = (size: number): { x: number; y: number } => ({ x: origin.x + int(r, 0, W - size), y: origin.y + int(r, 0, H - size) });
+    const c = at(60);
+    const e = at(70);
+    const p = at(60);
+    const curved: Obstacle[] = [
+      { id: "circle", region: { kind: "circle", cx: c.x + 30, cy: c.y + 30, r: int(r, 5, 30) } },
+      { id: "ellipse", region: { kind: "ellipse", cx: e.x + 35, cy: e.y + 35, rx: int(r, 5, 35), ry: int(r, 5, 35) } },
+      { id: "polygon", region: { kind: "polygon", points: [[p.x, p.y], [p.x + 60, p.y + 20], [p.x + 25, p.y + 60]] } },
+    ];
+    obstacles.push(...curved);
   }
 
   const items: Draft<Item>[] = [];
@@ -160,7 +178,30 @@ const SHAPES: Record<string, Shape[]> = {
   push: (["size", "width", "height"] as const).map((fixed) => ({ fixed, obstacles: true, locked: true, movable: true, starts: true })),
 };
 
+/** The strategies of the inputs with curved obstacles, and the strategies for a rectangle with no obstacle. */
+const FREE_SIZE: readonly { id: string; curves: boolean; options?: Record<string, unknown> }[] = [
+  { id: "rows", curves: true },
+  { id: "shelf", curves: true },
+  { id: "skyline", curves: true },
+  { id: "skyline", curves: true, options: { rule: "mw", wasteMap: true } },
+  { id: "bottom-left", curves: false },
+  { id: "best-fit", curves: false },
+];
+
 const SEEDS = 120;
+
+describe.each(FREE_SIZE)("the strategy $id with the curves $curves and the options $options", ({ id, curves, options }) => {
+  it("places each item in a container with a free side", () => {
+    for (const fixed of ["width", "height", "none"] as const) {
+      for (let seed = 1; seed <= SEEDS / 2; seed++) {
+        const made = randomInput(seed * 7919 + fixed.length, { fixed, obstacles: false, locked: false, curves });
+        // `best-fit` refuses the ranks
+        const input = supportsCell(strategy(id).supports, cellOf(made)) ? made : { ...made, items: made.items.map(({ rank: _rank, ...item }) => item) };
+        expect(readHard(input, packWith(id, input, options, seed)), `${id} ${fixed} seed ${seed}`).toEqual(NO_BREAKS);
+      }
+    }
+  });
+});
 
 describe.each(Object.keys(SHAPES))("the strategy %s", (id) => {
   for (const shape of SHAPES[id]!) {
