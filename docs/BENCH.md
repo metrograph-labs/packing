@@ -257,6 +257,7 @@ The job of `site-check.yml` weighs each page of the built site with `bench/page-
 - Each page has two targets and two limits in `bench/gates/page-weight.json`. The gate fails when a load is above its limit, or when a page has no entry.
 - The first load of the home page has a target of 10,369 bytes: its HTML, its styles and its page script on 2026-11-05. Its full load has a target of 128,935 bytes.
 - The targets of the explorer and the results page are their weights on the same day: 34,062 and 85,756 bytes.
+- The full load of the explorer has a target of 40,960 bytes. On 2026-12-22 the page got each view of the record, in a part that loads later.
 - A limit is the measured bytes plus 5 %, rounded up to a whole KiB. The target is the largest limit.
 - A page more than 5 % under its record also fails. Then the same change lowers the limit with `--derive <commit>`.
 - The report names each data file that a page fetches. Those files are not in the two loads. The fonts of another host are also not in them.
@@ -1226,6 +1227,18 @@ node bench/response.ts --site <response.json> --out packages/site/data/response-
 The file keeps each point, each model and the error of each fold. It leaves out the predictions of the folds, because they are 60 % of the gzip size and the page does not read them.
 - A measure has the range of `MEASURE_SPECS` only when each value is in it. A record from before k118 can have a `pack.gap` above 1.
 - A corpus with fewer than 3 specs gives no file.
+
+### Each view of the record
+
+The page `explorer/` draws each measure against each dimension for all strategies, with no choice. The code is in `packages/site/src/views-model.ts`. The lists come from the record, so a new measure or dimension gets its views with no change of the page.
+
+- A dimension with an order gives one line for each strategy. A dimension with no order gives one mark for each strategy at each level.
+- A measure with a log scale in its model gets the geometric mean.
+- A win map names the strategy with the best mean at each pair of levels. A strategy without a value on each spec of the cell cannot win it.
+- A win is clear when no other strategy beats the winner on a spec of the cell. The winner also beats each other strategy on one spec or more.
+- The record has 2 specs for each pair of a class and a count. Thus a win there is a description of the record, not a test.
+- A front shows each pair of measures over the means of the strategies.
+- The rank uses tiers: the excess area, then the fill, then the time. The compare page ranks with the same function, `rankTiers` in `src/tier-rank.ts`.
 
 The regression tree of `bench/coverage.ts` stays the coverage model. The surface of this record is for a view, and the coverage share does not read it.
 

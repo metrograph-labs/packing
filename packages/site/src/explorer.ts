@@ -57,6 +57,10 @@ async function main(): Promise<void> {
     $("explorer-origin").innerHTML = `${originHtml([RECORD_ORIGIN])}<p class="hint">${oldGapNote([RECORD_ORIGIN.run])}</p>`;
   }
   mountExplorer($("explorer"), text, { initial: { x: "count" } });
+  if (parsed.ok) {
+    const { mountViews } = await import("./views.ts");
+    mountViews($("explorer-views"), parsed.record);
+  }
 }
 
 showCoverage().catch(() => undefined);
