@@ -1888,7 +1888,9 @@ The function `compactUp` is the first slice of roadmap item k30. It takes a layo
 
 - The order is the top of each box, then its left edge, then the order of the input. The steps come from the classic compactor of react-grid-layout.
 - A locked item and an obstacle stay at their places. A box keeps its `x`, and it does not jump past another box.
-- The function refuses a container with a shape, pair gaps and an item with a parent.
+- In a container with a shape, a box stops at the outline and at each hole. The free space of `freeSpace` gives the ends.
+- An obstacle that is not a rectangle stops a box at its outline, not at its bounding box.
+- The function refuses pair gaps and an item with a parent.
 
 After `pinUnchanged`, give `compactUp` the input without the locks. Then the pinned boxes can move up too.
 
