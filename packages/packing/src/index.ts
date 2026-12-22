@@ -133,6 +133,8 @@ export {
   GRID_TEMPLATE_PAGE,
   MASONRY_METHOD_IDS,
   sideAnchorsStrategy,
+  POLYGON_BLF_TRIALS,
+  POLYGON_GLS_PASSES,
   STANDALONE_MAX_ITEMS,
   standaloneStrategies,
   TREEMAP_METHOD_IDS,
@@ -168,6 +170,23 @@ export {
 } from "./anchor.ts";
 export { CIRCLE_QUASI_PHYSICAL_MAX_ITERATIONS, CIRCLE_QUASI_PHYSICAL_STAGE, circleQuasiPhysical, circlesOutside, type CircleQuasiPhysicalOptions } from "./circle-quasi-physical.ts";
 export { CIRCLE_THRESHOLD_MAX_ITERATIONS, CIRCLE_THRESHOLD_STAGE, circleThreshold, type CircleThresholdOptions } from "./circle-threshold.ts";
+export { enclosingCircle, type PlaneCircle } from "./enclosing-circle.ts";
+export {
+  circleTreemap,
+  FRONT_CHAIN_CENTERS,
+  FRONT_CHAIN_ORDERS,
+  FRONT_CHAIN_STAGE,
+  frontChain,
+  frontChainRefusal,
+  packFrontChain,
+  type CircleNode,
+  type CircleTreemap,
+  type CircleTreemapOptions,
+  type FrontChain,
+  type FrontChainCenter,
+  type FrontChainOptions,
+  type FrontChainOrder,
+} from "./front-chain.ts";
 export { circleOverlaps, HOLE_DEGREE_MAX_STEPS, HOLE_DEGREE_STAGE, holeDegree, type HoleDegreeStrategyOptions } from "./hole-degree.ts";
 export { ASPECT_FIT_FACTORS, ASPECT_FIT_LEVELS, ASPECT_FIT_STAGE, aspectFit, type AspectFitOptions } from "./aspect-fit.ts";
 export { packPortfolio } from "./pack-portfolio.ts";
@@ -185,12 +204,14 @@ export { keepOrthogonal } from "./orthogonal.ts";
 export { keepPrefix, pinUnchanged, repackPinned, type PinnedInput, type Repacked, type RepackMethod } from "./pin.ts";
 export { CollisionEngine, collisionMeasures, collisionShape, shapesOverlap, type CollisionBody, type CollisionCounts, type CollisionOptions, type CollisionShape } from "./collision.ts";
 export { convexParts } from "./convex.ts";
-export { insideNoFit, noFit, type NoFit, type Segment } from "./no-fit.ts";
+export { insideNoFit, noFit, noFitDepth, type NoFit, type Segment } from "./no-fit.ts";
 export { settleShapes, type Settled } from "./settle.ts";
 export { NEAR_RECTS_RULES, NEAR_RECTS_STAGE, packNearRects, type NearRectsOptions } from "./near-rects.ts";
 export { phiFunction, phiPieces, type PhiPiece } from "./phi-functions.ts";
 export { LEARNED_ORDER_SAMPLES, LEARNED_ORDER_STAGE, packLearnedOrder, type LearnedOrderOptions } from "./learned-order.ts";
 export { packPhi, PHI_DEFAULT_STARTS, PHI_STAGE, type PhiOptions } from "./phi-nlp.ts";
+export { packPolygonBlf, POLYGON_BLF_STAGE, type PolygonBlfOptions } from "./polygon-blf.ts";
+export { packPolygonGls, POLYGON_GLS_STAGE, type PolygonGlsOptions } from "./polygon-gls.ts";
 export { packRasterNofit, RASTER_NOFIT_MAX_CELLS, RASTER_NOFIT_STAGE, rasterCell, rasterCover, type RasterCover, type RasterNofitOptions } from "./raster-nofit.ts";
 export {
   ANNEAL_STAGE,
@@ -283,6 +304,7 @@ export { FLEX_GROW_STAGE, flexWrapGrow, flexWrapGrowRefusal, type FlexGrowShare,
 export { RAGGED_BREAKS_STAGE, raggedBreaks, raggedBreaksRefusal, type RaggedBreaksResult } from "./ragged-breaks.ts";
 export { SPATIAL_SHELF_STAGE, spatialShelf, spatialShelfRefusal, type WantedPlace } from "./spatial-shelf.ts";
 export { STABLE_MOVES_STAGE, stableMoves, type StableMovesOptions, type StableMovesResult } from "./stable-moves.ts";
+export { LEGALIZE_ORDERS, LEGALIZE_STAGE, legalizeNear, nearestPlace, type LegalizeNearOptions } from "./legalize-near.ts";
 export { changeFrames, type ChangeFramesOptions } from "./change-frames.ts";
 export { mentalMap, type MentalMap, type MentalMapOptions } from "./mental-map.ts";
 export { shelfHarmonic, shelfHarmonicRefusal, SHELF_HARMONIC_STAGE, type ShelfHarmonicOptions, type ShelfHarmonicResult } from "./shelf-harmonic.ts";

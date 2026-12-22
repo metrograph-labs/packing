@@ -38,6 +38,10 @@ import type { BinaryHeightOptions } from "./binary-height.ts";
 import { EXACT_STRIP_MAX_ITEMS, EXACT_STRIP_MAX_SIDE, type ExactStripOptions } from "./exact-strip.ts";
 import type { ForceStrategyOptions } from "./force.ts";
 import { GUILLOTINE_CHOICES, GUILLOTINE_SPLITS } from "./guillotine.ts";
+import { FRONT_CHAIN_ORDERS, type FrontChainOptions } from "./front-chain.ts";
+import { LEGALIZE_ORDERS, type LegalizeNearOptions } from "./legalize-near.ts";
+import type { PolygonBlfOptions } from "./polygon-blf.ts";
+import type { PolygonGlsOptions } from "./polygon-gls.ts";
 import { HOLE_DEGREE_MAX_STEPS, type HoleDegreeStrategyOptions } from "./hole-degree.ts";
 import type { GuillotineStrategyOptions, LayoutStrategyOptions, MaxRectsStrategyOptions, SkylineStrategyOptions } from "./layout-strategy.ts";
 import { MAXRECTS_RULES } from "./maxrects.ts";
@@ -458,6 +462,21 @@ const SCHEMAS: Readonly<Record<string, Readonly<Record<string, AnyOption>>>> = {
   "word-spiral": {
     step: { type: "number", describe: "The space between two turns of the spiral.", min: 0.01, max: 4096, scale: "log", ...none("derived", "Without a step, the strategy uses half of the shortest side of the items.") },
   } satisfies OptionSchema<WordSpiralOptions>,
+  "polygon-blf": {
+    trials: { type: "integer", describe: "The count of the orders that the search packs. The first order is the shapes by their area.", min: 1, max: 1024, scale: "log" },
+    seed: SEED,
+  } satisfies OptionSchema<PolygonBlfOptions>,
+  "polygon-gls": {
+    passes: { type: "integer", describe: "The count of the passes over the shapes that overlap. With 0, the first layout is the result.", min: 0, max: 4096 },
+    trials: { type: "integer", describe: "The count of the orders of the first layout.", min: 1, max: 1024, scale: "log", default: 32 },
+    seed: SEED,
+  } satisfies OptionSchema<PolygonGlsOptions>,
+  "front-chain": {
+    order: { type: "enum", describe: "The order of the circles from the center.", values: FRONT_CHAIN_ORDERS, default: "radius" },
+  } satisfies OptionSchema<FrontChainOptions>,
+  legalize: {
+    order: { type: "enum", describe: "The order of the boxes that have a place in the base layout.", values: LEGALIZE_ORDERS, default: "x" },
+  } satisfies OptionSchema<LegalizeNearOptions>,
   "side-anchors": {
     first: { type: "object", describe: "One anchor for the first item of the input.", ...none("unset", "Without it, only the option anchors holds anchors.") },
     strategy: { type: "strategy", describe: "The member that packs the other items.", kinds: ["single"], optionsKey: "strategyOptions", optIn: false, default: "maxrects" },
@@ -531,6 +550,10 @@ const DESCRIBES: Readonly<Record<string, string>> = {
   "treemap-shelf": "This strategy takes the groups of a squarified treemap, and it puts each group on shelves.",
   "treemap-voronoi": "This strategy puts each box in a cell of a Voronoi treemap. The cells grow until each box fits.",
   "word-spiral": "This strategy puts the boxes around a center, as the words of a word cloud.",
+  "polygon-blf": "This strategy puts each shape at its lowest free place, with exact no-fit polygons.",
+  "polygon-gls": "This strategy makes a strip of shapes shorter, then it moves the shapes until no two overlap.",
+  "front-chain": "This strategy puts each circle against the chain of the circles before it, with no search.",
+  legalize: "This strategy keeps an earlier layout. Each box goes to the free place nearest to its old place.",
   "side-anchors": "This strategy keeps the anchored items at their sides, and a member packs the other items.",
 };
 
@@ -551,6 +574,8 @@ const LIMITS: Readonly<Record<string, Readonly<Record<string, CatalogLimit>>>> =
   "learned-order": STANDALONE_LIMIT,
   "phi-nlp": STANDALONE_LIMIT,
   "raster-nofit": STANDALONE_LIMIT,
+  "polygon-blf": STANDALONE_LIMIT,
+  "polygon-gls": STANDALONE_LIMIT,
   "treemap-voronoi": STANDALONE_LIMIT,
   "word-spiral": STANDALONE_LIMIT,
 };

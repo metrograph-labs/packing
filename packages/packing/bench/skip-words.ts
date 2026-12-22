@@ -33,6 +33,9 @@ const SHAPES: readonly string[] = ["circle", "convex", "ellipse", "holes", "poly
 export const SKIP_ROWS: readonly SkipRow[] = [
   {
     entries: [
+      "polygon-blf",
+      "polygon-gls",
+      "legalize",
       "flex-wrap",
       "flex-grow",
       "justified-greedy",

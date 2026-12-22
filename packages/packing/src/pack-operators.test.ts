@@ -32,11 +32,12 @@ describe("packOperators (k215)", () => {
   // Roadmap item k89 adds the placement learned-order from the literature. Before k89 the counts were 71, 32 and 48.
   // The 6 physical passes of the stage refine and 2 passes of the stage compact (k217) add forms to each config of rectangles. Before it the total was 72.
   // Roadmap item k9 adds 15 placements of the zoo. Before it the total was 80.
-  it("counts 95 operators by stage and by source", () => {
+  // Roadmap items k82, k93, k95 and k96 add 4 placements. Before it the total was 95.
+  it("counts 99 operators by stage and by source", () => {
     expect(countOperators(packOperators)).toEqual({
-      total: 95,
-      byStage: { order: 15, "size-search": 1, placement: 48, combine: 16, refine: 10, compact: 5 },
-      bySource: { literature: 68, ours: 16, mutation: 11 },
+      total: 99,
+      byStage: { order: 15, "size-search": 1, placement: 52, combine: 16, refine: 10, compact: 5 },
+      bySource: { literature: 72, ours: 16, mutation: 11 },
     });
   });
 

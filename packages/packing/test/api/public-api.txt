@@ -77,8 +77,11 @@ type ChangeFramesOptions: build/index.d.ts#ChangeFramesOptions
 type ChangeMeasures: build/index.d.ts#ChangeMeasures
 type ChangeWalkKind: build/index.d.ts#ChangeWalkKind
 type ChangeWalkParams: build/index.d.ts#ChangeWalkParams
+type CircleNode: build/index.d.ts#CircleNode
 type CircleQuasiPhysicalOptions: build/circle-quasi-physical.d.ts#CircleQuasiPhysicalOptions
 type CircleThresholdOptions: build/index.d.ts#CircleThresholdOptions
+type CircleTreemap: build/index.d.ts#CircleTreemap
+type CircleTreemapOptions: build/index.d.ts#CircleTreemapOptions
 type ClassContainer: build/index.d.ts#ClassContainer
 type CollisionBody: build/index.d.ts#CollisionBody
 type CollisionCounts: build/index.d.ts#CollisionCounts
@@ -136,6 +139,9 @@ FORCE_MAX_BOXES: build/index.d.ts#FORCE_MAX_BOXES
 FORCE_MAX_FIXED: build/index.d.ts#FORCE_MAX_FIXED
 FORCE_STAGE: build/index.d.ts#FORCE_STAGE
 FOUR_PLACE_STAGE: build/index.d.ts#FOUR_PLACE_STAGE
+FRONT_CHAIN_CENTERS: build/index.d.ts#FRONT_CHAIN_CENTERS
+FRONT_CHAIN_ORDERS: build/index.d.ts#FRONT_CHAIN_ORDERS
+FRONT_CHAIN_STAGE: build/index.d.ts#FRONT_CHAIN_STAGE
 type FiveBlockOptions: build/index.d.ts#FiveBlockOptions
 type FiveBlockResult: build/index.d.ts#FiveBlockResult
 type FlexAlign: build/index.d.ts#FlexAlign
@@ -154,6 +160,10 @@ type FreeSpan: build/layout-strategy.d.ts#FreeSpan
 type FreeWidthOptions: build/index.d.ts#FreeWidthOptions
 type FreeWidthResult: build/index.d.ts#FreeWidthResult
 type FreeWidthTry: build/index.d.ts#FreeWidthTry
+type FrontChain: build/index.d.ts#FrontChain
+type FrontChainCenter: build/index.d.ts#FrontChainCenter
+type FrontChainOptions: build/index.d.ts#FrontChainOptions
+type FrontChainOrder: build/index.d.ts#FrontChainOrder
 GENETIC_STAGE: build/index.d.ts#GENETIC_STAGE
 GLOBAL_PLACE_DEPTH: build/index.d.ts#GLOBAL_PLACE_DEPTH
 GLOBAL_PLACE_ROUNDS: build/index.d.ts#GLOBAL_PLACE_ROUNDS
@@ -224,6 +234,8 @@ LADDER_WIDTH: build/index.d.ts#LADDER_WIDTH
 LAW_TYPES: build/index.d.ts#LAW_TYPES
 LEARNED_ORDER_SAMPLES: build/index.d.ts#LEARNED_ORDER_SAMPLES
 LEARNED_ORDER_STAGE: build/index.d.ts#LEARNED_ORDER_STAGE
+LEGALIZE_ORDERS: build/index.d.ts#LEGALIZE_ORDERS
+LEGALIZE_STAGE: build/index.d.ts#LEGALIZE_STAGE
 LEVEL_COUNTS: build/index.d.ts#LEVEL_COUNTS
 type LabelOptions: build/index.d.ts#LabelOptions
 type LabelPlace: build/index.d.ts#LabelPlace
@@ -239,6 +251,7 @@ type LayoutMeasures: build/index.d.ts#LayoutMeasures
 type LayoutStrategyOptions: build/layout-strategy.d.ts#LayoutStrategyOptions
 type LayoutTree: build/index.d.ts#LayoutTree
 type LearnedOrderOptions: build/index.d.ts#LearnedOrderOptions
+type LegalizeNearOptions: build/index.d.ts#LegalizeNearOptions
 type LegalizeOptions: build/index.d.ts#LegalizeOptions
 type LockWall: build/index.d.ts#LockWall
 MARTELLO_VIGO_BIN: build/index.d.ts#MARTELLO_VIGO_BIN
@@ -291,6 +304,10 @@ PACK_SPACE_LEFT_OUT: build/index.d.ts#PACK_SPACE_LEFT_OUT
 PACK_SPACE_OPTIONS: build/index.d.ts#PACK_SPACE_OPTIONS
 PHI_DEFAULT_STARTS: build/index.d.ts#PHI_DEFAULT_STARTS
 PHI_STAGE: build/index.d.ts#PHI_STAGE
+POLYGON_BLF_STAGE: build/index.d.ts#POLYGON_BLF_STAGE
+POLYGON_BLF_TRIALS: build/index.d.ts#POLYGON_BLF_TRIALS
+POLYGON_GLS_PASSES: build/index.d.ts#POLYGON_GLS_PASSES
+POLYGON_GLS_STAGE: build/index.d.ts#POLYGON_GLS_STAGE
 PORTFOLIO_FRAME_MS: build/index.d.ts#PORTFOLIO_FRAME_MS
 PORTFOLIO_LEVELS: build/index.d.ts#PORTFOLIO_LEVELS
 PORTFOLIO_SETS: build/index.d.ts#PORTFOLIO_SETS
@@ -323,6 +340,9 @@ type PhiPiece: build/index.d.ts#PhiPiece
 type PinnedInput: build/index.d.ts#PinnedInput
 type PlacedLabel: build/index.d.ts#PlacedLabel
 type Placement: @mark1russell7/layout-contract#Placement (external)
+type PlaneCircle: build/index.d.ts#PlaneCircle
+type PolygonBlfOptions: build/index.d.ts#PolygonBlfOptions
+type PolygonGlsOptions: build/index.d.ts#PolygonGlsOptions
 type Port: @mark1russell7/layout-contract#Port (external)
 type Portfolio: @mark1russell7/layout-contract#Portfolio (external)
 type PortfolioCell: build/index.d.ts#PortfolioCell
@@ -548,6 +568,7 @@ checkSideAnchors: build/index.d.ts#checkSideAnchors
 circleOverlaps: build/hole-degree.d.ts#circleOverlaps
 circleQuasiPhysical: build/circle-quasi-physical.d.ts#circleQuasiPhysical
 circleThreshold: build/index.d.ts#circleThreshold
+circleTreemap: build/index.d.ts#circleTreemap
 circlesOutside: build/circle-quasi-physical.d.ts#circlesOutside
 classGenerators: build/index.d.ts#classGenerators
 collisionMeasures: build/index.d.ts#collisionMeasures
@@ -584,6 +605,7 @@ dynamicRefusal: build/index.d.ts#dynamicRefusal
 dynamicStep: build/index.d.ts#dynamicStep
 edgeCases: build/index.d.ts#edgeCases
 edgeCasesFamily: build/index.d.ts#edgeCasesFamily
+enclosingCircle: build/index.d.ts#enclosingCircle
 evolvedProgramScore: build/index.d.ts#evolvedProgramScore
 evolvedTreeScore: build/index.d.ts#evolvedTreeScore
 exactStrip: build/index.d.ts#exactStrip
@@ -602,6 +624,8 @@ fourPlaceLabels: build/index.d.ts#fourPlaceLabels
 frameOfOutput: build/index.d.ts#frameOfOutput
 freeSpace: build/layout-strategy.d.ts#freeSpace
 fromRects: build/index.d.ts#fromRects
+frontChain: build/index.d.ts#frontChain
+frontChainRefusal: build/index.d.ts#frontChainRefusal
 gallery: build/index.d.ts#gallery
 galleryFamily: build/index.d.ts#galleryFamily
 gapToOpt: build/index.d.ts#gapToOpt
@@ -610,6 +634,7 @@ generators: build/index.d.ts#generators
 geneticStrategy: build/index.d.ts#geneticStrategy
 globalPlaceRefusal: build/index.d.ts#globalPlaceRefusal
 graphOrder: build/order.d.ts#graphOrder
+gridCells: build/index.d.ts#gridCells
 gridTemplateLayout: build/index.d.ts#gridTemplateLayout
 gridTemplateRefusal: build/index.d.ts#gridTemplateRefusal
 guillotine: build/guillotine-strategy.d.ts#guillotine
@@ -637,6 +662,7 @@ ladder: build/index.d.ts#ladder
 ladderFamily: build/index.d.ts#ladderFamily
 ladderRung: build/index.d.ts#ladderRung
 lawGenerators: build/index.d.ts#lawGenerators
+legalizeNear: build/index.d.ts#legalizeNear
 legalizeRows: build/index.d.ts#legalizeRows
 logSweep: build/index.d.ts#logSweep
 lowestWindow: build/layout-strategy.d.ts#lowestWindow
@@ -648,6 +674,7 @@ masonryLpt: build/index.d.ts#masonryLpt
 masonryMultiSpan: build/index.d.ts#masonryMultiSpan
 masonryShortest: build/index.d.ts#masonryShortest
 matchPlaces: build/index.d.ts#matchPlaces
+maximalRects: build/index.d.ts#maximalRects
 maxrects: build/maxrects-strategy.d.ts#maxrects
 measure: build/index.d.ts#measure
 measureChange: build/index.d.ts#measureChange
@@ -657,7 +684,9 @@ mentalMap: build/index.d.ts#mentalMap
 mmvBound: build/index.d.ts#mmvBound
 moveAnchor: build/index.d.ts#moveAnchor
 mulberry32: build/strategy.d.ts#mulberry32
+nearestPlace: build/index.d.ts#nearestPlace
 noFit: build/index.d.ts#noFit
+noFitDepth: build/index.d.ts#noFitDepth
 objectiveBound: build/index.d.ts#objectiveBound
 objectiveResult: build/index.d.ts#objectiveResult
 obstacleCuts: build/index.d.ts#obstacleCuts
@@ -678,6 +707,7 @@ packDefault: build/default.d.ts#packDefault
 packFiveBlock: build/index.d.ts#packFiveBlock
 packFrames: build/index.d.ts#packFrames
 packFree: build/index.d.ts#packFree
+packFrontChain: build/index.d.ts#packFrontChain
 packGlobalPlace: build/index.d.ts#packGlobalPlace
 packGroups: build/index.d.ts#packGroups
 packGroupsRefusal: build/index.d.ts#packGroupsRefusal
@@ -691,6 +721,8 @@ packNearRects: build/index.d.ts#packNearRects
 packOperators: build/index.d.ts#packOperators
 packParts: build/index.d.ts#packParts
 packPhi: build/index.d.ts#packPhi
+packPolygonBlf: build/index.d.ts#packPolygonBlf
+packPolygonGls: build/index.d.ts#packPolygonGls
 packPortfolio: build/index.d.ts#packPortfolio
 packRasterNofit: build/index.d.ts#packRasterNofit
 packRows: build/layout-strategy.d.ts#packRows
@@ -770,6 +802,7 @@ skyline: build/skyline-strategy.d.ts#skyline
 skylineGap: build/index.d.ts#skylineGap
 skylineGapFamily: build/index.d.ts#skylineGapFamily
 skylineScore: build/index.d.ts#skylineScore
+slabs: build/index.d.ts#slabs
 sleatorRefusal: build/index.d.ts#sleatorRefusal
 sleatorStrip: build/index.d.ts#sleatorStrip
 sortKey: build/order.d.ts#sortKey
@@ -1310,9 +1343,27 @@ type ChangeWalkParams = {
   count: number;
 };
 
+### build/index.d.ts#CircleNode
+interface CircleNode extends PlaneCircle {
+  readonly id: string;
+  readonly depth: number;
+  readonly leaf: boolean;
+}
+
 ### build/index.d.ts#CircleThresholdOptions
 interface CircleThresholdOptions {
   iterations: number;
+}
+
+### build/index.d.ts#CircleTreemap
+interface CircleTreemap {
+  readonly root: PlaneCircle;
+  readonly nodes: readonly CircleNode[];
+}
+
+### build/index.d.ts#CircleTreemapOptions
+interface CircleTreemapOptions extends FrontChainOptions {
+  readonly padding?: number;
 }
 
 ### build/index.d.ts#ClassContainer
@@ -1598,6 +1649,15 @@ export declare const FORCE_STAGE = "force";
 ### build/index.d.ts#FOUR_PLACE_STAGE
 export declare const FOUR_PLACE_STAGE = "labels-four-place";
 
+### build/index.d.ts#FRONT_CHAIN_CENTERS
+export declare const FRONT_CHAIN_CENTERS: readonly ["first", "area"];
+
+### build/index.d.ts#FRONT_CHAIN_ORDERS
+export declare const FRONT_CHAIN_ORDERS: readonly ["radius", "input"];
+
+### build/index.d.ts#FRONT_CHAIN_STAGE
+export declare const FRONT_CHAIN_STAGE = "front-chain";
+
 ### build/index.d.ts#FiveBlockOptions
 interface FiveBlockOptions {
   readonly nodeLimit?: number;
@@ -1693,6 +1753,27 @@ interface FreeWidthTry {
   contentHeight: number;
   objective: number;
 }
+
+### build/index.d.ts#FrontChain
+interface FrontChain {
+  readonly centers: readonly {
+    readonly cx: number;
+    readonly cy: number;
+  }[];
+  readonly front: number;
+  readonly cuts: number;
+}
+
+### build/index.d.ts#FrontChainCenter
+type FrontChainCenter = (typeof FRONT_CHAIN_CENTERS)[number];
+
+### build/index.d.ts#FrontChainOptions
+interface FrontChainOptions {
+  readonly order?: FrontChainOrder;
+}
+
+### build/index.d.ts#FrontChainOrder
+type FrontChainOrder = (typeof FRONT_CHAIN_ORDERS)[number];
 
 ### build/index.d.ts#GENETIC_STAGE
 export declare const GENETIC_STAGE = "genetic";
@@ -1967,6 +2048,12 @@ export declare const LEARNED_ORDER_SAMPLES = 16;
 ### build/index.d.ts#LEARNED_ORDER_STAGE
 export declare const LEARNED_ORDER_STAGE = "learned-order";
 
+### build/index.d.ts#LEGALIZE_ORDERS
+export declare const LEGALIZE_ORDERS: readonly ["x", "y", "area", "rank"];
+
+### build/index.d.ts#LEGALIZE_STAGE
+export declare const LEGALIZE_STAGE = "legalize";
+
 ### build/index.d.ts#LEVEL_COUNTS
 export declare const LEVEL_COUNTS: readonly number[];
 
@@ -2059,6 +2146,11 @@ type LayoutTree = {
 interface LearnedOrderOptions {
   samples?: number;
   seed?: number;
+}
+
+### build/index.d.ts#LegalizeNearOptions
+interface LegalizeNearOptions {
+  readonly order?: (typeof LEGALIZE_ORDERS)[number];
 }
 
 ### build/index.d.ts#LegalizeOptions
@@ -2248,6 +2340,18 @@ export declare const PHI_DEFAULT_STARTS = 32;
 ### build/index.d.ts#PHI_STAGE
 export declare const PHI_STAGE = "phi-nlp";
 
+### build/index.d.ts#POLYGON_BLF_STAGE
+export declare const POLYGON_BLF_STAGE = "polygon-blf";
+
+### build/index.d.ts#POLYGON_BLF_TRIALS
+export declare const POLYGON_BLF_TRIALS = 32;
+
+### build/index.d.ts#POLYGON_GLS_PASSES
+export declare const POLYGON_GLS_PASSES = 100;
+
+### build/index.d.ts#POLYGON_GLS_STAGE
+export declare const POLYGON_GLS_STAGE = "polygon-gls";
+
 ### build/index.d.ts#PORTFOLIO_FRAME_MS
 export declare const PORTFOLIO_FRAME_MS = 50;
 
@@ -2403,6 +2507,26 @@ interface PlacedLabel {
   readonly place: LabelPlace;
   readonly x: number;
   readonly y: number;
+}
+
+### build/index.d.ts#PlaneCircle
+interface PlaneCircle {
+  readonly cx: number;
+  readonly cy: number;
+  readonly r: number;
+}
+
+### build/index.d.ts#PolygonBlfOptions
+interface PolygonBlfOptions {
+  readonly trials?: number;
+  readonly seed?: number;
+}
+
+### build/index.d.ts#PolygonGlsOptions
+interface PolygonGlsOptions {
+  readonly passes?: number;
+  readonly trials?: number;
+  readonly seed?: number;
 }
 
 ### build/index.d.ts#PortfolioCell
@@ -3330,6 +3454,9 @@ export declare function checkSideAnchors(input: PackInput, output: PackOutput, a
 ### build/index.d.ts#circleThreshold
 export declare const circleThreshold: Strategy<CircleThresholdOptions>;
 
+### build/index.d.ts#circleTreemap
+export declare function circleTreemap(nodes: readonly TreemapNode[], options?: CircleTreemapOptions): CircleTreemap;
+
 ### build/index.d.ts#classGenerators
 export declare const classGenerators: readonly CorpusGenerator[];
 
@@ -3429,6 +3556,9 @@ export declare const edgeCases: CorpusGenerator<EdgeCaseParams>;
 ### build/index.d.ts#edgeCasesFamily
 export declare const edgeCasesFamily: CorpusFamily<GeneratedInput>;
 
+### build/index.d.ts#enclosingCircle
+export declare function enclosingCircle(circles: readonly PlaneCircle[], seed?: number): PlaneCircle;
+
 ### build/index.d.ts#evolvedProgramScore
 export declare const evolvedProgramScore: MaxRectsScore;
 
@@ -3485,6 +3615,12 @@ export declare function frameOfOutput(input: PackInput, output: PackOutput): Lay
 ### build/index.d.ts#fromRects
 export declare function fromRects<T>(rects: readonly Rect<T>[], outer: Rect<T>): PackInput;
 
+### build/index.d.ts#frontChain
+export declare function frontChain(radii: readonly number[], center?: FrontChainCenter): FrontChain;
+
+### build/index.d.ts#frontChainRefusal
+export declare function frontChainRefusal(input: PackInput): string | null;
+
 ### build/index.d.ts#gallery
 export declare const gallery: CorpusGenerator<UiParams>;
 
@@ -3505,6 +3641,9 @@ export declare const geneticStrategy: Strategy<GeneticStrategyOptions>;
 
 ### build/index.d.ts#globalPlaceRefusal
 export declare function globalPlaceRefusal(input: PackInput): string | null;
+
+### build/index.d.ts#gridCells
+export declare const gridCells: Split;
 
 ### build/index.d.ts#gridTemplateLayout
 export declare function gridTemplateLayout(input: PackInput, options: GridTemplateOptions): GridTemplateResult;
@@ -3586,6 +3725,9 @@ export declare function ladderRung(p: Pick<LadderParams, "axis" | "rung" | "coun
 ### build/index.d.ts#lawGenerators
 export declare const lawGenerators: readonly CorpusGenerator[];
 
+### build/index.d.ts#legalizeNear
+export declare function legalizeNear(input: PackInput, previous?: Pick<PackOutput, "placements">, options?: LegalizeNearOptions): PackOutput;
+
 ### build/index.d.ts#legalizeRows
 export declare function legalizeRows(baseInput: PackInput, baseOutput: PackOutput, changeInput: PackInput, options?: LegalizeOptions): PackOutput;
 
@@ -3613,6 +3755,9 @@ export declare function masonryShortest(input: PackInput, options: MasonryOption
 ### build/index.d.ts#matchPlaces
 export declare function matchPlaces(baseOutput: PackOutput, changeInput: PackInput, freshOutput: PackOutput): PackOutput;
 
+### build/index.d.ts#maximalRects
+export declare const maximalRects: Split;
+
 ### build/index.d.ts#measure
 export declare function measure(input: PackInput, output: PackOutput, options?: MeasureOptions): LayoutMeasures;
 
@@ -3639,8 +3784,17 @@ export declare function mmvBound(pieces: readonly {
 ### build/index.d.ts#moveAnchor
 export declare function moveAnchor(input: PackInput, id: string, dx: number, dy: number): PackInput;
 
+### build/index.d.ts#nearestPlace
+export declare function nearestPlace(blocked: readonly SpaceRect[], area: {
+  readonly w: number;
+  readonly h: number;
+}, w: number, h: number, target: Point$1): Point$1 | undefined;
+
 ### build/index.d.ts#noFit
 export declare function noFit(fixed: Region, moving: Region): NoFit;
+
+### build/index.d.ts#noFitDepth
+export declare function noFitDepth(nofit: Pick<NoFit, "parts">, x: number, y: number): number;
 
 ### build/index.d.ts#objectiveBound
 export declare function objectiveBound(input: PackInput, options?: BoundOptions): ObjectiveBound | null;
@@ -3696,6 +3850,9 @@ export declare function packFrames(id: string, input: PackInput, options?: unkno
 ### build/index.d.ts#packFree
 export declare function packFree<T>(rects: Rect<T>[], outer?: Rect<T>, options?: FreeWidthOptions): FreeWidthResult<T>;
 
+### build/index.d.ts#packFrontChain
+export declare function packFrontChain(input: PackInput, options?: FrontChainOptions): PackOutput;
+
 ### build/index.d.ts#packGlobalPlace
 export declare function packGlobalPlace(input: PackInput, options?: GlobalPlaceOptions): GlobalPlaceResult;
 
@@ -3728,6 +3885,12 @@ export declare function packParts(input: PackInput, split: Split, place: Strateg
 
 ### build/index.d.ts#packPhi
 export declare function packPhi(input: PackInput, options?: PhiOptions): PackOutput;
+
+### build/index.d.ts#packPolygonBlf
+export declare function packPolygonBlf(input: PackInput, options?: PolygonBlfOptions): PackOutput;
+
+### build/index.d.ts#packPolygonGls
+export declare function packPolygonGls(input: PackInput, options?: PolygonGlsOptions): PackOutput;
 
 ### build/index.d.ts#packPortfolio
 export declare function packPortfolio(members: readonly (string | PortfolioEntry)[] | ((input: PackInput) => readonly (string | PortfolioEntry)[]), options?: PackPortfolioOptions): Portfolio$1<PackInput, PackOutput>;
@@ -3946,6 +4109,9 @@ export declare const skylineGapFamily: CorpusFamily<GeneratedInput>;
 
 ### build/index.d.ts#skylineScore
 export declare function skylineScore(input: PackInput): CornerPlacesResult;
+
+### build/index.d.ts#slabs
+export declare const slabs: Split;
 
 ### build/index.d.ts#sleatorRefusal
 export declare function sleatorRefusal(input: PackInput): string | null;

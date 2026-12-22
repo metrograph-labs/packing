@@ -118,6 +118,7 @@ describe("the word of a skip", () => {
     // Roadmap item k84 adds the entry maxrects-evolved. It has 2 skips, each with the word "composition", so 107 pairs become 109.
     // Roadmap item k89 adds the entry learned-order. It has 2 skips, each with the word "composition", so 109 pairs become 111.
     // Roadmap item k9 adds 14 entries of strips with 2 skips each, 2 treemaps with 5 skips each and word-spiral with 5 skips, so 111 pairs become 154.
-    expect(counts).toEqual({ pairs: 154, done: 13, composition: 84, other: 55, meaning: 2 });
+    // The entries polygon-blf, polygon-gls and legalize have 2 skips each, each with the word "composition", so 154 pairs become 160.
+    expect(counts).toEqual({ pairs: 160, done: 13, composition: 90, other: 55, meaning: 2 });
   });
 });

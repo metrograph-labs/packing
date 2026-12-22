@@ -5,6 +5,7 @@ import { beamStrip, type BeamOptions } from "./beam.ts";
 import { packBinaryHeight, type BinaryHeightOptions } from "./binary-height.ts";
 import type { PackInput, PackOutput } from "./contract.ts";
 import { cornerPoints, extremePoints, skylineScore } from "./corner-places.ts";
+import { frontChainRefusal, packFrontChain, type FrontChainOptions } from "./front-chain.ts";
 import { flexWrapGrow, flexWrapGrowRefusal, type FlexGrowShare } from "./flex-grow.ts";
 import { flexWrap, flexWrapRefusal, type FlexWrapOptions } from "./flex-wrap.ts";
 import { gridTemplateLayout } from "./grid-template.ts";
@@ -24,8 +25,11 @@ import { exactStrip, exactStripRefusal, type ExactStripOptions } from "./exact-s
 import { FIVE_BLOCK_NODE_LIMIT, fiveBlockRefusal, packFiveBlock, type FiveBlockOptions } from "./five-block.ts";
 import { columnsCssBalance, columnsLinearPartition, cssGridLanes, cssGridSparse, masonryDifferencing, masonryLpt, masonryShortest, type MasonryOptions } from "./masonry.ts";
 import { LEARNED_ORDER_SAMPLES, packLearnedOrder, type LearnedOrderOptions } from "./learned-order.ts";
+import { legalizeNear, type LegalizeNearOptions } from "./legalize-near.ts";
 import { packNearRects, type NearRectsOptions } from "./near-rects.ts";
 import { packPhi, PHI_DEFAULT_STARTS, type PhiOptions } from "./phi-nlp.ts";
+import { packPolygonBlf, type PolygonBlfOptions } from "./polygon-blf.ts";
+import { packPolygonGls, type PolygonGlsOptions } from "./polygon-gls.ts";
 import { packRasterNofit, type RasterNofitOptions } from "./raster-nofit.ts";
 import { itemAnchors } from "./anchors.ts";
 import { packSideAnchors, type SideAnchor, type SideAnchorOptions } from "./side-anchors.ts";
@@ -51,7 +55,7 @@ import {
   type TreemapLayout,
 } from "./treemap.ts";
 
-/** The largest count of items that `binary-height`, `width-reduction`, `learned-order`, `near-rects`, `phi-nlp`, `raster-nofit`, `treemap-voronoi` and `word-spiral` take. Their search time grows fast with the count. */
+/** The largest count of items that `binary-height`, `width-reduction`, `learned-order`, `near-rects`, `phi-nlp`, `polygon-blf`, `polygon-gls`, `raster-nofit`, `treemap-voronoi` and `word-spiral` take. Their search time grows fast with the count. */
 export const STANDALONE_MAX_ITEMS = 256;
 
 /** The node limit of the strategy `exact-strip`. The function `exactStrip` has a higher limit of its own. */
@@ -59,6 +63,12 @@ export const EXACT_STRATEGY_NODE_LIMIT = 100_000;
 
 /** The trials of the strategy `binary-height`. The function `packBinaryHeight` has a higher default. */
 export const BINARY_HEIGHT_TRIALS = 32;
+
+/** The trials of the strategy `polygon-blf`: the count of the orders that it packs. */
+export const POLYGON_BLF_TRIALS = 32;
+
+/** The passes of the strategy `polygon-gls`. The function `packPolygonGls` has a higher default. */
+export const POLYGON_GLS_PASSES = 100;
 
 /** The cells of a rectangle strip of a fixed width, with no obstacle and no group. */
 const STRIP_SUPPORTS: Supports = {
@@ -359,6 +369,72 @@ export const rasterNofitStrategy: Strategy<RasterNofitOptions> = {
   },
 };
 
+/** The cells of the packers on no-fit polygons. A fixed obstacle stays, and a locked item keeps its place. */
+const NOFIT_SUPPORTS: Supports = /* @__PURE__ */ cells({ containerSize: ["fixed", "freeHeight"], obstacleMove: ["fixed"], itemShape: ["rect", "polygon", "circle", "mixed"] });
+
+/** The strategy `polygon-blf`: `packPolygonBlf` of roadmap item k95. Each shape goes to its lowest place, and a search changes the order. */
+export const polygonBlfStrategy: Strategy<PolygonBlfOptions> = {
+  id: "polygon-blf",
+  family: "polygon-blf",
+  catalog: ["nest-blf"],
+  supports: NOFIT_SUPPORTS,
+  defaults: { trials: POLYGON_BLF_TRIALS },
+  deterministic: true,
+  pack(input: PackInput, options: PolygonBlfOptions, context: PackContext): PackOutput {
+    assertSupported(polygonBlfStrategy.supports, input);
+    assertCount(input);
+    return refusing(() => packPolygonBlf(input, { seed: context.seed, ...options }));
+  },
+};
+
+/** The strategy `polygon-gls`: `packPolygonGls` of roadmap item k96. The strip gets shorter, and the moves with weights remove each overlap. */
+export const polygonGlsStrategy: Strategy<PolygonGlsOptions> = {
+  id: "polygon-gls",
+  family: "polygon-gls",
+  catalog: ["nest-sparrow", "nest-gls-depth"],
+  supports: NOFIT_SUPPORTS,
+  defaults: { passes: POLYGON_GLS_PASSES },
+  deterministic: true,
+  pack(input: PackInput, options: PolygonGlsOptions, context: PackContext): PackOutput {
+    assertSupported(polygonGlsStrategy.supports, input);
+    assertCount(input);
+    return refusing(() => packPolygonGls(input, { seed: context.seed, ...options }));
+  },
+};
+
+/** The strategy `front-chain`: `packFrontChain` of roadmap item k93. It packs circles into a free circle, with no search. */
+export const frontChainStrategy: Strategy<FrontChainOptions> = {
+  id: "front-chain",
+  family: "circles",
+  catalog: ["circle-pack-front-chain"],
+  supports: /* @__PURE__ */ cells({ containerSize: ["freeAspect", "freeArea"], containerShape: ["circle"], itemShape: ["circle"], rotation: ["none"] }),
+  defaults: { order: "radius" },
+  deterministic: true,
+  pack(input: PackInput, options: FrontChainOptions): PackOutput {
+    assertSupported(frontChainStrategy.supports, input);
+    const reason = frontChainRefusal(input);
+    if (reason !== null) throw refusal(reason);
+    return packFrontChain(input, options);
+  },
+};
+
+/**
+ * The strategy `legalize`: `legalizeNear` of roadmap item k82. It is a strategy for a change of a layout: each box goes to the free place
+ * nearest to its place in `context.previous`. Without that place, the target is the `x` and the `y` of the item.
+ */
+export const legalizeStrategy: Strategy<LegalizeNearOptions> = {
+  id: "legalize",
+  family: "legalize",
+  catalog: ["legalize-greedy"],
+  supports: /* @__PURE__ */ cells({ containerSize: ["fixed", "freeHeight", "freeWidth"], obstacleMove: ["fixed"], mode: ["offline", "incremental"] }),
+  defaults: { order: "x" },
+  deterministic: true,
+  pack(input: PackInput, options: LegalizeNearOptions, context: PackContext): PackOutput {
+    assertSupported(legalizeStrategy.supports, input);
+    return refusing(() => legalizeNear(input, context.previous, options));
+  },
+};
+
 /** The methods of the strategy `masonry`. */
 export type MasonryMethod = "shortest" | "lpt" | "linear-partition" | "differencing" | "css-balance" | "grid-lanes" | "grid-sparse";
 
@@ -533,7 +609,7 @@ export const raggedBreaksStrategy: Strategy<Record<string, never>> = /* @__PURE_
 
 /** The strategy `rows-stack`: `rowsStack` of roadmap item k31. A low box can have the next box of the order under it. */
 export const rowsStackStrategy: Strategy<Record<string, never>> = /* @__PURE__ */ wrapped<Record<string, never>>(
-  { id: "rows-stack", family: "shelf", catalog: ["new-kp-rows-fill"], supports: BREAKS_SUPPORTS, defaults: {} },
+  { id: "rows-stack", family: "shelf", catalog: [], supports: BREAKS_SUPPORTS, defaults: {} },
   rowsStackRefusal,
   (input) => rowsStack(input).output,
 );
@@ -547,14 +623,14 @@ export const shelfHarmonicStrategy: Strategy<ShelfHarmonicOptions> = /* @__PURE_
 
 /** The strategy `shelf-lookahead`: `shelfLookahead` of roadmap item k31. A row can leave a few boxes for a later row. */
 export const shelfLookaheadStrategy: Strategy<ShelfLookaheadOptions> = /* @__PURE__ */ wrapped<ShelfLookaheadOptions>(
-  { id: "shelf-lookahead", family: "shelf", catalog: ["new-shelf-lookahead"], supports: PLAIN_SUPPORTS, defaults: {} },
+  { id: "shelf-lookahead", family: "shelf", catalog: [], supports: PLAIN_SUPPORTS, defaults: {} },
   shelfLookaheadRefusal,
   (input, options) => shelfLookahead(input, options).output,
 );
 
 /** The strategy `rank-maxrects`: `rankMaxRects` of roadmap item k31. The reading order is a part of the score of a place. */
 export const rankMaxRectsStrategy: Strategy<RankMaxRectsOptions> = /* @__PURE__ */ wrapped<RankMaxRectsOptions>(
-  { id: "rank-maxrects", family: "maxrects", catalog: ["new-rank-maxrects"], supports: PLAIN_SUPPORTS, defaults: {} },
+  { id: "rank-maxrects", family: "maxrects", catalog: [], supports: PLAIN_SUPPORTS, defaults: {} },
   rankMaxRectsRefusal,
   (input, options) => rankMaxRects(input, options).output,
 );
@@ -604,7 +680,7 @@ export const gridTemplateStrategy: Strategy<GridTemplateStrategyOptions> = /* @_
 
 /** The strategy `treemap-shelf`: `treemapShelf` of roadmap item k31. The rows of a squarified treemap give the groups of the shelves. */
 export const treemapShelfStrategy: Strategy<Record<string, never>> = /* @__PURE__ */ wrapped<Record<string, never>>(
-  { id: "treemap-shelf", family: "treemap", catalog: ["new-treemap-shelf"], supports: PLAIN_FREE_SUPPORTS, defaults: {} },
+  { id: "treemap-shelf", family: "treemap", catalog: [], supports: PLAIN_FREE_SUPPORTS, defaults: {} },
   treemapShelfRefusal,
   (input) => treemapShelf(input),
 );
@@ -661,4 +737,4 @@ export const sideAnchorsStrategy: Strategy<SideAnchorStrategyOptions> = {
 /**
  * The single strategies that a bench entry reaches by id. Each corpus run skips the cells that a strategy does not support.
  */
-export const standaloneStrategies: readonly Strategy[] = /* @__PURE__ */ Object.freeze([sleatorStrategy, shelfBreaksStrategy, shelfOnlineStrategy, shelfSplitFitStrategy, shelfFloorCeilingStrategy, shelfKnapsackStrategy, cornerPointsStrategy, extremePointsStrategy, skylineScoreStrategy, fiveBlockStrategy, widthReductionStrategy, globalPlaceStrategy, maxRectsEvolvedStrategy, beamStrategy, exactStripStrategy, binaryHeightStrategy, learnedOrderStrategy, nearRectsStrategy, phiNlpStrategy, rasterNofitStrategy, masonryStrategy, treemapStrategy, flexWrapStrategy, flexGrowStrategy, justifiedRowsStrategy, raggedBreaksStrategy, rowsStackStrategy, shelfHarmonicStrategy, shelfLookaheadStrategy, rankMaxRectsStrategy, reverseFitStrategy, steinbergStrategy, insertionStrategy, gridTemplateStrategy, treemapShelfStrategy, treemapVoronoiStrategy, wordSpiralStrategy] as Strategy[]);
+export const standaloneStrategies: readonly Strategy[] = /* @__PURE__ */ Object.freeze([sleatorStrategy, shelfBreaksStrategy, shelfOnlineStrategy, shelfSplitFitStrategy, shelfFloorCeilingStrategy, shelfKnapsackStrategy, cornerPointsStrategy, extremePointsStrategy, skylineScoreStrategy, fiveBlockStrategy, widthReductionStrategy, globalPlaceStrategy, maxRectsEvolvedStrategy, beamStrategy, exactStripStrategy, binaryHeightStrategy, learnedOrderStrategy, nearRectsStrategy, phiNlpStrategy, rasterNofitStrategy, masonryStrategy, treemapStrategy, flexWrapStrategy, flexGrowStrategy, justifiedRowsStrategy, raggedBreaksStrategy, rowsStackStrategy, shelfHarmonicStrategy, shelfLookaheadStrategy, rankMaxRectsStrategy, reverseFitStrategy, steinbergStrategy, insertionStrategy, gridTemplateStrategy, treemapShelfStrategy, treemapVoronoiStrategy, wordSpiralStrategy, polygonBlfStrategy, polygonGlsStrategy, frontChainStrategy, legalizeStrategy] as Strategy[]);

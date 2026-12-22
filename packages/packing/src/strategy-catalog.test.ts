@@ -43,7 +43,7 @@ const disc = (id: string, r: number): Item => ({ id, w: 2 * r, h: 2 * r, shape: 
 const DISCS: readonly Item[] = [disc("a", 3), disc("b", 2), disc("c", 2), disc("d", 1)];
 
 /** The strategies that pack only circles, and the strategies that a free container gives their size. */
-const CIRCLES: readonly string[] = ["hole-degree", "circle-quasi-physical", "circle-threshold"];
+const CIRCLES: readonly string[] = ["hole-degree", "circle-quasi-physical", "circle-threshold", "front-chain"];
 const FREE: readonly string[] = ["masonry", "treemap", "width-reduction", "treemap-shelf", "treemap-voronoi", "word-spiral"];
 
 /** The options that keep a search short, or that a strategy needs for a call. */
@@ -61,7 +61,7 @@ const itemsOf = (key: string): readonly Item[] => (CIRCLES.includes(key) ? DISCS
 
 /** This function gives the container of the fixture of a strategy. */
 function containerOf(key: string): PackInput["container"] {
-  if (key === "circle-quasi-physical" || key === "circle-threshold") return { fixed: "none", shape: { kind: "circle", cx: 0, cy: 0, r: 1 } };
+  if (key === "circle-quasi-physical" || key === "circle-threshold" || key === "front-chain") return { fixed: "none", shape: { kind: "circle", cx: 0, cy: 0, r: 1 } };
   return FREE.includes(key) ? { fixed: "none" } : { w: 10, fixed: "width" };
 }
 
@@ -305,7 +305,7 @@ describe("the strategy catalog (k144)", () => {
     // Roadmap item k84 adds the strategy maxrects-evolved. Before k84 the count was 46.
     // Roadmap item k89 adds the strategy learned-order. Before k89 the count was 47.
     // Roadmap item k9 adds 15 strategies of the zoo. Before k9 the count was 48.
-    expect(strategyCatalog.strategies).toHaveLength(63);
+    expect(strategyCatalog.strategies).toHaveLength(67);
     for (const s of allStrategies) {
       const entry = entries.get(s.id)!;
       expect({ family: entry.family, kind: entry.kind, supports: entry.supports, deterministic: entry.deterministic }, s.id).toEqual({ family: s.family, kind: s.kind, supports: s.supports, deterministic: s.deterministic });
@@ -323,7 +323,7 @@ describe("the strategy catalog (k144)", () => {
   it("takes each limit that it states, and refuses past it", () => {
     const many = (n: number): Item[] => Array.from({ length: n }, (_, i) => ({ id: `i${i}`, w: 1, h: 1 }));
     const strip = (list: Item[]): PackInput => ({ container: { w: 8, fixed: "width" }, items: list });
-    for (const key of ["binary-height", "learned-order", "near-rects", "phi-nlp", "raster-nofit"]) {
+    for (const key of ["binary-height", "learned-order", "near-rects", "phi-nlp", "polygon-blf", "polygon-gls", "raster-nofit"]) {
       expect(() => packWith(key, strip(many(STANDALONE_MAX_ITEMS + 1))), key).toThrow(UnsupportedCell);
     }
     expect(() => packWith("width-reduction", { container: { fixed: "none" }, items: many(STANDALONE_MAX_ITEMS + 1) })).toThrow(UnsupportedCell);

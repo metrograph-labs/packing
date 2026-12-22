@@ -81,6 +81,9 @@ export const POOL_OUT: Readonly<Record<string, string>> = Object.freeze({
   "columns-css-balance": "It came to the benchmark after the search of version 3. The next version of the search adds it to its pool.",
   "css-grid-lanes": "It came to the benchmark after the search of version 3. The next version of the search adds it to its pool.",
   "css-grid-sparse": "It came to the benchmark after the search of version 3. The next version of the search adds it to its pool.",
+  "polygon-blf": "One pack of 60 items took 142 ms on `freeHeight`, more than 50 ms.",
+  "polygon-gls": "One pack of 60 items took 348 ms on `freeHeight`, more than 50 ms.",
+  legalize: "It packs only a change of an earlier layout, so it has no value on a new input.",
 });
 
 /**

@@ -58,6 +58,10 @@ const WRAPPED: Readonly<Record<string, string>> = {
   compactWith: "compact",
   sleatorStrip: "sleator",
   treemapPack: "treemap",
+  packPolygonBlf: "polygon-blf",
+  packPolygonGls: "polygon-gls",
+  packFrontChain: "front-chain",
+  legalizeNear: "legalize",
   flexWrap: "flex-wrap",
   flexWrapGrow: "flex-grow",
   justifiedRows: "justified-rows",
@@ -86,6 +90,7 @@ const NOT_STRATEGIES: Readonly<Record<string, string>> = {
   cssGridDense: "It differs from cssGridSparse only with a width of the columns below the widest box. That width is a choice of the caller.",
   dynamicPack: "It needs the layout before the change, and an input alone does not have it.",
   exactStripTwoStep: "It is the second exact search. It checks the proofs of exactStrip in the bench.",
+  nofitOutput: "It is the last step of packPolygonBlf and packPolygonGls, and the package does not export it.",
   forceOutput: "It is the inner pass of the strategy force, and the package does not export it.",
   insideInset: "It moves an output inside the inset of the walls, and it packs no input alone.",
   masonryMultiSpan: "It differs from masonryShortest only with a width of the columns below the widest box. That width is a choice of the caller.",
@@ -167,7 +172,8 @@ describe("allStrategies", () => {
 
   it("has a bench entry for each rectangle strategy", () => {
     const entered = new Set(ENTRIES.map((e) => e.strategy));
-    const shapeOnly = new Set(shapeStrategies.map((s) => s.id));
+    // The corpora of the bench have no circle items in a circle container. The bench of circles packs such a strategy.
+    const shapeOnly = new Set(allStrategies.filter((s) => !(strategy(s.id).supports.itemShape as readonly string[]).includes("rect")).map((s) => s.id));
     expect(allStrategies.filter((s) => !entered.has(s.id) && !shapeOnly.has(s.id)).map((s) => s.id)).toEqual([]);
   });
 

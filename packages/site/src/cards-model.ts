@@ -269,6 +269,26 @@ export const STRATEGY_STAGES: Readonly<Record<string, StageInfo>> = {
     rule: "Start with the largest box in the center. Move each next box along a spiral until it touches no other box.",
     cost: "`O(n s)` for `s` steps of the spiral",
   },
+  "polygon-blf": {
+    stage: "placement",
+    rule: "Put each shape at its lowest, then leftmost place where it touches no shape. Then change the order and try again.",
+    cost: "trials x `O(n^2)` tests of pairs",
+  },
+  "polygon-gls": {
+    stage: "placement",
+    rule: "Make the strip a little shorter. Move each shape that overlaps to its place of the least weighted depth, until no shape overlaps.",
+    cost: "passes x `O(n^2)` tests of pairs",
+  },
+  "front-chain": {
+    stage: "placement",
+    rule: "Put each circle where it touches two circles of the outer chain, near the center. Then find the smallest circle around all.",
+    cost: "`O(n^2)` at most",
+  },
+  legalize: {
+    stage: "placement",
+    rule: "Keep each box at its old place when that place is free. Move it to the nearest free place when it is not.",
+    cost: "`O(n^3 log n)` at worst",
+  },
   masonry: { stage: "placement" },
   treemap: { stage: "placement" },
   "side-anchors": {

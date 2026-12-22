@@ -1876,6 +1876,80 @@
       }
     },
     {
+      "key": "front-chain",
+      "id": "front-chain",
+      "family": "circles",
+      "kind": "single",
+      "describe": "This strategy puts each circle against the chain of the circles before it, with no search.",
+      "supports": {
+        "containerSize": [
+          "freeAspect",
+          "freeArea"
+        ],
+        "containerShape": [
+          "circle"
+        ],
+        "obstacleMove": [],
+        "itemShape": [
+          "circle"
+        ],
+        "rotation": [
+          "none"
+        ],
+        "order": [
+          "free",
+          "soft"
+        ],
+        "groups": [
+          "none"
+        ],
+        "mode": [
+          "offline"
+        ]
+      },
+      "limits": {},
+      "deterministic": true,
+      "optIn": true,
+      "output": [
+        {
+          "property": "position-grid",
+          "class": "untested",
+          "evidence": {
+            "inputs": 0,
+            "fractionalInputs": 0,
+            "nearWholeInputs": 0,
+            "source": "whole-positions/1",
+            "optionSet": "default",
+            "catalogVersion": "0.20.0"
+          }
+        },
+        {
+          "property": "size-grid",
+          "class": "untested",
+          "evidence": {
+            "inputs": 0,
+            "fractionalInputs": 0,
+            "nearWholeInputs": 0,
+            "source": "whole-positions/1",
+            "optionSet": "default",
+            "catalogVersion": "0.20.0"
+          }
+        }
+      ],
+      "fingerprint": "a39f966e53e50706",
+      "options": {
+        "order": {
+          "type": "enum",
+          "describe": "The order of the circles from the center.",
+          "values": [
+            "radius",
+            "input"
+          ],
+          "default": "radius"
+        }
+      }
+    },
+    {
       "key": "genetic",
       "id": "genetic",
       "family": "order-search",
@@ -2671,7 +2745,7 @@
           }
         }
       ],
-      "fingerprint": "afe0bb0742c3eeab",
+      "fingerprint": "d7df8a68190bff47",
       "options": {
         "method": {
           "type": "enum",
@@ -2771,6 +2845,87 @@
             "reason": "derived",
             "describe": "Without a seed, the strategy uses the seed of the call."
           }
+        }
+      }
+    },
+    {
+      "key": "legalize",
+      "id": "legalize",
+      "family": "legalize",
+      "kind": "single",
+      "describe": "This strategy keeps an earlier layout. Each box goes to the free place nearest to its old place.",
+      "supports": {
+        "containerSize": [
+          "fixed",
+          "freeHeight",
+          "freeWidth"
+        ],
+        "containerShape": [
+          "rect"
+        ],
+        "obstacleMove": [
+          "fixed"
+        ],
+        "itemShape": [
+          "rect"
+        ],
+        "rotation": [
+          "none",
+          "quarter"
+        ],
+        "order": [
+          "free",
+          "soft"
+        ],
+        "groups": [
+          "none"
+        ],
+        "mode": [
+          "offline",
+          "incremental"
+        ]
+      },
+      "limits": {},
+      "deterministic": true,
+      "optIn": true,
+      "output": [
+        {
+          "property": "position-grid",
+          "class": "whole",
+          "evidence": {
+            "inputs": 144,
+            "fractionalInputs": 0,
+            "nearWholeInputs": 0,
+            "source": "whole-positions/1",
+            "optionSet": "default",
+            "catalogVersion": "0.20.0"
+          }
+        },
+        {
+          "property": "size-grid",
+          "class": "whole",
+          "evidence": {
+            "inputs": 144,
+            "fractionalInputs": 0,
+            "nearWholeInputs": 0,
+            "source": "whole-positions/1",
+            "optionSet": "default",
+            "catalogVersion": "0.20.0"
+          }
+        }
+      ],
+      "fingerprint": "3581b899905410c2",
+      "options": {
+        "order": {
+          "type": "enum",
+          "describe": "The order of the boxes that have a place in the base layout.",
+          "values": [
+            "x",
+            "y",
+            "area",
+            "rank"
+          ],
+          "default": "x"
         }
       }
     },
@@ -3719,6 +3874,201 @@
         "starts": {
           "type": "integer",
           "describe": "The count of the starts of the nonlinear program.",
+          "min": 1,
+          "max": 1024,
+          "scale": "log",
+          "default": 32
+        },
+        "seed": {
+          "type": "integer",
+          "describe": "The seed of the random stream.",
+          "min": 0,
+          "max": 4294967295,
+          "noDefault": {
+            "reason": "derived",
+            "describe": "Without a seed, the strategy uses the seed of the call."
+          }
+        }
+      }
+    },
+    {
+      "key": "polygon-blf",
+      "id": "polygon-blf",
+      "family": "polygon-blf",
+      "kind": "single",
+      "describe": "This strategy puts each shape at its lowest free place, with exact no-fit polygons.",
+      "supports": {
+        "containerSize": [
+          "fixed",
+          "freeHeight"
+        ],
+        "containerShape": [
+          "rect"
+        ],
+        "obstacleMove": [
+          "fixed"
+        ],
+        "itemShape": [
+          "rect",
+          "polygon",
+          "circle",
+          "mixed"
+        ],
+        "rotation": [
+          "none",
+          "quarter"
+        ],
+        "order": [
+          "free",
+          "soft"
+        ],
+        "groups": [
+          "none"
+        ],
+        "mode": [
+          "offline"
+        ]
+      },
+      "limits": {
+        "items": {
+          "max": 256,
+          "describe": "The strategy refuses an input with more items, because its search time grows fast."
+        }
+      },
+      "deterministic": true,
+      "optIn": true,
+      "output": [
+        {
+          "property": "position-grid",
+          "class": "untested",
+          "evidence": {
+            "inputs": 24,
+            "fractionalInputs": 0,
+            "nearWholeInputs": 2,
+            "source": "whole-positions/1",
+            "optionSet": "default",
+            "catalogVersion": "0.20.0"
+          }
+        },
+        {
+          "property": "size-grid",
+          "class": "untested",
+          "evidence": {
+            "inputs": 24,
+            "fractionalInputs": 0,
+            "nearWholeInputs": 0,
+            "source": "whole-positions/1",
+            "optionSet": "default",
+            "catalogVersion": "0.20.0"
+          }
+        }
+      ],
+      "fingerprint": "93f8eacca9d3b3a1",
+      "options": {
+        "trials": {
+          "type": "integer",
+          "describe": "The count of the orders that the search packs. The first order is the shapes by their area.",
+          "min": 1,
+          "max": 1024,
+          "scale": "log",
+          "default": 32
+        },
+        "seed": {
+          "type": "integer",
+          "describe": "The seed of the random stream.",
+          "min": 0,
+          "max": 4294967295,
+          "noDefault": {
+            "reason": "derived",
+            "describe": "Without a seed, the strategy uses the seed of the call."
+          }
+        }
+      }
+    },
+    {
+      "key": "polygon-gls",
+      "id": "polygon-gls",
+      "family": "polygon-gls",
+      "kind": "single",
+      "describe": "This strategy makes a strip of shapes shorter, then it moves the shapes until no two overlap.",
+      "supports": {
+        "containerSize": [
+          "fixed",
+          "freeHeight"
+        ],
+        "containerShape": [
+          "rect"
+        ],
+        "obstacleMove": [
+          "fixed"
+        ],
+        "itemShape": [
+          "rect",
+          "polygon",
+          "circle",
+          "mixed"
+        ],
+        "rotation": [
+          "none",
+          "quarter"
+        ],
+        "order": [
+          "free",
+          "soft"
+        ],
+        "groups": [
+          "none"
+        ],
+        "mode": [
+          "offline"
+        ]
+      },
+      "limits": {
+        "items": {
+          "max": 256,
+          "describe": "The strategy refuses an input with more items, because its search time grows fast."
+        }
+      },
+      "deterministic": true,
+      "optIn": true,
+      "output": [
+        {
+          "property": "position-grid",
+          "class": "untested",
+          "evidence": {
+            "inputs": 24,
+            "fractionalInputs": 0,
+            "nearWholeInputs": 2,
+            "source": "whole-positions/1",
+            "optionSet": "default",
+            "catalogVersion": "0.20.0"
+          }
+        },
+        {
+          "property": "size-grid",
+          "class": "untested",
+          "evidence": {
+            "inputs": 24,
+            "fractionalInputs": 0,
+            "nearWholeInputs": 0,
+            "source": "whole-positions/1",
+            "optionSet": "default",
+            "catalogVersion": "0.20.0"
+          }
+        }
+      ],
+      "fingerprint": "0359c05a78fda419",
+      "options": {
+        "passes": {
+          "type": "integer",
+          "describe": "The count of the passes over the shapes that overlap. With 0, the first layout is the result.",
+          "min": 0,
+          "max": 4096,
+          "default": 100
+        },
+        "trials": {
+          "type": "integer",
+          "describe": "The count of the orders of the first layout.",
           "min": 1,
           "max": 1024,
           "scale": "log",

@@ -90,6 +90,9 @@ export const STRATEGY_OUTPUT: OutputTable = {
     {"optionSet":"force-rows","inputs":144,"position":{"fractional":144,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
     {"optionSet":"force-skyline-bl-waste","inputs":144,"position":{"fractional":144,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
   ],
+  "front-chain": [
+    {"optionSet":"default","inputs":0,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
+  ],
   "genetic": [
     {"optionSet":"default","inputs":240,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
     {"optionSet":"genetic-maxrects-bl-k16","inputs":240,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
@@ -119,6 +122,9 @@ export const STRATEGY_OUTPUT: OutputTable = {
   ],
   "learned-order": [
     {"optionSet":"default","inputs":96,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
+  ],
+  "legalize": [
+    {"optionSet":"default","inputs":144,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
   ],
   "masonry": [
     {"optionSet":"columns-css-balance","inputs":96,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
@@ -151,6 +157,12 @@ export const STRATEGY_OUTPUT: OutputTable = {
   ],
   "phi-nlp": [
     {"optionSet":"default","inputs":48,"position":{"fractional":2,"nearWhole":0},"size":{"fractional":2,"nearWhole":0}},
+  ],
+  "polygon-blf": [
+    {"optionSet":"default","inputs":24,"position":{"fractional":0,"nearWhole":2},"size":{"fractional":0,"nearWhole":0}},
+  ],
+  "polygon-gls": [
+    {"optionSet":"default","inputs":24,"position":{"fractional":0,"nearWhole":2},"size":{"fractional":0,"nearWhole":0}},
   ],
   "portfolio": [
     {"optionSet":"default","inputs":240,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},

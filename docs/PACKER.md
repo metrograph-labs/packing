@@ -488,7 +488,7 @@ const lower = packWith("bbox", input, { member: "skyline", turn: true });
 - Thus the hull, `pack.fill`, `pack.whitespace`, the overflow measures and `pack.shapeFill` use the same boxes. Each share stays from 0 to 1.
 - In `packSpace`, the option `combine.bbox` supports each shape kind. Its members have `view: "bounds"`, so `checkConfig` checks them with the kind `rect`.
 - Thus `spaceSize` with a shape kind counts the `bbox` configs: 5940 meta configs with 3 levels, and 1780 with 1 level.
-- With `polygon` or `free` it counts 0 base configs. With `circle` it counts the base configs of `hole-degree` (roadmap item k90), `circle-quasi-physical` (roadmap item k94) and `circle-threshold` (roadmap item k100).
+- With `free` it counts 0 base configs. With `polygon` it counts the base configs of `near-rects`, `phi-nlp`, `raster-nofit`, `polygon-blf` and `polygon-gls`. With `circle` it counts the base configs of `hole-degree` (roadmap item k90), `circle-quasi-physical` (roadmap item k94), `circle-threshold` (roadmap item k100), `front-chain` (roadmap item k93) and the packers of outlines.
 
 ### A raster no-fit
 
@@ -671,7 +671,7 @@ The site lists the strategy in its cards. Its demo and its compare page have onl
 
 ### Circles on a front chain
 
-Roadmap item k93 packs the circles of a group outward from the middle, with no search. `packFrontChain` is in `src/front-chain.ts`. The method is the circle packing of Wang 2006. The full paper was not read: the rule comes from the catalog and from the known form of the method in `d3-hierarchy`.
+Roadmap item k93 packs the circles of a group outward from the middle, with no search. `packFrontChain` is in `src/front-chain.ts`, and the strategy is `front-chain`. The method is the circle packing of Wang 2006. The full paper was not read: the rule comes from the catalog and from the known form of the method in `d3-hierarchy`.
 
 1. The first two circles touch, and the third one touches both. They are the front chain: a closed ring around the pack.
 2. Each next circle goes outside of the pair of neighbours that is nearest to the center. It touches both.
@@ -2241,7 +2241,7 @@ A phi-function of two shapes reads the move of the second shape. It is above 0 w
 
 ## Bottom-left fill for polygons
 
-Roadmap item `k95` (idea S6 of the survey, catalog row `nest-blf`) adds `packPolygonBlf` in `src/polygon-blf.ts`. It puts each shape at its lowest, then leftmost place with no overlap, and it searches the order (Burke 2006). No default uses it.
+Roadmap item `k95` (idea S6 of the survey, catalog row `nest-blf`) adds `packPolygonBlf` in `src/polygon-blf.ts`. It puts each shape at its lowest, then leftmost place with no overlap, and it searches the order (Burke 2006). The strategy is `polygon-blf`. No default uses it.
 
 - "Lowest" is the smallest `y`, because the strip grows down the page.
 - The places are exact. `noFit` gives the no-fit polygon of each pair of outlines one time, and `NofitTable` in `src/nofit-table.ts` keeps it.
@@ -2263,7 +2263,7 @@ Roadmap item `k95` (idea S6 of the survey, catalog row `nest-blf`) adds `packPol
 
 ## Overlap minimization for polygons
 
-Roadmap item `k96` (idea S7 of the survey, catalog rows `nest-sparrow` and `nest-gls-depth`) adds `packPolygonGls` in `src/polygon-gls.ts`. It shrinks the strip, then it removes the overlaps one shape at a time with guided weights. No default uses it.
+Roadmap item `k96` (idea S7 of the survey, catalog rows `nest-sparrow` and `nest-gls-depth`) adds `packPolygonGls` in `src/polygon-gls.ts`. It shrinks the strip, then it removes the overlaps one shape at a time with guided weights. The strategy is `polygon-gls`. No default uses it.
 
 1. The first layout is the best one of `packPolygonBlf`.
 2. The strip loses 4 % of its length. The shapes outside of it move in, so some shapes overlap.
@@ -2737,7 +2737,7 @@ These parts are not in the paper:
 
 ### The nearest free place
 
-`legalizeNear(input, previous, options)` takes each input with a rectangle container (roadmap item k82). It needs no rows. It is the greedy legalizer: each box goes to the free place nearest to its target.
+`legalizeNear(input, previous, options)` takes each input with a rectangle container (roadmap item k82). It needs no rows. It is the greedy legalizer: each box goes to the free place nearest to its target. The strategy is `legalize`.
 
 1. The target of a box is its place in `previous`. Without that place, the target is the `x` and the `y` of the item.
 2. The obstacles and the locked items block their places. An obstacle counts as its bounding box.
@@ -2796,16 +2796,23 @@ The registry does not hold these strategies. `strategy`, `packWith` and `allStra
 | `treemap-shelf` | `treemapShelf` | `treemap` | `single` | `freeAspect`, `freeArea` | `rect` |
 | `treemap-voronoi` | `treemapVoronoiPack` | `treemap` | `single` | `freeAspect`, `freeArea` | `rect` |
 | `word-spiral` | `wordSpiral` | `word-spiral` | `single` | `freeAspect`, `freeArea` | `rect` |
+| `polygon-blf` | `packPolygonBlf` | `polygon-blf` | `single` | `fixed`, `freeHeight` | `rect`, `polygon`, `circle`, `mixed` |
+| `polygon-gls` | `packPolygonGls` | `polygon-gls` | `single` | `fixed`, `freeHeight` | `rect`, `polygon`, `circle`, `mixed` |
+| `front-chain` | `packFrontChain` | `circles` | `single` | `freeAspect`, `freeArea` | `circle` |
+| `legalize` | `legalizeNear` | `legalize` | `single` | `fixed`, `freeHeight`, `freeWidth` | `rect` |
 | `side-anchors` | `packSideAnchors` | `side-anchors` | `composite` | `fixed`, `freeHeight`, `freeWidth` | `rect` |
 
 - The option `method` of `masonry` picks one of its seven functions. The option `method` of `treemap` picks one of its seven layouts. The methods `hilbert` and `moore` put the items in the input order along a curve (Tak 2013).
 - Roadmap item k9 adds the strategies from `flex-wrap` to `word-spiral` and four methods of `masonry`. They wrap functions of the items k27 to k31, k52 and k56, and each one gives the layout of its function.
 - The methods `differencing`, `css-balance`, `grid-lanes` and `grid-sparse` of `masonry` take only a rectangle container. The other three methods take a container with a shape too.
+- `legalize` packs a change of a layout: `context.previous` gives the old places. Without it, the target of a box is its `x` and `y`. A box with no target goes at the right of the box before it.
+- `front-chain` takes a container with `fixed: "none"` and the shape `circle`, as `circle-quasi-physical` does. The function `packFrontChain` also takes a container with no shape.
+- `polygon-gls` has 100 passes, and the function `packPolygonGls` has 400. On 60 items the strategy takes near a third of the time of the function.
 - `grid-template` has pages with the height of 0.75 times the width of the strip. A taller box makes each page as tall as the box.
 - `cssGridDense`, `masonryMultiSpan`, `spatialShelf`, `dynamicPack` and `packGroups` need data that an input alone does not have, for example a width of the columns or an old layout. Thus they stay functions. `treemapJigsaw` gives regions of unit cells, so it is not a strategy.
 - `beam` has no catalog row. The first slice is neither the filtered search of Chen 2025 nor the parallel search of Wen 2025.
 - `exact-strip` has a limit of 100,000 nodes, and `binary-height` has 32 trials. The functions have higher defaults. These strategies take less time in a bench or on a page.
-- `binary-height`, `width-reduction`, `near-rects`, `phi-nlp`, `raster-nofit`, `learned-order`, `treemap-voronoi` and `word-spiral` refuse more than 256 items, because the time of their search grows fast with the count.
+- `binary-height`, `width-reduction`, `near-rects`, `phi-nlp`, `polygon-blf`, `polygon-gls`, `raster-nofit`, `learned-order`, `treemap-voronoi` and `word-spiral` refuse more than 256 items, because the time of their search grows fast with the count.
 - A refusal of a function becomes an `UnsupportedCell` with the dimension `containerSize` and the value `refused`. The taxonomy has no dimension for the reason. The message tells it.
 - The option `first` of `side-anchors` anchors the first item. An entry of the bench uses it, because an entry cannot name the items of each input. With no anchor, the strategy gives the layout of its member.
 
@@ -2869,6 +2876,10 @@ Roadmap item k142 gives each strategy of this section a point in `packSpace`. Th
 | `treemap-shelf` | `placement` | none | |  |
 | `treemap-voronoi` | `placement` | `maxIterations` | 30, 100, 300 | 300 |
 | `word-spiral` | `placement` | none | |  |
+| `polygon-blf` | `placement` | `trials` | 1, 8, 32 | 32 |
+| `polygon-gls` | `placement` | `passes` | 25, 100 | 100 |
+| `front-chain` | `placement` | `order` | `radius`, `input` | `radius` |
+| `legalize` | `placement` | none | | |
 | `side-anchors` | `combine` | `side`, `at` | 4 sides and `none`, 0 to 1 | `left`, 0.5 |
 
 - Constraints keep the order `input` and the size search `none` with each placement option.
@@ -2877,9 +2888,9 @@ Roadmap item k142 gives each strategy of this section a point in `packSpace`. Th
 - `configOfStrategy` and the named configs reach each id. The named config `side-anchors-first-left` is the bench entry of that name.
 - `packConfig` refuses a composite with a standalone member. A composite finds only a member of the registry. The refusal is an `UnsupportedCell`, so the sampler draws again.
 - The contract has no rule that keeps a placement out of the members. Thus 10 of the 18 placements in a member draw give a refusal, and the sampler misses more strata.
-- The points of `near-rects`, `phi-nlp` and `raster-nofit` support `rect`, `polygon` and `circle`, as their entries of the registry do (roadmap item k200). Before k200 they supported only `rect`, and `packConfig` refused a circle that `packWith` packed.
+- The points of `near-rects`, `phi-nlp`, `polygon-blf`, `polygon-gls` and `raster-nofit` support `rect`, `polygon` and `circle`, as their entries of the registry do (roadmap item k200). Before k200 they supported only `rect`, and `packConfig` refused a circle that `packWith` packed.
 - `packConfig` checks these points with the hard rules at the level `safe`, and not with the measures. The measures read only `rect` items. Thus `packConfig` gives the output of `packWith` on each of these kinds.
-- The order `input` and the options `none` of the size search and the local search support the same 3 kinds. Each other option keeps its kinds. Thus a polygon input gets only the points of `near-rects`, `phi-nlp` and `raster-nofit`, and the `bbox` configs.
+- The order `input` and the options `none` of the size search and the local search support the same 3 kinds. Each other option keeps its kinds. Thus a polygon input gets only the points of these five placements, and the `bbox` configs.
 - `PACK_SPACE_LEFT_OUT` lists each option with no param: `seed`, `cell`, `precision`, `columnWidth` and `anchors`.
 
 | `spaceSize` | Before k142 | Since k142 |

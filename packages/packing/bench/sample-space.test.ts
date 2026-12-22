@@ -87,7 +87,8 @@ const DEFAULT_UNIFORM_IDS = ["e04de84ae1e6af67", "cf9e1bea0e8f9ccd", "edfded66cf
 // Roadmap item k89 adds the base configs of learned-order. Before k89 the counts were 15772153080973770242218540409960226 and 15772153080973770242195223351943890.
 // The physical passes and the passes of the stage compact of k217 changed the draws. Before it the count was 15951956076078620827574058185944866.
 // Roadmap item k9 adds 15 placements of the zoo. Before it the count was 1865730706508590726157037519074774756946.
-const CLOCK_FREE_META = 1869164140193765288538829926743360041386n;
+// Roadmap items k82, k93, k95 and k96 add 4 placements. Before it the count was 1869164140193765288538829926743360041386.
+const CLOCK_FREE_META = 1869323529285033332275694533275583580478n;
 // Roadmap item k29 adds the base config of shelf-breaks to the members. Before k29 the counts were 97223615252208789169500820039 and 97223615252208787963100427090.
 // Roadmap item k30 adds the base configs of shelf-online to the members. Before k30 the counts were 97225989163093744903710893550 and 97225989163093743697304199810.
 // The base config of treemap-spiral (k29) adds to the members. Before treemap-spiral the counts were 97230737123976843015729743524 and 97230737123976841809310448190.
@@ -97,7 +98,8 @@ const CLOCK_FREE_META = 1869164140193765288538829926743360041386n;
 // The members of k213 get the 4 forms of the stage compact. Before k213 the count was 3021312812918614678544161949010.
 // The physical passes and the passes of the stage compact of k217 changed the draws. Before it the count was 15951956076078620827550665053627090.
 // Roadmap item k9 adds 15 placements of the zoo. Before it the count was 1865730706508590726157036294700483669330.
-const CLOCK_CONFIGS = 1869164140193765288538828701518292644530n;
+// Roadmap items k82, k93, k95 and k96 add 4 placements. Before it the count was 1869164140193765288538828701518292644530.
+const CLOCK_CONFIGS = 1869323529285033332275693308011044122090n;
 
 /** A small space: the stage `a` with `x` (a param `b`) or `y`, and an optional meta option `m` with 1 or 2 ordered members. It has 3 base configs and 9 meta configs. */
 const SMALL: StrategySpace = {
@@ -195,11 +197,12 @@ describe("the counts of the configs", () => {
     // Roadmap item k84 adds the standalone placement maxrects-evolved with 2 configs. Before k84 the count was 2458.
     // Roadmap item k89 adds the standalone placement learned-order with 256 configs: the samples 1 to 256. Before k89 the count was 2460.
     // Roadmap item k9 adds 15 standalone placements with 66 configs, and 4 methods of masonry with 16 configs each. Before k9 the count was 2716.
+    // Roadmap items k82, k95 and k96 add legalize with 1 config, polygon-blf with 3 and polygon-gls with 2. Before them the count was 2846. The front chain (k93) adds 2 configs of circles.
     const placements = 1 + SKYLINE_RULES.length * 4 + (1 + SHELF_FITS.length) + MAXRECTS_RULES.length * 4 + GUILLOTINE_CHOICES.length * GUILLOTINE_SPLITS.length * 4 + BOTTOM_LEFT_RULES.length + BEST_FIT_SIDES.length;
     // Roadmap item k213 adds the optional stage compact with 3 options. Each config but those of hole-degree and circle-quasi-physical has 4 forms. Before k213 the base count was that of one form.
-    const circleOnly = BigInt(HOLE_DEGREE_MAX_STEPS + 1 + 2 * 1025);
+    const circleOnly = BigInt(HOLE_DEGREE_MAX_STEPS + 1 + 2 * 1025 + 2);
     // Roadmap item k217 adds 6 physical passes to the stage refine for each placement of rectangles, and 2 passes to the stage compact. Before k217 the base count was 2260947.
-    expect(counts.base).toBe(6n * BigInt(7 * ((SORT_ORDERS.length + GRAPH_ORDERS.length + BIN_ORDERS.length) * 181 * placements + SORT_ORDERS.length * 64) + 11 * 2846) + circleOnly);
+    expect(counts.base).toBe(6n * BigInt(7 * ((SORT_ORDERS.length + GRAPH_ORDERS.length + BIN_ORDERS.length) * 181 * placements + SORT_ORDERS.length * 64) + 11 * 2852) + circleOnly);
     expect(counts.meta.map((m) => m.option.id)).toEqual(["portfolio", "cell-portfolio", "select", "aspect-fit", "restarts", "bbox", "ruin-recreate", "overlap-min", "anneal", "genetic", "tabu", "climb", "threshold", "record", "late", "relax", "relax-pull", "force", "side-anchors"]);
     expect(counts.meta.find((m) => m.option.id === "cell-portfolio")!.lists).toBe(1n);
   });
@@ -486,7 +489,7 @@ describe("the range of pack.gap on sampled pairs (k118)", () => {
 
 describe("the strata of k115", () => {
   // Roadmap item k212 adds the 4 strata of the walks.
-  it("gives 57 strata of packSpace, and their counts sum to the count of the space", () => {
+  it("gives the strata of packSpace, and their counts sum to the count of the space", () => {
     const counts = spaceCounts(packSpace);
     const strata = strataOf(packSpace, counts);
     expect(strata.map((s) => s.id)).toEqual([
@@ -538,6 +541,10 @@ describe("the strata of k115", () => {
       "treemap-shelf:1",
       "treemap-voronoi:1",
       "word-spiral:1",
+      "polygon-blf:1",
+      "polygon-gls:1",
+      "front-chain:1",
+      "legalize:1",
       "portfolio:2",
       "portfolio:3",
       "portfolio:4",
@@ -658,7 +665,8 @@ describe("the strata of k115", () => {
     const without = Object.entries(a.summary.strata!).filter(([, s]) => s.pairs === 0).map(([id]) => id);
     // The physical passes and the passes of the stage compact of k217 changed the draws. Before it the strata with no pair were hole-degree:1, circle-quasi-physical:1, circle-threshold:1, corner-points:1, extreme-points:1, width-reduction:1, beam:1, binary-height:1.
     // Roadmap item k9 adds 15 placements of the zoo. Before it the strata with no pair were hole-degree:1, circle-quasi-physical:1, circle-threshold:1, skyline-score:1, width-reduction:1, beam:1, masonry:1, treemap:1.
-    expect(without).toEqual(["hole-degree:1", "circle-quasi-physical:1", "circle-threshold:1", "skyline-score:1", "width-reduction:1", "beam:1", "treemap:1", "rank-maxrects:1", "insertion:1"]);
+    // Roadmap items k82, k93, k95 and k96 add 4 placements. Before it the strata with no pair were hole-degree:1, circle-quasi-physical:1, circle-threshold:1, skyline-score:1, width-reduction:1, beam:1, treemap:1, rank-maxrects:1, insertion:1.
+    expect(without).toEqual(["hole-degree:1", "circle-quasi-physical:1", "circle-threshold:1", "skyline-score:1", "width-reduction:1", "beam:1", "treemap:1", "rank-maxrects:1", "insertion:1", "front-chain:1"]);
     for (const [id, s] of Object.entries(a.summary.strata!)) expect([id, s.pairs, s.missed]).toEqual(without.includes(id) ? [id, 0, 1] : [id, 1, 0]);
     // Before L34 the count of rows:1 was 905. The 6 sort orders of k210 double it. Before k210 the count was 1086.
     // The 4 forms of the stage compact of k213 multiply it by 4. Before k213 the count was 2172.
@@ -682,7 +690,7 @@ describe("the strata of k115", () => {
     const at = strata.indexOf("hole-degree:1");
     const tries = 60;
     // Roadmap item k142: a standalone stratum accepts few inputs, so it draws many. The stratum of circle-threshold (k100) accepts no input. This test counts only the draws of hole-degree:1.
-    const outside = new Set<string | null>(["circle-threshold", "sleator", "shelf-breaks", "shelf-online", "shelf-split-fit", "shelf-floor-ceiling", "shelf-knapsack", "corner-points", "extreme-points", "skyline-score", "five-block", "width-reduction", "global-place", "maxrects-evolved", "beam", "exact-strip", "binary-height", "near-rects", "phi-nlp", "raster-nofit", "learned-order", "masonry", "treemap", "flex-wrap", "flex-grow", "justified-rows", "ragged-breaks", "rows-stack", "shelf-harmonic", "shelf-lookahead", "rank-maxrects", "reverse-fit", "steinberg", "insertion", "grid-template", "treemap-shelf", "treemap-voronoi", "word-spiral"]);
+    const outside = new Set<string | null>(["circle-threshold", "sleator", "shelf-breaks", "shelf-online", "shelf-split-fit", "shelf-floor-ceiling", "shelf-knapsack", "corner-points", "extreme-points", "skyline-score", "five-block", "width-reduction", "global-place", "maxrects-evolved", "beam", "exact-strip", "binary-height", "near-rects", "phi-nlp", "raster-nofit", "learned-order", "masonry", "treemap", "flex-wrap", "flex-grow", "justified-rows", "ragged-breaks", "rows-stack", "shelf-harmonic", "shelf-lookahead", "rank-maxrects", "reverse-fit", "steinberg", "insertion", "grid-template", "treemap-shelf", "treemap-voronoi", "word-spiral", "polygon-blf", "polygon-gls", "front-chain", "legalize"]);
     const space = {
       ...packSpace,
       stages: packSpace.stages.filter((s) => s.name !== "combine").map((s) => ({ ...s, options: s.options.filter((o) => !(s.name === "placement" && outside.has(o.id))) })),

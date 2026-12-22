@@ -240,6 +240,9 @@ export const STANDALONE_ENTRIES: readonly BenchEntry[] = Object.freeze([
   { id: "treemap-spiral", strategy: "treemap", options: { method: "spiral" } },
   { id: "treemap-hilbert", strategy: "treemap", options: { method: "hilbert" } },
   { id: "treemap-moore", strategy: "treemap", options: { method: "moore" } },
+  { id: "polygon-blf", strategy: "polygon-blf", options: {} },
+  { id: "polygon-gls", strategy: "polygon-gls", options: {} },
+  { id: "legalize", strategy: "legalize", options: {} },
   { id: "flex-wrap", strategy: "flex-wrap", options: {} },
   { id: "flex-grow", strategy: "flex-grow", options: {} },
   { id: "justified-greedy", strategy: "justified-rows", options: { method: "greedy" } },
@@ -269,6 +272,9 @@ export const STANDALONE_IDS: ReadonlySet<string> = new Set(STANDALONE_ENTRIES.ma
 
 /** The entries that pack only a strip. Each one refuses a container with a free area or a free aspect. */
 const STRIP_ONLY: ReadonlySet<string> = new Set([
+  "polygon-blf",
+  "polygon-gls",
+  "legalize",
   "flex-wrap",
   "flex-grow",
   "justified-greedy",

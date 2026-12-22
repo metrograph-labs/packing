@@ -1,4 +1,4 @@
-import { allStrategies, checkHard, columnsCssBalance, cssGridLanes, cssGridSparse, flexWrap, flexWrapGrow, gridTemplateLayout, insertionPack, justifiedRows, masonryDifferencing, measure, outputHash, packWith, raggedBreaks, rankMaxRects, reverseFit, rowsStack, shelfHarmonic, shelfLookahead, standaloneStrategies, sideAnchorsStrategy, STANDALONE_MAX_ITEMS, steinbergStrip, treemapShelf, treemapVoronoiPack, UnsupportedCell, wordSpiral, type PackInput, type PackOutput } from "@mark1russell7/packing";
+import { allStrategies, checkHard, columnsCssBalance, cssGridLanes, cssGridSparse, flexWrap, flexWrapGrow, gridTemplateLayout, insertionPack, justifiedRows, legalizeNear, masonryDifferencing, measure, outputHash, packFrontChain, packPolygonBlf, packPolygonGls, packWith, POLYGON_GLS_PASSES, raggedBreaks, rankMaxRects, reverseFit, rowsStack, shelfHarmonic, shelfLookahead, sideAnchorsStrategy, STANDALONE_MAX_ITEMS, standaloneStrategies, steinbergStrip, treemapShelf, treemapVoronoiPack, UnsupportedCell, wordSpiral, type Item, type PackInput, type PackOutput } from "@mark1russell7/packing";
 import { describe, expect, it } from "vitest";
 import { STANDALONE_ENTRIES } from "../bench/entries.ts";
 
@@ -13,6 +13,9 @@ const fixed: PackInput = { container: { fixed: "size", w: 16, h: 16 }, items };
 
 const same: PackInput = { ...strip, items: SIDES.map((_, i) => ({ id: `i${i}`, w: 3, h: 2, turnable: true })) };
 const sameFixed: PackInput = { ...same, container: { fixed: "size", w: 7, h: 8 } };
+
+/** Circles in a free circle, the cell of `front-chain`. */
+const discs: PackInput = { container: { fixed: "none", shape: { kind: "circle", cx: 0, cy: 0, r: 1 } }, items: [3, 2, 2, 1].map((r, i) => ({ id: `d${i}`, w: 2 * r, h: 2 * r, shape: { kind: "circle", cx: r, cy: r, r } })) };
 
 /** The ids of the strategies that take each input of a cell, and the input. */
 const INPUTS: readonly (readonly [string, PackInput])[] = [
@@ -58,6 +61,13 @@ const INPUTS: readonly (readonly [string, PackInput])[] = [
   ["treemap-shelf", free],
   ["treemap-voronoi", free],
   ["word-spiral", free],
+  ["polygon-blf", strip],
+  ["polygon-blf", fixed],
+  ["polygon-gls", strip],
+  ["polygon-gls", fixed],
+  ["front-chain", discs],
+  ["legalize", strip],
+  ["legalize", fixed],
   ["side-anchors", strip],
   ["side-anchors", fixed],
 ];
@@ -101,20 +111,20 @@ describe("the standalone strategies", () => {
   });
 
   it("gives an UnsupportedCell for an input outside the cells", () => {
-    for (const id of ["sleator", "shelf-breaks", "shelf-online", "shelf-split-fit", "shelf-floor-ceiling", "shelf-knapsack", "corner-points", "extreme-points", "skyline-score", "five-block", "global-place", "maxrects-evolved", "beam", "exact-strip", "binary-height", "learned-order", "flex-wrap", "flex-grow", "justified-rows", "ragged-breaks", "rows-stack", "shelf-harmonic", "shelf-lookahead", "rank-maxrects", "reverse-fit", "steinberg", "insertion", "grid-template"]) expect(() => packWith(id, free), id).toThrow(UnsupportedCell);
+    for (const id of ["sleator", "shelf-breaks", "shelf-online", "shelf-split-fit", "shelf-floor-ceiling", "shelf-knapsack", "corner-points", "extreme-points", "skyline-score", "five-block", "global-place", "maxrects-evolved", "beam", "exact-strip", "binary-height", "learned-order", "flex-wrap", "flex-grow", "justified-rows", "ragged-breaks", "rows-stack", "shelf-harmonic", "shelf-lookahead", "rank-maxrects", "reverse-fit", "steinberg", "insertion", "grid-template", "polygon-blf", "polygon-gls", "legalize"]) expect(() => packWith(id, free), id).toThrow(UnsupportedCell);
     for (const id of ["masonry", "treemap", "width-reduction", "treemap-shelf", "treemap-voronoi", "word-spiral"]) expect(() => packWith(id, strip), id).toThrow(UnsupportedCell);
   });
 
   it("gives an UnsupportedCell for an input that a function refuses", () => {
     const gapped: PackInput = { ...strip, gap: 1 };
-    for (const id of ["sleator", "shelf-breaks", "shelf-online", "shelf-split-fit", "shelf-floor-ceiling", "shelf-knapsack", "corner-points", "extreme-points", "skyline-score", "five-block", "global-place", "beam", "exact-strip", "binary-height", "near-rects", "raster-nofit", "ragged-breaks", "rows-stack", "shelf-harmonic", "shelf-lookahead", "rank-maxrects", "reverse-fit", "steinberg", "insertion"]) expect(() => packWith(id, gapped), id).toThrow(UnsupportedCell);
+    for (const id of ["sleator", "shelf-breaks", "shelf-online", "shelf-split-fit", "shelf-floor-ceiling", "shelf-knapsack", "corner-points", "extreme-points", "skyline-score", "five-block", "global-place", "beam", "exact-strip", "binary-height", "near-rects", "raster-nofit", "ragged-breaks", "rows-stack", "shelf-harmonic", "shelf-lookahead", "rank-maxrects", "reverse-fit", "steinberg", "insertion", "polygon-blf", "polygon-gls"]) expect(() => packWith(id, gapped), id).toThrow(UnsupportedCell);
     // The packer maxrects keeps a gap, so its evolved form packs this input.
     expect(packWith("maxrects-evolved", gapped).placements).toHaveLength(gapped.items.length);
   });
 
   it("refuses a count of items above the limit of a search", () => {
     const many: PackInput = { ...strip, items: Array.from({ length: STANDALONE_MAX_ITEMS + 1 }, (_, i) => ({ id: `m${i}`, w: 1, h: 1 })) };
-    for (const id of ["binary-height", "learned-order", "near-rects", "phi-nlp", "raster-nofit"]) expect(() => packWith(id, many), id).toThrow(UnsupportedCell);
+    for (const id of ["binary-height", "learned-order", "near-rects", "phi-nlp", "polygon-blf", "polygon-gls", "raster-nofit"]) expect(() => packWith(id, many), id).toThrow(UnsupportedCell);
   });
 
   it("refuses a gap and too many items in a free container", () => {
@@ -122,9 +132,9 @@ describe("the standalone strategies", () => {
     expect(() => packWith("width-reduction", { ...free, items: Array.from({ length: STANDALONE_MAX_ITEMS + 1 }, (_, i) => ({ id: `m${i}`, w: 1, h: 1 })) })).toThrow(UnsupportedCell);
   });
 
-  it("packs shapes with near-rects, phi-nlp and raster-nofit", () => {
+  it("packs shapes with each packer of outlines", () => {
     const shapes: PackInput = { container: { fixed: "width", w: 12 }, items: [{ id: "c", w: 4, h: 4, shape: { kind: "circle", cx: 2, cy: 2, r: 2 } }, ...items.slice(0, 2)] };
-    for (const id of ["near-rects", "phi-nlp", "raster-nofit"]) expect(packWith(id, shapes).placements, id).toHaveLength(3);
+    for (const id of ["near-rects", "phi-nlp", "polygon-blf", "polygon-gls", "raster-nofit"]) expect(packWith(id, shapes).placements, id).toHaveLength(3);
   });
 });
 
@@ -181,5 +191,41 @@ describe("the strategies of the zoo (k9)", () => {
     expect(() => packWith("shelf-harmonic", wide, { classes: 1 })).toThrow(UnsupportedCell);
     const many: PackInput = { ...open, items: Array.from({ length: STANDALONE_MAX_ITEMS + 1 }, (_, i) => ({ id: `m${i}`, w: 1, h: 1 })) };
     for (const id of ["treemap-voronoi", "word-spiral"]) expect(() => packWith(id, many), id).toThrow(UnsupportedCell);
+  });
+});
+
+describe("the packers of outlines, circles and changes", () => {
+  const wedge = (id: string, w: number, h: number): Item => ({ id, w, h, shape: { kind: "polygon", points: [[0, 0], [w, 0], [0, h]] } });
+  const shapes: PackInput = { container: { fixed: "width", w: 12 }, items: [wedge("a", 6, 5), wedge("b", 5, 6), wedge("c", 4, 7), wedge("d", 6, 4), ...items.slice(0, 3)] };
+
+  it.each([
+    ["polygon-blf", shapes, () => packPolygonBlf(shapes, { seed: 3 })],
+    ["polygon-gls", shapes, () => packPolygonGls(shapes, { seed: 3, passes: POLYGON_GLS_PASSES })],
+    ["front-chain", discs, () => packFrontChain(discs)],
+  ] as const)("%s gives the layout of its function, and its trace has measures", (id, input, run) => {
+    const output = packWith(id, input, undefined, 3);
+    const expected = run();
+    expect(output.placements).toEqual(expected.placements);
+    expect(output.size).toEqual(expected.size);
+    expect(output.trace!.some((stage) => Object.keys(stage.measures ?? {}).length > 0)).toBe(true);
+  });
+
+  it("legalize keeps each free place of the earlier output, and a grown box moves only some boxes", () => {
+    const before = packWith("maxrects", fixed, { rule: "bl" });
+    const same = packWith("legalize", fixed, undefined, 0, { start: before });
+    expect(same.placements).toEqual(legalizeNear(fixed, before).placements);
+    const at = new Map(before.placements.map((p) => [p.id, p]));
+    for (const p of same.placements) expect([p.x, p.y], p.id).toEqual([at.get(p.id)!.x, at.get(p.id)!.y]);
+    const grown: PackInput = { ...fixed, items: items.map((item, i) => (i === 0 ? { ...item, w: item.w + 2 } : item)) };
+    const output = packWith("legalize", grown, undefined, 0, { start: before });
+    expect(breaks(grown, output)).toBe(0);
+    const moved = output.placements.filter((p) => p.x !== at.get(p.id)!.x || p.y !== at.get(p.id)!.y).length;
+    expect(moved).toBeGreaterThan(0);
+    expect(moved).toBeLessThan(items.length);
+  });
+
+  it("refuses a rectangle in a front chain and an order that legalize does not know", () => {
+    expect(() => packWith("front-chain", { ...discs, items: [...items] })).toThrow(UnsupportedCell);
+    expect(() => packWith("legalize", strip, { order: "z" })).toThrow(UnsupportedCell);
   });
 });

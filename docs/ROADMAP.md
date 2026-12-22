@@ -45,7 +45,7 @@ Status: done, done, waiting, next, done.
 | k36 | The catalog for each cell: nesting, circles, polygons, obstacles and holes. The map of `docs/research/CATALOG.md` gives the strategies and the methods of 16 cells, and a test keeps it equal to the package. | theory | done | k35, k6 |
 | k37 | Containers of each shape: a convex polygon, any polygon, a circle or an ellipse, a region with holes | strategies | done | k7, k35 |
 | k38 | Obstacles that move at a cost. The first slice is `packMovable`: a search over the places of the movable obstacles, with the cost and the height in one score | strategies | later | k7, k35 |
-| k39 | Items of other shapes: circles and polygons (nesting) | strategies | later | k7, k36 |
+| k39 | Items of other shapes: circles and polygons (nesting), as the items k90 to k104. The package has 4 packers of circles and 5 packers of outlines. The rest is the run of the nesting sets (k98) and the exact models for few polygons (k104) | strategies | in progress | k7, k36 |
 | k40 | The site: a picker for the container shape and the obstacles | site | done | k34, k37 |
 | k41 | Pack-around: the split of the free space as a stage of its own: `Split`, `Part`, `packParts`, the splits `one-region` and `obstacle-cuts` | core | done | k7, k35 |
 | k42 | The ways to split the free space: maximal empty rectangles, slabs, cuts at obstacle edges, cells, or one region with holes: the splits `maximal-rects`, `slabs`, `obstacle-cuts`, `cells` and `one-region`. `maximal-rects` has the highest fill of the splits that cut the space | strategies | done | k41, k36 |
