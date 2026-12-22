@@ -52,15 +52,44 @@ const WRAPPED: Readonly<Record<string, string>> = {
 
 /** Each exported function that gives a layout and is not a strategy, with the reason. */
 const NOT_STRATEGIES: Readonly<Record<string, string>> = {
+  columnsCssBalance: "It is a standalone function, and no strategy of the registry uses it.",
+  compactLeft: "It moves the boxes of an output, and it packs no input alone.",
+  compactUp: "It moves the boxes of an output, and it packs no input alone.",
+  cssGridDense: "It is a standalone function, and no strategy of the registry uses it.",
+  cssGridLanes: "It is a standalone function, and no strategy of the registry uses it.",
+  cssGridSparse: "It is a standalone function, and no strategy of the registry uses it.",
+  dynamicPack: "It is a standalone function, and no strategy of the registry uses it.",
+  flexWrapGrow: "It is a standalone function, and no strategy of the registry uses it.",
+  insertionPack: "It is a standalone function, and no strategy of the registry uses it.",
+  masonryDifferencing: "It is a standalone function, and no strategy of the registry uses it.",
+  masonryMultiSpan: "It is a standalone function, and no strategy of the registry uses it.",
+  packAssigned: "It packs the parts of a split with a strategy of the caller, after an assignment gave the items to the parts.",
+  packComponents: "It packs the parts of a drawn graph, and its input is not a `PackInput`.",
   packConfig: "It packs a point of packSpace, so it reads each strategy.",
   packDefault: "It packs with the default strategy of the registry.",
-  packFree: "It searches the width around the strategy of an option.",
-  packParts: "It packs the parts of a split, each with a strategy of the caller.",
-  packWith: "It packs with a strategy of the registry by id.",
   packFrames: "It packs with a strategy of the registry by id, and gives the frames of the run.",
+  packFree: "It searches the width around the strategy of an option.",
+  packGroups: "It packs each group with a strategy, from the inside to the outside.",
+  packGroupsRefusal: "It gives the reason of a refusal, and it gives no layout.",
+  packMovable: "It packs with maxrects or with a function of the caller, for many sets of the obstacle moves.",
+  packMovableRefusal: "It gives the reason of a refusal, and it gives no layout.",
+  packParts: "It packs the parts of a split, each with a strategy of the caller.",
+  packRun: "It runs the pack function of the caller with a seed and a callback of the frames.",
+  packWith: "It packs with a strategy of the registry by id.",
   packWork: "It is a measure of an output, and it gives no layout.",
+  raggedBreaks: "It is a standalone function, and no strategy of the registry uses it.",
+  rankMaxRects: "It is a standalone function, and no strategy of the registry uses it.",
+  readFrame: "It reads the output from the rectangles of a frame, and it packs nothing.",
+  reverseFit: "It is a standalone function, and no strategy of the registry uses it.",
+  rowsStack: "It is a standalone function, and no strategy of the registry uses it.",
+  shelfHarmonic: "It is a standalone function, and no strategy of the registry uses it.",
+  shelfLookahead: "It is a standalone function, and no strategy of the registry uses it.",
+  spatialShelf: "It is a standalone function, and no strategy of the registry uses it.",
+  steinbergStrip: "It is a standalone function, and no strategy of the registry uses it.",
   sweepSearch: "It is a size search that a strategy uses.",
+  treemapShelf: "It is a standalone function, and no strategy of the registry uses it.",
   viaAxes: "It turns the axes around a strategy.",
+  wordSpiral: "It is a standalone function, and no strategy of the registry uses it.",
 };
 
 /** This function gives each exported function that gives a layout: a function of an input with an output, or a function with a `pack` name. */
@@ -69,7 +98,7 @@ function layoutFunctions(): string[] {
   const dir = new URL("./", import.meta.url);
   for (const name of readdirSync(dir).filter((f) => f.endsWith(".ts") && !f.endsWith(".test.ts") && !f.endsWith(".d.ts"))) {
     const source = readFileSync(new URL(name, dir), "utf8");
-    for (const match of source.matchAll(/^export function (\w+)(?:<[^>]*>)?\(input: PackInput.*\): (?:PackOutput|\w+Result)/gm)) found.add(match[1]!);
+    for (const match of source.matchAll(/^export function (\w+)(?:<[^>]*>)?\(input: PackInput\b.*\): (?:PackOutput|\w+Result)\b/gm)) found.add(match[1]!);
   }
   return [...found].sort();
 }
@@ -109,6 +138,8 @@ describe("allStrategies", () => {
     const unknown = layoutFunctions().filter((name) => WRAPPED[name] === undefined && NOT_STRATEGIES[name] === undefined);
     expect(unknown, "Add a strategy to the registry, or add the function to NOT_STRATEGIES with its reason.").toEqual([]);
     expect(Object.entries(WRAPPED).filter(([, id]) => !listed.has(id))).toEqual([]);
+    // The scan of the sources finds functions with no `pack` name. A broken pattern finds none, and the gate then passes for each new function.
+    expect(layoutFunctions()).toEqual(expect.arrayContaining(["compactUp", "masonryLpt", "sleatorStrip"]));
   });
 
   it("has a bench entry for each rectangle strategy", () => {
