@@ -33,15 +33,25 @@ const element = (id: string, children: FakeElement[] = []): FakeElement => ({
 });
 
 /** A host whose view the test moves. */
-const hostOf = (hash = ""): DeferredHost & { near: () => void; measures: [string, number][] } => {
+const hostOf = (hash = ""): DeferredHost & { near: () => void; link: (hash: string) => void; follows: () => boolean; measures: [string, number][] } => {
   let time = 100;
+  let listener: ((hash: string) => void) | undefined;
   const host = {
     near: (): void => undefined,
     measures: [] as [string, number][],
     observe(_: HTMLElement, near: () => void) {
       host.near = near;
     },
-    hash: () => hash,
+    followHash(own: (hash: string) => void) {
+      listener = own;
+      own(hash);
+      return () => {
+        listener = undefined;
+      };
+    },
+    /** A link in the same tab. */
+    link: (next: string) => listener?.(next),
+    follows: () => listener !== undefined,
     measure(name: string, start: number) {
       host.measures.push([name, start]);
     },
@@ -82,17 +92,33 @@ describe("whenNear", () => {
     const part = element("part", [target]);
     page(part, element("other"));
     const load = vi.fn(() => Promise.resolve());
-    whenNear(asHtml(part), load, hostOf("#row"));
+    whenNear(asHtml(part), load, hostOf("row"));
     expect(load).toHaveBeenCalledTimes(1);
     await settle();
     expect(target.scrolls).toBe(1);
+  });
+
+  it("loads when a link in the same tab changes the hash to the part, and stops the calls after the load", async () => {
+    const target = element("row");
+    const part = element("part", [target]);
+    page(part, element("other"));
+    const load = vi.fn(() => Promise.resolve());
+    const host = hostOf();
+    whenNear(asHtml(part), load, host);
+    host.link("other");
+    expect(load).not.toHaveBeenCalled();
+    host.link("row");
+    expect(load).toHaveBeenCalledTimes(1);
+    await settle();
+    expect(target.scrolls).toBe(1);
+    expect(host.follows()).toBe(false);
   });
 
   it("waits for a hash of another part and for a hash with no element", () => {
     const part = element("part");
     page(part, element("other"));
     const load = vi.fn(() => Promise.resolve());
-    for (const hash of ["#other", "#gone", "#"]) whenNear(asHtml(part), load, hostOf(hash));
+    for (const hash of ["other", "gone", ""]) whenNear(asHtml(part), load, hostOf(hash));
     expect(load).not.toHaveBeenCalled();
   });
 
