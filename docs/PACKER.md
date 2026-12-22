@@ -1404,6 +1404,11 @@ Since roadmap item k64, step 4 compares a part only with the parts and the free 
 - This set does not depend on an order. Thus step 4 does not sort the parts.
 - Each new part goes at once when a part that stays holds it. Else it removes each part that it holds.
 - Only a part that stays gets an object. The new list has the parts that stay in the order of their creation.
+- The cut changes the list in place, and its work lists stay between two calls. Thus a box makes no list.
+- A free rectangle that the box does not hit takes one to four compares. One more compare tells if it touches that side of the box.
+- With the rule `bl`, a free rectangle with a lower bottom edge than the best place gets no more work.
+
+The test `src/maxrects-cut.test.ts` compares the cut with its plain definition on 10,000 cuts: the same list in the same order. A paired read on one shared computer gave 0.55 to 0.66 of the time before the change. It had 100 to 2000 boxes, a free height or a circle, and the rules `bl` and `bssf`. Such a read gives only an order of size. The CI benchmark gives the time that counts.
 
 The option `rule` chooses the free rectangle. The default is `bssf`. A lower score is better. A tie goes to the higher place, then to the left place.
 

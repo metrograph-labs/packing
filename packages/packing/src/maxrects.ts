@@ -139,81 +139,113 @@ function wireLength(pulls: readonly Pull[], x: number, y: number): number {
   return sum;
 }
 
-/** This function tells if the box `a` is fully in the box `b`. */
-function inside(a: Box, b: Box): boolean {
-  return a.x0 >= b.x0 && a.y0 >= b.y0 && a.x1 <= b.x1 && a.y1 <= b.y1;
+// The work lists of `cut`, for each side of the box (0 left, 1 right, 2 top, 3 bottom). They keep their room between two calls, so a cut
+// makes no list. The function sets the counts to 0 at its start, so no call reads the values of another call.
+/** The parts that stay so far. Each part has four numbers: its reach from the box, its range on the other axis, and its index in the order of creation. */
+const STAY: readonly number[][] = [[], [], [], []];
+const STAY_COUNT = [0, 0, 0, 0];
+/** The indexes of the kept free rectangles that touch the side. */
+const NEAR: readonly number[][] = [[], [], [], []];
+const NEAR_COUNT = [0, 0, 0, 0];
+/** For each new part in the order of creation: 0 when it goes, or its place in `STAY` plus 1. */
+const SLOTS: number[] = [];
+
+/**
+ * This function adds a part to the parts of its side, when the part stays so far. All parts of one side have the edge on
+ * the box in common. Thus a part holds another one when its reach is not less and its range has the other range in it.
+ *
+ * A part stays when no other part holds more than it, and no equal part comes before it. This rule does not use an order.
+ * Thus a new part goes when a part that stays holds it. Else it removes each part that it holds.
+ */
+function addPart(side: number, reach: number, lo: number, hi: number, index: number): void {
+  const own = STAY[side]!;
+  let count = STAY_COUNT[side]!;
+  for (let k = 0; k < count; ) {
+    const r = own[k]!;
+    if (r >= reach && own[k + 1]! <= lo && own[k + 2]! >= hi) return;
+    if (reach >= r && lo <= own[k + 1]! && hi >= own[k + 2]!) {
+      // The last part of the list takes the place of the removed part
+      count -= 4;
+      for (let n = 0; n < 4; n++) own[k + n] = own[count + n]!;
+    } else k += 4;
+  }
+  own[count] = reach;
+  own[count + 1] = lo;
+  own[count + 2] = hi;
+  own[count + 3] = index;
+  STAY_COUNT[side] = count + 4;
+}
+
+/** This function tells if a kept free rectangle holds a part of a side. */
+function heldBy(q: Box, side: number, reach: number, lo: number, hi: number): boolean {
+  if (side < 2) return q.y0 <= lo && q.y1 >= hi && (side === 0 ? -q.x0 >= reach : q.x1 >= reach);
+  return q.x0 <= lo && q.x1 >= hi && (side === 2 ? -q.y0 >= reach : q.y1 >= reach);
 }
 
 /**
  * This function cuts each free rectangle that the box `b` hits into at most four parts. A part with a side less than
  * `minW` or `minH` goes, because no box fits in it. A part that is in another rectangle of the list goes.
- * The function gives the new list and the number of free rectangles that the box hit. The waste map of `packSkyline` also uses it.
+ * The function changes the list `free`, and it gives the same list with the number of free rectangles that the box hit.
+ * The waste map of `packSkyline` also uses it.
  */
 export function cut(free: Box[], b: Box, minW: number, minH: number): { free: Box[]; hits: number } {
-  const kept: Box[] = [];
   // A part spans the box on one axis and touches the box on the other axis. Thus a part of one side is not in a part of
-  // another side. A kept rectangle with the part in it has an edge on the same side of the box.
-  const near: Box[][] = [[], [], [], []];
-  // For each side of the box (0 left, 1 right, 2 top, 3 bottom), the parts that stay so far. Each part has five numbers
-  // in the list: its four edges and its index in the order of creation.
-  const stay: number[][] = [[], [], [], []];
+  // another side. A kept rectangle with the part in it has an edge on the same side of the box, and it is not beside the box on the other axis.
+  for (let side = 0; side < 4; side++) STAY_COUNT[side] = NEAR_COUNT[side] = 0;
+  const { x0: bx0, y0: by0, x1: bx1, y1: by1 } = b;
+  let kept = 0;
   let made = 0;
   let hits = 0;
-  // A part stays when no other part holds more than it, and no equal part comes before it. This rule does not use an order.
-  // Thus a new part goes when a part that stays holds it. Else it removes each part that it holds.
-  const add = (side: number, x0: number, y0: number, x1: number, y1: number): void => {
-    if (x1 - x0 < minW || y1 - y0 < minH) return;
-    const own = stay[side]!;
-    for (let k = 0; k < own.length; ) {
-      const qx0 = own[k]!;
-      const qy0 = own[k + 1]!;
-      const qx1 = own[k + 2]!;
-      const qy1 = own[k + 3]!;
-      if (x0 >= qx0 && y0 >= qy0 && x1 <= qx1 && y1 <= qy1) return;
-      if (qx0 >= x0 && qy0 >= y0 && qx1 <= x1 && qy1 <= y1) {
-        // The last part of the list takes the place of the removed part
-        const last = own.length - 5;
-        if (k !== last) for (let n = 0; n < 5; n++) own[k + n] = own[last + n]!;
-        own.length = last;
-      } else k += 5;
-    }
-    own.push(x0, y0, x1, y1, made++);
-  };
-  for (const f of free) {
-    if (b.x0 >= f.x1 || b.x1 <= f.x0 || b.y0 >= f.y1 || b.y1 <= f.y0) {
-      kept.push(f);
-      if (f.x1 === b.x0) near[0]!.push(f);
-      if (f.x0 === b.x1) near[1]!.push(f);
-      if (f.y1 === b.y0) near[2]!.push(f);
-      if (f.y0 === b.y1) near[3]!.push(f);
+  for (let i = 0; i < free.length; i++) {
+    const f = free[i]!;
+    let side = -1;
+    if (f.x1 <= bx0) side = f.x1 === bx0 ? 0 : 4;
+    else if (f.x0 >= bx1) side = f.x0 === bx1 ? 1 : 4;
+    else if (f.y1 <= by0) side = f.y1 === by0 ? 2 : 4;
+    else if (f.y0 >= by1) side = f.y0 === by1 ? 3 : 4;
+    if (side >= 0) {
+      if (side < 4) NEAR[side]![NEAR_COUNT[side]!++] = kept;
+      if (kept !== i) free[kept] = f;
+      kept++;
       continue;
     }
     hits++;
-    if (b.x0 > f.x0) add(0, f.x0, f.y0, b.x0, f.y1);
-    if (b.x1 < f.x1) add(1, b.x1, f.y0, f.x1, f.y1);
-    if (b.y0 > f.y0) add(2, f.x0, f.y0, f.x1, b.y0);
-    if (b.y1 < f.y1) add(3, f.x0, b.y1, f.x1, f.y1);
+    const wide = f.x1 - f.x0 >= minW;
+    const high = f.y1 - f.y0 >= minH;
+    if (high && bx0 > f.x0 && bx0 - f.x0 >= minW) addPart(0, -f.x0, f.y0, f.y1, made++);
+    if (high && bx1 < f.x1 && f.x1 - bx1 >= minW) addPart(1, f.x1, f.y0, f.y1, made++);
+    if (wide && by0 > f.y0 && by0 - f.y0 >= minH) addPart(2, -f.y0, f.x0, f.x1, made++);
+    if (wide && by1 < f.y1 && f.y1 - by1 >= minH) addPart(3, f.y1, f.x0, f.x1, made++);
   }
-  if (made === 0) return { free: kept, hits };
+  if (hits === 0) return { free, hits };
   // Each part is in the free rectangle that it comes from. Thus no kept rectangle is in a part.
   // The parts that stay go to the list in the order of creation.
-  const out: (Box | undefined)[] = new Array<Box | undefined>(made).fill(undefined);
+  for (let i = 0; i < made; i++) SLOTS[i] = 0;
   for (let side = 0; side < 4; side++) {
-    const own = stay[side]!;
-    for (let k = 0; k < own.length; k += 5) {
-      const p: Box = { x0: own[k]!, y0: own[k + 1]!, x1: own[k + 2]!, y1: own[k + 3]! };
-      let drop = false;
-      for (const q of near[side]!) {
-        if (inside(p, q)) {
-          drop = true;
-          break;
-        }
-      }
-      if (!drop) out[own[k + 4]!] = p;
+    const own = STAY[side]!;
+    const near = NEAR[side]!;
+    for (let k = 0; k < STAY_COUNT[side]!; k += 4) {
+      let held = false;
+      for (let n = 0; n < NEAR_COUNT[side]! && !held; n++) held = heldBy(free[near[n]!]!, side, own[k]!, own[k + 1]!, own[k + 2]!);
+      if (!held) SLOTS[own[k + 3]!] = 4 * k + side + 1;
     }
   }
-  for (const p of out) if (p !== undefined) kept.push(p);
-  return { free: kept, hits };
+  free.length = kept;
+  for (let i = 0; i < made; i++) {
+    const slot = SLOTS[i]! - 1;
+    if (slot < 0) continue;
+    const side = slot % 4;
+    const own = STAY[side]!;
+    const k = (slot - side) / 4;
+    const reach = own[k]!;
+    const lo = own[k + 1]!;
+    const hi = own[k + 2]!;
+    if (side === 0) free.push({ x0: -reach, y0: lo, x1: bx0, y1: hi });
+    else if (side === 1) free.push({ x0: bx1, y0: lo, x1: reach, y1: hi });
+    else if (side === 2) free.push({ x0: lo, y0: -reach, x1: hi, y1: by0 });
+    else free.push({ x0: lo, y0: by1, x1: hi, y1: reach });
+  }
+  return { free, hits };
 }
 
 /** The edges of the boxes on one axis: for each coordinate, the flat list of the ranges on the other axis. */
@@ -357,6 +389,7 @@ export function runMaxRects<T>(rects: Rect<T>[], outer: Rect<T>, options: MaxRec
   const linked = rule === "wire" ? linksByRect(rects, options.links ?? []) : undefined;
   const cp = rule === "cp";
   const { score } = options;
+  const lowest = rule === "bl" && score === undefined;
   const vertical: Edges = new Map();
   const horizontal: Edges = new Map();
   const mark = (b: Box): void => {
@@ -403,6 +436,8 @@ export function runMaxRects<T>(rects: Rect<T>[], outer: Rect<T>, options: MaxRec
         for (let t = 0; t < (turns ? 2 : 1); t++) {
           const bw = t === 1 ? h : w;
           const bh = t === 1 ? w : h;
+          // With the rule `bl`, a place with a lower bottom edge than the best place loses, so its other values have no use
+          if (lowest && best !== undefined && f.y0 + bh > best.s1) continue;
           if (f.x0 + bw > f.x1 || f.y0 + bh > f.y1) continue;
           const lw = f.x1 - f.x0 - bw;
           const lh = f.y1 - f.y0 - bh;
@@ -410,7 +445,7 @@ export function runMaxRects<T>(rects: Rect<T>[], outer: Rect<T>, options: MaxRec
           for (let c = 0; c < corners; c++) {
             const right = c % 2 === 1;
             const under = c >= 2;
-            if ((right && lw === 0) || (under && lh === 0) || banned.has(8 * i + 2 * c + t)) continue;
+            if ((right && lw === 0) || (under && lh === 0) || (banned.size > 0 && banned.has(8 * i + 2 * c + t))) continue;
             const x = right ? f.x1 - bw : f.x0;
             const y = under ? f.y1 - bh : f.y0;
             let s1: number;
