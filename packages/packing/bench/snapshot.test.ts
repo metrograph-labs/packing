@@ -166,9 +166,9 @@ describe("snapshot", () => {
     const leaves = tableLeaves(SELECT_TABLE);
     expect(leaves.map((l) => l.leaf).sort()).toEqual(SELECT_LEAF_WINS.map((w) => w.leaf).sort());
     expect(new Set(leaves.map((l) => l.leaf)).size).toBe(leaves.length);
-    // The training records hold 1305 inputs of pack-screen-v1 and 720 inputs of pack-free-v1.
+    // The training records hold each input of pack-screen-v1 and of pack-free-v1. A new training changes the wins, not this count.
     expect(SELECT_LEAF_WINS.reduce((s, w) => s + w.of, 0)).toBe(1305 + 720);
-    expect(leaves[0]!.path.map((p) => p.test)).toEqual(["fixed", "count below 317", "spread below 0.02"]);
+    expect(leaves[0]!.path[0]!.test).toBe("fixed");
   });
 
   it("counts a win at a fill ratio of 1.05 with no added hard break", () => {
@@ -189,8 +189,9 @@ describe("snapshot", () => {
     const train: LeafWins = new Map(SELECT_LEAF_WINS.map((w) => [w.leaf, { wins: w.wins, of: w.of }]));
     const snap = selectSnapshot(train, [{ corpus: "t", wins: new Map([[1, { wins: 3, of: 4 }]]) }], origin);
     expect(snap.leaves).toHaveLength(SELECT_LEAF_WINS.length);
-    expect(snap.leaves.find((l) => l.leaf === 1)).toMatchObject({ member: "maxrects-bl", train: { wins: 635, of: 850 }, test: [{ corpus: "t", wins: 3, of: 4 }] });
-    train.set(0, { wins: 1, of: 15 });
+    const { wins, of } = SELECT_LEAF_WINS.find((w) => w.leaf === 1)!;
+    expect(snap.leaves.find((l) => l.leaf === 1)).toMatchObject({ train: { wins, of }, test: [{ corpus: "t", wins: 3, of: 4 }] });
+    train.set(0, { wins: SELECT_LEAF_WINS[0]!.wins + 1, of: SELECT_LEAF_WINS[0]!.of });
     expect(() => selectSnapshot(train, [], origin)).toThrow(RangeError);
   });
 

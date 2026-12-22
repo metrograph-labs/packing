@@ -1773,6 +1773,28 @@ A file `strategies-*` has a verdict for each measure of `SNAPSHOT_MEASURES`. `pa
 | `coverage.json` | `node bench/snapshot.ts coverage <folder of 40783923164> --run 40783923164 --date 2026-10-28 --release 0.2.17` | The space coverage of 5 strategies on `pack-select-v2` (k105). Each new run adds a point to the trend. The folder `sample` of a run adds the whole space (k112). |
 | `measured-entries.json` | `node bench/snapshot.ts measured <folder of 42050010460> --run 42050010460 --date 2026-11-05 --release 0.9.1` | One row for each corpus: its run, its date, and how far the records of each entry reach (k159). |
 
+### The training of the table of select
+
+The script `bench/select-train.ts` fits `SELECT_TABLE` from the records of `rows` and `maxrects-bl` on `pack-screen-v1` and `pack-free-v1`:
+
+```sh
+cd packages/packing
+node bench/select-train.ts --train <folder>=<run id> --train <folder>=<run id> --test <folder>=<run id> --test <folder>=<run id> --write
+```
+
+- The fit takes the table with the most right picks, over all tables of its tests. A tie takes the table with fewer leaves.
+- The first test is always `fixed`, because `pack` without a strategy reads that branch. A path has 3 tests or fewer, and a leaf has 10 inputs or more.
+- Each threshold is a value that other code uses: the ends of the bands of `countCell`, and `SPREAD_THRESHOLDS`.
+- The test corpora `pack-select-v1` and `pack-select-v2` only score the table: the right picks and the mean fill of the pick.
+- With `--write`, the script writes the parts between the marks `select-train:begin` and `select-train:end`, the fixture of the training inputs and a changeset.
+- A new table is a MINOR version, because the layouts of `pack` can change. New wins with the same table are a PATCH version.
+- `bench/select-train.test.ts` trains on the fixture. It fails when the committed table is not the result of the training.
+- After a new table, write the fingerprints again with `node bench/fingerprints.ts --write`. `src/select.test.ts` pins an input for each leaf, so a person adapts it.
+
+The page `/results/studies/` has no data stamp yet. A limit of 30 days needs the link of a public ruling, because it is over 14 days. `Site data` writes `select-table.json` each week while the wins of the new records are the committed wins. When a release changes these wins, the file stays old until a training writes the new wins.
+
+### The count of the measured entries
+
 The file `measured-entries.json` gives the count of the entries over the corpora:
 
 - An entry counts when it is planned and one row measures it. A refusal does not count, and a control does not count.

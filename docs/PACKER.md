@@ -274,7 +274,9 @@ const leaf = selectLeaf(selectFeatures(input)); // { leaf, pick }
 | `rect` | `true` when the container is a rectangle with no obstacle of another shape. |
 | `spread` | `spreadOf`: the standard deviation of `ln(sqrt(w * h))` over the items. |
 
-`SELECT_TABLE` is data with comments. It has 3 levels and 7 leaves. Pick 0 is `rows`, and pick 1 is `maxrects` with the rule `bl`:
+`SELECT_TABLE` is data with comments. It has 3 levels or fewer. Pick 0 is `rows`, and pick 1 is `maxrects` with the rule `bl`:
+
+<!-- select-train:begin table -->
 
 | Leaf | Path | Pick | Wins of `maxrects-bl` in the training records |
 |---:|---|---|---:|
@@ -286,9 +288,11 @@ const leaf = selectLeaf(selectFeatures(input)); // { leaf, pick }
 | 5 | free, spread 0.27 or more, a rectangle | `rows` | 7 of 50 |
 | 6 | free, spread 0.27 or more, another shape | `maxrects-bl` | 172 of 200 |
 
-- The fit used all seeds of `pack-screen-v1` and `pack-free-v1`. A win is a fill ratio of 1.05 or more with no added hard break.
+<!-- select-train:end table -->
+
+- The script `bench/select-train.ts` fits the table and writes these rows. The fit uses all seeds of `pack-screen-v1` and `pack-free-v1`. A win is a fill ratio of 1.05 or more with no added hard break.
 - The fit tests the run-time features against the wins, not the generator labels of the inputs.
-- Each threshold is in a plateau of the training accuracy. The table takes the value that other code uses: `SPREAD_THRESHOLDS` and the end of the band `100` of `countCell`.
+- The table has the most right picks of all tables with 3 tests on a path. Each threshold is a value that other code uses: `SPREAD_THRESHOLDS` and the ends of the bands of `countCell`.
 - The option `members` replaces the members, and the option `table` replaces the table. `checkSelectTable` refuses a path of more than 3 tests, a bad pick and a threshold that is not a number.
 - The output gets the trace stage `select` (`SELECT_STAGE`) as its last stage. Its measures are `move.select`, `select.member`, `select.pick.<id>`, `select.leaf` and the 4 feature values.
 - The measure `move.select` is 1 when the pick is not member 0. A flag feature is 1 for `true`, and `select.spread` has 3 decimals.
