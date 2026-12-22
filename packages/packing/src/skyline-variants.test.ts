@@ -107,6 +107,26 @@ describe("the skyline variants of k22", () => {
     expect(mw.trace!.at(-1)!.measures!["move.minWaste"]).toBe(1);
   });
 
+  it("puts a box after an obstacle that ends each window of its first free ranges", () => {
+    // After `tall`, the cells 0 to 2 start at 12. The cells of the circle end at about 13. Thus `wide` goes under the circle.
+    const input: PackInput = {
+      container: { w: 10, fixed: "width" },
+      items: [
+        { id: "tall", w: 3, h: 12 },
+        { id: "wide", w: 10, h: 5 },
+      ],
+      obstacles: [{ id: "c", region: { kind: "circle", cx: 5, cy: 15, r: 2 } }],
+    };
+    for (const options of [{}, ...VARIANTS]) {
+      const output = packWith("skyline", input, options);
+      expect(output.overflow, JSON.stringify(options)).toEqual([]);
+      expect(checkHard(input, output), JSON.stringify(options)).toEqual({ "no-overlap": 0, "in-container": 0, "locked-kept": 0, complete: 0 });
+      const wide = output.placements.find((q) => q.id === "wide")!;
+      expect(wide.y, JSON.stringify(options)).toBeGreaterThanOrEqual(17);
+      expect(wide.y, JSON.stringify(options)).toBeLessThan(17.01);
+    }
+  });
+
   it("turns a turnable item that fits only when it turns", () => {
     const input: PackInput = { container: { w: 20, fixed: "width" }, items: [{ id: "tall", w: 30, h: 10, turnable: true }, { id: "b", w: 10, h: 10 }] };
     const output = packWith("skyline", input, { rotate: true });
