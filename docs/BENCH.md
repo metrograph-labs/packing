@@ -433,6 +433,7 @@ A scan of the code gave 18 functions that look like functions of a shared packag
 | `sleatorCase` of `bench/sleator.ts` | Moved: it takes its sizes from `int` of `@mark1russell7/rigor-generators` |
 | `shuffleRange`, `shuffle` of `src` and `int` of `bench/adversary.ts` | Stay: they read one source of numbers in a hot loop, and `int` of the home needs its own object |
 | `regionBounds` of the site | Moved to `boundsOf` of `@mark1russell7/layout-contract` |
+| `signTestP` of `bench/promote.ts` | Stays: `signTest` of the home gives the same verdicts, but the p differs after the 12th digit. Then the replay of a stored verdict is not equal |
 | `bootstrapMedian` | Stays: a run with the median `Infinity` counts here, and the home leaves it out |
 | `corpus`, `anchorCorpusText`, `generateInput` of `bench/sample-space.ts` and of the site | Stay: the home `rigor-generators` has no corpus. They use the manifest and the family registry of `@mark1russell7/layout-contract` |
 | `strataOf` | Stays: no home function. The area that fits is `@mark1russell7/strategy-space` |

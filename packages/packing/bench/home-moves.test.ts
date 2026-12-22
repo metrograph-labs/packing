@@ -6,7 +6,7 @@ import * as statistics from "@mark1russell7/rigor-statistics";
 import { canonicalJson, mulberry32, quantile, round3 } from "../src/index.ts";
 import { wilson } from "./coverage.ts";
 import { medianOrZero } from "./median.ts";
-import { bootstrapMedian } from "./promote.ts";
+import { bootstrapMedian, signTestP } from "./promote.ts";
 import { sleatorCase } from "./sleator.ts";
 
 // The functions of this package that look like functions of a shared home. docs/BENCH.md "The home functions" has the list.
@@ -93,6 +93,21 @@ describe("a function with an equal in the home gives the values of the home", ()
 });
 
 describe("the functions with another behavior than the function of the home", () => {
+  it("signTestP stays for the replay of a stored verdict: the verdicts of the home are the same, and the last digits of the p differ", () => {
+    const flips: string[] = [];
+    let lastDigits = 0;
+    for (let n = 0; n <= 200; n++) {
+      for (let better = 0; better <= n; better++) {
+        const own = signTestP(better, n - better);
+        const home = statistics.signTest(better, n - better);
+        if ([0.001, 0.01, 0.05, 0.1].some((level) => own < level !== home < level) || Math.abs(own - home) > 1e-12 * home) flips.push(`${better} of ${n}`);
+        if (own !== home) lastDigits += 1;
+      }
+    }
+    expect(flips).toEqual([]);
+    expect(lastDigits).toBeGreaterThan(0);
+  });
+
   it("bootstrapMedian keeps a run with the median Infinity, and the home leaves it out", () => {
     const ratios = [0.9, Infinity, Infinity];
     const own = bootstrapMedian(ratios, 500, 0.95, 7)!;
