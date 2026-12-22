@@ -28,6 +28,7 @@ import type { CircleQuasiPhysicalOptions } from "./circle-quasi-physical.ts";
 import { BEST_FIT_SIDES } from "./best-fit.ts";
 import { BOTTOM_LEFT_RULES } from "./bottom-left.ts";
 import type { ExactStripOptions } from "./exact-strip.ts";
+import { WIDTH_REDUCTION_TRIALS, WIDTH_REDUCTION_WIDTHS, type WidthReductionOptions } from "./width-reduction.ts";
 import { FIVE_BLOCK_NODE_LIMIT, type FiveBlockOptions } from "./five-block.ts";
 import { HOLE_DEGREE_MAX_STEPS, type HoleDegreeStrategyOptions } from "./hole-degree.ts";
 import type { NearRectsOptions } from "./near-rects.ts";
@@ -175,7 +176,10 @@ const TABU_PARAMS: readonly SpaceParam[] = [
  * The placements of the standalone strategies of roadmap item k142. Each one goes with the order `input` and the size search `none`, because it does its own search.
  * A composite finds only a member of the registry, so `packConfig` refuses a composite with one of these members.
  */
-const STANDALONE_PLACEMENTS: readonly string[] = ["sleator", "shelf-breaks", "shelf-online", "shelf-split-fit", "shelf-floor-ceiling", "shelf-knapsack", "five-block", "beam", "exact-strip", "binary-height", "near-rects", "raster-nofit", "masonry", "treemap"];
+const STANDALONE_PLACEMENTS: readonly string[] = ["sleator", "shelf-breaks", "shelf-online", "shelf-split-fit", "shelf-floor-ceiling", "shelf-knapsack", "five-block", "width-reduction", "beam", "exact-strip", "binary-height", "near-rects", "raster-nofit", "masonry", "treemap"];
+
+/** The values of the param `widths` of `width-reduction`. The largest value is the default of the strategy. */
+const WIDTH_REDUCTION_COUNTS: readonly number[] = [24, 48, WIDTH_REDUCTION_WIDTHS];
 
 /** The values of the param `nodeLimit` of `five-block`. The largest value is the default of the strategy. */
 const FIVE_BLOCK_NODE_LIMITS: readonly number[] = [2000, 20000, FIVE_BLOCK_NODE_LIMIT];
@@ -346,6 +350,7 @@ const STAGES: readonly SpaceStage[] = [
       { id: "shelf-floor-ceiling", params: [], supports: RECT_ONLY },
       { id: "shelf-knapsack", params: [], supports: RECT_ONLY },
       { id: "five-block", params: [{ name: "nodeLimit", kind: "enum", values: [...FIVE_BLOCK_NODE_LIMITS], default: FIVE_BLOCK_NODE_LIMIT }], supports: RECT_ONLY },
+      { id: "width-reduction", params: [{ name: "widths", kind: "enum", values: [...WIDTH_REDUCTION_COUNTS], default: WIDTH_REDUCTION_WIDTHS }, { name: "trials", kind: "int", min: 1, max: 256, scale: "log", default: WIDTH_REDUCTION_TRIALS }], supports: RECT_ONLY },
       { id: "beam", params: [{ name: "width", kind: "int", min: 1, max: 64, scale: "log", default: BEAM_WIDTH }], supports: RECT_ONLY },
       { id: "exact-strip", params: [{ name: "nodeLimit", kind: "enum", values: [...EXACT_NODE_LIMITS], default: EXACT_STRATEGY_NODE_LIMIT }], supports: RECT_ONLY },
       { id: "binary-height", params: [{ name: "trials", kind: "int", min: 1, max: 1024, scale: "log", default: BINARY_HEIGHT_TRIALS }], supports: RECT_ONLY },
@@ -436,6 +441,7 @@ const SINGLE: Readonly<Record<string, StrategyConfig>> = {
   "shelf-floor-ceiling": baseConfig("shelf-floor-ceiling"),
   "shelf-knapsack": baseConfig("shelf-knapsack"),
   "five-block": baseConfig("five-block"),
+  "width-reduction": baseConfig("width-reduction"),
   beam: baseConfig("beam"),
   "exact-strip": baseConfig("exact-strip"),
   "binary-height": baseConfig("binary-height"),
@@ -680,6 +686,7 @@ export const PACK_SPACE_OPTIONS: Readonly<Record<string, Readonly<Record<string,
   "shelf-floor-ceiling": {},
   "shelf-knapsack": {},
   "five-block": { nodeLimit: "placement.five-block.nodeLimit" } satisfies Places<FiveBlockOptions>,
+  "width-reduction": { widths: "placement.width-reduction.widths", trials: "placement.width-reduction.trials", seed: null } satisfies Places<WidthReductionOptions>,
   beam: { width: "placement.beam.width" } satisfies Places<BeamOptions>,
   "exact-strip": { nodeLimit: "placement.exact-strip.nodeLimit" } satisfies Places<ExactStripOptions>,
   "binary-height": { trials: "placement.binary-height.trials", seed: null, precision: null } satisfies Places<BinaryHeightOptions>,
@@ -718,6 +725,7 @@ export const PACK_SPACE_LEFT_OUT: Readonly<Record<string, string>> = Object.free
   "pack.links": "It is a list of the links between the rectangles of the input. Only a graph order reads it. It is data, not a choice.",
   "pack.turnable": "It is a set of rectangles of the input. The `rotate` params of `maxrects`, `skyline` and `guillotine` make it.",
   "pack.turned": "It is a set that `pack` fills with the turned rectangles. It holds a result, not a choice.",
+  "width-reduction.seed": SEED_ARGUMENT,
   "binary-height.seed": SEED_ARGUMENT,
   "binary-height.precision": "It is a length, so one range does not fit each input. The default stops the search.",
   "near-rects.seed": SEED_ARGUMENT,

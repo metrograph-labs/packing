@@ -15,6 +15,7 @@ import { shelfOnline, shelfOnlineRefusal, type ShelfOnlineOptions } from "./shel
 import { shelfFloorCeiling, shelfKnapsack, shelfLevelsRefusal, shelfSplitFit, type ShelfLevelsResult } from "./shelf-levels.ts";
 import { sleatorRefusal, sleatorStrip } from "./sleator.ts";
 import { assertSupported, UnsupportedCell, type PackContext, type Strategy, type Supports } from "./strategy.ts";
+import { packWidthReduction, WIDTH_REDUCTION_TRIALS, WIDTH_REDUCTION_WIDTHS, widthReductionRefusal, type WidthReductionOptions } from "./width-reduction.ts";
 import {
   treemapPack,
   treemapPivotMiddle,
@@ -27,7 +28,7 @@ import {
   type TreemapLayout,
 } from "./treemap.ts";
 
-/** The largest count of items that `binary-height`, `near-rects` and `raster-nofit` take. Their search time grows fast with the count. */
+/** The largest count of items that `binary-height`, `width-reduction`, `near-rects` and `raster-nofit` take. Their search time grows fast with the count. */
 export const STANDALONE_MAX_ITEMS = 256;
 
 /** The node limit of the strategy `exact-strip`. The function `exactStrip` has a higher limit of its own. */
@@ -181,6 +182,23 @@ export const fiveBlockStrategy: Strategy<FiveBlockOptions> = {
     const reason = fiveBlockRefusal(input);
     if (reason !== null) throw refusal(reason);
     return refusing(() => packFiveBlock(input, options).output);
+  },
+};
+
+/** The strategy `width-reduction`: `packWidthReduction` for a free width and a free height. The context gives the seed. */
+export const widthReductionStrategy: Strategy<WidthReductionOptions> = {
+  id: "width-reduction",
+  family: "width-reduction",
+  catalog: ["width-dynamic-reduction"],
+  supports: FREE_SUPPORTS,
+  defaults: { widths: WIDTH_REDUCTION_WIDTHS, trials: WIDTH_REDUCTION_TRIALS },
+  deterministic: true,
+  pack(input: PackInput, options: WidthReductionOptions, context: PackContext): PackOutput {
+    assertSupported(widthReductionStrategy.supports, input);
+    assertCount(input);
+    const reason = widthReductionRefusal(input);
+    if (reason !== null) throw refusal(reason);
+    return refusing(() => packWidthReduction(input, { seed: context.seed, ...options }).output);
   },
 };
 
@@ -373,4 +391,4 @@ export const sideAnchorsStrategy: Strategy<SideAnchorStrategyOptions> = {
 /**
  * The single strategies that a bench entry reaches by id. Each corpus run skips the cells that a strategy does not support.
  */
-export const standaloneStrategies: readonly Strategy[] = /* @__PURE__ */ Object.freeze([sleatorStrategy, shelfBreaksStrategy, shelfOnlineStrategy, shelfSplitFitStrategy, shelfFloorCeilingStrategy, shelfKnapsackStrategy, fiveBlockStrategy, beamStrategy, exactStripStrategy, binaryHeightStrategy, nearRectsStrategy, rasterNofitStrategy, masonryStrategy, treemapStrategy] as Strategy[]);
+export const standaloneStrategies: readonly Strategy[] = /* @__PURE__ */ Object.freeze([sleatorStrategy, shelfBreaksStrategy, shelfOnlineStrategy, shelfSplitFitStrategy, shelfFloorCeilingStrategy, shelfKnapsackStrategy, fiveBlockStrategy, widthReductionStrategy, beamStrategy, exactStripStrategy, binaryHeightStrategy, nearRectsStrategy, rasterNofitStrategy, masonryStrategy, treemapStrategy] as Strategy[]);

@@ -143,6 +143,11 @@ export const STRATEGY_STAGES: Readonly<Record<string, StageInfo>> = {
     rule: "Take boxes of one size. Cut the container into four blocks around a middle block, split each block again, and fill the last blocks with grids.",
     cost: "at most 200,000 splits",
   },
+  "width-reduction": {
+    stage: "size-search",
+    rule: "Start with a wide strip. Look for a better layout at one width, then make the strip narrower, and keep the best layout.",
+    cost: "at most 96 widths with 32 orders each, and more after each gain",
+  },
   beam: {
     stage: "placement",
     rule: "Keep the `width` best partial layouts. Give each state one more box in its lowest valley, and rank the children by a greedy completion.",

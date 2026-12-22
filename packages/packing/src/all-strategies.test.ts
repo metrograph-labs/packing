@@ -27,6 +27,7 @@ async function exportedIds(): Promise<Map<string, string>> {
 /** Each exported function that a strategy of the registry wraps, with the id of that strategy. */
 const WRAPPED: Readonly<Record<string, string>> = {
   packFiveBlock: "five-block",
+  packWidthReduction: "width-reduction",
   beamStrip: "beam",
   columnsLinearPartition: "masonry",
   exactStrip: "exact-strip",

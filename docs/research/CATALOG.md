@@ -322,7 +322,7 @@ The general method is a search over widths: pack at each width, and keep the wid
 | `exact-huang-korf-precision` | High-precision rectangles | Do the search over relative places when the sizes are not small integers. | Huang 2011 | area | exponential | exact: `OPT` | planned | k33 |
 | `cp-min-area` | Constraint model for the enclosing rectangle | Do `cp-search-strategies` for each candidate rectangle in order of area. | Simonis 2008, Simonis 2011 | area | exponential | exact: `OPT` | planned | k33 |
 | `rpamp-reduction` | Reduction to strip and knapsack problems | Reduce the area problem to strip packing with candidate widths, and to knapsack problems. | Bortfeldt 2013 | area | candidates x strip heuristic | — | planned | k33 |
-| `width-dynamic-reduction` | Dynamic reduction | Change the area problem into a series of fixed containers. Choose each next container from the result of the last one. Pack each with the rule "least injury first". | He 2015 | area | containers x pack | — | planned | new item |
+| `width-dynamic-reduction` | Dynamic reduction | Change the area problem into a series of fixed containers. Choose each next container from the result of the last one. Pack each with the rule "least injury first". | He 2015 | area | containers x pack | — | implemented | k87 |
 
 Notes:
 

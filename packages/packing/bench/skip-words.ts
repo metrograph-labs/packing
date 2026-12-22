@@ -90,6 +90,12 @@ export const SKIP_ROWS: readonly SkipRow[] = [
     why: "The search for a gap reads one skyline, and the strategy `skyline` reads `FreeSpace` for each shape. Item k169 lifts it.",
   },
   {
+    entries: ["width-reduction"],
+    reasons: SHAPES,
+    word: "not done",
+    why: "The decoder reads one skyline of a rectangle, and `FreeSpace` knows each shape.",
+  },
+  {
     entries: ["masonry-lpt", "masonry-shortest"],
     reasons: SHAPES,
     word: "not done",

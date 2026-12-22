@@ -46,4 +46,5 @@ export const STRATEGY_FINGERPRINT: Readonly<Record<string, string>> = {
   "sleator": "ead53b36f9af6fa9",
   "tabu": "033d1135cbec688b",
   "treemap": "8561763e901d5d10",
+  "width-reduction": "6a8670be665b409e",
 };

@@ -42,7 +42,7 @@ const DISCS: readonly Item[] = [disc("a", 3), disc("b", 2), disc("c", 2), disc("
 
 /** The strategies that pack only circles, and the strategies that a free container gives their size. */
 const CIRCLES: readonly string[] = ["hole-degree", "circle-quasi-physical"];
-const FREE: readonly string[] = ["masonry", "treemap"];
+const FREE: readonly string[] = ["masonry", "treemap", "width-reduction"];
 
 /** The options that keep a search short, or that a strategy needs for a call. */
 const RUN_OPTIONS: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
@@ -280,7 +280,7 @@ const check = checkCatalog(strategyCatalog, live, { spaces: [packSpace], paramRo
 describe("the strategy catalog (k144)", () => {
   it("has each strategy of the engine, with a line and the live fields", () => {
     expect(strategyCatalog.strategies.map((e) => e.id).sort()).toEqual(allStrategies.map((s) => s.id).sort());
-    expect(strategyCatalog.strategies).toHaveLength(37);
+    expect(strategyCatalog.strategies).toHaveLength(38);
     for (const s of allStrategies) {
       const entry = entries.get(s.id)!;
       expect({ family: entry.family, kind: entry.kind, supports: entry.supports, deterministic: entry.deterministic }, s.id).toEqual({ family: s.family, kind: s.kind, supports: s.supports, deterministic: s.deterministic });
@@ -301,6 +301,7 @@ describe("the strategy catalog (k144)", () => {
     for (const key of ["binary-height", "near-rects", "raster-nofit"]) {
       expect(() => packWith(key, strip(many(STANDALONE_MAX_ITEMS + 1))), key).toThrow(UnsupportedCell);
     }
+    expect(() => packWith("width-reduction", { container: { fixed: "none" }, items: many(STANDALONE_MAX_ITEMS + 1) })).toThrow(UnsupportedCell);
     expect(() => packWith("exact-strip", strip(many(EXACT_STRIP_MAX_ITEMS + 1)))).toThrow(UnsupportedCell);
     expect(() => packWith("exact-strip", { container: { w: EXACT_STRIP_MAX_SIDE * 2, fixed: "width" }, items: [{ id: "a", w: EXACT_STRIP_MAX_SIDE + 1, h: 1 }] })).toThrow(UnsupportedCell);
   });

@@ -46,6 +46,7 @@ const OPERATORS: readonly Operator[] = [
   placement("shelf-floor-ceiling", { source: "literature", cite: "Lodi 1999", test: test("shelf-levels"), summary: "Each level takes items on its floor from the left and under its ceiling from the right, by best fit." }),
   placement("shelf-knapsack", { source: "literature", cite: "Lodi 1999", test: test("shelf-levels"), summary: "The tallest item left opens a level, and a 0-1 knapsack on the area fills the rest of its width." }),
   placement("five-block", { source: "literature", cite: "Birgin 2010", test: test("five-block"), summary: "Four cuts make four blocks around a block in the middle, and each block splits again until it is a grid of boxes of one size." }),
+  placement("width-reduction", { source: "literature", cite: "He 2015", test: test("width-reduction"), summary: "A strip gets narrower step by step, and a swap search looks for a better layout at each width." }),
   placement("beam", { source: "literature", cite: "Wen 2025", test: test("beam"), summary: "A beam search on a skyline keeps the best partial layouts at each step." }),
   placement("exact-strip", { source: "literature", cite: "Scheithauer 1997, Martello 2003", test: test("exact-strip"), summary: "A branch and bound places one item at a time on the corners of a staircase." }),
   placement("binary-height", { source: "literature", cite: "Zhang 2013", test: test("binary-height"), summary: "A binary search on the height of the strip tests each height with fast packers." }),

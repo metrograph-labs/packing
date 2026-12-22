@@ -42,7 +42,7 @@ type Place = readonly [x: number, y: number, turned: 0 | 1];
 /** The two cuts of the width and the two cuts of the height. The order is `x1`, `x2`, `y1`, `y2`. */
 type Cuts = readonly [number, number, number, number];
 
-/** What the search knows approximately one container: the most boxes so far, the depth of the search, and the cuts of the best split. */
+/** What the search knows of one container: the most boxes so far, the depth of the search, and the cuts of the best split. */
 interface State {
   count: number;
   depth: number;
