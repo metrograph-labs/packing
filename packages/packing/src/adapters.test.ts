@@ -247,6 +247,26 @@ describe("the adapters", () => {
     expect(output.placements.map((p) => p.id)).toEqual(["ok"]);
   });
 
+  it("put the items whose widths have the width of the container as their sum in one row", () => {
+    // 1 - 0.9 is less than 0.1, and 0.1 + 0.2 is more than 0.3: each float sum has a rounding error
+    const cases: [number, number[]][] = [[1, [0.9, 0.1]], [0.3, [0.2, 0.1]], [0.3, [0.1, 0.2]], [0.7, [0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1]]];
+    const round: PackInput["obstacles"] = [{ id: "o", region: { kind: "circle", cx: 0.1, cy: 5, r: 0.05 } }];
+    for (const [w, widths] of cases) {
+      const items: Item[] = widths.map((x, i) => ({ id: `i${i}`, w: x, h: 1 }));
+      for (const [id, options] of [["rows", {}], ["shelf", {}], ["shelf", { fit: "next" }], ["shelf", { fit: "first" }], ["shelf", { fit: "best" }]] as const) {
+        for (const obstacles of [[], round]) {
+          const label = `${id} ${JSON.stringify(options)} ${w} ${obstacles.length}`;
+          const strip: PackInput = { container: { w, fixed: "width" }, items, obstacles };
+          expect(new Set(packWith(id, strip, options).placements.map((p) => p.y)), label).toEqual(new Set([0]));
+          const box: PackInput = { container: { w, h: obstacles.length > 0 ? 6 : 1, fixed: "size" }, items, obstacles };
+          const output = packWith(id, box, options);
+          expect(output.overflow, label).toEqual([]);
+          expect(checkHard(box, output), label).toEqual(ZERO);
+        }
+      }
+    }
+  });
+
   it("keep the open row of a fixed size for a later item when an item finds no place", () => {
     const items: Item[] = [{ id: "a", w: 6, h: 6 }, { id: "b", w: 6, h: 5 }, { id: "c", w: 4, h: 5 }];
     const input: PackInput = { container: { w: 10, h: 10, fixed: "size" }, items };

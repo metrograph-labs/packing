@@ -1314,6 +1314,10 @@ The strategies with a space that is not plain:
 - `skyline` gets the start and the limit of each cell from `column`. `lowestWindow` with a limit finds the lowest window where the rectangle fits under the limit of each cell.
 - `push` supports only the rectangle container.
 
+### The fit tests of the rows and the shelves
+
+The strategies `rows` and `shelf` compare the sum of the placed widths with the width of the container, with the tolerance `EPS`. Thus the widths 0.9 and 0.1 fill one row of the width 1. The height of a fixed size has the same tolerance. A free height has no tolerance, and it grows to the content.
+
 ## The shelf family
 
 Since 0.2.4 (roadmap item k21), `shelf` has the optional option `fit`. Without `fit`, `shelf` packs as in 0.2.3, and its output does not change.

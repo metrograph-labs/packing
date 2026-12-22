@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { EPS } from "@mark1russell7/layout-contract";
 import { compareRects, mulberry32, pack, packRows, Rect, SORT_ORDERS, type SortOrder } from "./index.ts";
 import { clearMoves, countMove, moveCount, MOVES } from "./moves.ts";
 import type { Vector } from "./vector.ts";
 
-// A copy of the row packing of 0.2.16: the reference for the row packing with one try and the early stop of a gap fill
+// A copy of the row packing of 0.2.16: the reference for the row packing with one try and the early stop of a gap fill.
+// It has the two later fit rules: the tolerance `EPS`, and the open row that stays for a later rectangle.
 let oldDepth = 0;
 
 function oldPackInto<T>(byOrder: Rect<T>[], region: Rect<T>, offset: Vector, order: SortOrder): void {
@@ -22,22 +24,26 @@ function oldPackInto<T>(byOrder: Rect<T>[], region: Rect<T>, offset: Vector, ord
 function oldPackRow<T>(byOrder: Rect<T>[], outer: Rect<T>, order: SortOrder): boolean {
   const row: Rect<T>[] = [];
   const fillGaps = order !== "input";
+  const right = outer.size.x + EPS;
+  const bottom = outer.fixedSize ? outer.size.y + EPS : outer.size.y;
   const rowRect = new Rect<T>();
   rowRect.size.set(outer.size.x, 0);
+  const regionHeight = (): number => (outer.fixedSize ? Math.min(rowRect.size.y, outer.size.y - rowRect.position.y) : rowRect.size.y);
   for (const rect of byOrder) {
     if (rect.wasPacked) continue;
-    if (rect.size.x > rowRect.size.x) {
-      if (outer.fixedSize && rect.size.x > outer.size.x) continue;
+    if (rowRect.position.x + rect.size.x > right) {
+      if (outer.fixedSize && rect.size.x > right) continue;
+      if (outer.fixedSize && !fillGaps && rowRect.bottom() + rect.size.y > bottom) continue;
       const outerLeft = new Rect<T>();
       outerLeft.position.setTo(rowRect.position);
-      outerLeft.size.set(outer.size.x - rowRect.position.x, rowRect.size.y);
+      outerLeft.size.set(outer.size.x - rowRect.position.x, regionHeight());
       outerLeft.fixedSize = true;
       if (fillGaps) oldPackInto(byOrder, outerLeft, outer.position, order);
       rowRect.position.set(0, rowRect.bottom());
       rowRect.size.set(outer.size.x, 0);
       row.length = 0;
     }
-    if (rowRect.position.y + rect.size.y > outer.size.y) {
+    if (rowRect.position.y + rect.size.y > bottom) {
       if (outer.fixedSize) continue;
       outer.size.y += rect.size.y;
       if (!outer.fixedWidth && !outer.size.x) outer.size.x = rect.size.x;
@@ -53,7 +59,8 @@ function oldPackRow<T>(byOrder: Rect<T>[], outer: Rect<T>, order: SortOrder): bo
       const rectInRow = row[row.length - 1]!;
       const outerLeft = new Rect<T>();
       outerLeft.position.set(rectInRow.position.x - outer.position.x, rectInRow.bottom() - outer.position.y);
-      outerLeft.size.set(rectInRow.size.x, rowRect.size.y - rectInRow.size.y);
+      const left = outer.fixedSize ? Math.min(rectInRow.size.x, outer.size.x - outerLeft.position.x) : rectInRow.size.x;
+      outerLeft.size.set(left, regionHeight() - rectInRow.size.y);
       outerLeft.fixedWidth = true;
       outerLeft.fixedSize = true;
       oldPackInto(byOrder, outerLeft, outer.position, order);
@@ -145,7 +152,7 @@ function stateOf(c: Case): unknown {
 const KINDS: OuterKind[] = ["free", "freeWithWidth", "fixedWidth", "fixedSize"];
 
 describe("the row packing with one try and the early stop of a gap fill", () => {
-  it("gives the state of the row packing of 0.2.16 for each kind of outer rectangle and each sort order", () => {
+  it("gives the state of the reference row packing for each kind of outer rectangle and each sort order", () => {
     let cases = 0;
     for (const kind of KINDS) {
       for (const order of SORT_ORDERS) {
