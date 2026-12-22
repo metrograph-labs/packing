@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { SORT_ORDERS } from "../src/index.ts";
 import { pickLargest, pointerFeatures, pointerLayout, pointerOrder, type PointerModel } from "../src/pointer-order.ts";
 import { POINTER_WEIGHTS } from "../src/pointer-weights.ts";
 import { freshInputs, heldOutSpecs } from "./gp-score.ts";
@@ -74,7 +75,7 @@ describe("the training of the pointer network", () => {
   it("reads the methods on the same inputs", () => {
     const inputs = freshInputs(SPECS, 7, 4, 20);
     const lines = readMethods(inputs, 4);
-    expect(lines.get("sorts")!.packs).toBe(11);
+    expect(lines.get("sorts")!.packs).toBe(SORT_ORDERS.length);
     expect(lines.get("learned-drawn")!.ratios.every((r, i) => r <= lines.get("learned")!.ratios[i]!)).toBe(true);
     expect(lines.get("input")!.ratios).toEqual(inputs.map((input) => orderRatio(input, input.items.map((_, i) => i))));
     expect(readPair(lines, "learned-drawn", "learned").losses).toBe(0);

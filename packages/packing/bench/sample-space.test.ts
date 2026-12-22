@@ -64,7 +64,8 @@ const ENV = { node: "v0", os: "test", arch: "x64", runner: "test", cpu: "test", 
 // The 4 shelf fits of k211 changed the draws. Before k211 the pins were 66db355601b45ab6, 20963f4950107879, 3f8e28feceedef44 and c7a8ed52072f03a8.
 // The stage compact of k213 changed the draws. Before k213 the pins were 43a83b0a6231aa99, d3f7ab76483b81d6, 864f0e079017563a and 7c8b020a5b34166f.
 // The placement phi-nlp of k99 changed one draw. Before k99 the last pin was 7c8b020a5b34166f.
-const DEFAULT_UNIFORM_IDS = ["8bbc1b0b34a1573f", "3b3c29eb6f287b93", "efe8030a0219c307", "2bba4e8ce4781dce"];
+// The placement learned-order of k89 changed the draws. Before k89 the pins were 8bbc1b0b34a1573f, 3b3c29eb6f287b93, efe8030a0219c307 and 2bba4e8ce4781dce.
+const DEFAULT_UNIFORM_IDS = ["8bbc1b0b34a1573f", "fa43cee61b70b3ff", "efe8030a0219c307", "2bba4e8ce4781dce"];
 // The table pack of select (k135) gives 2 values of the param table, not 1. Before k135 the count was 28789137749597439775634398876.
 // The option relax-pull of k137 has no clock limit. Before k137 the count was 79943291102292057106200315504.
 // Roadmap item k94 adds the base configs of circle-quasi-physical to the members of the meta configs. Before k94 the counts were 91590358728953040752342089373 and 91590358728953039561241613290.
@@ -81,7 +82,8 @@ const DEFAULT_UNIFORM_IDS = ["8bbc1b0b34a1573f", "3b3c29eb6f287b93", "efe8030a02
 // Roadmap item k100 adds the base configs of circle-threshold to the members. Before k100 the counts were 13306091592741011735175100753290 and 13306091592741011731572875685810.
 // Roadmap item k99 adds the base configs of phi-nlp to the members. Before k99 the counts were 3021498328324932091789369582890 and 3021498328324932089225835783210.
 // The methods hilbert and moore of treemap (k27) add base configs to the members. Before them the counts were 13431069307810380210216202534890 and 13431069307810380206606111100810.
-const CLOCK_FREE_META = 15772153080973770242218540409960226n;
+// Roadmap item k89 adds the base configs of learned-order. Before k89 the counts were 15772153080973770242218540409960226 and 15772153080973770242195223351943890.
+const CLOCK_FREE_META = 15951956076078620827574058185944866n;
 // Roadmap item k29 adds the base config of shelf-breaks to the members. Before k29 the counts were 97223615252208789169500820039 and 97223615252208787963100427090.
 // Roadmap item k30 adds the base configs of shelf-online to the members. Before k30 the counts were 97225989163093744903710893550 and 97225989163093743697304199810.
 // The base config of treemap-spiral (k29) adds to the members. Before treemap-spiral the counts were 97230737123976843015729743524 and 97230737123976841809310448190.
@@ -89,7 +91,7 @@ const CLOCK_FREE_META = 15772153080973770242218540409960226n;
 // The base configs of the pivots middle and size (k27) add to the members. Before them the count was 3021312812918614678544161949010.
 // Roadmap item k211 adds 4 shelf fits to the members. Before k211 the count was 97233111173976342865585317810.
 // The members of k213 get the 4 forms of the stage compact. Before k213 the count was 3021312812918614678544161949010.
-const CLOCK_CONFIGS = 15772153080973770242195223351943890n;
+const CLOCK_CONFIGS = 15951956076078620827550665053627090n;
 
 /** A small space: the stage `a` with `x` (a param `b`) or `y`, and an optional meta option `m` with 1 or 2 ordered members. It has 3 base configs and 9 meta configs. */
 const SMALL: StrategySpace = {
@@ -416,7 +418,8 @@ describe("the sample of pairs", () => {
     // The family item-law of k190 changed the third pin. Before k190 it was 835bcfc36a31e5f3.
     // The 4 shelf fits of k211 changed the pins. Before k211 they were eee8418b2d64c90d, 2ac8900a2f37bcb8, 835bcfc36a31e5f3 and d991ad41c88721cf.
     // The stage compact of k213 changed the pins. Before k213 they were 43a83b0a6231aa99, fb76b0734608e7f3, b9e84572ea5f358b and 25c954ee1b419628.
-    expect(a.records.map((r) => configId(packSpace, r.config))).toEqual(["63828770ae7c5284", "3b3c29eb6f287b93", "3e56414bb0650e43", "1d70b88709a66f5b"]);
+    // The placement learned-order of k89 changed the pins. Before k89 they were 63828770ae7c5284, 3b3c29eb6f287b93, 3e56414bb0650e43 and 1d70b88709a66f5b.
+    expect(a.records.map((r) => configId(packSpace, r.config))).toEqual(["8bbc1b0b34a1573f", "fa43cee61b70b3ff", "3e56414bb0650e43", "1d70b88709a66f5b"]);
     expect(a.summary.draw).toBe("uniform");
     expect(a.summary.timing).toBe("mixed");
     expect("strata" in a.summary).toBe(false);
@@ -615,7 +618,6 @@ describe("the strata of k115", () => {
     // The stratum shelf-online:1 of k30 moves the draws of the seed. Before k30, exact-strip:1 got no pair and masonry:1 got 1 pair.
     // The 3 strata of k211 and the pivots of k27 move the draws of the seed again: exact-strip:1 gets no pair, and masonry:1 and treemap:1 get 1 pair each.
     // The stratum phi-nlp:1 of k99 moves the draws again: masonry:1 gets no pair too.
-    // The stratum learned-order:1 of k89 moves the draws again: masonry:1 gets 1 pair, and treemap:1 gets no pair.
     // The sample is small, and a miss tries only 10 inputs: the full test is slow on the CI runner.
     // The 3 strata of the corner places (k211) move the draws again. Before them, only exact-strip:1 of the rectangle strata got no pair.
     // The stage refine of k213 moves the draws again. Before it, corner-points:1, exact-strip:1 and binary-height:1 got no pair.
@@ -626,6 +628,7 @@ describe("the strata of k115", () => {
     // The stage compact of k213 moves the draws of the seed. Before k213 masonry:1 got no pair, and sleator:1, shelf-breaks:1 and exact-strip:1 got 1 pair each.
     // The stratum circle-threshold:1 of k100 moves the draws again. Before it, shelf-breaks:1, shelf-floor-ceiling:1 and shelf-knapsack:1 got no pair.
     // The stratum maxrects-evolved:1 moves the draws again: exact-strip:1 and binary-height:1 gets a pair.
+    // The stratum learned-order:1 of k89 gets a pair, and the list of the strata with no pair stays the same.
     // With all these strata, the seed 2 leaves 13 strata with no pair, and the seed 4 leaves 8. With 100 tries, only the 3 strata of circles get no pair.
     const without = Object.entries(a.summary.strata!).filter(([, s]) => s.pairs === 0).map(([id]) => id);
     expect(without).toEqual(["hole-degree:1", "circle-quasi-physical:1", "circle-threshold:1", "corner-points:1", "extreme-points:1", "width-reduction:1", "beam:1", "binary-height:1"]);
