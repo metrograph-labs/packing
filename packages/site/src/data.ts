@@ -742,11 +742,17 @@ export interface OperatorParams {
     readonly levels: readonly { readonly value: string | number | boolean | null; readonly configs: number; readonly loss: number }[];
     readonly index: number;
   }[];
+  /** The interaction of the pairs of params. The index is the share of the variance that no param of the pair explains alone. */
+  readonly pairs: {
+    readonly read: number;
+    readonly leftOut: number;
+    readonly rows: readonly { readonly a: string; readonly b: string; readonly index: number; readonly range: number }[];
+  };
 }
 
 /** The content of `data/param-response.json`, from `packages/packing/bench/param-response.ts` */
 export interface ParamResponseDoc {
-  readonly schema: "packing-param-response/1";
+  readonly schema: "packing-param-response/2";
   readonly design: { readonly corpus: string; readonly maxItems: number; readonly inputs: number; readonly levels: number; readonly maxConfigs: number; readonly seed: number };
   readonly operators: readonly OperatorParams[];
 }

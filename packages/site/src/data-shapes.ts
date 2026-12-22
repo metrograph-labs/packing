@@ -472,7 +472,7 @@ export const VARIANTS_SHAPE: Shape<VariantCounts> = fields<VariantCounts>({
 
 /** The shape of `data/param-response.json` */
 export const PARAM_RESPONSE_SHAPE: Shape<ParamResponseDoc> = fields<ParamResponseDoc>({
-  schema: oneOf("packing-param-response/1"),
+  schema: oneOf("packing-param-response/2"),
   design: fields<ParamResponseDoc["design"]>({ corpus: text, maxItems: num, inputs: num, levels: num, maxConfigs: num, seed: num }),
   operators: list(
     fields<OperatorParams>({
@@ -493,6 +493,7 @@ export const PARAM_RESPONSE_SHAPE: Shape<ParamResponseDoc> = fields<ParamRespons
           index: num,
         }),
       ),
+      pairs: fields<OperatorParams["pairs"]>({ read: num, leftOut: num, rows: list(fields<OperatorParams["pairs"]["rows"][number]>({ a: text, b: text, index: num, range: num })) }),
     }),
   ),
 });

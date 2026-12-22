@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { parseResponseRecord, type ResponseRecord } from "@mark1russell7/rigor-statistics";
 import { expect, it } from "vitest";
 import { entryResponsesModule } from "../scripts/entry-responses.ts";
-import { barsSvg, entryResponseHtml, growthText, operatorOf, paramsHtml, responseHtml, shareText } from "./card-response.ts";
+import { barsSvg, entryResponseHtml, CARD_PAIRS, growthText, operatorOf, pairsHtml, paramsHtml, responseHtml, shareText } from "./card-response.ts";
 import { parseParamResponse } from "./data.ts";
 import { CARD_MEASURES, entryResponses } from "../scripts/dimension-response.ts";
 
@@ -79,4 +79,24 @@ it("gives the operator of the stage combine for a search over orders", () => {
   expect(operatorOf(params.operators, "tabu")!.stage).toBe("combine");
   expect(operatorOf(params.operators, "skyline")!.stage).toBe("placement");
   expect(operatorOf(params.operators, "no-such-strategy")).toBeUndefined();
+});
+
+it("writes the pairs of params that act together, with the largest share first", () => {
+  const one = params.operators.find((o) => o.params.length === 1)!;
+  expect(pairsHtml(one)).toBe("");
+  const row = (index: number, a: string): { a: string; b: string; index: number; range: number } => ({ a, b: "y", index, range: 0.02 });
+  const rows = [0.6, 0.5, 0.4, 0.3, 0.2, 0.001].map((index, i) => row(index, `<${i}>`));
+  const html = pairsHtml({ ...one, pairs: { read: 9, leftOut: 1, rows } });
+  expect(html.match(/<tr><th scope="row">/g)).toHaveLength(CARD_PAIRS);
+  expect(html).toContain("the 5 largest of 6, from 9 pairs read");
+  expect(html).toContain("Pairs with no share, because a config has no output: 1.");
+  expect(html).toContain("<code>&lt;0&gt;</code> and <code>y</code></th><td>60 %</td><td>0.02</td>");
+  expect(pairsHtml({ ...one, pairs: { read: 3, leftOut: 0, rows: [] } })).toContain("No pair of params acts together");
+  const measured = params.operators.filter((o) => o.pairs.rows.length > 0);
+  expect(measured.length).toBeGreaterThan(5);
+  for (const o of measured) expect(paramsHtml(o, params.design), o.id).toContain("Share together");
+});
+
+it("shows a response for the strategies whose option names an operator", () => {
+  for (const id of ["walk", "compact"]) expect(responseHtml([], operatorOf(params.operators, id), params.design), id).toContain("Each param");
 });

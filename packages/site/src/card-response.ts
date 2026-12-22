@@ -70,7 +70,22 @@ export function entryResponseHtml(e: EntryResponse): string {
 
 const levelName = (value: string | number | boolean | null): string => (value === null ? "off" : String(value));
 
-/** This function gives the HTML of the response of an operator to its params: the levels with their loss, and the index of each param. */
+/** The most pairs of params on a card. */
+export const CARD_PAIRS = 5;
+
+/** This function gives the HTML of the pairs of params that act together. An operator with one param has no pair, and it gives no text. */
+export function pairsHtml(o: OperatorParams): string {
+  const { read, leftOut, rows } = o.pairs;
+  if (read + leftOut === 0) return "";
+  const lost = leftOut === 0 ? "" : ` Pairs with no share, because a config has no output: ${leftOut}.`;
+  if (rows.length === 0) return `<p>No pair of params acts together on these inputs: ${read} pairs read.${lost}</p>`;
+  const shown = rows.slice(0, CARD_PAIRS);
+  const body = shown.map((r) => `<tr><th scope="row"><code>${esc(r.a)}</code> and <code>${esc(r.b)}</code></th><td>${shareText(r.index)}</td><td>${numberText(r.range)}</td></tr>`).join("");
+  const count = rows.length > shown.length ? `the ${shown.length} largest of ${rows.length}` : String(rows.length);
+  return `<p>The pairs of params that act together: ${count}, from ${read} pairs read. Each other param has its default.${lost}</p><table class="sc-rtable"><caption class="sr">The share of the variance of the loss that each pair of params of ${esc(o.id)} explains only together</caption><thead><tr><th scope="col">Pair</th><th scope="col">Share together</th><th scope="col">Range of the loss</th></tr></thead><tbody>${body}</tbody></table>`;
+}
+
+/** This function gives the HTML of the response of an operator to its params. It has the levels with their loss, the index of each param and the pairs. */
 export function paramsHtml(o: OperatorParams, design: ParamResponseDoc["design"]): string {
   const sample = o.grid > o.configs + o.leftOut ? `a seeded sample of ${o.configs + o.leftOut} of ${o.grid} configs` : `all ${o.grid} configs of the grid`;
   const out = o.leftOut === 0 ? "" : ` ${o.leftOut} configs have no output on an input, and the means leave them out.`;
@@ -81,7 +96,7 @@ export function paramsHtml(o: OperatorParams, design: ParamResponseDoc["design"]
       return `<tr><th scope="row"><code>${esc(p.name)}</code></th><td>${levels}</td><td>${shareText(p.index)}</td></tr>`;
     })
     .join("");
-  return `<details class="sc-resp"><summary>Each param</summary><p>The mean loss over ${o.inputs} inputs with ${design.maxItems} items or fewer, on ${sample}. A smaller loss is better.${flat}${out}</p><table class="sc-rtable"><caption class="sr">The mean loss at each level of each param of ${esc(o.id)}</caption><thead><tr><th scope="col">Param</th><th scope="col">Loss at each level</th><th scope="col">Share alone</th></tr></thead><tbody>${rows}</tbody></table></details>`;
+  return `<details class="sc-resp"><summary>Each param</summary><p>The mean loss over ${o.inputs} inputs with ${design.maxItems} items or fewer, on ${sample}. A smaller loss is better.${flat}${out}</p><table class="sc-rtable"><caption class="sr">The mean loss at each level of each param of ${esc(o.id)}</caption><thead><tr><th scope="col">Param</th><th scope="col">Loss at each level</th><th scope="col">Share alone</th></tr></thead><tbody>${rows}</tbody></table>${pairsHtml(o)}</details>`;
 }
 
 /**

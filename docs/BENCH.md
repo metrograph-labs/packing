@@ -369,8 +369,25 @@ The strategy cards of the site show how each strategy responds to its input and 
 - The design of an operator is the full grid of its levels: the default, the two ends and the middle. A grid with more than 48 configs gives a seeded sample of 48.
 - Each config packs the same 8 inputs of `pack-select-v2`, with 40 items or fewer. An operator that packs none of them gets up to 8 probes of the output fingerprints.
 - The value is the loss of `bench/halving.ts`, from 0 (the bound) to 1. No time is in the file, so each start gives the same bytes.
-- A share below 1 for the sum of all params tells that the params act together. The first-order index does not show that part.
+- A share below 1 for the sum of all params tells that the params act together. The first-order index does not show that part. The pairs show it.
 - A config with no output on one input is not in the means. The row counts it in `leftOut`.
+
+**The pairs of params.** The field `pairs` of an operator has the second-order Sobol index of each pair.
+
+- The design of a pair is the full grid of its two params. Each other param has its default. Thus the three shares of a pair have the sum 1.
+- The index is the share of the variance that no param of the pair explains alone. The card shows the 5 largest ones.
+- The field `range` is the largest loss of the grid less the smallest loss. A large index on a small range is not important.
+- A level that switches the other param off counts as an interaction, because the other param has no effect there.
+- A pair with a config that has no output gets no index. The field `leftOut` counts it.
+- The first-order share of a param on the card comes from the design of all params. Do not add it to the share of a pair.
+
+The largest share with a range above 0.03 is `perturb` with `strength` of `restarts`: 0.68 of a range of 0.036. For `guillotine`, `choice` with `merge` has 0.39 of a range of 0.068.
+
+**The strategies with a choice.** The strategies `walk` and `compact` have no operator with their own id. An option of each one names an operator.
+
+- `CHOICE_STRATEGIES` gives each one a row with one param: `rule` for `walk`, and `direction` for `compact`. The levels are the operators with their defaults.
+- On these inputs, `ils` has the smallest loss of the 8 rules of `walk`: 0.292, against 0.305 for the default `climb`.
+- A strategy with no param and with no entry in the record of the explorer has no response. The card tells it.
 
 A param with a share of 0 has no effect on these inputs. It can have an effect on larger inputs. For example, `log-sweep.samples` changes nothing here.
 
@@ -379,7 +396,7 @@ node --no-warnings bench/param-response.ts            # Writes the file
 node --no-warnings bench/param-response.ts --check    # Compares the file with a new read
 ```
 
-A read takes approximately 90 seconds. The step for the job `rows` of `output-rows.yml` is in `notes/workflows.patch`.
+A read takes approximately 3 minutes. The step for the job `rows` of `output-rows.yml` is in `notes/workflows.patch`.
 
 ## The measures of the space
 
