@@ -179,6 +179,16 @@ describe("treemapVoronoiPack (k27)", () => {
     }
   });
 
+  it("puts the inset of the container around the frame", () => {
+    const input = boxes(2, 12);
+    const plain = treemapVoronoiPack(input);
+    const inside = { ...input, container: { ...input.container, inset: 4 } };
+    const out = treemapVoronoiPack(inside);
+    expect(out.placements).toEqual(plain.placements.map((p) => ({ ...p, x: p.x + 4, y: p.y + 4 })));
+    expect(out.size).toEqual({ w: plain.size.w + 8, h: plain.size.h + 8 });
+    expect(checkHard(inside, out)).toEqual(ZERO);
+  });
+
   it("gives an empty output for no boxes", () => {
     expect(treemapVoronoiPack({ container: { fixed: "none" }, items: [] })).toEqual({ placements: [], overflow: [], size: { w: 0, h: 0 }, moved: [] });
   });

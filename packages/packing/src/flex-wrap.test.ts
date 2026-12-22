@@ -150,6 +150,7 @@ describe("flexWrap", () => {
     expect(flexWrapRefusal({ container: { fixed: "width", w: 5 }, items: [{ ...item, locked: true, x: 0, y: 0 }] })).toMatch(/locked/);
     expect(flexWrapRefusal({ container: { fixed: "width", w: 5 }, items: [{ ...item, margin: 2 }] })).toMatch(/wider than the container/);
     expect(flexWrapRefusal({ container: { fixed: "width", w: 5 }, items: [item], gap: -1 })).toMatch(/gap/);
+    expect(flexWrapRefusal({ container: { fixed: "width", w: 5, inset: 1 }, items: [item] })).toMatch(/inset/);
     expect(flexWrapRefusal({ container: { fixed: "width", w: 5 }, items: [item] })).toBeNull();
     expect(() => flexWrap({ container: { fixed: "none" }, items: [item] })).toThrow(RangeError);
     expect(() => flexWrap({ container: { fixed: "width", w: 5 }, items: [item] }, { justify: "stretch" as FlexJustify })).toThrow(/justify rule/);

@@ -9,6 +9,7 @@
 
 import { clipRing, pointSegmentDistance, ringCentroid, type Point, type Ring } from "@mark1russell7/layout-contract";
 import type { PackInput, PackOutput } from "./contract.ts";
+import { insideInset } from "./frame.ts";
 import { mulberry32 } from "./strategy.ts";
 import { sizedOf, sumOf, treemapBoxes, type Sized, type TreemapBox, type TreemapNode } from "./treemap.ts";
 
@@ -68,7 +69,7 @@ export function treemapVoronoi(nodes: readonly TreemapNode[], region: Ring, opti
  * each box is its area with its margin and the gap. Each box goes to the centroid of its cell and keeps its size. The
  * cells scale up until each box fits in its cell, so the boxes do not overlap.
  *
- * - The region is a rectangle with the area of the boxes and the aspect of the container.
+ * - The region is a rectangle with the area of the boxes and the aspect of the container. The inset of the container goes around it.
  * - A cell is convex. Thus a box fits in its cell when each corner of the box is on the inner side of each side of the cell.
  * - The container must be free, because the scale sets the size. An obstacle is a `RangeError`.
  */
@@ -94,7 +95,7 @@ export function treemapVoronoiPack(input: PackInput, options: TreemapVoronoiOpti
     const center = centers[index]!;
     return { id: box.id, x: center.x * scale - box.w / 2 + box.left, y: center.y * scale - box.h / 2 + box.top };
   });
-  return { placements, overflow: [], size: { w: w * scale, h: h * scale }, moved: [] };
+  return insideInset(input, { placements, overflow: [], size: { w: w * scale, h: h * scale }, moved: [] });
 }
 
 /** The options with their defaults. A seed that is not finite, a count that is not a positive integer and a bad threshold are a `RangeError`. */

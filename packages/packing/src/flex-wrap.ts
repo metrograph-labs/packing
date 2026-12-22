@@ -39,7 +39,7 @@ export interface FlexWrapResult {
 
 /**
  * This function gives the reason that `flexWrap` refuses an input, or `null` when it accepts the input.
- * The container is a strip of a fixed width with no obstacle and no `pairGaps`. Each item has no lock, a positive finite size,
+ * The container is a strip of a fixed width with no inset, no obstacle and no `pairGaps`. Each item has no lock, a positive finite size,
  * and fits the width with its margins.
  */
 export function flexWrapRefusal(input: PackInput): string | null {
@@ -47,6 +47,7 @@ export function flexWrapRefusal(input: PackInput): string | null {
   if (container.fixed !== "width") return 'A flexbox wrap needs a container with fixed "width".';
   const width = container.w;
   if (width === undefined || !(width > 0) || !Number.isFinite(width)) return "The width of the container must be positive and finite.";
+  if ((container.inset ?? 0) !== 0) return "A flexbox wrap does not take an inset.";
   if ((input.obstacles?.length ?? 0) > 0) return "A flexbox wrap does not take obstacles.";
   if ((input.pairGaps?.length ?? 0) > 0) return "A flexbox wrap does not take pairGaps.";
   const gap = input.gap ?? 0;

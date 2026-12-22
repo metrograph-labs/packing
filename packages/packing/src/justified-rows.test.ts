@@ -168,6 +168,7 @@ describe("justifiedRows", () => {
     expect(justifiedRowsRefusal(strip(100, [photo("a", 10, 10)]))).toBeNull();
     expect(justifiedRowsRefusal({ container: { fixed: "height", h: 10 }, items: [] })).toMatch(/fixed "width"/);
     expect(justifiedRowsRefusal(strip(10, [{ id: "a", w: 20, h: 5 }]))).toMatch(/wider than the container/);
+    expect(justifiedRowsRefusal({ container: { fixed: "width", w: 100, inset: 1 }, items: [photo("a", 10, 10)] })).toMatch(/inset/);
     expect(justifiedRowsRefusal(strip(10, [photo("a", 4, 4, { locked: true, x: 0, y: 0 })]))).toMatch(/locked/);
     expect(justifiedRowsRefusal(strip(10, [{ id: "a", w: 4, h: 2, resize: { minH: 3, maxW: 4 } }]))).toMatch(/no height/);
     expect(() => justifiedRows(strip(10, [photo("a", 4, 4)]), { method: "best" as JustifiedMethod })).toThrow(RangeError);

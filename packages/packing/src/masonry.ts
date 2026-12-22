@@ -4,7 +4,7 @@
 
 import { priorityQueue } from "@mark1russell7/collections";
 import { EPS, marginOf, type PackInput, type PackOutput, type Placement } from "./contract.ts";
-import { buildFrame, extentOf } from "./frame.ts";
+import { buildFrame, extentOf, insideInset } from "./frame.ts";
 import { lowestAt, spaceOf, type FreeSpace } from "./space.ts";
 
 /** The options of a masonry layout. */
@@ -156,7 +156,7 @@ function layWall(input: PackInput, options: MasonryOptions, stacker: Stacker, in
     return { placements, overflow: [], size: { w: right, h: bottom }, moved: [] };
   }
   const size = { w: columns * width + (columns - 1) * gap, h: Math.max(0, tallest - gap) };
-  return { placements, overflow: [], size, moved: [] };
+  return insideInset(input, { placements, overflow: [], size, moved: [] });
 }
 
 /** This function gives one empty stack for each column. */
@@ -477,7 +477,7 @@ export function masonryMultiSpan(input: PackInput, options: MasonryOptions): Pac
     for (let column = start; column < start + card.span; column++) tops[column] = lowest + card.height;
   }
   const size = { w: columns * width + (columns - 1) * gap, h: Math.max(0, Math.max(0, ...tops) - gap) };
-  return { placements, overflow: [], size, moved: [] };
+  return insideInset(input, { placements, overflow: [], size, moved: [] });
 }
 
 /** The options of a CSS grid flow: a wall of columns, with rows of one height. */
@@ -527,7 +527,7 @@ function gridFlow(input: PackInput, options: GridFlowOptions, dense: boolean): P
     cursorColumn = column;
   }
   const size = { w: columns * width + (columns - 1) * gap, h: bottom === 0 ? 0 : bottom * (height + gap) - gap };
-  return { placements, overflow: [], size, moved: [] };
+  return insideInset(input, { placements, overflow: [], size, moved: [] });
 }
 
 /**
@@ -607,17 +607,18 @@ export function cssGridLanes(input: PackInput, options: GridLanesOptions): PackO
     cursor = start + card.span;
   }
   const size = { w: columns * width + (columns - 1) * gap, h: Math.max(0, Math.max(0, ...tops) - gap) };
-  return { placements, overflow: [], size, moved: [] };
+  return insideInset(input, { placements, overflow: [], size, moved: [] });
 }
 
 /**
  * This function gives the heights of the columns of a masonry layout and the measure `pack.columnBalance` of the catalog. Give
- * it the options of the layout. The height of a column is the lowest bottom of its boxes with their margins. The measure
+ * it the options of the layout. The height of a column is the lowest bottom of its boxes with their margins, from the inset. The measure
  * reads the columns from the left edges of the boxes. A wide box of `masonryMultiSpan` counts on each column that it covers.
  * An item that is not on a column is a `RangeError`.
  */
 export function columnBalance(input: PackInput, output: PackOutput, options: MasonryOptions): ColumnBalance {
   const { cards, columns, width, gap } = wallOf(input, options, true);
+  const inset = input.container.inset ?? 0;
   const spans = new Map(cards.map((card) => [card.id, card.span]));
   const items = new Map(input.items.map((item) => [item.id, item]));
   const heights = new Array<number>(columns).fill(0);
@@ -625,10 +626,10 @@ export function columnBalance(input: PackInput, output: PackOutput, options: Mas
     const item = items.get(placement.id);
     if (item === undefined) continue;
     const margin = marginOf(item);
-    const column = Math.round((placement.x - margin.left) / (width + gap));
+    const column = Math.round((placement.x - inset - margin.left) / (width + gap));
     const span = spans.get(item.id) ?? 1;
     if (!(column >= 0 && column + span <= columns)) throw new RangeError(`The item "${item.id}" is not on a column.`);
-    for (let covered = column; covered < column + span; covered++) heights[covered] = Math.max(heights[covered]!, placement.y + item.h + margin.bottom);
+    for (let covered = column; covered < column + span; covered++) heights[covered] = Math.max(heights[covered]!, placement.y - inset + item.h + margin.bottom);
   }
   const tallest = Math.max(...heights);
   return { heights, balance: tallest > 0 ? (tallest - Math.min(...heights)) / tallest : 0 };

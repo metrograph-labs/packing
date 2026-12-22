@@ -4,6 +4,7 @@
 // comparison of the catalog: each box goes to the center of its cell, and the cells scale up until each box fits.
 
 import { marginOf, type PackInput, type PackOutput } from "./contract.ts";
+import { insideInset } from "./frame.ts";
 
 /**
  * The rectangle of a treemap. It has the fields of `Rect` of the contract. A public signature with that name renames the class `Rect` of this package in the built types.
@@ -660,7 +661,7 @@ export function treemapSplit(nodes: readonly TreemapNode[], frame: TreemapFrame)
  * box is its area with its margin and the gap. Each box goes to the center of its cell and keeps its size. The cells
  * scale up until each box fits, so the boxes do not overlap.
  *
- * - The frame has the area of the boxes and the aspect of the container.
+ * - The frame has the area of the boxes and the aspect of the container. The inset of the container goes around the frame.
  * - The container must be free, because the scale sets the size. An obstacle is a `RangeError`.
  * - The result has no turns, no overflow and no moved obstacles. Read it with `measure`.
  */
@@ -680,5 +681,5 @@ export function treemapPack(input: PackInput, layout: TreemapLayout): PackOutput
     const cell = cells[index]!;
     return { id: box.id, x: (cell.x + cell.w / 2) * scale - box.w / 2 + box.left, y: (cell.y + cell.h / 2) * scale - box.h / 2 + box.top };
   });
-  return { placements, overflow: [], size: { w: frame.w * scale, h: frame.h * scale }, moved: [] };
+  return insideInset(input, { placements, overflow: [], size: { w: frame.w * scale, h: frame.h * scale }, moved: [] });
 }

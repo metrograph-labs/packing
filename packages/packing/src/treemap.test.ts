@@ -379,6 +379,13 @@ describe("treemapPack", () => {
     expect(measure(input, output)["pack.fill"]).toBeCloseTo(1, 9);
   });
 
+  it("puts the inset of the container around the frame", () => {
+    const input: PackInput = { container: { ...free, inset: 4 }, items: [{ id: "a", w: 10, h: 10 }] };
+    const output = treemapPack(input, treemapSquarified);
+    expect(output).toEqual({ placements: [{ id: "a", x: 4, y: 4 }], overflow: [], size: { w: 18, h: 18 }, moved: [] });
+    expect(checkHard(input, output)["in-container"]).toBe(0);
+  });
+
   it("gives a frame with the aspect of the container", () => {
     const input: PackInput = { container: { fixed: "none", aspect: 2 }, items: [{ id: "a", w: 20, h: 10 }] };
     const output = treemapPack(input, treemapStrip);

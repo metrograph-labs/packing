@@ -314,6 +314,19 @@ describe("columnsCssBalance", () => {
 describe("the rules of a layout", () => {
   const inputs = mixedInputs();
 
+  it.each([...METHODS, ["masonryMultiSpan", masonryMultiSpan], ["cssGridSparse", cssGridSparse], ["cssGridDense", cssGridDense], ["cssGridLanes", cssGridLanes]] as const)("%s puts the inset of the container around the wall", (_, method) => {
+    for (const { input, columns } of inputs) {
+      const plain = method(input, { columns });
+      const inside: PackInput = { ...input, container: { ...input.container, inset: 4 } };
+      const output = method(inside, { columns });
+      expect(output.placements).toEqual(plain.placements.map((p) => ({ ...p, x: p.x + 4, y: p.y + 4 })));
+      if (input.items.length > 0) expect(output.size).toEqual({ w: plain.size.w + 8, h: plain.size.h + 8 });
+      expect(checkHard(inside, output)).toEqual({ "no-overlap": 0, "in-container": 0, "locked-kept": 0, complete: 0 });
+      const [before, after] = [columnBalance(input, plain, { columns }).heights, columnBalance(inside, output, { columns }).heights];
+      for (const [column, height] of before.entries()) expect(after[column]).toBeCloseTo(height, 9);
+    }
+  });
+
   it.each(METHODS)("%s places each item once, in a column, with no overlap", (_, method) => {
     for (const { input, columns } of inputs) {
       const output = method(input, { columns });

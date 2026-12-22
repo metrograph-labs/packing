@@ -59,7 +59,7 @@ function heightRange(item: Item): readonly [number, number] {
 
 /**
  * This function gives the reason that `justifiedRows` refuses an input, or `null` when it accepts the input.
- * The container is a strip of a fixed width with no obstacle and no `pairGaps`. Each item has no lock and a positive finite size.
+ * The container is a strip of a fixed width with no inset, no obstacle and no `pairGaps`. Each item has no lock and a positive finite size.
  * Each item fits the width with its margins at its least height, and its bounds give it at least one height.
  */
 export function justifiedRowsRefusal(input: PackInput): string | null {
@@ -67,6 +67,7 @@ export function justifiedRowsRefusal(input: PackInput): string | null {
   if (container.fixed !== "width") return 'Justified rows need a container with fixed "width".';
   const width = container.w;
   if (width === undefined || !(width > 0) || !Number.isFinite(width)) return "The width of the container must be positive and finite.";
+  if ((container.inset ?? 0) !== 0) return "Justified rows do not take an inset.";
   if ((input.obstacles?.length ?? 0) > 0) return "Justified rows do not take obstacles.";
   if ((input.pairGaps?.length ?? 0) > 0) return "Justified rows do not take pairGaps.";
   const gap = input.gap ?? 0;
