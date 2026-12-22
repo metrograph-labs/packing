@@ -13,6 +13,7 @@ ANNEAL_STAGE: build/index.d.ts#ANNEAL_STAGE
 ASPECT_FIT_FACTORS: build/index.d.ts#ASPECT_FIT_FACTORS
 ASPECT_FIT_LEVELS: build/index.d.ts#ASPECT_FIT_LEVELS
 ASPECT_FIT_STAGE: build/index.d.ts#ASPECT_FIT_STAGE
+ASSIGNS: build/index.d.ts#ASSIGNS
 type AnchorMeasures: build/index.d.ts#AnchorMeasures
 type AnchorSide: build/index.d.ts#AnchorSide
 type AnchorStability: build/index.d.ts#AnchorStability
@@ -22,6 +23,8 @@ type AnchorStrategy: build/index.d.ts#AnchorStrategy
 type AnnealStrategyOptions: build/index.d.ts#AnnealStrategyOptions
 type AspectFitOptions: build/index.d.ts#AspectFitOptions
 type AspectFitStrategyOptions: build/index.d.ts#AspectFitStrategyOptions
+type Assign: build/index.d.ts#Assign
+type AssignOptions: build/index.d.ts#AssignOptions
 BBOX_SHAPES: build/index.d.ts#BBOX_SHAPES
 BEAM_WIDTH: build/index.d.ts#BEAM_WIDTH
 BEASLEY_GCUT_COUNTS: build/index.d.ts#BEASLEY_GCUT_COUNTS
@@ -59,7 +62,9 @@ CHANGE_WALK_STEPS: build/index.d.ts#CHANGE_WALK_STEPS
 CIRCLE_QUASI_PHYSICAL_MAX_ITERATIONS: build/circle-quasi-physical.d.ts#CIRCLE_QUASI_PHYSICAL_MAX_ITERATIONS
 CIRCLE_QUASI_PHYSICAL_STAGE: build/circle-quasi-physical.d.ts#CIRCLE_QUASI_PHYSICAL_STAGE
 CLASS_COUNTS: build/index.d.ts#CLASS_COUNTS
+COMPONENTS_STAGE: build/index.d.ts#COMPONENTS_STAGE
 type Cell: build/strategy.d.ts#Cell
+type ChangeFramesOptions: build/index.d.ts#ChangeFramesOptions
 type ChangeMeasures: build/index.d.ts#ChangeMeasures
 type ChangeWalkKind: build/index.d.ts#ChangeWalkKind
 type ChangeWalkParams: build/index.d.ts#ChangeWalkParams
@@ -67,6 +72,8 @@ type CircleQuasiPhysicalOptions: build/circle-quasi-physical.d.ts#CircleQuasiPhy
 type ClassContainer: build/index.d.ts#ClassContainer
 type ColumnBalance: build/index.d.ts#ColumnBalance
 type ColumnReading: build/index.d.ts#ColumnReading
+type ComponentOptions: build/index.d.ts#ComponentOptions
+type ComponentPacker: build/index.d.ts#ComponentPacker
 type ConsecutiveSquaresParams: build/index.d.ts#ConsecutiveSquaresParams
 type ContainerTest: @mark1russell7/layout-contract#ContainerTest (external)
 type Corpus: build/index.d.ts#Corpus
@@ -79,9 +86,15 @@ type CountScale: build/index.d.ts#CountScale
 type CutPiece: build/index.d.ts#CutPiece
 DEFAULT_STRATEGY: build/default.d.ts#DEFAULT_STRATEGY
 DEFAULT_TOLERANCE: @mark1russell7/layout-contract#DEFAULT_TOLERANCE (external)
+DYNAMIC_STAGE: build/index.d.ts#DYNAMIC_STAGE
 type Dimension: build/strategy.d.ts#Dimension
 type DimensionValue: build/strategy.d.ts#DimensionValue
 type Direction: @mark1russell7/layout-contract#Direction (external)
+type DrawnBox: build/index.d.ts#DrawnBox
+type DrawnGraph: build/index.d.ts#DrawnGraph
+type DynamicEvent: build/index.d.ts#DynamicEvent
+type DynamicResult: build/index.d.ts#DynamicResult
+type DynamicState: build/index.d.ts#DynamicState
 EPS: @mark1russell7/layout-contract#EPS (external)
 EXACT_STRATEGY_NODE_LIMIT: build/index.d.ts#EXACT_STRATEGY_NODE_LIMIT
 EXACT_STRIP_MAX_ITEMS: build/index.d.ts#EXACT_STRIP_MAX_ITEMS
@@ -91,10 +104,16 @@ type EdgeCase: build/index.d.ts#EdgeCase
 type EdgeCaseParams: build/index.d.ts#EdgeCaseParams
 type ExactStripOptions: build/index.d.ts#ExactStripOptions
 type ExactStripResult: build/index.d.ts#ExactStripResult
+FLEX_GROW_STAGE: build/index.d.ts#FLEX_GROW_STAGE
 FORCE_MAX_BOXES: build/index.d.ts#FORCE_MAX_BOXES
 FORCE_MAX_FIXED: build/index.d.ts#FORCE_MAX_FIXED
 FORCE_STAGE: build/index.d.ts#FORCE_STAGE
+FOUR_PLACE_STAGE: build/index.d.ts#FOUR_PLACE_STAGE
+type FlexGrowShare: build/index.d.ts#FlexGrowShare
+type FlexWrapGrowOptions: build/index.d.ts#FlexWrapGrowOptions
+type FlexWrapGrowResult: build/index.d.ts#FlexWrapGrowResult
 type ForceStrategyOptions: build/index.d.ts#ForceStrategyOptions
+type FourPlaceResult: build/index.d.ts#FourPlaceResult
 type FrameCallback: build/index.d.ts#FrameCallback
 type FreeSpace: build/layout-strategy.d.ts#FreeSpace
 type FreeSpan: build/layout-strategy.d.ts#FreeSpan
@@ -103,6 +122,7 @@ type FreeWidthResult: build/index.d.ts#FreeWidthResult
 type FreeWidthTry: build/index.d.ts#FreeWidthTry
 GENETIC_STAGE: build/index.d.ts#GENETIC_STAGE
 GRAPH_ORDERS: build/order.d.ts#GRAPH_ORDERS
+GROUPS_STAGE: build/index.d.ts#GROUPS_STAGE
 GUILLOTINE_CHOICES: build/layout-strategy.d.ts#GUILLOTINE_CHOICES
 GUILLOTINE_SPLITS: build/layout-strategy.d.ts#GUILLOTINE_SPLITS
 type GeneratedInput: build/index.d.ts#GeneratedInput
@@ -112,6 +132,7 @@ type GeneticStrategyOptions: build/index.d.ts#GeneticStrategyOptions
 type GraphOrder: build/order.d.ts#GraphOrder
 type GridFlowOptions: build/index.d.ts#GridFlowOptions
 type GridLanesOptions: build/index.d.ts#GridLanesOptions
+type GroupFrame: build/index.d.ts#GroupFrame
 type GuillotineChoice: build/layout-strategy.d.ts#GuillotineChoice
 type GuillotineOptions: build/layout-strategy.d.ts#GuillotineOptions
 type GuillotineSplit: build/layout-strategy.d.ts#GuillotineSplit
@@ -125,14 +146,23 @@ type HoleDegreeStrategyOptions: build/hole-degree.d.ts#HoleDegreeStrategyOptions
 type HopperTurtonCategory: build/index.d.ts#HopperTurtonCategory
 type HopperTurtonParams: build/index.d.ts#HopperTurtonParams
 type HopperTurtonRule: build/index.d.ts#HopperTurtonRule
+INSERTION_STAGE: build/index.d.ts#INSERTION_STAGE
+type InsertionResult: build/index.d.ts#InsertionResult
 type Item: @mark1russell7/layout-contract#Item (external)
 type ItemLink: build/order.d.ts#ItemLink
 type ItemOrder: build/order.d.ts#ItemOrder
 type KnownBest: build/index.d.ts#KnownBest
+LABELS_STAGE: build/index.d.ts#LABELS_STAGE
+LABEL_PLACES: build/index.d.ts#LABEL_PLACES
 LADDER_RUNGS: build/index.d.ts#LADDER_RUNGS
 LADDER_SIDE: build/index.d.ts#LADDER_SIDE
 LADDER_WIDTH: build/index.d.ts#LADDER_WIDTH
 LEVEL_COUNTS: build/index.d.ts#LEVEL_COUNTS
+type LabelOptions: build/index.d.ts#LabelOptions
+type LabelPlace: build/index.d.ts#LabelPlace
+type LabelPoint: build/index.d.ts#LabelPoint
+type LabelResult: build/index.d.ts#LabelResult
+type LabelledPoint: build/index.d.ts#LabelledPoint
 type LadderAxis: build/index.d.ts#LadderAxis
 type LadderParams: build/index.d.ts#LadderParams
 type LayoutContainer: @mark1russell7/layout-contract#LayoutContainer (external)
@@ -140,6 +170,7 @@ type LayoutEdge: @mark1russell7/layout-contract#LayoutEdge (external)
 type LayoutInput: @mark1russell7/layout-contract#LayoutInput (external)
 type LayoutMeasures: build/index.d.ts#LayoutMeasures
 type LayoutStrategyOptions: build/layout-strategy.d.ts#LayoutStrategyOptions
+type LayoutTree: build/index.d.ts#LayoutTree
 type LegalizeOptions: build/index.d.ts#LegalizeOptions
 type LockWall: build/index.d.ts#LockWall
 MARTELLO_VIGO_BIN: build/index.d.ts#MARTELLO_VIGO_BIN
@@ -164,9 +195,12 @@ type MeasureId: build/index.d.ts#MeasureId
 type MeasureOptions: build/index.d.ts#MeasureOptions
 type MeasureSpec: build/index.d.ts#MeasureSpec
 type MemberTrace: @mark1russell7/layout-contract#MemberTrace (external)
+type MentalMap: build/index.d.ts#MentalMap
+type MentalMapOptions: build/index.d.ts#MentalMapOptions
 type MetricsOptions: build/index.d.ts#MetricsOptions
 NEAR_RECTS_STAGE: build/index.d.ts#NEAR_RECTS_STAGE
 type NearRectsOptions: build/index.d.ts#NearRectsOptions
+OBSTACLE_MOVES_STAGE: build/index.d.ts#OBSTACLE_MOVES_STAGE
 OVERLAP_MIN_STAGE: build/index.d.ts#OVERLAP_MIN_STAGE
 type ObjectiveBound: build/index.d.ts#ObjectiveBound
 type Obstacle: @mark1russell7/layout-contract#Obstacle (external)
@@ -182,9 +216,14 @@ PORTFOLIO_SETS: build/index.d.ts#PORTFOLIO_SETS
 PORTFOLIO_STAGE: build/index.d.ts#PORTFOLIO_STAGE
 type PackBalanceId: build/index.d.ts#PackBalanceId
 type PackContext: build/strategy.d.ts#PackContext
+type PackGroup: build/index.d.ts#PackGroup
+type PackGroupsOptions: build/index.d.ts#PackGroupsOptions
+type PackGroupsResult: build/index.d.ts#PackGroupsResult
 type PackHard: @mark1russell7/layout-contract#PackHard (external)
 type PackInput: @mark1russell7/layout-contract#PackInput (external)
 type PackLayoutOptions: build/layout-strategy.d.ts#PackLayoutOptions
+type PackMovableOptions: build/index.d.ts#PackMovableOptions
+type PackMovableResult: build/index.d.ts#PackMovableResult
 type PackOptions: build/layout-strategy.d.ts#PackOptions
 type PackOutput: @mark1russell7/layout-contract#PackOutput (external)
 type PackPortfolioOptions: build/index.d.ts#PackPortfolioOptions
@@ -194,6 +233,7 @@ type Part: build/index.d.ts#Part
 type PerfectCutParams: build/index.d.ts#PerfectCutParams
 type PerfectStripRule: build/index.d.ts#PerfectStripRule
 type PinnedInput: build/index.d.ts#PinnedInput
+type PlacedLabel: build/index.d.ts#PlacedLabel
 type Placement: @mark1russell7/layout-contract#Placement (external)
 type Port: @mark1russell7/layout-contract#Port (external)
 type Portfolio: @mark1russell7/layout-contract#Portfolio (external)
@@ -209,6 +249,8 @@ type PortfolioTrace: @mark1russell7/layout-contract#PortfolioTrace (external)
 type PortfolioTrainScore: build/index.d.ts#PortfolioTrainScore
 type PushOptions: build/push-strategy.d.ts#PushOptions
 type PushStrategyOptions: build/push-strategy.d.ts#PushStrategyOptions
+RAGGED_BREAKS_STAGE: build/index.d.ts#RAGGED_BREAKS_STAGE
+RANK_MAXRECTS_STAGE: build/index.d.ts#RANK_MAXRECTS_STAGE
 RASTER_NOFIT_MAX_CELLS: build/index.d.ts#RASTER_NOFIT_MAX_CELLS
 RASTER_NOFIT_STAGE: build/index.d.ts#RASTER_NOFIT_STAGE
 RECORD_EPS: @mark1russell7/layout-contract#RECORD_EPS (external)
@@ -217,8 +259,13 @@ RELAX_PULL_MAX_BOXES: build/index.d.ts#RELAX_PULL_MAX_BOXES
 RELAX_STAGE: build/index.d.ts#RELAX_STAGE
 RESTARTS_STAGE: build/index.d.ts#RESTARTS_STAGE
 RESTART_PERTURBS: build/index.d.ts#RESTART_PERTURBS
+REVERSE_FIT_STAGE: build/index.d.ts#REVERSE_FIT_STAGE
+ROWS_STACK_STAGE: build/index.d.ts#ROWS_STACK_STAGE
 RUIN_KINDS: build/index.d.ts#RUIN_KINDS
 RUIN_RECREATE_STAGE: build/index.d.ts#RUIN_RECREATE_STAGE
+type RaggedBreaksResult: build/index.d.ts#RaggedBreaksResult
+type RankMaxRectsOptions: build/index.d.ts#RankMaxRectsOptions
+type RankMaxRectsResult: build/index.d.ts#RankMaxRectsResult
 type RasterCover: build/index.d.ts#RasterCover
 type RasterNofitOptions: build/index.d.ts#RasterNofitOptions
 Rect: build/order.d.ts#Rect
@@ -231,6 +278,7 @@ type RepackMethod: build/index.d.ts#RepackMethod
 type Repacked: build/index.d.ts#Repacked
 type RestartPerturb: build/index.d.ts#RestartPerturb
 type RestartsStrategyOptions: build/index.d.ts#RestartsStrategyOptions
+type RowsStackResult: build/index.d.ts#RowsStackResult
 type RuinKind: build/index.d.ts#RuinKind
 type RuinRecreateStrategyOptions: build/index.d.ts#RuinRecreateStrategyOptions
 SELECT_MAX_DEPTH: build/index.d.ts#SELECT_MAX_DEPTH
@@ -238,12 +286,17 @@ SELECT_MEMBERS: build/index.d.ts#SELECT_MEMBERS
 SELECT_STAGE: build/index.d.ts#SELECT_STAGE
 SELECT_TABLE: build/index.d.ts#SELECT_TABLE
 SHELF_FITS: build/layout-strategy.d.ts#SHELF_FITS
+SHELF_HARMONIC_STAGE: build/index.d.ts#SHELF_HARMONIC_STAGE
 SHELF_KNAPSACK_STATES: build/index.d.ts#SHELF_KNAPSACK_STATES
+SHELF_LOOKAHEAD_STAGE: build/index.d.ts#SHELF_LOOKAHEAD_STAGE
 SKYLINE_RULES: build/layout-strategy.d.ts#SKYLINE_RULES
 SORT_ORDERS: build/order.d.ts#SORT_ORDERS
+SPATIAL_SHELF_STAGE: build/index.d.ts#SPATIAL_SHELF_STAGE
 SPLITS: build/index.d.ts#SPLITS
 SPREAD_THRESHOLDS: build/index.d.ts#SPREAD_THRESHOLDS
+STABLE_MOVES_STAGE: build/index.d.ts#STABLE_MOVES_STAGE
 STANDALONE_MAX_ITEMS: build/index.d.ts#STANDALONE_MAX_ITEMS
+STEINBERG_STAGE: build/index.d.ts#STEINBERG_STAGE
 type SelectFeatures: build/index.d.ts#SelectFeatures
 type SelectFlagFeature: build/index.d.ts#SelectFlagFeature
 type SelectLevel: @mark1russell7/layout-contract#SelectLevel (external)
@@ -252,7 +305,11 @@ type SelectNumberFeature: build/index.d.ts#SelectNumberFeature
 type SelectStrategyOptions: build/index.d.ts#SelectStrategyOptions
 type ShelfBreaksResult: build/index.d.ts#ShelfBreaksResult
 type ShelfFit: build/layout-strategy.d.ts#ShelfFit
+type ShelfHarmonicOptions: build/index.d.ts#ShelfHarmonicOptions
+type ShelfHarmonicResult: build/index.d.ts#ShelfHarmonicResult
 type ShelfLevelsResult: build/index.d.ts#ShelfLevelsResult
+type ShelfLookaheadOptions: build/index.d.ts#ShelfLookaheadOptions
+type ShelfLookaheadResult: build/index.d.ts#ShelfLookaheadResult
 type ShelfOnlineFit: build/index.d.ts#ShelfOnlineFit
 type ShelfOnlineOptions: build/index.d.ts#ShelfOnlineOptions
 type ShelfOnlineResult: build/index.d.ts#ShelfOnlineResult
@@ -274,6 +331,8 @@ type SortOrder: build/order.d.ts#SortOrder
 type SpaceRect: build/layout-strategy.d.ts#SpaceRect
 type Split: build/index.d.ts#Split
 type SpreadBand: build/index.d.ts#SpreadBand
+type StableMovesOptions: build/index.d.ts#StableMovesOptions
+type StableMovesResult: build/index.d.ts#StableMovesResult
 type StageTrace: @mark1russell7/layout-contract#StageTrace (external)
 type Strategy: build/strategy.d.ts#Strategy
 type StrategyConfig: @mark1russell7/layout-contract#StrategyConfig (external)
@@ -288,6 +347,7 @@ TABU_STAGE: build/index.d.ts#TABU_STAGE
 THIN_INPUTS: build/index.d.ts#THIN_INPUTS
 TREEMAP_METHOD_IDS: build/index.d.ts#TREEMAP_METHOD_IDS
 TREEMAP_PIVOT_IDS: build/index.d.ts#TREEMAP_PIVOT_IDS
+TREEMAP_SHELF_STAGE: build/index.d.ts#TREEMAP_SHELF_STAGE
 type TabuStrategyOptions: build/index.d.ts#TabuStrategyOptions
 type TallRowParams: build/index.d.ts#TallRowParams
 type Tolerance: @mark1russell7/layout-contract#Tolerance (external)
@@ -299,18 +359,32 @@ type TreemapNode: build/index.d.ts#TreemapNode
 type TreemapPivot: build/index.d.ts#TreemapPivot
 type TreemapStrategyOptions: build/index.d.ts#TreemapStrategyOptions
 type TreemapStripOptions: build/index.d.ts#TreemapStripOptions
+UI_GRID_NODE_LIMIT: build/index.d.ts#UI_GRID_NODE_LIMIT
+UI_GRID_STAGE: build/index.d.ts#UI_GRID_STAGE
+type UiElement: build/index.d.ts#UiElement
+type UiGridConstraint: build/index.d.ts#UiGridConstraint
+type UiGridGoals: build/index.d.ts#UiGridGoals
+type UiGridInput: build/index.d.ts#UiGridInput
+type UiGridPlace: build/index.d.ts#UiGridPlace
+type UiGridProgram: build/index.d.ts#UiGridProgram
+type UiGridResult: build/index.d.ts#UiGridResult
+type UiGridVariable: build/index.d.ts#UiGridVariable
+type UiGridWeights: build/index.d.ts#UiGridWeights
 type UiParams: build/index.d.ts#UiParams
 UnsupportedCell: build/strategy.d.ts#UnsupportedCell
 UnsupportedShape: build/strategy.d.ts#UnsupportedShape
 Vector: build/order.d.ts#Vector
 WALL_LOCKS_MAX: build/index.d.ts#WALL_LOCKS_MAX
 WALL_LOCK_WALLS: build/index.d.ts#WALL_LOCK_WALLS
+WORD_SPIRAL_STAGE: build/index.d.ts#WORD_SPIRAL_STAGE
 WORK_BUDGET: build/index.d.ts#WORK_BUDGET
 WORK_SPENT: build/index.d.ts#WORK_SPENT
 WORK_STOPPED: build/index.d.ts#WORK_STOPPED
 WORST_COUNTS: build/index.d.ts#WORST_COUNTS
 WORST_WIDTH: build/index.d.ts#WORST_WIDTH
 type WallLocksParams: build/index.d.ts#WallLocksParams
+type WantedPlace: build/index.d.ts#WantedPlace
+type WordSpiralOptions: build/index.d.ts#WordSpiralOptions
 type WorstContainer: build/index.d.ts#WorstContainer
 allStrategies: build/index.d.ts#allStrategies
 anchorGenerators: build/index.d.ts#anchorGenerators
@@ -330,6 +404,7 @@ beasleyGcutRange: build/index.d.ts#beasleyGcutRange
 berkeyWang: build/index.d.ts#berkeyWang
 berkeyWangFamily: build/index.d.ts#berkeyWangFamily
 bestFit: build/index.d.ts#bestFit
+binAssignment: build/index.d.ts#binAssignment
 binCountBound: build/index.d.ts#binCountBound
 blTrap: build/index.d.ts#blTrap
 blTrapFamily: build/index.d.ts#blTrapFamily
@@ -345,6 +420,7 @@ cards: build/index.d.ts#cards
 cardsFamily: build/index.d.ts#cardsFamily
 cellKey: build/index.d.ts#cellKey
 cellOf: build/strategy.d.ts#cellOf
+changeFrames: build/index.d.ts#changeFrames
 changeGenerators: build/index.d.ts#changeGenerators
 changeWalk: build/index.d.ts#changeWalk
 checkHard: build/index.d.ts#checkHard
@@ -362,6 +438,7 @@ columnsLinearPartition: build/index.d.ts#columnsLinearPartition
 compactLeft: build/index.d.ts#compactLeft
 compactUp: build/index.d.ts#compactUp
 compareRects: build/order.d.ts#compareRects
+componentsOf: build/index.d.ts#componentsOf
 composites: build/index.d.ts#composites
 configOfStrategy: build/index.d.ts#configOfStrategy
 consecutiveSquares: build/index.d.ts#consecutiveSquares
@@ -376,12 +453,18 @@ cssGridSparse: build/index.d.ts#cssGridSparse
 dashboard: build/index.d.ts#dashboard
 dashboardFamily: build/index.d.ts#dashboardFamily
 defaultLayoutOf: build/index.d.ts#defaultLayoutOf
+dynamicPack: build/index.d.ts#dynamicPack
+dynamicRefusal: build/index.d.ts#dynamicRefusal
+dynamicStep: build/index.d.ts#dynamicStep
 edgeCases: build/index.d.ts#edgeCases
 edgeCasesFamily: build/index.d.ts#edgeCasesFamily
 exactStrip: build/index.d.ts#exactStrip
 exactStripRefusal: build/index.d.ts#exactStripRefusal
+flexWrapGrow: build/index.d.ts#flexWrapGrow
+flexWrapGrowRefusal: build/index.d.ts#flexWrapGrowRefusal
 fnv1a32: build/index.d.ts#fnv1a32
 forceStrategy: build/index.d.ts#forceStrategy
+fourPlaceLabels: build/index.d.ts#fourPlaceLabels
 frameOfOutput: build/index.d.ts#frameOfOutput
 freeSpace: build/layout-strategy.d.ts#freeSpace
 fromRects: build/index.d.ts#fromRects
@@ -401,6 +484,8 @@ holeDegree: build/hole-degree.d.ts#holeDegree
 hopperTurton: build/index.d.ts#hopperTurton
 hopperTurtonFamily: build/index.d.ts#hopperTurtonFamily
 hopperTurtonOf: build/index.d.ts#hopperTurtonOf
+insertionPack: build/index.d.ts#insertionPack
+insertionRefusal: build/index.d.ts#insertionRefusal
 isAnchor: build/index.d.ts#isAnchor
 isDeterministic: build/index.d.ts#isDeterministic
 isGraphOrder: build/order.d.ts#isGraphOrder
@@ -425,6 +510,7 @@ measure: build/index.d.ts#measure
 measureChange: build/index.d.ts#measureChange
 measureSeed: build/index.d.ts#measureSeed
 medianRatio: build/index.d.ts#medianRatio
+mentalMap: build/index.d.ts#mentalMap
 mmvBound: build/index.d.ts#mmvBound
 moveAnchor: build/index.d.ts#moveAnchor
 mulberry32: build/strategy.d.ts#mulberry32
@@ -432,17 +518,24 @@ objectiveBound: build/index.d.ts#objectiveBound
 objectiveResult: build/index.d.ts#objectiveResult
 obstacleCuts: build/index.d.ts#obstacleCuts
 oneRegion: build/index.d.ts#oneRegion
+orderFlow: build/index.d.ts#orderFlow
 orderRects: build/order.d.ts#orderRects
 outputHash: build/index.d.ts#outputHash
 overlapMinStrategy: build/index.d.ts#overlapMinStrategy
 pack: build/index.d.ts#pack
+packAssigned: build/index.d.ts#packAssigned
 packBinaryHeight: build/index.d.ts#packBinaryHeight
+packComponents: build/index.d.ts#packComponents
 packConfig: build/index.d.ts#packConfig
 packDefault: build/default.d.ts#packDefault
 packFrames: build/index.d.ts#packFrames
 packFree: build/index.d.ts#packFree
+packGroups: build/index.d.ts#packGroups
+packGroupsRefusal: build/index.d.ts#packGroupsRefusal
 packGuillotine: build/layout-strategy.d.ts#packGuillotine
 packMaxRects: build/layout-strategy.d.ts#packMaxRects
+packMovable: build/index.d.ts#packMovable
+packMovableRefusal: build/index.d.ts#packMovableRefusal
 packNearRects: build/index.d.ts#packNearRects
 packOperators: build/index.d.ts#packOperators
 packParts: build/index.d.ts#packParts
@@ -461,6 +554,7 @@ perfectCut: build/index.d.ts#perfectCut
 perfectCutFamily: build/index.d.ts#perfectCutFamily
 perfectCutOf: build/index.d.ts#perfectCutOf
 pinUnchanged: build/index.d.ts#pinUnchanged
+placeLabels: build/index.d.ts#placeLabels
 placeRow: build/index.d.ts#placeRow
 portPoint: @mark1russell7/layout-contract#portPoint (external)
 portfolioCell: build/index.d.ts#portfolioCell
@@ -471,8 +565,13 @@ portfolioStrategy: build/index.d.ts#portfolioStrategy
 push: build/push-strategy.d.ts#push
 pushCascade: build/push-strategy.d.ts#pushCascade
 quantile: build/index.d.ts#quantile
+raggedBreaks: build/index.d.ts#raggedBreaks
+raggedBreaksRefusal: build/index.d.ts#raggedBreaksRefusal
+rankMaxRects: build/index.d.ts#rankMaxRects
+rankMaxRectsRefusal: build/index.d.ts#rankMaxRectsRefusal
 rasterCell: build/index.d.ts#rasterCell
 rasterCover: build/index.d.ts#rasterCover
+readingGreedy: build/index.d.ts#readingGreedy
 rectFeatures: build/index.d.ts#rectFeatures
 rectGrid: build/index.d.ts#rectGrid
 rectGridFamily: build/index.d.ts#rectGridFamily
@@ -482,9 +581,12 @@ rectScattered: build/index.d.ts#rectScattered
 relaxStrategy: build/index.d.ts#relaxStrategy
 repackPinned: build/index.d.ts#repackPinned
 restartsStrategy: build/index.d.ts#restartsStrategy
+reverseFit: build/index.d.ts#reverseFit
 round3: build/index.d.ts#round3
 roundMeasures: build/index.d.ts#roundMeasures
 rows: build/rows-strategy.d.ts#rows
+rowsStack: build/index.d.ts#rowsStack
+rowsStackRefusal: build/index.d.ts#rowsStackRefusal
 ruinRecreateStrategy: build/index.d.ts#ruinRecreateStrategy
 selectFeatures: build/index.d.ts#selectFeatures
 selectLeaf: build/index.d.ts#selectLeaf
@@ -494,8 +596,12 @@ shelf: build/shelf-strategy.d.ts#shelf
 shelfBreaks: build/index.d.ts#shelfBreaks
 shelfBreaksRefusal: build/index.d.ts#shelfBreaksRefusal
 shelfFloorCeiling: build/index.d.ts#shelfFloorCeiling
+shelfHarmonic: build/index.d.ts#shelfHarmonic
+shelfHarmonicRefusal: build/index.d.ts#shelfHarmonicRefusal
 shelfKnapsack: build/index.d.ts#shelfKnapsack
 shelfLevelsRefusal: build/index.d.ts#shelfLevelsRefusal
+shelfLookahead: build/index.d.ts#shelfLookahead
+shelfLookaheadRefusal: build/index.d.ts#shelfLookaheadRefusal
 shelfOnline: build/index.d.ts#shelfOnline
 shelfOnlineRefusal: build/index.d.ts#shelfOnlineRefusal
 shelfSplitFit: build/index.d.ts#shelfSplitFit
@@ -506,11 +612,16 @@ skylineGapFamily: build/index.d.ts#skylineGapFamily
 sleatorRefusal: build/index.d.ts#sleatorRefusal
 sleatorStrip: build/index.d.ts#sleatorStrip
 sortKey: build/order.d.ts#sortKey
+spatialShelf: build/index.d.ts#spatialShelf
+spatialShelfRefusal: build/index.d.ts#spatialShelfRefusal
 spreadBand: build/index.d.ts#spreadBand
 spreadOf: build/index.d.ts#spreadOf
 stabilityUnitOf: build/index.d.ts#stabilityUnitOf
+stableMoves: build/index.d.ts#stableMoves
 standaloneStrategies: build/index.d.ts#standaloneStrategies
 startOutputOf: build/index.d.ts#startOutputOf
+steinbergHeight: build/index.d.ts#steinbergHeight
+steinbergStrip: build/index.d.ts#steinbergStrip
 strategies: build/index.d.ts#strategies
 strategy: build/index.d.ts#strategy
 stripGenerators: build/index.d.ts#stripGenerators
@@ -527,6 +638,8 @@ treemapPack: build/index.d.ts#treemapPack
 treemapPivotMiddle: build/index.d.ts#treemapPivotMiddle
 treemapPivotSize: build/index.d.ts#treemapPivotSize
 treemapPivotSplit: build/index.d.ts#treemapPivotSplit
+treemapShelf: build/index.d.ts#treemapShelf
+treemapShelfRefusal: build/index.d.ts#treemapShelfRefusal
 treemapSliceDice: build/index.d.ts#treemapSliceDice
 treemapSpiral: build/index.d.ts#treemapSpiral
 treemapSquarified: build/index.d.ts#treemapSquarified
@@ -535,12 +648,17 @@ turnItem: build/strategy.d.ts#turnItem
 turnPoint: @mark1russell7/layout-contract#turnPoint (external)
 turnPort: @mark1russell7/layout-contract#turnPort (external)
 turnRegion: @mark1russell7/layout-contract#turnRegion (external)
+uiGrid: build/index.d.ts#uiGrid
+uiGridGoals: build/index.d.ts#uiGridGoals
+uiGridProgram: build/index.d.ts#uiGridProgram
 unsupportedOf: build/strategy.d.ts#unsupportedOf
 wallLocks: build/index.d.ts#wallLocks
 wallLocksFamily: build/index.d.ts#wallLocksFamily
 windowOrder: build/order.d.ts#windowOrder
 wordCloud: build/index.d.ts#wordCloud
 wordCloudFamily: build/index.d.ts#wordCloudFamily
+wordSpiral: build/index.d.ts#wordSpiral
+wordSpiralRefusal: build/index.d.ts#wordSpiralRefusal
 worstGenerators: build/index.d.ts#worstGenerators
 
 ## ./circle-quasi-physical (build/entry/circle-quasi-physical.d.ts): names
@@ -750,6 +868,9 @@ export declare const ASPECT_FIT_LEVELS: readonly SelectLevel$1[];
 ### build/index.d.ts#ASPECT_FIT_STAGE
 export declare const ASPECT_FIT_STAGE = "aspect-fit";
 
+### build/index.d.ts#ASSIGNS
+export declare const ASSIGNS: Readonly<Record<string, Assign>>;
+
 ### build/index.d.ts#AnchorMeasures
 interface AnchorMeasures {
   "pack.anchor.mean": number;
@@ -806,6 +927,18 @@ interface AspectFitStrategyOptions {
   strategy?: string;
   options?: unknown;
   targetAspect?: number;
+}
+
+### build/index.d.ts#Assign
+interface Assign {
+  readonly id: string;
+  assign(items: readonly Item[], parts: readonly Part[], options?: AssignOptions): Map<string, Item[]>;
+}
+
+### build/index.d.ts#AssignOptions
+interface AssignOptions {
+  readonly gap?: number;
+  readonly fill?: number;
 }
 
 ### build/index.d.ts#BBOX_SHAPES
@@ -962,6 +1095,15 @@ export declare const CHANGE_WALK_STEPS = 5;
 ### build/index.d.ts#CLASS_COUNTS
 export declare const CLASS_COUNTS: readonly number[];
 
+### build/index.d.ts#COMPONENTS_STAGE
+export declare const COMPONENTS_STAGE = "components";
+
+### build/index.d.ts#ChangeFramesOptions
+interface ChangeFramesOptions {
+  readonly frames?: number;
+  readonly slow?: boolean;
+}
+
 ### build/index.d.ts#ChangeMeasures
 interface ChangeMeasures {
   "pack.stability.moved": number;
@@ -997,6 +1139,15 @@ interface ColumnReading {
   readonly footruleShare: number;
   readonly largestMove: number;
 }
+
+### build/index.d.ts#ComponentOptions
+interface ComponentOptions {
+  readonly by?: ComponentPacker;
+  readonly cells?: number;
+}
+
+### build/index.d.ts#ComponentPacker
+type ComponentPacker = "polyomino" | "boxes";
 
 ### build/index.d.ts#ConsecutiveSquaresParams
 type ConsecutiveSquaresParams = {
@@ -1070,6 +1221,45 @@ interface CutPiece {
   h: number;
 }
 
+### build/index.d.ts#DYNAMIC_STAGE
+export declare const DYNAMIC_STAGE = "dynamic";
+
+### build/index.d.ts#DrawnBox
+interface DrawnBox {
+  readonly id: string;
+  readonly x: number;
+  readonly y: number;
+  readonly w: number;
+  readonly h: number;
+}
+
+### build/index.d.ts#DrawnGraph
+interface DrawnGraph {
+  readonly boxes: readonly DrawnBox[];
+  readonly links: readonly ItemLink[];
+  readonly gap?: number;
+  readonly aspect?: number;
+}
+
+### build/index.d.ts#DynamicEvent
+type DynamicEvent = {
+  readonly add: Item;
+} | {
+  readonly remove: string;
+};
+
+### build/index.d.ts#DynamicResult
+interface DynamicResult extends DynamicState {
+  readonly peak: number;
+  readonly peakBound: number;
+}
+
+### build/index.d.ts#DynamicState
+interface DynamicState {
+  readonly input: PackInput;
+  readonly output: PackOutput;
+}
+
 ### build/index.d.ts#EXACT_STRATEGY_NODE_LIMIT
 export declare const EXACT_STRATEGY_NODE_LIMIT = 1e5;
 
@@ -1106,6 +1296,9 @@ interface ExactStripResult {
   readonly nodes: number;
 }
 
+### build/index.d.ts#FLEX_GROW_STAGE
+export declare const FLEX_GROW_STAGE = "flex-wrap-grow";
+
 ### build/index.d.ts#FORCE_MAX_BOXES
 export declare const FORCE_MAX_BOXES = 1e3;
 
@@ -1115,11 +1308,37 @@ export declare const FORCE_MAX_FIXED = 1e3;
 ### build/index.d.ts#FORCE_STAGE
 export declare const FORCE_STAGE = "force";
 
+### build/index.d.ts#FOUR_PLACE_STAGE
+export declare const FOUR_PLACE_STAGE = "labels-four-place";
+
+### build/index.d.ts#FlexGrowShare
+type FlexGrowShare = "equal" | "width";
+
+### build/index.d.ts#FlexWrapGrowOptions
+interface FlexWrapGrowOptions {
+  readonly share?: FlexGrowShare;
+  readonly growLast?: boolean;
+}
+
+### build/index.d.ts#FlexWrapGrowResult
+interface FlexWrapGrowResult {
+  readonly output: PackOutput;
+  readonly rows: number;
+  readonly free: readonly number[];
+}
+
 ### build/index.d.ts#ForceStrategyOptions
 interface ForceStrategyOptions {
   member?: string | PortfolioEntry;
   iterations?: number;
   rounds?: number;
+}
+
+### build/index.d.ts#FourPlaceResult
+interface FourPlaceResult {
+  readonly size: number;
+  readonly labels: readonly PlacedLabel[];
+  readonly trace: readonly StageTrace[];
 }
 
 ### build/index.d.ts#FrameCallback
@@ -1153,6 +1372,9 @@ interface FreeWidthTry {
 
 ### build/index.d.ts#GENETIC_STAGE
 export declare const GENETIC_STAGE = "genetic";
+
+### build/index.d.ts#GROUPS_STAGE
+export declare const GROUPS_STAGE = "groups";
 
 ### build/index.d.ts#GeneratedInput
 interface GeneratedInput extends LayoutInput$1 {
@@ -1194,6 +1416,16 @@ interface GridLanesOptions extends MasonryOptions {
   readonly fitTolerance?: number;
 }
 
+### build/index.d.ts#GroupFrame
+interface GroupFrame {
+  readonly id: string;
+  readonly x: number;
+  readonly y: number;
+  readonly w: number;
+  readonly h: number;
+  readonly depth: number;
+}
+
 ### build/index.d.ts#HALF_WIDE_WIDTH
 export declare const HALF_WIDE_WIDTH = 200;
 
@@ -1225,6 +1457,16 @@ interface HopperTurtonRule {
   readonly counts: readonly [number, number, number];
 }
 
+### build/index.d.ts#INSERTION_STAGE
+export declare const INSERTION_STAGE = "insertion";
+
+### build/index.d.ts#InsertionResult
+interface InsertionResult {
+  readonly output: PackOutput;
+  readonly height: number;
+  readonly tree: LayoutTree | undefined;
+}
+
 ### build/index.d.ts#KnownBest
 interface KnownBest {
   readonly kind: "optimum" | "bound";
@@ -1232,6 +1474,12 @@ interface KnownBest {
   readonly height?: number;
   readonly source: string;
 }
+
+### build/index.d.ts#LABELS_STAGE
+export declare const LABELS_STAGE = "labels";
+
+### build/index.d.ts#LABEL_PLACES
+export declare const LABEL_PLACES: readonly LabelPlace[];
 
 ### build/index.d.ts#LADDER_RUNGS
 export declare const LADDER_RUNGS = 8;
@@ -1244,6 +1492,37 @@ export declare const LADDER_WIDTH = 1024;
 
 ### build/index.d.ts#LEVEL_COUNTS
 export declare const LEVEL_COUNTS: readonly number[];
+
+### build/index.d.ts#LabelOptions
+interface LabelOptions {
+  readonly by?: "greedy" | "annealing";
+  readonly seed?: number;
+  readonly stages?: number;
+  readonly trials?: number;
+}
+
+### build/index.d.ts#LabelPlace
+type LabelPlace = "ne" | "se" | "nw" | "sw";
+
+### build/index.d.ts#LabelPoint
+interface LabelPoint {
+  readonly id: string;
+  readonly x: number;
+  readonly y: number;
+}
+
+### build/index.d.ts#LabelResult
+interface LabelResult {
+  readonly labels: readonly PlacedLabel[];
+  readonly overlaps: number;
+  readonly trace: readonly StageTrace[];
+}
+
+### build/index.d.ts#LabelledPoint
+interface LabelledPoint extends LabelPoint {
+  readonly w: number;
+  readonly h: number;
+}
 
 ### build/index.d.ts#LadderAxis
 type LadderAxis = "count" | "ratio";
@@ -1285,6 +1564,19 @@ interface LayoutMeasures {
   "pack.balance.side.left": number;
   "pack.balance.sideRange": number;
 }
+
+### build/index.d.ts#LayoutTree
+type LayoutTree = {
+  readonly id: string;
+  readonly w: number;
+  readonly h: number;
+} | {
+  readonly cut: "row" | "column";
+  readonly a: LayoutTree;
+  readonly b: LayoutTree;
+  readonly w: number;
+  readonly h: number;
+};
 
 ### build/index.d.ts#LegalizeOptions
 interface LegalizeOptions {
@@ -1354,6 +1646,20 @@ interface MeasureSpec extends MeasureSpec$1<MeasureId> {
   readonly tol?: number;
 }
 
+### build/index.d.ts#MentalMap
+interface MentalMap {
+  readonly staying: number;
+  readonly order: number;
+  readonly neighbors: number;
+  readonly touching: number;
+}
+
+### build/index.d.ts#MentalMapOptions
+interface MentalMapOptions {
+  readonly near?: number;
+  readonly touch?: number;
+}
+
 ### build/index.d.ts#MetricsOptions
 interface MetricsOptions {
   rowTolerance?: number;
@@ -1368,6 +1674,9 @@ interface NearRectsOptions {
   rounds?: number;
   seed?: number;
 }
+
+### build/index.d.ts#OBSTACLE_MOVES_STAGE
+export declare const OBSTACLE_MOVES_STAGE = "obstacle-moves";
 
 ### build/index.d.ts#OVERLAP_MIN_STAGE
 export declare const OVERLAP_MIN_STAGE = "overlap-min";
@@ -1419,6 +1728,40 @@ export declare const PORTFOLIO_STAGE = "portfolio";
 
 ### build/index.d.ts#PackBalanceId
 type PackBalanceId = `pack.${BalanceMeasureSuffix}`;
+
+### build/index.d.ts#PackGroup
+interface PackGroup {
+  readonly id: string;
+  readonly parent?: string;
+}
+
+### build/index.d.ts#PackGroupsOptions
+interface PackGroupsOptions {
+  readonly groups?: readonly PackGroup[];
+  readonly pad?: number;
+  readonly pack?: (input: PackInput, depth: number) => PackOutput;
+}
+
+### build/index.d.ts#PackGroupsResult
+interface PackGroupsResult {
+  readonly output: PackOutput;
+  readonly groups: readonly GroupFrame[];
+}
+
+### build/index.d.ts#PackMovableOptions
+interface PackMovableOptions {
+  readonly pack?: (input: PackInput) => PackOutput;
+  readonly maxPacks?: number;
+}
+
+### build/index.d.ts#PackMovableResult
+interface PackMovableResult {
+  readonly output: PackOutput;
+  readonly score: number;
+  readonly startScore: number;
+  readonly moveCost: number;
+  readonly packs: number;
+}
 
 ### build/index.d.ts#PackPortfolioOptions
 interface PackPortfolioOptions {
@@ -1479,6 +1822,14 @@ interface PerfectStripRule {
 interface PinnedInput {
   readonly input: PackInput;
   readonly pinned: readonly string[];
+}
+
+### build/index.d.ts#PlacedLabel
+interface PlacedLabel {
+  readonly id: string;
+  readonly place: LabelPlace;
+  readonly x: number;
+  readonly y: number;
 }
 
 ### build/index.d.ts#PortfolioCell
@@ -1547,6 +1898,12 @@ interface PortfolioTrainScore {
   msMean: number;
 }
 
+### build/index.d.ts#RAGGED_BREAKS_STAGE
+export declare const RAGGED_BREAKS_STAGE = "ragged-breaks";
+
+### build/index.d.ts#RANK_MAXRECTS_STAGE
+export declare const RANK_MAXRECTS_STAGE = "rank-maxrects";
+
 ### build/index.d.ts#RASTER_NOFIT_MAX_CELLS
 export declare const RASTER_NOFIT_MAX_CELLS: number;
 
@@ -1568,11 +1925,36 @@ export declare const RESTARTS_STAGE = "restarts";
 ### build/index.d.ts#RESTART_PERTURBS
 export declare const RESTART_PERTURBS: readonly RestartPerturb[];
 
+### build/index.d.ts#REVERSE_FIT_STAGE
+export declare const REVERSE_FIT_STAGE = "reverse-fit";
+
+### build/index.d.ts#ROWS_STACK_STAGE
+export declare const ROWS_STACK_STAGE = "rows-stack";
+
 ### build/index.d.ts#RUIN_KINDS
 export declare const RUIN_KINDS: readonly RuinKind[];
 
 ### build/index.d.ts#RUIN_RECREATE_STAGE
 export declare const RUIN_RECREATE_STAGE = "ruin-recreate";
+
+### build/index.d.ts#RaggedBreaksResult
+interface RaggedBreaksResult {
+  readonly output: PackOutput;
+  readonly height: number;
+  readonly free: readonly number[];
+  readonly raggedness: number;
+}
+
+### build/index.d.ts#RankMaxRectsOptions
+interface RankMaxRectsOptions {
+  readonly weight?: number;
+}
+
+### build/index.d.ts#RankMaxRectsResult
+interface RankMaxRectsResult {
+  readonly output: PackOutput;
+  readonly height: number;
+}
 
 ### build/index.d.ts#RasterCover
 interface RasterCover {
@@ -1644,6 +2026,13 @@ interface RestartsStrategyOptions {
   budgetWork?: number;
 }
 
+### build/index.d.ts#RowsStackResult
+interface RowsStackResult {
+  readonly output: PackOutput;
+  readonly height: number;
+  readonly stacked: number;
+}
+
 ### build/index.d.ts#RuinKind
 type RuinKind = "mixed" | "region" | "random" | "adjacent";
 
@@ -1668,8 +2057,17 @@ export declare const SELECT_STAGE = "select";
 ### build/index.d.ts#SELECT_TABLE
 export declare const SELECT_TABLE: SelectNode;
 
+### build/index.d.ts#SHELF_HARMONIC_STAGE
+export declare const SHELF_HARMONIC_STAGE = "shelf-harmonic";
+
 ### build/index.d.ts#SHELF_KNAPSACK_STATES
 export declare const SHELF_KNAPSACK_STATES = 1024;
+
+### build/index.d.ts#SHELF_LOOKAHEAD_STAGE
+export declare const SHELF_LOOKAHEAD_STAGE = "shelf-lookahead";
+
+### build/index.d.ts#SPATIAL_SHELF_STAGE
+export declare const SPATIAL_SHELF_STAGE = "spatial-shelf";
 
 ### build/index.d.ts#SPLITS
 export declare const SPLITS: Readonly<Record<string, Split>>;
@@ -1680,8 +2078,14 @@ export declare const SPREAD_THRESHOLDS: Readonly<{
   uniform: number;
 }>;
 
+### build/index.d.ts#STABLE_MOVES_STAGE
+export declare const STABLE_MOVES_STAGE = "stable-moves";
+
 ### build/index.d.ts#STANDALONE_MAX_ITEMS
 export declare const STANDALONE_MAX_ITEMS = 256;
+
+### build/index.d.ts#STEINBERG_STAGE
+export declare const STEINBERG_STAGE = "steinberg";
 
 ### build/index.d.ts#SelectFeatures
 interface SelectFeatures {
@@ -1725,11 +2129,37 @@ interface ShelfBreaksResult {
   readonly rows: number;
 }
 
+### build/index.d.ts#ShelfHarmonicOptions
+interface ShelfHarmonicOptions {
+  readonly r?: number;
+  readonly classes?: number;
+}
+
+### build/index.d.ts#ShelfHarmonicResult
+interface ShelfHarmonicResult {
+  readonly output: PackOutput;
+  readonly height: number;
+  readonly shelves: number;
+}
+
 ### build/index.d.ts#ShelfLevelsResult
 interface ShelfLevelsResult {
   readonly output: PackOutput;
   readonly height: number;
   readonly levels: number;
+}
+
+### build/index.d.ts#ShelfLookaheadOptions
+interface ShelfLookaheadOptions {
+  readonly k?: number;
+  readonly cost?: number;
+}
+
+### build/index.d.ts#ShelfLookaheadResult
+interface ShelfLookaheadResult {
+  readonly output: PackOutput;
+  readonly height: number;
+  readonly left: number;
 }
 
 ### build/index.d.ts#ShelfOnlineFit
@@ -1802,6 +2232,21 @@ interface Split {
 ### build/index.d.ts#SpreadBand
 type SpreadBand = "identical" | "uniform" | "heavyTail";
 
+### build/index.d.ts#StableMovesOptions
+interface StableMovesOptions {
+  readonly weight?: number;
+  readonly steps?: number;
+  readonly seed?: number;
+}
+
+### build/index.d.ts#StableMovesResult
+interface StableMovesResult {
+  readonly output: PackOutput;
+  readonly score: number;
+  readonly freshScore: number;
+  readonly oldScore: number;
+}
+
 ### build/index.d.ts#StrategyKind
 type StrategyKind = "single" | "shape" | "composite";
 
@@ -1840,6 +2285,9 @@ export declare const TREEMAP_METHOD_IDS: readonly TreemapMethod[];
 
 ### build/index.d.ts#TREEMAP_PIVOT_IDS
 export declare const TREEMAP_PIVOT_IDS: readonly TreemapPivot[];
+
+### build/index.d.ts#TREEMAP_SHELF_STAGE
+export declare const TREEMAP_SHELF_STAGE = "treemap-shelf";
 
 ### build/index.d.ts#TabuStrategyOptions
 interface TabuStrategyOptions {
@@ -1901,6 +2349,83 @@ interface TreemapStripOptions {
   readonly lookahead?: boolean;
 }
 
+### build/index.d.ts#UI_GRID_NODE_LIMIT
+export declare const UI_GRID_NODE_LIMIT = 2e6;
+
+### build/index.d.ts#UI_GRID_STAGE
+export declare const UI_GRID_STAGE = "ui-grid";
+
+### build/index.d.ts#UiElement
+interface UiElement {
+  readonly id: string;
+  readonly sizes: readonly {
+    readonly w: number;
+    readonly h: number;
+  }[];
+}
+
+### build/index.d.ts#UiGridConstraint
+interface UiGridConstraint {
+  readonly terms: readonly (readonly [variable: number, coefficient: number])[];
+  readonly sense: "<=" | ">=" | "=";
+  readonly rhs: number;
+}
+
+### build/index.d.ts#UiGridGoals
+interface UiGridGoals {
+  readonly lines: number;
+  readonly empty: number;
+  readonly balance: number;
+  readonly cost: number;
+}
+
+### build/index.d.ts#UiGridInput
+interface UiGridInput {
+  readonly columns: number;
+  readonly rows: number;
+  readonly elements: readonly UiElement[];
+  readonly keepOrder?: boolean;
+  readonly weights?: UiGridWeights;
+}
+
+### build/index.d.ts#UiGridPlace
+interface UiGridPlace {
+  readonly id: string;
+  readonly x: number;
+  readonly y: number;
+  readonly w: number;
+  readonly h: number;
+}
+
+### build/index.d.ts#UiGridProgram
+interface UiGridProgram {
+  readonly variables: readonly UiGridVariable[];
+  readonly constraints: readonly UiGridConstraint[];
+  readonly constant: number;
+}
+
+### build/index.d.ts#UiGridResult
+interface UiGridResult {
+  readonly status: "optimal" | "limit" | "none";
+  readonly places: readonly UiGridPlace[];
+  readonly goals: UiGridGoals | null;
+  readonly trace: readonly StageTrace[];
+}
+
+### build/index.d.ts#UiGridVariable
+interface UiGridVariable {
+  readonly name: string;
+  readonly kind: "binary" | "real";
+  readonly cost: number;
+}
+
+### build/index.d.ts#UiGridWeights
+interface UiGridWeights {
+  readonly lines?: number;
+  readonly empty?: number;
+  readonly balance?: number;
+}
+
 ### build/index.d.ts#UiParams
 type UiParams = {
   containerSize: DimensionValue<"containerSize">;
@@ -1912,6 +2437,9 @@ export declare const WALL_LOCKS_MAX = 4;
 
 ### build/index.d.ts#WALL_LOCK_WALLS
 export declare const WALL_LOCK_WALLS: Readonly<Record<WorstContainer, readonly LockWall[]>>;
+
+### build/index.d.ts#WORD_SPIRAL_STAGE
+export declare const WORD_SPIRAL_STAGE = "word-spiral";
 
 ### build/index.d.ts#WORK_BUDGET
 export declare const WORK_BUDGET = "work.budget";
@@ -1934,6 +2462,14 @@ type WallLocksParams = {
   containerSize: WorstContainer;
   count: number;
 };
+
+### build/index.d.ts#WantedPlace
+type WantedPlace = Pick<Placement, "id" | "x" | "y">;
+
+### build/index.d.ts#WordSpiralOptions
+interface WordSpiralOptions {
+  readonly step?: number;
+}
 
 ### build/index.d.ts#WorstContainer
 type WorstContainer = "fixed" | "freeHeight";
@@ -1994,6 +2530,9 @@ export declare const berkeyWangFamily: CorpusFamily<GeneratedInput>;
 ### build/index.d.ts#bestFit
 export declare const bestFit: Strategy<BestFitStrategyOptions>;
 
+### build/index.d.ts#binAssignment
+export declare const binAssignment: Assign;
+
 ### build/index.d.ts#binCountBound
 export declare function binCountBound(input: {
   readonly container: LayoutContainer;
@@ -2044,6 +2583,9 @@ export declare const cardsFamily: CorpusFamily<GeneratedInput>;
 ### build/index.d.ts#cellKey
 export declare function cellKey(cell: PortfolioCell): string;
 
+### build/index.d.ts#changeFrames
+export declare function changeFrames(baseInput: PackInput, baseOutput: PackOutput, changeInput: PackInput, changeOutput: PackOutput, options?: ChangeFramesOptions): LayoutFrame[];
+
 ### build/index.d.ts#changeGenerators
 export declare const changeGenerators: readonly CorpusGenerator[];
 
@@ -2079,6 +2621,9 @@ export declare function compactLeft(input: PackInput, output: PackOutput): PackO
 
 ### build/index.d.ts#compactUp
 export declare function compactUp(input: PackInput, output: PackOutput): PackOutput;
+
+### build/index.d.ts#componentsOf
+export declare function componentsOf(count: number, links: readonly ItemLink[]): number[][];
 
 ### build/index.d.ts#composites
 export declare const composites: readonly Strategy[];
@@ -2119,6 +2664,15 @@ export declare const dashboardFamily: CorpusFamily<GeneratedInput>;
 ### build/index.d.ts#defaultLayoutOf
 export declare function defaultLayoutOf<T>(rects: readonly Rect<T>[], outer: Rect<T>, options?: PackOptions): Pick<PackLayoutOptions, "strategy" | "rule">;
 
+### build/index.d.ts#dynamicPack
+export declare function dynamicPack(input: PackInput, events: readonly DynamicEvent[]): DynamicResult;
+
+### build/index.d.ts#dynamicRefusal
+export declare function dynamicRefusal(input: PackInput): string | null;
+
+### build/index.d.ts#dynamicStep
+export declare function dynamicStep(state: DynamicState, event: DynamicEvent): DynamicState;
+
 ### build/index.d.ts#edgeCases
 export declare const edgeCases: CorpusGenerator<EdgeCaseParams>;
 
@@ -2131,11 +2685,22 @@ export declare function exactStrip(input: PackInput, options?: ExactStripOptions
 ### build/index.d.ts#exactStripRefusal
 export declare function exactStripRefusal(input: PackInput): string | null;
 
+### build/index.d.ts#flexWrapGrow
+export declare function flexWrapGrow(input: PackInput, options?: FlexWrapGrowOptions): FlexWrapGrowResult;
+
+### build/index.d.ts#flexWrapGrowRefusal
+export declare function flexWrapGrowRefusal(input: PackInput): string | null;
+
 ### build/index.d.ts#fnv1a32
 export declare function fnv1a32(text: string): number;
 
 ### build/index.d.ts#forceStrategy
 export declare const forceStrategy: Strategy<ForceStrategyOptions>;
+
+### build/index.d.ts#fourPlaceLabels
+export declare function fourPlaceLabels(points: readonly LabelPoint[], options: {
+  readonly most: number;
+}): FourPlaceResult;
 
 ### build/index.d.ts#frameOfOutput
 export declare function frameOfOutput(input: PackInput, output: PackOutput): LayoutFrame;
@@ -2185,6 +2750,12 @@ export declare function hopperTurtonOf(seed: number, params?: Partial<HopperTurt
   h: number;
   pieces: CutPiece[];
 };
+
+### build/index.d.ts#insertionPack
+export declare function insertionPack(input: PackInput, previous?: LayoutTree): InsertionResult;
+
+### build/index.d.ts#insertionRefusal
+export declare function insertionRefusal(input: PackInput): string | null;
 
 ### build/index.d.ts#isAnchor
 export declare function isAnchor(input: PackInput, id: string): boolean;
@@ -2252,6 +2823,9 @@ export declare function measureSeed(input: PackInput, first: PackOutput, second:
 ### build/index.d.ts#medianRatio
 export declare function medianRatio(ratios: readonly number[]): number;
 
+### build/index.d.ts#mentalMap
+export declare function mentalMap(baseInput: PackInput, baseOutput: PackOutput, changeInput: PackInput, changeOutput: PackOutput, options?: MentalMapOptions): MentalMap;
+
 ### build/index.d.ts#mmvBound
 export declare function mmvBound(pieces: readonly {
   readonly w: number;
@@ -2273,6 +2847,9 @@ export declare const obstacleCuts: Split;
 ### build/index.d.ts#oneRegion
 export declare const oneRegion: Split;
 
+### build/index.d.ts#orderFlow
+export declare const orderFlow: Assign;
+
 ### build/index.d.ts#outputHash
 export declare function outputHash(output: Pick<PackOutput, "placements">): string;
 
@@ -2282,8 +2859,14 @@ export declare const overlapMinStrategy: Strategy<OverlapMinStrategyOptions>;
 ### build/index.d.ts#pack
 export declare function pack<T>(rects: Rect<T>[], outer?: Rect<T>, options?: PackLayoutOptions): Rect<T>;
 
+### build/index.d.ts#packAssigned
+export declare function packAssigned(input: PackInput, split: Split, assign: Assign, place: Strategy, options: unknown, context: PackContext, assignOptions?: Omit<AssignOptions, "gap">): PackOutput;
+
 ### build/index.d.ts#packBinaryHeight
 export declare function packBinaryHeight(input: PackInput, options?: BinaryHeightOptions): BinaryHeightResult;
+
+### build/index.d.ts#packComponents
+export declare function packComponents(graph: DrawnGraph, options?: ComponentOptions): PackOutput;
 
 ### build/index.d.ts#packConfig
 export declare function packConfig(input: PackInput, config: StrategyConfig$1, seed?: number): PackOutput;
@@ -2296,6 +2879,18 @@ export declare function packFrames(id: string, input: PackInput, options?: unkno
 
 ### build/index.d.ts#packFree
 export declare function packFree<T>(rects: Rect<T>[], outer?: Rect<T>, options?: FreeWidthOptions): FreeWidthResult<T>;
+
+### build/index.d.ts#packGroups
+export declare function packGroups(input: PackInput, options?: PackGroupsOptions): PackGroupsResult;
+
+### build/index.d.ts#packGroupsRefusal
+export declare function packGroupsRefusal(input: PackInput, options?: PackGroupsOptions): string | null;
+
+### build/index.d.ts#packMovable
+export declare function packMovable(input: PackInput, options?: PackMovableOptions): PackMovableResult;
+
+### build/index.d.ts#packMovableRefusal
+export declare function packMovableRefusal(input: PackInput): string | null;
 
 ### build/index.d.ts#packNearRects
 export declare function packNearRects(input: PackInput, options?: NearRectsOptions): PackOutput;
@@ -2346,6 +2941,9 @@ export declare function perfectCutOf(seed: number, params?: Partial<PerfectCutPa
 ### build/index.d.ts#pinUnchanged
 export declare function pinUnchanged(baseInput: PackInput, baseOutput: PackOutput, changeInput: PackInput): PinnedInput;
 
+### build/index.d.ts#placeLabels
+export declare function placeLabels(points: readonly LabelledPoint[], options?: LabelOptions): LabelResult;
+
 ### build/index.d.ts#placeRow
 export declare function placeRow(targets: readonly number[], widths: readonly number[], limit: number): number[];
 
@@ -2371,11 +2969,26 @@ export declare const portfolioStrategy: Strategy<PortfolioStrategyOptions>;
 ### build/index.d.ts#quantile
 export declare function quantile(values: readonly number[], q: number): number;
 
+### build/index.d.ts#raggedBreaks
+export declare function raggedBreaks(input: PackInput): RaggedBreaksResult;
+
+### build/index.d.ts#raggedBreaksRefusal
+export declare function raggedBreaksRefusal(input: PackInput): string | null;
+
+### build/index.d.ts#rankMaxRects
+export declare function rankMaxRects(input: PackInput, options?: RankMaxRectsOptions): RankMaxRectsResult;
+
+### build/index.d.ts#rankMaxRectsRefusal
+export declare function rankMaxRectsRefusal(input: PackInput): string | null;
+
 ### build/index.d.ts#rasterCell
 export declare function rasterCell(cell: number): number;
 
 ### build/index.d.ts#rasterCover
 export declare function rasterCover(region: Region, cell: number): RasterCover;
+
+### build/index.d.ts#readingGreedy
+export declare const readingGreedy: Assign;
 
 ### build/index.d.ts#rectFeatures
 export declare function rectFeatures<T>(rects: readonly Rect<T>[], space?: FreeSpace): SelectFeatures;
@@ -2404,11 +3017,20 @@ export declare function repackPinned(baseInput: PackInput, baseOutput: PackOutpu
 ### build/index.d.ts#restartsStrategy
 export declare const restartsStrategy: Strategy<RestartsStrategyOptions>;
 
+### build/index.d.ts#reverseFit
+export declare function reverseFit(input: PackInput): PackOutput;
+
 ### build/index.d.ts#round3
 export declare function round3(x: number): number;
 
 ### build/index.d.ts#roundMeasures
 export declare function roundMeasures<T extends object>(measures: T): T;
+
+### build/index.d.ts#rowsStack
+export declare function rowsStack(input: PackInput): RowsStackResult;
+
+### build/index.d.ts#rowsStackRefusal
+export declare function rowsStackRefusal(input: PackInput): string | null;
 
 ### build/index.d.ts#ruinRecreateStrategy
 export declare const ruinRecreateStrategy: Strategy<RuinRecreateStrategyOptions>;
@@ -2437,11 +3059,23 @@ export declare function shelfBreaksRefusal(input: PackInput): string | null;
 ### build/index.d.ts#shelfFloorCeiling
 export declare function shelfFloorCeiling(input: PackInput): ShelfLevelsResult;
 
+### build/index.d.ts#shelfHarmonic
+export declare function shelfHarmonic(input: PackInput, options?: ShelfHarmonicOptions): ShelfHarmonicResult;
+
+### build/index.d.ts#shelfHarmonicRefusal
+export declare function shelfHarmonicRefusal(input: PackInput): string | null;
+
 ### build/index.d.ts#shelfKnapsack
 export declare function shelfKnapsack(input: PackInput): ShelfLevelsResult;
 
 ### build/index.d.ts#shelfLevelsRefusal
 export declare function shelfLevelsRefusal(input: PackInput): string | null;
+
+### build/index.d.ts#shelfLookahead
+export declare function shelfLookahead(input: PackInput, options?: ShelfLookaheadOptions): ShelfLookaheadResult;
+
+### build/index.d.ts#shelfLookaheadRefusal
+export declare function shelfLookaheadRefusal(input: PackInput): string | null;
 
 ### build/index.d.ts#shelfOnline
 export declare function shelfOnline(input: PackInput, options?: ShelfOnlineOptions): ShelfOnlineResult;
@@ -2467,6 +3101,12 @@ export declare function sleatorRefusal(input: PackInput): string | null;
 ### build/index.d.ts#sleatorStrip
 export declare function sleatorStrip(input: PackInput): SleatorResult;
 
+### build/index.d.ts#spatialShelf
+export declare function spatialShelf(input: PackInput, places: readonly WantedPlace[]): PackOutput;
+
+### build/index.d.ts#spatialShelfRefusal
+export declare function spatialShelfRefusal(input: PackInput): string | null;
+
 ### build/index.d.ts#spreadBand
 export declare function spreadBand(spread: number): SpreadBand;
 
@@ -2476,11 +3116,23 @@ export declare function spreadOf(input: PackInput): number;
 ### build/index.d.ts#stabilityUnitOf
 export declare function stabilityUnitOf(input: PackInput, output: PackOutput): number;
 
+### build/index.d.ts#stableMoves
+export declare function stableMoves(baseInput: PackInput, baseOutput: PackOutput, changeInput: PackInput, pack: (input: PackInput) => PackOutput, options?: StableMovesOptions): StableMovesResult;
+
 ### build/index.d.ts#standaloneStrategies
 export declare const standaloneStrategies: readonly Strategy[];
 
 ### build/index.d.ts#startOutputOf
 export declare function startOutputOf(start: LayoutFrame | PackOutput): PackOutput;
+
+### build/index.d.ts#steinbergHeight
+export declare function steinbergHeight(sizes: readonly {
+  readonly w: number;
+  readonly h: number;
+}[], u: number): number;
+
+### build/index.d.ts#steinbergStrip
+export declare function steinbergStrip(input: PackInput): PackOutput;
 
 ### build/index.d.ts#strategies
 export declare const strategies: readonly Strategy[];
@@ -2527,6 +3179,12 @@ export declare function treemapPivotSize(nodes: readonly TreemapNode[], frame: T
 ### build/index.d.ts#treemapPivotSplit
 export declare function treemapPivotSplit(nodes: readonly TreemapNode[], frame: TreemapFrame): TreemapCell[];
 
+### build/index.d.ts#treemapShelf
+export declare function treemapShelf(input: PackInput): PackOutput;
+
+### build/index.d.ts#treemapShelfRefusal
+export declare function treemapShelfRefusal(input: PackInput): string | null;
+
 ### build/index.d.ts#treemapSliceDice
 export declare function treemapSliceDice(nodes: readonly TreemapNode[], frame: TreemapFrame): TreemapCell[];
 
@@ -2539,6 +3197,17 @@ export declare function treemapSquarified(nodes: readonly TreemapNode[], frame: 
 ### build/index.d.ts#treemapStrip
 export declare function treemapStrip(nodes: readonly TreemapNode[], frame: TreemapFrame, options?: TreemapStripOptions): TreemapCell[];
 
+### build/index.d.ts#uiGrid
+export declare function uiGrid(input: UiGridInput, options?: {
+  readonly nodeLimit?: number;
+}): UiGridResult;
+
+### build/index.d.ts#uiGridGoals
+export declare function uiGridGoals(input: UiGridInput, places: readonly Omit<UiGridPlace, "id">[]): UiGridGoals;
+
+### build/index.d.ts#uiGridProgram
+export declare function uiGridProgram(input: UiGridInput): UiGridProgram;
+
 ### build/index.d.ts#wallLocks
 export declare const wallLocks: CorpusGenerator<WallLocksParams>;
 
@@ -2550,6 +3219,12 @@ export declare const wordCloud: CorpusGenerator<UiParams>;
 
 ### build/index.d.ts#wordCloudFamily
 export declare const wordCloudFamily: CorpusFamily<GeneratedInput>;
+
+### build/index.d.ts#wordSpiral
+export declare function wordSpiral(input: PackInput, options?: WordSpiralOptions): PackOutput;
+
+### build/index.d.ts#wordSpiralRefusal
+export declare function wordSpiralRefusal(input: PackInput): string | null;
 
 ### build/index.d.ts#worstGenerators
 export declare const worstGenerators: readonly CorpusGenerator[];
