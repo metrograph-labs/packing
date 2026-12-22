@@ -1761,6 +1761,32 @@ The option `settle` of `packRasterNofit` and `packNearRects` uses the engine. A 
 
 Each row is the mean of the seeds 0 to 5 of `rasterFamily` in `bench/raster-nofit.ts`, with the default options. The default of `settle` is `false`, so no other output changes.
 
+## No-fit polygons
+
+`noFit(fixed, moving)` gives the places where a moving shape overlaps a fixed shape. A place is the place of the moving shape less the place of the fixed shape. The rule comes from Agarwal 2002.
+
+```ts
+const nofit = noFit(fixed, moving);
+insideNoFit(nofit, 3, 4);
+```
+
+1. `convexParts` cuts each shape into convex parts.
+2. Each part of the fixed shape and each part of the moving shape, turned by 180 degrees, give one convex sum. The merge of the sides by direction makes the sum.
+3. The union of the sums is the no-fit polygon. Each side keeps the pieces that are outside all other sums, and the pieces join into rings.
+
+| Field | Value |
+|---|---|
+| `parts` | The convex sums. `insideNoFit` reads them, so its answer does not depend on the union. |
+| `outlines` | The union as polygons with holes. The moving shape is free at each place in a hole. |
+| `slits` | The segments of an exact fit, for example a box in a slot of its own width. |
+| `points` | The single places of an exact fit, for example a box that fills a hole. |
+
+- An exact fit has no area, so a union alone loses it. The fields `slits` and `points` keep it.
+- The tests compare the outlines and `insideNoFit` with the overlap test of the collision engine. They read 90000 places on stars, on stars with whole corners and on blocks.
+- A circle and an ellipse are polygons with 32 sides around the curve. Thus a place outside the no-fit polygon is free for the true curve too.
+- The cost is about the square of the count of the sums. Make the result one time for each pair of outlines.
+- No strategy uses it yet.
+
 ## Groups as near rectangles
 
 `packNearRects` is the first slice of roadmap item `k97` (idea S8 of the survey). Yang 2023 learns groups of pieces that are almost rectangles. This slice has no model. A greedy search on a raster joins the groups.

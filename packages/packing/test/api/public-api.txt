@@ -172,6 +172,7 @@ type MemberTrace: @mark1russell7/layout-contract#MemberTrace (external)
 type MetricsOptions: build/index.d.ts#MetricsOptions
 NEAR_RECTS_STAGE: build/index.d.ts#NEAR_RECTS_STAGE
 type NearRectsOptions: build/index.d.ts#NearRectsOptions
+type NoFit: build/index.d.ts#NoFit
 OVERLAP_MIN_STAGE: build/index.d.ts#OVERLAP_MIN_STAGE
 type ObjectiveBound: build/index.d.ts#ObjectiveBound
 type Obstacle: @mark1russell7/layout-contract#Obstacle (external)
@@ -249,6 +250,7 @@ SORT_ORDERS: build/order.d.ts#SORT_ORDERS
 SPLITS: build/index.d.ts#SPLITS
 SPREAD_THRESHOLDS: build/index.d.ts#SPREAD_THRESHOLDS
 STANDALONE_MAX_ITEMS: build/index.d.ts#STANDALONE_MAX_ITEMS
+type Segment: build/index.d.ts#Segment
 type SelectFeatures: build/index.d.ts#SelectFeatures
 type SelectFlagFeature: build/index.d.ts#SelectFlagFeature
 type SelectLevel: @mark1russell7/layout-contract#SelectLevel (external)
@@ -410,6 +412,7 @@ holeDegree: build/hole-degree.d.ts#holeDegree
 hopperTurton: build/index.d.ts#hopperTurton
 hopperTurtonFamily: build/index.d.ts#hopperTurtonFamily
 hopperTurtonOf: build/index.d.ts#hopperTurtonOf
+insideNoFit: build/index.d.ts#insideNoFit
 isAnchor: build/index.d.ts#isAnchor
 isDeterministic: build/index.d.ts#isDeterministic
 isGraphOrder: build/order.d.ts#isGraphOrder
@@ -437,6 +440,7 @@ medianRatio: build/index.d.ts#medianRatio
 mmvBound: build/index.d.ts#mmvBound
 moveAnchor: build/index.d.ts#moveAnchor
 mulberry32: build/strategy.d.ts#mulberry32
+noFit: build/index.d.ts#noFit
 objectiveBound: build/index.d.ts#objectiveBound
 objectiveResult: build/index.d.ts#objectiveResult
 obstacleCuts: build/index.d.ts#obstacleCuts
@@ -1426,6 +1430,16 @@ interface NearRectsOptions {
   settle?: boolean;
 }
 
+### build/index.d.ts#NoFit
+interface NoFit {
+  readonly parts: readonly Ring[];
+  readonly outlines: readonly Extract<Region, {
+    kind: "polygon";
+  }>[];
+  readonly slits: readonly Segment[];
+  readonly points: readonly Corner[];
+}
+
 ### build/index.d.ts#OVERLAP_MIN_STAGE
 export declare const OVERLAP_MIN_STAGE = "overlap-min";
 
@@ -1740,6 +1754,9 @@ export declare const SPREAD_THRESHOLDS: Readonly<{
 
 ### build/index.d.ts#STANDALONE_MAX_ITEMS
 export declare const STANDALONE_MAX_ITEMS = 256;
+
+### build/index.d.ts#Segment
+type Segment = readonly [Corner, Corner];
 
 ### build/index.d.ts#SelectFeatures
 interface SelectFeatures {
@@ -2260,6 +2277,9 @@ export declare function hopperTurtonOf(seed: number, params?: Partial<HopperTurt
   pieces: CutPiece[];
 };
 
+### build/index.d.ts#insideNoFit
+export declare function insideNoFit(nofit: Pick<NoFit, "parts">, x: number, y: number, tolerance?: number): boolean;
+
 ### build/index.d.ts#isAnchor
 export declare function isAnchor(input: PackInput, id: string): boolean;
 
@@ -2334,6 +2354,9 @@ export declare function mmvBound(pieces: readonly {
 
 ### build/index.d.ts#moveAnchor
 export declare function moveAnchor(input: PackInput, id: string, dx: number, dy: number): PackInput;
+
+### build/index.d.ts#noFit
+export declare function noFit(fixed: Region, moving: Region): NoFit;
 
 ### build/index.d.ts#objectiveBound
 export declare function objectiveBound(input: PackInput, options?: BoundOptions): ObjectiveBound | null;

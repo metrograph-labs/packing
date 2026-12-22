@@ -164,6 +164,7 @@ export { keepOrthogonal } from "./orthogonal.ts";
 export { keepPrefix, pinUnchanged, repackPinned, type PinnedInput, type Repacked, type RepackMethod } from "./pin.ts";
 export { CollisionEngine, collisionMeasures, collisionShape, shapesOverlap, type CollisionBody, type CollisionCounts, type CollisionOptions, type CollisionShape } from "./collision.ts";
 export { convexParts } from "./convex.ts";
+export { insideNoFit, noFit, type NoFit, type Segment } from "./no-fit.ts";
 export { settleShapes, type Settled } from "./settle.ts";
 export { NEAR_RECTS_STAGE, packNearRects, type NearRectsOptions } from "./near-rects.ts";
 export { packRasterNofit, RASTER_NOFIT_MAX_CELLS, RASTER_NOFIT_STAGE, rasterCell, rasterCover, type RasterCover, type RasterNofitOptions } from "./raster-nofit.ts";
