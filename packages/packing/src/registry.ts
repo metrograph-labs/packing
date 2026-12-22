@@ -6,7 +6,7 @@ import type { PackInput, PackOutput } from "./contract.ts";
 import { packRun, type PackRun } from "./pack-run.ts";
 import { createBbox, type BboxStrategyOptions } from "./bbox.ts";
 import { createForce, type ForceStrategyOptions } from "./force.ts";
-import { createAnneal, createGenetic, createTabu, type AnnealStrategyOptions, type GeneticStrategyOptions, type TabuStrategyOptions } from "./order-search.ts";
+import { createAnneal, createGenetic, createTabu, createWalk, type AnnealStrategyOptions, type GeneticStrategyOptions, type TabuStrategyOptions, type WalkStrategyOptions } from "./order-search.ts";
 import { createOverlapMin, type OverlapMinStrategyOptions } from "./overlap-min.ts";
 import { createPortfolioStrategy, type PortfolioStrategyOptions } from "./portfolio-strategy.ts";
 import type { Registry } from "./registry-access.ts";
@@ -207,6 +207,22 @@ export const geneticStrategy: Strategy<GeneticStrategyOptions> = /* @__PURE__ */
 export const tabuStrategy: Strategy<TabuStrategyOptions> = /* @__PURE__ */ createTabu(REGISTRY);
 
 /**
+ * The strategy `walk`: one walk over the orders of the items, with a move and an acceptance rule (roadmap item k212).
+ * `docs/PACKER.md` tells the method and the choices of this project.
+ *
+ * - The start is the member output. Each step changes the current genome with the move, or turns an item when the member turns items.
+ * - The member packs the new order with the sort order `input`. The compare is the key of `restarts`, with `selectBest`.
+ * - `climb` is the naive evolution of Hopper 2001: a better candidate or a tie replaces the current genome.
+ * - `threshold` is threshold accepting (Dueck 1990). The band falls linearly from `band` to 0 over the packs.
+ * - `record` is the record-to-record travel (Dueck 1993). The band is a distance to the best genome.
+ * - `late` is the late acceptance hill climbing (Burke 2017). The history holds the current genome of each of the last `history` steps.
+ * - The loss of a worse candidate is its loss on its first worse level of the key. No rule takes a candidate with more hard breaks.
+ * - Step `t` gets the random numbers `stepRandom(seed, "walk:<t>")` of the contract. The strategy reads no clock.
+ * - The output gets the trace stage `walk` with `move.walk`, `walk.packs`, `walk.bestAt`, `walk.accepted` and `walk.uphill`.
+ */
+export const walkStrategy: Strategy<WalkStrategyOptions> = /* @__PURE__ */ createWalk(REGISTRY);
+
+/**
  * The composite strategy `relax` of roadmap item k124. The member packs the input. Then the pass moves the boxes on
  * each fixed side, so that the slack is even. The placed set and the size do not change. A free side does not move.
  *
@@ -240,9 +256,9 @@ export const forceStrategy: Strategy<ForceStrategyOptions> = /* @__PURE__ */ cre
  * Roadmap item k78 adds `restarts`, roadmap item k91 adds `bbox`, and roadmap item k79 adds `ruin-recreate`.
  * Roadmap item k80 adds `overlap-min`, and roadmap item k26 adds `anneal`, `genetic` and `tabu`.
  *
- * Roadmap item k124 adds `relax`, and roadmap item k125 adds `force`.
+ * Roadmap item k124 adds `relax`, and roadmap item k125 adds `force`. Roadmap item k212 adds `walk`.
  */
-export const composites: readonly Strategy[] = Object.freeze([portfolioStrategy, aspectFitStrategy, selectStrategy, restartsStrategy, bboxStrategy, ruinRecreateStrategy, overlapMinStrategy, annealStrategy, geneticStrategy, tabuStrategy, relaxStrategy, forceStrategy] as Strategy[]);
+export const composites: readonly Strategy[] = Object.freeze([portfolioStrategy, aspectFitStrategy, selectStrategy, restartsStrategy, bboxStrategy, ruinRecreateStrategy, overlapMinStrategy, annealStrategy, geneticStrategy, tabuStrategy, walkStrategy, relaxStrategy, forceStrategy] as Strategy[]);
 
 /** The kind of a strategy: `single` packs alone, `shape` packs one shape kind that is not `rect`, and `composite` packs with other strategies. */
 export type StrategyKind = "single" | "shape" | "composite";
