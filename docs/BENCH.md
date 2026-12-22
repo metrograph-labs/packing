@@ -2719,6 +2719,25 @@ The values of the tables on 2026-11-03, for the default cases, are:
 | 50 | 7.9475152747835 | 220.5654002624 |
 | 100 | 11.0821497243104 | 615.8160668874 |
 
+The strategy gives these gaps to the values above, with 5 seeds and 2000 moves for each seed. A gap is the radius over the best-known radius, in percent. No layout has an overlap or a circle outside, and each seed gives the same bytes two times.
+
+| Family | `n` | Best gap | Median gap | Worst gap | Density | Density of `hole-degree` in a square |
+| --- | --- | --- | --- | --- | --- | --- |
+| `equal` | 10 | 0.000 % | 0.000 % | 0.000 % | 0.6878 | - |
+| `equal` | 20 | 0.000 % | 0.000 % | 0.000 % | 0.7622 | 0.6634 |
+| `equal` | 30 | 0.000 % | 0.000 % | 0.000 % | 0.7810 | 0.6847 |
+| `equal` | 50 | 0.000 % | 0.000 % | 0.000 % | 0.7916 | 0.6611 |
+| `equal` | 100 | 0.005 % | 0.006 % | 0.006 % | 0.8142 | 0.7854 |
+| `unit` | 10 | 0.000 % | 0.000 % | 2.267 % | 0.7954 | - |
+| `unit` | 20 | 0.268 % | 0.582 % | 0.903 % | 0.8370 | 0.8186 |
+| `unit` | 30 | 1.372 % | 1.447 % | 1.797 % | 0.8419 | 0.8290 |
+| `unit` | 50 | 1.123 % | 1.587 % | 1.863 % | 0.8629 | 0.8408 |
+| `unit` | 100 | 1.258 % | 1.445 % | 1.600 % | 0.8702 | 0.8473 |
+
+- Equal circles meet the best-known radius to 50 circles. At 100 circles the gap is 0.005 %.
+- Unequal circles meet it at 10 circles. From 20 to 100 circles, the best gap is 0.3 % to 1.4 %.
+- The gaps do not depend on the machine. A CI run also checks the newest table.
+- The sign `-` tells that the script does not start the baseline at 10 circles.
 - The tables change when a better packing arrives. Thus the job reads the current table, and the hash in the summary tells which one it was.
 - The table of Grosso 2010 is not here. The paper is behind a paywall, so its values are not verified. The table of Packomania has the later records.
 - The baseline is `hole-degree` in its smallest square, from a search by halving. Its container is a square and the other one is a circle, so only the density compares them.

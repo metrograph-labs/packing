@@ -100,7 +100,7 @@ Status: done, done, waiting, next, done.
 | k91 | Shapes by their bounding boxes (idea S2 of the survey) | strategies | done | k75 |
 | k92 | A raster no-fit for free forms (idea S3 of the survey): `packRasterNofit` and the strategy `raster-nofit`. On the family `raster-k92` the median density is 75.2 % with cells of 1/32 of the mean box side | strategies | done | k75 |
 | k93 | Front chain and enclosing circle (idea S4 of the survey) | strategies | later | k75, k27 |
-| k94 | Basin hopping for circles (idea S5 of the survey) | strategies | later | k75 |
+| k94 | Basin hopping for circles (idea S5 of the survey): the strategy `circle-quasi-physical`. Equal circles meet the best-known radius to `n` = 50 with a gap of 0.005 % at `n` = 100. Unequal circles have a gap of 1.4 % or less | strategies | done | k75 |
 | k95 | Bottom-left fill for polygons (idea S6 of the survey) | strategies | later | k75, k101 |
 | k96 | Overlap minimization for polygons (idea S7 of the survey) | strategies | later | k75, k101 |
 | k97 | Groups of pieces as near rectangles (idea S8 of the survey): `packNearRects` with no learned model. `keep: "best"` packs each round and is never longer than `bbox`: +2.7 points of density on the family `raster-k92` | strategies | done | k75 |
