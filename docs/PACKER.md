@@ -2007,6 +2007,20 @@ The function `rankMaxRects` adds the share of the wrong pairs to the score of a 
 
 The function `packGroups` packs the boxes of each group first, and then each group as one box of its parent (roadmap item k31). The field `group` of an item names its group, and the option `groups` gives the parents. The result has the frame of each group, and a frame holds only its own boxes. The option `pack` gives the packer of each level. No default uses it.
 
+## Obstacles that move at a cost
+
+The function `packMovable` packs an input and moves its movable obstacles when a move pays for itself (roadmap item k38). The field `move.cost` of an obstacle is the cost of one unit of distance. No default uses it.
+
+The score is a length, and less is better. It has three parts:
+
+- the lowest edge of the items and the obstacles
+- the area of the items with no place, over the width
+- for each obstacle, its cost times the distance from its start.
+
+Thus at a cost of 1, a move of 10 units must make the layout more than 10 units less high. The search takes the movable obstacles in turn, until no move of one of them makes the score less. It tries the places at the sides of the container and of the other obstacles, from the nearest one. The option `maxPacks` limits the packs, and the option `pack` gives the packer.
+
+The strategy `push` also moves an obstacle, but it does not read the cost. The trace has the stage `obstacle-moves` with the count of the moved obstacles, the cost, the gain and the count of the packs.
+
 ## The kept prefix
 
 The function `keepPrefix` locks each box before the first change of the item list (roadmap item k30). It changes an input and does not pack, as `pinUnchanged` does. No default uses it.

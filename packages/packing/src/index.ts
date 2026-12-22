@@ -236,6 +236,7 @@ export { rowsStack, rowsStackRefusal, ROWS_STACK_STAGE, type RowsStackResult } f
 export { treemapShelf, treemapShelfRefusal, TREEMAP_SHELF_STAGE } from "./treemap-shelf.ts";
 export { rankMaxRects, rankMaxRectsRefusal, RANK_MAXRECTS_STAGE, type RankMaxRectsOptions, type RankMaxRectsResult } from "./rank-maxrects.ts";
 export { GROUPS_STAGE, packGroups, packGroupsRefusal, type GroupFrame, type PackGroup, type PackGroupsOptions, type PackGroupsResult } from "./group-pack.ts";
+export { OBSTACLE_MOVES_STAGE, packMovable, packMovableRefusal, type PackMovableOptions, type PackMovableResult } from "./obstacle-moves.ts";
 export {
   columnBalance,
   columnReading,

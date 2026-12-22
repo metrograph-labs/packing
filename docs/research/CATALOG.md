@@ -506,6 +506,7 @@ Notes:
 - `compact-1d` after a shelf or a skyline pack removes the gaps that the rows leave. It keeps the order of each pair on each axis, thus it does not add inversions.
 - The overlap removal methods need a start layout. A force layout or a user layout gives it. Then `pack.stability.mean` measures the movement against the start.
 - The item k38 (obstacles that move at a cost) is near to overlap removal. An overlap removal method can be a strategy of k38.
+- `packMovable` is the first method of k38: a search over the places of the movable obstacles around a packer. It moves an obstacle only when the layout gets less high by more than the cost of the move.
 
 ## Text and interface layout
 
