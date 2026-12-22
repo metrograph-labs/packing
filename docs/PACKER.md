@@ -1664,6 +1664,25 @@ The tests compare the bound with a known optimum: 1000 perfect cuts and 100 stri
 
 The source of these steps is the statement in the strip packing article of Wikipedia and the catalog row. The paper is behind a paywall, so this repository has no reading of the proof itself.
 
+## Reverse-Fit and Steinberg
+
+`reverseFit` and `steinbergStrip` (`src/reverse-fit.ts` and `src/steinberg.ts`, k52) pack a strip with a proved bound of two times the optimum. Both take the same inputs as `sleatorStrip`. They have no turns and no search. They are baselines: no default uses them.
+
+- **Reverse-Fit** (Schiermeyer 1994). The wide items go in one stack. The first level fills from the left, and the reverse level fills from the right edge with its tops on one line. The reverse level then falls onto the first level. When its last contact ends in the left half, the last item moves to the left, and the other items fall more. The other items go on levels by first fit.
+- **Steinberg** (Steinberg 1997). `steinbergHeight` gives the least height that the theorem accepts for the width, the area, the widest item and the tallest item. Each step puts some items or cuts the region in two, and each smaller region meets the theorem again.
+
+Reverse-Fit follows the public short descriptions of the method, which leave one case open: an item that does not fit beside the items above its line. The code raises the line to the next top there. The tests check the bound, and they are not a proof for that case.
+
+The table gives the height over the optimum, or over the lower bound for the last row. The inputs are 12,000 perfect cuts, 2,949 small inputs with a proved optimum and 20,000 inputs with real sizes.
+
+| Inputs | `sleatorStrip` mean | `reverseFit` mean | `steinbergStrip` mean | Worst of the three |
+| --- | --- | --- | --- | --- |
+| Perfect cuts | 1.361 | 1.300 | 1.821 | 2.000 |
+| Small, proved optimum | 1.181 | 1.176 | 1.269 | 2.000 |
+| Real sizes, over the bound | 1.252 | 1.234 | 1.414 | 2.000 |
+
+Steinberg has the best theorem and the worst layouts: it fills its region, and the region is near two times the area. Use it to know that a fixed rectangle holds the items, not to get a low strip.
+
 ## The shelf with the best breaks
 
 The function `shelfBreaks` packs a strip into rows that keep the reading order (roadmap item k29). The strategy `shelf-breaks` wraps it. No default uses it.
@@ -2041,7 +2060,7 @@ These are the means of 60 made-up inputs of 60 items with obstacles, with `maxre
 | `packParts` | 1.87 | 0.49 | 532 | 0.49 |
 | `reading-greedy` | 2.17 | 0.35 | 544 | 0.35 |
 | `bin-assignment` | 2.33 | 0.49 | 569 | 0.49 |
-| `order-flow` | 2.93 | 0.33 | 587 | 0.34 |
+| `order-flow` | 2.93 | 0.33 | 582 | 0.35 |
 
 Thus an assignment by area costs density, because it does not see the shape of the free space. `reading-greedy` is the best trade of the three: it removes 28 % of the inversions for 2 % of height.
 

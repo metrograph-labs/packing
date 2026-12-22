@@ -238,6 +238,8 @@ export { rankMaxRects, rankMaxRectsRefusal, RANK_MAXRECTS_STAGE, type RankMaxRec
 export { GROUPS_STAGE, packGroups, packGroupsRefusal, type GroupFrame, type PackGroup, type PackGroupsOptions, type PackGroupsResult } from "./group-pack.ts";
 export { OBSTACLE_MOVES_STAGE, packMovable, packMovableRefusal, type PackMovableOptions, type PackMovableResult } from "./obstacle-moves.ts";
 export { ASSIGNS, binAssignment, orderFlow, packAssigned, readingGreedy, type Assign, type AssignOptions } from "./assign.ts";
+export { reverseFit, REVERSE_FIT_STAGE } from "./reverse-fit.ts";
+export { steinbergHeight, steinbergStrip, STEINBERG_STAGE } from "./steinberg.ts";
 export {
   columnBalance,
   columnReading,
