@@ -156,8 +156,8 @@ export function packSideAnchors(input: PackInput, anchors: readonly SideAnchor[]
         if (anchor === undefined) return item;
         const place = anchorPlace(item, anchor, w, h, inset);
         // A lock at a place out of the container breaks the rule in-container. As a free item, wider than the container, it goes to the overflow of the member.
-        const inside = place.x >= inset - RECORD_EPS && place.y >= inset - RECORD_EPS && place.x + item.w <= w - inset + RECORD_EPS && place.y + item.h <= h - inset + RECORD_EPS;
-        return inside ? { ...item, ...place, locked: true } : { ...item, w: Math.max(item.w, w - 2 * inset + 1), turnable: false };
+        const inside = Math.min(place.x, place.y, w - place.x - item.w, h - place.y - item.h) >= inset - RECORD_EPS;
+        return inside ? { ...item, ...place, locked: true } : { ...item, w: w + 1, turnable: false };
       }),
     };
     packs += 1;
