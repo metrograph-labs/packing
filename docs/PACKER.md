@@ -1711,6 +1711,36 @@ The functions `shelfSplitFit`, `shelfFloorCeiling` and `shelfKnapsack` pack a st
 
 The test `src/shelf-levels.test.ts` has hand cases for each function and three oracles. On equal heights, `shelfFloorCeiling` gives the height of the best fit by decreasing height. The first level of `shelfKnapsack` holds the area of the best subset that a search of all subsets finds. The wide levels of `shelfSplitFit` are the levels of a first-fit oracle. Each output also has the height bounds of the area and of the tallest item.
 
+## The corner places
+
+The functions `cornerPoints`, `extremePoints` and `skylineScore` choose a place at a corner of the placed items (roadmap item k211). The strategies `corner-points`, `extreme-points` and `skyline-score` wrap them. No default uses them. Each function accepts the same inputs as `sleatorStrip`.
+
+- `cornerPoints` uses the corner points of Martello 2000, in two dimensions.
+  - The placed items have a staircase around them. Each inner corner of the staircase is a corner point.
+  - The items go in the order of decreasing height. Each item goes to the lowest corner point where it fits.
+  - The space behind the staircase stays empty.
+- `extremePoints` uses the extreme points of Crainic 2008, in two dimensions.
+  - A placed item gives two points. Its top right corner moves up to the nearest item, and its bottom left corner moves left to the nearest item.
+  - The items go in the order of decreasing height. Each item goes to the lowest point where it fits, and a tie goes to the left.
+  - A point can be behind the staircase, so an item can fill a hole that is open at one side.
+- `skylineScore` uses a fit score from 0 to 4, after Wei 2011.
+  - The lowest segment of the skyline takes the item with the best score. A tie goes to the largest area.
+  - An item as wide as the segment scores 2, and 1 more for each neighbor that ends at the height of the item.
+  - A narrower item scores 1 when one neighbor ends at its height, and it goes next to that neighbor.
+  - The score follows the text of the catalog. The score table of the paper is not read, so the output can differ from the output of the paper.
+
+The other rules of the survey are values of options that existed before:
+
+| Rule of the survey | Point in `packSpace` |
+| --- | --- |
+| Skyline minimum waste | `skyline` with `rule: "mw"` |
+| Best fit on the lowest gap | `best-fit` |
+| Touching perimeter | `maxrects` with `rule: "cp"` and the order `area-desc` |
+| Bottom-left fill | `maxrects` with `rule: "bl"` |
+| Rectangle merge | `guillotine` with `merge: true` |
+
+The test `src/corner-places.test.ts` has hand cases for each function. It compares each height with the exact height of small inputs, and it examines the hard rules on 60 made-up inputs.
+
 ## Side anchors
 
 `packSideAnchors` is the first slice of roadmap item `k110`. An anchor fixes an item to one side of the container, at a fraction of the side or at an offset from its start.
@@ -1951,6 +1981,9 @@ The registry does not hold these strategies. `strategy`, `packWith` and `allStra
 | `shelf-split-fit` | `shelfSplitFit` | `shelf` | `single` | `freeHeight` | `rect` |
 | `shelf-floor-ceiling` | `shelfFloorCeiling` | `shelf` | `single` | `freeHeight` | `rect` |
 | `shelf-knapsack` | `shelfKnapsack` | `shelf` | `single` | `freeHeight` | `rect` |
+| `corner-points` | `cornerPoints` | `corner` | `single` | `freeHeight` | `rect` |
+| `extreme-points` | `extremePoints` | `corner` | `single` | `freeHeight` | `rect` |
+| `skyline-score` | `skylineScore` | `skyline` | `single` | `freeHeight` | `rect` |
 | `exact-strip` | `exactStrip` | `exact` | `single` | `freeHeight` | `rect` |
 | `binary-height` | `packBinaryHeight` | `binary-height` | `single` | `freeHeight` | `rect` |
 | `beam` | `beamStrip` | `beam` | `single` | `freeHeight` | `rect` |
@@ -1993,6 +2026,9 @@ Roadmap item k142 gives each strategy of this section a point in `packSpace`. Th
 | `shelf-split-fit` | `placement` | none | | |
 | `shelf-floor-ceiling` | `placement` | none | | |
 | `shelf-knapsack` | `placement` | none | | |
+| `corner-points` | `placement` | none | | |
+| `extreme-points` | `placement` | none | | |
+| `skyline-score` | `placement` | none | | |
 | `beam` | `placement` | `width` | 1 to 64, log scale | 16 |
 | `exact-strip` | `placement` | `nodeLimit` | 1,000, 10,000, 100,000 | 100,000 |
 | `binary-height` | `placement` | `trials` | 1 to 1,024, log scale | 32 |

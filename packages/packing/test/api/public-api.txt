@@ -72,6 +72,7 @@ type ColumnBalance: build/index.d.ts#ColumnBalance
 type ColumnReading: build/index.d.ts#ColumnReading
 type ConsecutiveSquaresParams: build/index.d.ts#ConsecutiveSquaresParams
 type ContainerTest: @mark1russell7/layout-contract#ContainerTest (external)
+type CornerPlacesResult: build/index.d.ts#CornerPlacesResult
 type Corpus: build/index.d.ts#Corpus
 type CorpusCell: build/index.d.ts#CorpusCell
 type CorpusEntry: build/index.d.ts#CorpusEntry
@@ -370,6 +371,8 @@ composites: build/index.d.ts#composites
 configOfStrategy: build/index.d.ts#configOfStrategy
 consecutiveSquares: build/index.d.ts#consecutiveSquares
 consecutiveSquaresFamily: build/index.d.ts#consecutiveSquaresFamily
+cornerPlacesRefusal: build/index.d.ts#cornerPlacesRefusal
+cornerPoints: build/index.d.ts#cornerPoints
 corpus: build/index.d.ts#corpus
 corpusFamilies: build/index.d.ts#corpusFamilies
 countCell: build/index.d.ts#countCell
@@ -384,6 +387,8 @@ edgeCases: build/index.d.ts#edgeCases
 edgeCasesFamily: build/index.d.ts#edgeCasesFamily
 exactStrip: build/index.d.ts#exactStrip
 exactStripRefusal: build/index.d.ts#exactStripRefusal
+extremePoints: build/index.d.ts#extremePoints
+fitScore: build/index.d.ts#fitScore
 fnv1a32: build/index.d.ts#fnv1a32
 forceStrategy: build/index.d.ts#forceStrategy
 frameOfOutput: build/index.d.ts#frameOfOutput
@@ -508,6 +513,7 @@ sideAnchorsStrategy: build/index.d.ts#sideAnchorsStrategy
 skyline: build/skyline-strategy.d.ts#skyline
 skylineGap: build/index.d.ts#skylineGap
 skylineGapFamily: build/index.d.ts#skylineGapFamily
+skylineScore: build/index.d.ts#skylineScore
 sleatorRefusal: build/index.d.ts#sleatorRefusal
 sleatorStrip: build/index.d.ts#sleatorStrip
 sortKey: build/order.d.ts#sortKey
@@ -1008,6 +1014,12 @@ type ConsecutiveSquaresParams = {
   containerSize: "freeHeight" | "freeArea";
   count: number;
 };
+
+### build/index.d.ts#CornerPlacesResult
+interface CornerPlacesResult {
+  readonly output: PackOutput;
+  readonly height: number;
+}
 
 ### build/index.d.ts#Corpus
 interface Corpus {
@@ -2097,6 +2109,12 @@ export declare const consecutiveSquares: CorpusGenerator<ConsecutiveSquaresParam
 ### build/index.d.ts#consecutiveSquaresFamily
 export declare const consecutiveSquaresFamily: CorpusFamily<GeneratedInput>;
 
+### build/index.d.ts#cornerPlacesRefusal
+export declare function cornerPlacesRefusal(input: PackInput): string | null;
+
+### build/index.d.ts#cornerPoints
+export declare function cornerPoints(input: PackInput): CornerPlacesResult;
+
 ### build/index.d.ts#corpus
 export declare function corpus(name: string, specs: readonly CorpusSpec[]): Corpus;
 
@@ -2135,6 +2153,15 @@ export declare function exactStrip(input: PackInput, options?: ExactStripOptions
 
 ### build/index.d.ts#exactStripRefusal
 export declare function exactStripRefusal(input: PackInput): string | null;
+
+### build/index.d.ts#extremePoints
+export declare function extremePoints(input: PackInput): CornerPlacesResult;
+
+### build/index.d.ts#fitScore
+export declare function fitScore(item: {
+  readonly w: number;
+  readonly h: number;
+}, w: number, left: number, right: number): number;
 
 ### build/index.d.ts#fnv1a32
 export declare function fnv1a32(text: string): number;
@@ -2465,6 +2492,9 @@ export declare const skylineGap: CorpusGenerator<SkylineGapParams>;
 
 ### build/index.d.ts#skylineGapFamily
 export declare const skylineGapFamily: CorpusFamily<GeneratedInput>;
+
+### build/index.d.ts#skylineScore
+export declare function skylineScore(input: PackInput): CornerPlacesResult;
 
 ### build/index.d.ts#sleatorRefusal
 export declare function sleatorRefusal(input: PackInput): string | null;

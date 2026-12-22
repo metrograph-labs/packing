@@ -57,7 +57,7 @@ interface Kind {
  * The envelope of the placed items: a staircase that goes down from left to right.
  * Step `i` covers the columns from `xs[i]` to `xs[i + 1]` at the height `ys[i]`. The last step ends at the width of the strip.
  */
-interface Stairs {
+export interface Stairs {
   readonly xs: readonly number[];
   readonly ys: readonly number[];
 }
@@ -125,7 +125,7 @@ function kindsOf(items: readonly Item[]): Kind[] {
 }
 
 /** This function gives the staircase after an item of the sizes `w` by `h` goes on the corner of step `i`. */
-function raised(stairs: Stairs, i: number, w: number, h: number, width: number): Stairs {
+export function raised(stairs: Stairs, i: number, w: number, h: number, width: number): Stairs {
   const { xs, ys } = stairs;
   const right = xs[i]! + w;
   const top = ys[i]! + h;

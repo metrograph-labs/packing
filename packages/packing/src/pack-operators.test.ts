@@ -19,11 +19,12 @@ describe("packOperators (k215)", () => {
 
   // Roadmap item k211 adds 3 placements from the literature. Before k211 the counts were 44, 20 and 29.
   // Roadmap item k210 adds 3 orders with two keys and the order area-bins. Before them the counts were 47, 11, 10 and 5.
-  it("counts 51 operators by stage and by source", () => {
+  // The second slice of k211 adds 3 placements from the literature. Before it the counts were 51, 23 and 32.
+  it("counts 54 operators by stage and by source", () => {
     expect(countOperators(packOperators)).toEqual({
-      total: 51,
-      byStage: { order: 15, "size-search": 1, placement: 23, combine: 12 },
-      bySource: { literature: 32, ours: 11, mutation: 8 },
+      total: 54,
+      byStage: { order: 15, "size-search": 1, placement: 26, combine: 12 },
+      bySource: { literature: 35, ours: 11, mutation: 8 },
     });
   });
 

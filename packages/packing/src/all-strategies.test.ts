@@ -46,6 +46,9 @@ const WRAPPED: Readonly<Record<string, string>> = {
   shelfSplitFit: "shelf-split-fit",
   shelfFloorCeiling: "shelf-floor-ceiling",
   shelfKnapsack: "shelf-knapsack",
+  cornerPoints: "corner-points",
+  extremePoints: "extreme-points",
+  skylineScore: "skyline-score",
   sleatorStrip: "sleator",
   treemapPack: "treemap",
 };
