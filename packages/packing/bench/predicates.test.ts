@@ -87,6 +87,7 @@ describe("collectCase", () => {
       { id: "b", x: 10, y: 0.1 + 0.2 - 0.3 },
     ],
     overflow: [],
+    size: { w: 30, h: 10 },
     moved: [],
   } as unknown as PackOutput;
 

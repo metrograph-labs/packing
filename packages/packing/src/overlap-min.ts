@@ -6,7 +6,7 @@ import { stepRandom } from "@mark1russell7/layout-contract";
 import { guillotine, maxrects, rows, shelf, skyline } from "./adapters.ts";
 import { checkHard } from "./check.ts";
 import { EPS, marginOf, turnItem, type Item, type PackInput, type PackOutput, type Placement } from "./contract.ts";
-import { boundsOf, containerBounds, extentOf, pairPads } from "./frame.ts";
+import { boundsOf, containerBounds, pairPads, statedSize } from "./frame.ts";
 import type { PortfolioEntry } from "./portfolio.ts";
 import { packWith, strategy } from "./registry.ts";
 import { assertSupported, type PackContext, type Strategy, type Supports } from "./strategy.ts";
@@ -398,10 +398,7 @@ class Strip {
       at.set(p.id, { ...p, x: fx + this.dx[i]! + this.ox, y: fy + this.dy[i]! + this.oy });
     }
     const placements = this.base.placements.map((p) => at.get(p.id) ?? p);
-    const bounds = containerBounds(this.input);
-    const { right, bottom } = extentOf(this.input, placements, [], bounds, this.input.container.inset ?? 0, turnItem);
-    const size = { w: Number.isFinite(bounds.w) ? bounds.w : right, h: Number.isFinite(bounds.h) ? bounds.h : bottom };
-    return { placements, overflow: [...this.base.overflow], size, moved: [] };
+    return { placements, overflow: [...this.base.overflow], size: statedSize(this.input, placements), moved: [] };
   }
 
   /** This function tells if an output has no break of the 4 hard rules. */

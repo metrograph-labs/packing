@@ -16,6 +16,7 @@ import {
 } from "@mark1russell7/layout-contract";
 import { checkHard } from "./check.ts";
 import { DEFAULT_TOLERANCE, type Item, type LayoutContainer, type Obstacle, type PackOutput, type Region } from "./contract.ts";
+import { statedSize } from "./frame.ts";
 import {
   countCell,
   fnv1a32,
@@ -1711,10 +1712,11 @@ const numberOf = (dims: DimensionValues, name: string): number => {
   return v;
 };
 
-/** This function tells if a locked box at its input position stays clear of each obstacle and in the container, by the rules of `checkHard`. */
+/** This function tells if a locked box at its input position stays clear of each obstacle and in the container, by the rules of `checkHard`. The near side of a free axis counts too. */
 function lockedClear(box: Item, file: Pick<GeneratedInput, "container" | "obstacles">): boolean {
   const input = toPackInput({ container: file.container, boxes: [box], ...(file.obstacles === undefined ? {} : { obstacles: file.obstacles }) });
-  const output: PackOutput = { placements: [{ id: box.id, x: box.x ?? 0, y: box.y ?? 0 }], overflow: [], size: { w: 0, h: 0 }, moved: [] };
+  const placements = [{ id: box.id, x: box.x ?? 0, y: box.y ?? 0 }];
+  const output: PackOutput = { placements, overflow: [], size: statedSize(input, placements), moved: [] };
   const hard = checkHard(input, output, DEFAULT_TOLERANCE, { exactContainer: false });
   return hard["no-overlap"] === 0 && hard["in-container"] === 0;
 }

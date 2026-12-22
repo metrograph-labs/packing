@@ -323,6 +323,6 @@ Each measure moves when the placement changes. The router measures (`route.*`) a
 | Rule | Break |
 |---|---|
 | `no-overlap` | The insides of two boxes with their margins overlap by more than `tolerance.overlap`. Two boxes with a common edge do not overlap. A box and an obstacle overlap only when the box touches the true shape of the obstacle: a circle, an ellipse, or a polygon with its holes. |
-| `in-container` | A box goes out of a fixed container. |
-| `locked-kept` | A locked box moved. A locked box with no input position is a bad input, and the rules skip it. `checkInput` finds it. |
+| `in-container` | A box goes out of the container that the output states, made smaller by the inset. A fixed side comes from the input, and a free side goes from the origin to `size`. A position that is not finite is a break. A `size` that is not finite, or that differs from a fixed side, is a break too. |
+| `locked-kept` | A locked box moved or turned. A box turned with no `turnable`. An obstacle moved with no `move`, or it moved out of the container. A locked box with no input position is a bad input, and the rules skip it. `checkInput` finds it. |
 | `complete` | A box that is not locked has no position and is not in `pack.overflow`. |

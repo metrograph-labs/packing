@@ -193,7 +193,7 @@ checkHard(input, output); // { "no-overlap": 0, "in-container": 0, "locked-kept"
 - Each strategy declares its cells in `supports`. `cellOf(input)` gives the cell of an input. A strategy throws `UnsupportedCell` for an input outside its cells.
 - Only `maxrects` accepts a turnable item, and it turns items only with `rotate: true`. The other strategies give `UnsupportedCell` for a turnable item.
 - No strategy reads groups or packs shapes. A group or a shape gives `UnsupportedCell`.
-- `checkHard` counts the breaks of the hard rules: `no-overlap`, `in-container`, `locked-kept` and `complete`. It reads the true shape of each obstacle, as `packHard` of `@mark1russell7/layout-contract` does.
+- `checkHard` counts the breaks of the hard rules: `no-overlap`, `in-container`, `locked-kept` and `complete`. A position that is not finite, a stated size that is wrong, and a move or a turn with no permission are breaks. It reads the true shape of each obstacle, as `packHard` of `@mark1russell7/layout-contract` does.
 - `fromRects` and `toRects` connect the interface to the `Rect` objects.
 
 `docs/PACKER.md` in the repository gives the interface in full.
