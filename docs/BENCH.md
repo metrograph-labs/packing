@@ -520,6 +520,7 @@ Each corpus is a `layout-corpus/1` manifest with its `specs` and no `inputs`. Th
 | `pack-worst-v1` | 342 | The adversarial families and the scaling ladder of roadmap item k107. Write its prediction first. |
 | `pack-adversary-v1` | 6 | The worst input of each pair of the adversarial search of roadmap item k47. The file holds the inputs, not specs. Free forms not searched by version 1. |
 | `pack-adversary-v2` | 102 | The worst input of each cell of each pair of version 2 of the search, roadmap item k164. The file holds the inputs, not specs. |
+| `pack-adversary-v3` | 17 | The worst input of each cell of `select-rows-bl` to `best`, with 40 entries in the pool of `best`. The file holds the inputs, not specs. |
 | `pack-strip-v1` | 528 | The published sets of strip packing of roadmap item k46, by their rules. Write its prediction first. |
 | `pack-anchor-v1` | 51 | The inputs with locked items on the walls of roadmap item k111. Use it with the option `--anchor`. |
 | `pack-change-v1` | 480 | The chains of one edit of roadmap item k48. They give the stability measures. |
@@ -710,14 +711,14 @@ Version 1 takes each draw of a pair from one stream, and a draw reads the length
 
 A test adds, removes and moves cells, and the rows of the other cells stay byte-equal. With one stream for all the cells, that test fails.
 
-The pool of `best` is the list `POOL_V2`: 32 single entries. The list `POOL_OUT` names each entry that is not in the pool, with its reason:
+The pool of `best` is the list `POOL_V2`: 32 single entries. The list `POOL_OUT` names each entry that no version has in its pool, with its reason:
 
 - `push` packs only a change of an earlier layout.
 - `beam`, `near-rects` and `raster-nofit` took more than 50 ms for one pack of 60 items of `berkey-wang` class `III`.
 - `exact-strip` is an exact search that refuses 60 items.
 - The composite entries are not in the pool, because each one packs with other entries.
 
-A test fails when an entry of the benchmark is in neither list. Thus a new entry needs a choice, and a change of the pool is a change of the stored rows.
+A test fails when an entry of the benchmark is neither in the pool of the last version nor in `POOL_OUT`. Thus a new entry needs a choice, and a change of the pool needs a new version of the search.
 
 The file has one row for each cell of each pair, in the field `found`: 102 rows. A loss of `fill` and a loss of `gap` are not on one scale, so the console gives the worst row of each measure. A row with a loss of 0 or less tells that A does not lose in that cell. Each search has the seed 1, the budget 400 for each cell and the cap of 60 items.
 
@@ -738,7 +739,22 @@ The file has one row for each cell of each pair, in the field `found`: 102 rows.
 
 Version 1 does not search the forms `freeAspect` and `freeArea`. In each of their 4 cells, `skyline` loses to `maxrects-bl`, with a gap loss from 0.072 to 0.176. The worst row of each pair has a larger loss than the row of version 1. Version 2 has more evaluations for each pair: 17 cells of 400, not 2000.
 
-The same two checks of version 1 hold the corpus. The test of `--rows` reads the hash `ADVERSARY_V2_SHA256`. The job `search-v2` of `adversary.yml` starts `--check` or `--report` with the same rules as the job of version 1. On 2026-11-06, one search of the 6 pairs took 5 minutes and 6 seconds on a development computer, with approximately one core.
+The same two checks of version 1 hold the corpus. The test of `--rows` reads the hash `sha256` of `SEARCH_V2`. The job `search-v2` of `adversary.yml` starts `--check` or `--report` with the same rules as the job of version 1. On 2026-11-06, one search of the 6 pairs took 5 minutes and 6 seconds on a development computer, with approximately one core.
+
+A change of a strategy can move a row for a good reason. The list `kept` of a version records each such row, with the date, the reason and the hash of the new line. `--check` accepts only that line, so a change of the draws still fails.
+
+On 2026-12-22, three rows of `select-rows-bl` to `best` have a record: `tall-row.fixed`, `berkey-wang.fixed` and `martello-vigo.fixed`. A box with no place in a fixed size does not close the open row any more. With the old code of `rows.ts` and `shelf.ts`, the search finds the stored rows again. The loss of `berkey-wang.fixed` goes from 0.477 to 0.607, on another input. The other two losses stay.
+
+### The adversarial search, version 3
+
+Version 3 is the search of version 2 with a larger pool of `best`. The pool `POOL_V3` has 40 single entries: the 32 of version 2 and 8 entries that came after its rows. These entries are `shelf-breaks`, `shelf-online`, `shelf-split-fit`, `shelf-floor-ceiling`, `shelf-knapsack`, `treemap-pivot-middle`, `treemap-pivot-size` and `treemap-spiral`. Each one packs 60 items of `berkey-wang` class `III` in less than 1 ms.
+
+- Only a pair against `best` reads the pool, so the corpus `pack-adversary-v3` has one pair: `select-rows-bl` to `best`. It has 17 rows.
+- The cells take the streams of version 2, so a row differs only when the pool or a strategy changed.
+- `node bench/adversary-v2.ts --version 3` writes the file. The options `--rows`, `--check`, `--report` and `--pair` take the version too.
+- The job `search-v2` of `adversary.yml` runs the two versions.
+
+The result: the 8 entries win no row. Each of the 17 losses is the loss that version 2 finds with the same code. So the larger pool does not make the worst inputs of `select-rows-bl` worse. The worst rows stay `skyline-gap.fixed` with a fill loss of 0.949, and `bl-trap.freeHeight` with a gap loss of 0.706.
 
 The draw of an input of the sample space has a version 2 too: the option `drawVersion` of `drawInput`. The default is 1, so each stored sample stays the same.
 
@@ -1930,7 +1946,7 @@ Read these limits:
 - The product counts cells that no input can be. So `cellShare` is a lower limit, not a target.
 - The dimensions are `containerSize`, `containerShape`, `obstacles`, `itemShape`, `rotation`, `sizes`, `count`, `order`, `groups` and `mode`. `obstacleMove` is not a dimension here, because only a cell with obstacles has it. A cell has no `objective`.
 - A cell is the statement of the generator. The script does not compare it with the generated input.
-- `pack-adversary-v1` and `pack-adversary-v2` have no specs, so the script lists them in `skipped`.
+- `pack-adversary-v1`, `pack-adversary-v2` and `pack-adversary-v3` have no specs, so the script lists them in `skipped`.
 - A value outside `COVER_DIMENSIONS` stops the script with a `RangeError`.
 
 ## The space coverage
@@ -2277,7 +2293,7 @@ The prior `union` uses all the committed corpora of `bench/corpora`.
 - The order of the corpora does not change the weights.
 - A sampler family without inputs in the corpora gets the weight 0. The field `absent` of the basis lists it.
 - A corpus family that the sampler does not draw gives no weight. The field `unmapped` of the basis lists it.
-- The inputs of `pack-adversary-v1` and `pack-adversary-v2` are searched worst cases, not draws of their origin family. Thus `adversary@1` and `adversary@2` are unmapped.
+- The inputs of `pack-adversary-v1`, `pack-adversary-v2` and `pack-adversary-v3` are searched worst cases, not draws of their origin family. Thus `adversary@1`, `adversary@2` and `adversary@3` are unmapped.
 
 The field `prior` of `coverage.json` keeps the basis: its kind, its corpora, its inputs and the weight of each family. The job summary shows it too.
 
