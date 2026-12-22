@@ -194,6 +194,7 @@ type HoleDegreeStrategyOptions: build/hole-degree.d.ts#HoleDegreeStrategyOptions
 type HopperTurtonCategory: build/index.d.ts#HopperTurtonCategory
 type HopperTurtonParams: build/index.d.ts#HopperTurtonParams
 type HopperTurtonRule: build/index.d.ts#HopperTurtonRule
+INPUT_ORDER_STRATEGIES: build/index.d.ts#INPUT_ORDER_STRATEGIES
 INSERTION_STAGE: build/index.d.ts#INSERTION_STAGE
 ITEM_AREA_LAWS: build/index.d.ts#ITEM_AREA_LAWS
 ITEM_ASPECT_LAWS: build/index.d.ts#ITEM_ASPECT_LAWS
@@ -211,6 +212,7 @@ JUSTIFIED_METHODS: build/index.d.ts#JUSTIFIED_METHODS
 type JustifiedMethod: build/index.d.ts#JustifiedMethod
 type JustifiedRowsOptions: build/index.d.ts#JustifiedRowsOptions
 type JustifiedRowsResult: build/index.d.ts#JustifiedRowsResult
+type KeyedOrder: build/order.d.ts#KeyedOrder
 type KnownBest: build/index.d.ts#KnownBest
 LABELS_STAGE: build/index.d.ts#LABELS_STAGE
 LABEL_PLACES: build/index.d.ts#LABEL_PLACES
@@ -272,11 +274,14 @@ type NmapMethod: build/index.d.ts#NmapMethod
 type NmapOptions: build/index.d.ts#NmapOptions
 type NoFit: build/index.d.ts#NoFit
 OBSTACLE_MOVES_STAGE: build/index.d.ts#OBSTACLE_MOVES_STAGE
+ORDER_RULES: build/order.d.ts#ORDER_RULES
 OVERLAP_MIN_STAGE: build/index.d.ts#OVERLAP_MIN_STAGE
 type ObjectiveBound: build/index.d.ts#ObjectiveBound
 type Obstacle: @mark1russell7/layout-contract#Obstacle (external)
 type ObstacleLayout: build/index.d.ts#ObstacleLayout
 type OptionPlace: build/index.d.ts#OptionPlace
+type OrderParts: build/order.d.ts#OrderParts
+type OrderRule: build/order.d.ts#OrderRule
 type OverflowItem: build/strategy.d.ts#OverflowItem
 type OverflowReason: build/strategy.d.ts#OverflowReason
 type OverlapMinStrategyOptions: build/index.d.ts#OverlapMinStrategyOptions
@@ -340,6 +345,7 @@ RAGGED_BREAKS_STAGE: build/index.d.ts#RAGGED_BREAKS_STAGE
 RANK_MAXRECTS_STAGE: build/index.d.ts#RANK_MAXRECTS_STAGE
 RASTER_NOFIT_MAX_CELLS: build/index.d.ts#RASTER_NOFIT_MAX_CELLS
 RASTER_NOFIT_STAGE: build/index.d.ts#RASTER_NOFIT_STAGE
+REACTIVE_SHARES: build/index.d.ts#REACTIVE_SHARES
 RECORD_EPS: @mark1russell7/layout-contract#RECORD_EPS (external)
 REFINERS: build/index.d.ts#REFINERS
 REFINE_OVERLAP_MOVES: build/index.d.ts#REFINE_OVERLAP_MOVES
@@ -371,6 +377,7 @@ type RestartsStrategyOptions: build/index.d.ts#RestartsStrategyOptions
 type RowsStackResult: build/index.d.ts#RowsStackResult
 type RuinKind: build/index.d.ts#RuinKind
 type RuinRecreateStrategyOptions: build/index.d.ts#RuinRecreateStrategyOptions
+type RuledOrder: build/order.d.ts#RuledOrder
 SELECT_MAX_DEPTH: build/index.d.ts#SELECT_MAX_DEPTH
 SELECT_MEMBERS: build/index.d.ts#SELECT_MEMBERS
 SELECT_STAGE: build/index.d.ts#SELECT_STAGE
@@ -660,6 +667,7 @@ obstacleWalk: build/index.d.ts#obstacleWalk
 oneRegion: build/index.d.ts#oneRegion
 orderFlow: build/index.d.ts#orderFlow
 orderIndexes: build/order.d.ts#orderIndexes
+orderParts: build/order.d.ts#orderParts
 orderRects: build/order.d.ts#orderRects
 outputHash: build/index.d.ts#outputHash
 overflowReasons: build/index.d.ts#overflowReasons
@@ -1860,6 +1868,9 @@ interface HopperTurtonRule {
   readonly counts: readonly [number, number, number];
 }
 
+### build/index.d.ts#INPUT_ORDER_STRATEGIES
+export declare const INPUT_ORDER_STRATEGIES: readonly string[];
+
 ### build/index.d.ts#INSERTION_STAGE
 export declare const INSERTION_STAGE = "insertion";
 
@@ -2488,6 +2499,9 @@ export declare const RASTER_NOFIT_MAX_CELLS: number;
 ### build/index.d.ts#RASTER_NOFIT_STAGE
 export declare const RASTER_NOFIT_STAGE = "raster-nofit";
 
+### build/index.d.ts#REACTIVE_SHARES
+export declare const REACTIVE_SHARES: readonly number[];
+
 ### build/index.d.ts#REFINERS
 export declare const REFINERS: readonly ["relax", "relax-pull", "force", "overlap-min"];
 
@@ -3113,7 +3127,7 @@ type WalkAccept = "climb" | "threshold" | "record" | "late";
 type WalkMove = "swap" | "insert" | "reverse" | "mixed" | "turn";
 
 ### build/index.d.ts#WalkRestart
-type WalkRestart = "none" | "grasp" | "ils" | "vns";
+type WalkRestart = "none" | "grasp" | "reactive-grasp" | "ils" | "vns";
 
 ### build/index.d.ts#WalkStrategyOptions
 interface WalkStrategyOptions {
@@ -4287,7 +4301,22 @@ type GraphOrder = "graph-bfs";
 type ItemLink = PackLink;
 
 ### build/order.d.ts#ItemOrder
-type ItemOrder = SortOrder | GraphOrder | BinOrder;
+type ItemOrder = SortOrder | RuledOrder | GraphOrder | BinOrder;
+
+### build/order.d.ts#KeyedOrder
+type KeyedOrder = Exclude<SortOrder, "input">;
+
+### build/order.d.ts#ORDER_RULES
+declare const ORDER_RULES: readonly OrderRule[];
+
+### build/order.d.ts#OrderParts
+interface OrderParts {
+  readonly order: SortOrder;
+  readonly rule: OrderRule | undefined;
+}
+
+### build/order.d.ts#OrderRule
+type OrderRule = "reverse" | "tie-area" | "reverse-tie-area";
 
 ### build/order.d.ts#Rect$1
 declare class Rect$1<T = unknown> {
@@ -4309,6 +4338,9 @@ declare class Rect$1<T = unknown> {
   static maxRight<U>(rects: Rect$1<U>[]): number;
   static maxBottom<U>(rects: Rect$1<U>[]): number;
 }
+
+### build/order.d.ts#RuledOrder
+type RuledOrder = `${KeyedOrder}:${OrderRule}`;
 
 ### build/order.d.ts#SORT_ORDERS
 declare const SORT_ORDERS: readonly SortOrder[];
@@ -4339,7 +4371,7 @@ declare class Vector {
 declare function areaBins(sizes: readonly BoxSize[]): number[];
 
 ### build/order.d.ts#compareRects
-declare function compareRects(order: SortOrder): <T>(a: Rect$1<T>, b: Rect$1<T>) => number;
+declare function compareRects(order: SortOrder | RuledOrder): <T>(a: Rect$1<T>, b: Rect$1<T>) => number;
 
 ### build/order.d.ts#graphOrder
 declare function graphOrder<T>(rects: readonly Rect$1<T>[], links?: readonly ItemLink[]): number[];
@@ -4350,11 +4382,14 @@ declare function isGraphOrder(order: ItemOrder): order is GraphOrder;
 ### build/order.d.ts#orderIndexes
 declare function orderIndexes(sizes: readonly BoxSize[], order: ItemOrder, links?: readonly ItemLink[]): number[];
 
+### build/order.d.ts#orderParts
+declare function orderParts(order: SortOrder | RuledOrder): OrderParts;
+
 ### build/order.d.ts#orderRects
 declare function orderRects<T>(rects: readonly Rect$1<T>[], order: ItemOrder, links?: readonly ItemLink[]): Rect$1<T>[];
 
 ### build/order.d.ts#sortKey
-declare function sortKey(order: SortOrder, w: number, h: number): number;
+declare function sortKey(order: SortOrder | RuledOrder, w: number, h: number): number;
 
 ### build/order.d.ts#windowOrder
 declare function windowOrder<T extends {
@@ -4376,7 +4411,7 @@ interface PushReport<T = unknown> {
 
 ### build/push-strategy.d.ts#PushStrategyOptions
 interface PushStrategyOptions {
-  sortOrder: SortOrder;
+  sortOrder: SortOrder | RuledOrder;
   maxShovesPerItem: number;
 }
 
