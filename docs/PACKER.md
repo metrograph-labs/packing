@@ -1776,6 +1776,20 @@ These values are for the inputs of the last test of `src/masonry.test.ts`: 200 m
 
 A random order has the footrule share `2/3`, so `masonryLpt` reads as a random order on this family. `masonryShortest` gives 0 when the top margins are equal, because the top of the shortest column does not go down. The tops thus follow the input order. The other reading of a wall, down each column, is the order that `columnsLinearPartition` keeps.
 
+## Rows that grow
+
+The function `flexWrapGrow` packs a strip into rows in the reading order, and the boxes take the free width of their row (roadmap item k28). It is `flex-wrap: wrap` of CSS with a `flex-grow`. No default uses it.
+
+1. A row takes the next box of `byRank` while the box fits the width with its gap and its margins.
+2. The free width goes to each box with a `resize` that lets it be wider. With `share: "equal"`, each such box gets one share. With `share: "width"`, each box gets a share in the ratio of its width.
+3. A box stops at its `maxW`, and the other boxes of the row share its unused part. This is the rule of the flexible lengths in CSS.
+4. A box with the aspect `keep` gets a new height in the same ratio, and it stops at its `maxH` too.
+5. With `growLast: false`, the last row keeps its widths.
+
+A placement has `w` and `h` only when its box has a new size. `packHard` of the contract counts a size out of bounds as `size-kept`. `checkHard` of this package reads the size of the input, so use `packHard` for this function.
+
+At the end, a row has no free width, or each box of the row is at its largest width. The breaks of the rows do not change when the boxes grow. The trace has the stage `flex-wrap-grow` with the count of the rows, the count of the boxes that grew, and the width that they took.
+
 ## The binary search on the height
 
 The function `packBinaryHeight` (roadmap item k81) gives a low layout of a strip. It follows the idea of Zhang 2013: a binary search on the height, with a local search at each height. The strategy `binary-height` wraps it, and no default uses it.

@@ -222,6 +222,7 @@ export { sleatorRefusal, sleatorStrip, type SleatorResult } from "./sleator.ts";
 export { BINARY_HEIGHT_STAGE, packBinaryHeight, type BinaryHeightOptions, type BinaryHeightResult } from "./binary-height.ts";
 export { BEAM_WIDTH, beamStrip, type BeamOptions, type BeamResult } from "./beam.ts";
 export { EXACT_STRIP_MAX_ITEMS, EXACT_STRIP_MAX_SIDE, EXACT_STRIP_NODE_LIMIT, exactStrip, exactStripRefusal, type ExactStripOptions, type ExactStripResult } from "./exact-strip.ts";
+export { FLEX_GROW_STAGE, flexWrapGrow, flexWrapGrowRefusal, type FlexGrowShare, type FlexWrapGrowOptions, type FlexWrapGrowResult } from "./flex-grow.ts";
 export {
   columnBalance,
   columnReading,
