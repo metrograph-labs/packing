@@ -1465,6 +1465,21 @@ node bench/raster-nofit.ts --out out.json --instances <dir> --seeds 30 --trials 
 - `crossings` is a float audit that does not read a grid. Each row must have 0. It looks for an edge crossing or a probe point inside the other shape.
 - The density does not depend on the machine. `ms` does, so read it only from a CI run.
 
+## The nesting sets
+
+`bench/nesting-sets.ts` imports the published nesting sets of ESICUP (CC0): polygon pieces in a strip of a fixed width. The reference is the table of Sparrow in `docs/research/SURVEY.md`.
+
+```sh
+node bench/nesting-sets.ts --in <dir with the set files> --out <dir>
+```
+
+- The workflow `Raster no-fit` fetches 12 of the 13 sets at a pinned commit and starts the program. This repository does not hold the files.
+- `inputs/` has one `layout-input/1` file for each set. `manifest.json` has the SHA-256 of each source file and the names of the missing sets.
+- `report.md` has the density of `bbox`, `near-rects` and `raster-nofit`, next to the mean and the best density of Sparrow.
+- The packer has only the turn of 90 degrees. A set with other turns has the label `fewer`. Its row has no value in the column `Below the mean`.
+- The program refuses a file with an open ring, a ring with no area or a shape with holes. It exits with 1 when two pieces of a layout overlap.
+- No input file has the table in `known`. A best density of a search is not an optimum and not a bound.
+
 ## A paired time test
 
 Two bench runs often go on two runners with different CPUs, and their times do not compare. The workflow `Paired` (`.github/workflows/paired.yml`) times two refs of the repository in one job. Start it with the GitHub CLI:
