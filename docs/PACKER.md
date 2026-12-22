@@ -107,10 +107,10 @@ interface Split {
 /** A rectangle of the free space, in the coordinates of the container. "whole" is the container of the input. */
 interface Part { id: string; x: number; y: number; w: number; h: number; whole?: boolean; }
 
-/** The assignment of the items to the parts (k43). */
+/** The assignment of the items to the parts (k43). It is in src/assign.ts. */
 interface Assign {
   id: string; // "reading-greedy", "bin-assignment", "order-flow"
-  assign(items: Item[], parts: Part[], context: PackContext): Map<string, Item[]>;
+  assign(items: readonly Item[], parts: readonly Part[], options?: AssignOptions): Map<string, Item[]>;
 }
 
 /** A pass after the placement, for example a compaction (k54) or an overlap removal (k53). */
@@ -132,7 +132,8 @@ function pipeline(parts: {
 
 - `pipeline` computes the `supports` of the result from its stages. A size search adds `freeAspect` and `freeArea`. A split adds the container shapes and the obstacles that it supports.
 - The turn of the axes is a free stage: it gives each strategy of `freeHeight` the cell `freeWidth`.
-- `packParts(input, split, place, options, context)` packs the items through a split, one part after another in reading order. It is the stage `reading-greedy` of k43, before `Assign` exists.
+- `packParts(input, split, place, options, context)` packs the items through a split, one part after another in reading order. The packer itself chooses the items of each part.
+- `packAssigned(input, split, assign, place, options, context)` gives the items to the parts first, with one of the three assignments of k43. "The items of each part" tells the rules.
 - The split `one-region` gives one part with `whole`, so `packParts` gives the output of `place` with no change.
 - The split `obstacle-cuts` cuts the free space at the top edge and the bottom edge of each obstacle and each locked item. Each free span of a band is a part.
 - Each stage writes one `StageTrace`, with its id, its time and its own measures (for example `pack.search.widths`, `pack.part.fill`).
@@ -2020,6 +2021,29 @@ The score is a length, and less is better. It has three parts:
 Thus at a cost of 1, a move of 10 units must make the layout more than 10 units less high. The search takes the movable obstacles in turn, until no move of one of them makes the score less. It tries the places at the sides of the container and of the other obstacles, from the nearest one. The option `maxPacks` limits the packs, and the option `pack` gives the packer.
 
 The strategy `push` also moves an obstacle, but it does not read the cost. The trace has the stage `obstacle-moves` with the count of the moved obstacles, the cost, the gain and the count of the packs.
+
+## The items of each part
+
+A split gives the parts of the free space around the obstacles. An `Assign` gives each item a part before the first pack (roadmap item k43). It reads the sides and the areas only. The option `fill` is the share of a part that the items can fill, and its default is `0.85`. No default uses it.
+
+| `id` | Rule | What it keeps |
+|---|---|---|
+| `reading-greedy` | Each item in the reading order goes to the first part with room for it. | full first parts |
+| `bin-assignment` | From the largest item, each item goes to the part with the least room left. | large holes for large items |
+| `order-flow` | Each part gets one run of the reading order. A dynamic program finds the runs with the least area out of them, and then with the least area in a part with a free height. | the order between the parts |
+
+The function `packAssigned` packs each part with a placement strategy. An item that did not fit goes to the next part, and then it tries each part again. A part takes it only when each item of the part keeps a place.
+
+These are the means of 60 made-up inputs of 60 items with obstacles, with `maxrects` and the rule `bl` in each part. `packParts` gives each part all the items that are left.
+
+| Way | Items with no place, fixed size | Inversions, fixed size | Height, free height | Inversions, free height |
+|---|---|---|---|---|
+| `packParts` | 1.87 | 0.49 | 532 | 0.49 |
+| `reading-greedy` | 2.17 | 0.35 | 544 | 0.35 |
+| `bin-assignment` | 2.33 | 0.49 | 569 | 0.49 |
+| `order-flow` | 2.93 | 0.33 | 587 | 0.34 |
+
+Thus an assignment by area costs density, because it does not see the shape of the free space. `reading-greedy` is the best trade of the three: it removes 28 % of the inversions for 2 % of height.
 
 ## The kept prefix
 
