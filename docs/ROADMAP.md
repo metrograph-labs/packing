@@ -55,7 +55,7 @@ Status: done, done, waiting, next, done.
 | k46 | The published benchmark sets for strip packing and nesting | measure | done | k19 |
 | k47 | Hard inputs: the known worst cases of each heuristic, and a search for inputs where one strategy loses most to another | measure | done | k19, k9 |
 | k48 | Change sequences for stability: insert, delete, resize, reorder, move an obstacle | measure | later | k19 |
-| k49 | Property fuzzing with shrinking: no overlap, inside the container, obstacles kept, deterministic | measure | later | k7 |
+| k49 | Property fuzzing with shrinking: no overlap, inside the container, obstacles kept, deterministic. `bench/fuzz.ts` packs random inputs with each entry and shrinks a failure to a small input. The first run found that `side-anchors` placed an item out of a container that is too small for it, and this is corrected. `docs/BENCH.md` ("The fuzzer") has the properties | measure | done | k7 |
 | k50 | The coverage of the corpus as a number: cells covered and pairwise coverage of the dimensions, shown on the site | measure | done | k19, k35 |
 | k51 | Lower bounds, so each result shows its distance to the best | measure | done | k6 |
 | k52 | Baselines with a known guarantee: Sleator, Reverse-Fit and Steinberg | strategies | later | k6, k7 |

@@ -127,6 +127,7 @@ export function checkSideAnchors(input: PackInput, output: PackOutput, anchors: 
  *
  * - A container with a fixed size needs one pack. The other containers need a search on the free length.
  * - An anchor keeps its rule at each size. Thus a larger layout keeps it too.
+ * - An anchored item with a place out of the container goes to the overflow, for example an item that is taller than the container.
  * - The function refuses a shaped container and a container with no fixed side.
  * - The function refuses an anchor on a locked item, a shaped item or an item with a margin.
  *
@@ -152,7 +153,11 @@ export function packSideAnchors(input: PackInput, anchors: readonly SideAnchor[]
       container: { ...container, w, h, fixed: "size" },
       items: input.items.map((item) => {
         const anchor = byId.get(item.id);
-        return anchor === undefined ? item : { ...item, ...anchorPlace(item, anchor, w, h, inset), locked: true };
+        if (anchor === undefined) return item;
+        const place = anchorPlace(item, anchor, w, h, inset);
+        // A lock at a place out of the container breaks the rule in-container. As a free item, wider than the container, it goes to the overflow of the member.
+        const inside = place.x >= inset - RECORD_EPS && place.y >= inset - RECORD_EPS && place.x + item.w <= w - inset + RECORD_EPS && place.y + item.h <= h - inset + RECORD_EPS;
+        return inside ? { ...item, ...place, locked: true } : { ...item, w: Math.max(item.w, w - 2 * inset + 1), turnable: false };
       }),
     };
     packs += 1;

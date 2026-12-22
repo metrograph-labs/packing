@@ -183,6 +183,32 @@ The strategy `push` has only the mode `incremental`, and each input of `smoke-v1
 
 The check reads no time. The times of this job are not a gate. Only the runs of `Bench` give times that compare.
 
+## The fuzzer
+
+The fuzzer (`packages/packing/bench/fuzz.ts`, roadmap item k49) packs random inputs with each entry and tests the output. A failure shrinks to a small input.
+
+```sh
+node bench/fuzz.ts --strategies all --runs 600 --seed 77
+node bench/fuzz.ts --strategies side-anchors-first-left --seed 1 --path 3:0:0:0
+```
+
+| Property | It breaks when |
+| --- | --- |
+| `no-overlap`, `in-container`, `locked-kept`, `complete` | `checkHard` counts a break of the hard rule of `docs/FORMAT.md` |
+| `one-place` | An item has 2 places, or a place and an overflow entry, or the output names an unknown item |
+| `obstacles-kept` | The output moves an obstacle that has no `move` |
+| `deterministic` | A second pack with the same seed gives other placements, another overflow or another size |
+| `input-kept` | The pack changes its input |
+| `no-error` | The pack throws an error that is not `UnsupportedCell` |
+
+- The inputs come from `fast-check`. They have from 0 to 12 items, with sizes in whole numbers or in tenths.
+- An entry gets only the cells of its `supports`. An input can have a gap, an inset, margins, ranks, obstacles, locked items or a shape.
+- An entry can refuse an input. A refusal is not a failure, and it does not count as one of the `--runs` inputs.
+- The test `bench/fuzz.test.ts` runs 40 inputs for each entry. It also gives the fuzzer 8 faulty packs, one for each property that a small change can break.
+- A failure prints the smallest input, its seed and its path. With `--seed` and `--path`, the run starts at that input.
+
+The first run found one fault. `side-anchors` locked an item that was taller than the container, so a part of the item was out of it. Such an item goes to the overflow. A run of 600 inputs for each entry with the seed 77 found no other fault.
+
 ## The size gate
 
 The job `size-gate` of each pull request and of each push to `main` (k132) bundles a small consumer of each published code export. The consumer imports one name.

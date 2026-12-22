@@ -1,6 +1,6 @@
 /**
  * The cost of a run before it starts (roadmap item k207). `runCost` of `rigor-bench` gives the minutes of each job on each CPU model.
- * This file gives it the cells that the runner measures, the calls of one pair, the budgets and the times of the records of earlier runs.
+ * This file gives it the pairs that the runner measures, the packs of one pair, the budgets and the times of earlier records.
  *
  * `docs/BENCH.md` ("The cost of a run") tells how to read the result. A cost claim of a document or a pull request comes from here.
  */
@@ -22,7 +22,7 @@ export interface CorpusCostOptions {
   readonly repeats?: number;
   /** The warm-up passes of each pair. The default is `DEFAULT_WARMUP`. */
   readonly warmup?: number;
-  /** The value `true` applies the rules of `--budget`: the wall budget of a pair, the single timed run of a slow pair and the stop after 2 overruns. */
+  /** The value `true` applies the rules of `--budget`: the wall budget, the single timed run of a slow pair and the stop after 2 overruns. */
   readonly budget?: boolean;
   /** The value `true` counts the passes of the arm of `--baseline`. */
   readonly baseline?: boolean;
@@ -42,7 +42,7 @@ export function packsOfPair(options: Pick<CorpusCostOptions, "repeats" | "warmup
 /**
  * This function gives the pairs that a run of a corpus measures, by the entry and the size of the input.
  *
- * - An entry that does not support the cell of an input gives a skipped record at no cost, so that pair is not in the list.
+ * - An entry that does not support the cell of an input gives a skipped record at no cost. That pair is not in the list.
  * - A pair of `refused` is not in the list. `refusedPairs` reads these pairs from the records of an earlier run of the corpus.
  * - The size is the count of the boxes and the obstacles, as `nodes` of a record.
  */
@@ -72,7 +72,7 @@ export function refusedPairs(records: readonly BenchRecord[]): Set<string> {
   return new Set(records.filter((r) => r.skipped?.startsWith("unsupported") === true || r.skipped?.startsWith("refused") === true).map((r) => pairKey(r.strategy, r.input)));
 }
 
-/** This function gives the probes of the measured records: the time of one pack at the size of its input, on the CPU model of its runner. */
+/** This function gives the probes of the measured records. A probe is the time of one pack at the size of its input, on one CPU model. */
 export function probesOf(records: readonly BenchRecord[]): CostProbe[] {
   return records.filter(isMeasured).map((r) => ({ job: r.strategy, size: r.nodes, model: r.env.cpu, ms: Math.max(r.ms, SHORT_MS) }));
 }
