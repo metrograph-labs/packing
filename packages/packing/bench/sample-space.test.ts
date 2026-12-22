@@ -80,6 +80,7 @@ const DEFAULT_UNIFORM_IDS = ["0290db5509294d9f", "3214b441a39fb0d1", "60f54ecfc0
 // The members of k213 get the 4 forms of the stage compact. Before k213 the count was 3021312812918614681107660197010.
 // Roadmap item k100 adds the base configs of circle-threshold to the members. Before k100 the counts were 13306091592741011735175100753290 and 13306091592741011731572875685810.
 // Roadmap item k99 adds the base configs of phi-nlp to the members. Before k99 the counts were 3021498328324932091789369582890 and 3021498328324932089225835783210.
+// The methods hilbert and moore of treemap (k27) add base configs to the members. Before them the counts were 13431069307810380210216202534890 and 13431069307810380206606111100810.
 const CLOCK_FREE_META = 13306091592741011735175100753290n;
 // Roadmap item k29 adds the base config of shelf-breaks to the members. Before k29 the counts were 97223615252208789169500820039 and 97223615252208787963100427090.
 // Roadmap item k30 adds the base configs of shelf-online to the members. Before k30 the counts were 97225989163093744903710893550 and 97225989163093743697304199810.
@@ -182,6 +183,8 @@ describe("the counts of the configs", () => {
     // Roadmap item k87 adds the standalone placement width-reduction with 768 configs. Before k87 the count was 1417.
     // Roadmap item k86 adds the standalone placement global-place with 12 configs. Before k86 the count was 2185.
     // Roadmap item k99 adds the standalone placement phi-nlp with 256 configs: the starts 1 to 256. Before k99 the count was 1414.
+    // The methods hilbert and moore of treemap (k27) add 2 configs. Before them the count was 1417.
+    // Roadmap item k213 adds the stage refine with 4 passes. Each of the 1419 standalone configs has 5 forms.
     const placements = 1 + SKYLINE_RULES.length * 4 + (1 + SHELF_FITS.length) + MAXRECTS_RULES.length * 4 + GUILLOTINE_CHOICES.length * GUILLOTINE_SPLITS.length * 4 + BOTTOM_LEFT_RULES.length + BEST_FIT_SIDES.length;
     // Roadmap item k213 adds the optional stage compact with 3 options. Each config but those of hole-degree and circle-quasi-physical has 4 forms. Before k213 the base count was that of one form.
     const circleOnly = BigInt(HOLE_DEGREE_MAX_STEPS + 1 + 2 * 1025);

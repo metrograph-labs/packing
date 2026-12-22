@@ -5304,6 +5304,54 @@
             "fractionalInputs": 96,
             "nearWholeInputs": 0,
             "source": "whole-positions/1",
+            "optionSet": "treemap-hilbert",
+            "catalogVersion": "0.20.0"
+          }
+        },
+        {
+          "property": "size-grid",
+          "class": "fractional",
+          "evidence": {
+            "inputs": 96,
+            "fractionalInputs": 96,
+            "nearWholeInputs": 0,
+            "source": "whole-positions/1",
+            "optionSet": "treemap-hilbert",
+            "catalogVersion": "0.20.0"
+          }
+        },
+        {
+          "property": "position-grid",
+          "class": "fractional",
+          "evidence": {
+            "inputs": 96,
+            "fractionalInputs": 96,
+            "nearWholeInputs": 0,
+            "source": "whole-positions/1",
+            "optionSet": "treemap-moore",
+            "catalogVersion": "0.20.0"
+          }
+        },
+        {
+          "property": "size-grid",
+          "class": "fractional",
+          "evidence": {
+            "inputs": 96,
+            "fractionalInputs": 96,
+            "nearWholeInputs": 0,
+            "source": "whole-positions/1",
+            "optionSet": "treemap-moore",
+            "catalogVersion": "0.20.0"
+          }
+        },
+        {
+          "property": "position-grid",
+          "class": "fractional",
+          "evidence": {
+            "inputs": 96,
+            "fractionalInputs": 96,
+            "nearWholeInputs": 0,
+            "source": "whole-positions/1",
             "optionSet": "treemap-pivot-middle",
             "catalogVersion": "0.20.0"
           }
@@ -5475,7 +5523,9 @@
             "slice-dice",
             "strip",
             "pivot-split",
-            "spiral"
+            "spiral",
+            "hilbert",
+            "moore"
           ],
           "default": "squarified"
         },

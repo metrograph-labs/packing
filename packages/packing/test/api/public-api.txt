@@ -62,12 +62,15 @@ CHANGE_WALK_KINDS: build/index.d.ts#CHANGE_WALK_KINDS
 CHANGE_WALK_STEPS: build/index.d.ts#CHANGE_WALK_STEPS
 CIRCLE_QUASI_PHYSICAL_MAX_ITERATIONS: build/circle-quasi-physical.d.ts#CIRCLE_QUASI_PHYSICAL_MAX_ITERATIONS
 CIRCLE_QUASI_PHYSICAL_STAGE: build/circle-quasi-physical.d.ts#CIRCLE_QUASI_PHYSICAL_STAGE
+CIRCLE_THRESHOLD_MAX_ITERATIONS: build/index.d.ts#CIRCLE_THRESHOLD_MAX_ITERATIONS
+CIRCLE_THRESHOLD_STAGE: build/index.d.ts#CIRCLE_THRESHOLD_STAGE
 CLASS_COUNTS: build/index.d.ts#CLASS_COUNTS
 type Cell: build/strategy.d.ts#Cell
 type ChangeMeasures: build/index.d.ts#ChangeMeasures
 type ChangeWalkKind: build/index.d.ts#ChangeWalkKind
 type ChangeWalkParams: build/index.d.ts#ChangeWalkParams
 type CircleQuasiPhysicalOptions: build/circle-quasi-physical.d.ts#CircleQuasiPhysicalOptions
+type CircleThresholdOptions: build/index.d.ts#CircleThresholdOptions
 type ClassContainer: build/index.d.ts#ClassContainer
 type CollisionBody: build/index.d.ts#CollisionBody
 type CollisionCounts: build/index.d.ts#CollisionCounts
@@ -395,6 +398,7 @@ checkSelectTable: build/index.d.ts#checkSelectTable
 checkSideAnchors: build/index.d.ts#checkSideAnchors
 circleOverlaps: build/hole-degree.d.ts#circleOverlaps
 circleQuasiPhysical: build/circle-quasi-physical.d.ts#circleQuasiPhysical
+circleThreshold: build/index.d.ts#circleThreshold
 circlesOutside: build/circle-quasi-physical.d.ts#circlesOutside
 classGenerators: build/index.d.ts#classGenerators
 collisionMeasures: build/index.d.ts#collisionMeasures
@@ -426,6 +430,7 @@ edgeCases: build/index.d.ts#edgeCases
 edgeCasesFamily: build/index.d.ts#edgeCasesFamily
 exactStrip: build/index.d.ts#exactStrip
 exactStripRefusal: build/index.d.ts#exactStripRefusal
+exactStripTwoStep: build/index.d.ts#exactStripTwoStep
 extremePoints: build/index.d.ts#extremePoints
 fitScore: build/index.d.ts#fitScore
 fnv1a32: build/index.d.ts#fnv1a32
@@ -1025,6 +1030,12 @@ export declare const CHANGE_WALK_KINDS: readonly ["add", "remove", "resize", "re
 ### build/index.d.ts#CHANGE_WALK_STEPS
 export declare const CHANGE_WALK_STEPS = 5;
 
+### build/index.d.ts#CIRCLE_THRESHOLD_MAX_ITERATIONS
+export declare const CIRCLE_THRESHOLD_MAX_ITERATIONS = 65536;
+
+### build/index.d.ts#CIRCLE_THRESHOLD_STAGE
+export declare const CIRCLE_THRESHOLD_STAGE = "circle-threshold";
+
 ### build/index.d.ts#CLASS_COUNTS
 export declare const CLASS_COUNTS: readonly number[];
 
@@ -1045,6 +1056,11 @@ type ChangeWalkParams = {
   step: number;
   count: number;
 };
+
+### build/index.d.ts#CircleThresholdOptions
+interface CircleThresholdOptions {
+  iterations: number;
+}
 
 ### build/index.d.ts#ClassContainer
 type ClassContainer = "fixed" | "freeHeight" | "freeAspect" | "freeArea";
@@ -2101,7 +2117,7 @@ interface TreemapFrame {
 type TreemapLayout = (nodes: readonly TreemapNode[], frame: TreemapFrame) => TreemapCell[];
 
 ### build/index.d.ts#TreemapMethod
-type TreemapMethod = "squarified" | "slice-dice" | "strip" | "pivot-split" | "spiral";
+type TreemapMethod = "squarified" | "slice-dice" | "strip" | "pivot-split" | "spiral" | "hilbert" | "moore";
 
 ### build/index.d.ts#TreemapNode
 type TreemapNode = {
@@ -2311,6 +2327,9 @@ export declare function checkSelectTable(table: SelectNode, members: number): vo
 ### build/index.d.ts#checkSideAnchors
 export declare function checkSideAnchors(input: PackInput, output: PackOutput, anchors?: readonly SideAnchor[]): number;
 
+### build/index.d.ts#circleThreshold
+export declare const circleThreshold: Strategy<CircleThresholdOptions>;
+
 ### build/index.d.ts#classGenerators
 export declare const classGenerators: readonly CorpusGenerator[];
 
@@ -2394,6 +2413,9 @@ export declare function exactStrip(input: PackInput, options?: ExactStripOptions
 
 ### build/index.d.ts#exactStripRefusal
 export declare function exactStripRefusal(input: PackInput): string | null;
+
+### build/index.d.ts#exactStripTwoStep
+export declare function exactStripTwoStep(input: PackInput$1, options?: ExactStripOptions): ExactStripResult;
 
 ### build/index.d.ts#extremePoints
 export declare function extremePoints(input: PackInput): CornerPlacesResult;
@@ -3027,7 +3049,7 @@ interface SpaceRect {
 }
 
 ### build/layout-strategy.d.ts#freeSpace
-declare function freeSpace(input: PackInput): FreeSpace;
+declare function freeSpace(input: PackInput$1): FreeSpace;
 
 ### build/layout-strategy.d.ts#lowestWindow
 declare function lowestWindow(skyline: ArrayLike<number>, width: number, rw: number, limit?: ArrayLike<number>, rh?: number): {
@@ -3295,10 +3317,10 @@ declare class UnsupportedShape extends UnsupportedCell {
 }
 
 ### build/strategy.d.ts#assertSupported
-declare function assertSupported(supports: Supports, input: PackInput): void;
+declare function assertSupported(supports: Supports, input: PackInput$1): void;
 
 ### build/strategy.d.ts#cellOf
-declare function cellOf(input: PackInput): Cell;
+declare function cellOf(input: PackInput$1): Cell;
 
 ### build/strategy.d.ts#createContext
 declare function createContext(seed?: number, more?: Omit<PackContext, "seed" | "rng">): PackContext;

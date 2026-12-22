@@ -24,6 +24,8 @@ import {
   strategies,
   toPackInput,
   treemapPack,
+  treemapHilbert,
+  treemapMoore,
   treemapPivotMiddle,
   treemapPivotSize,
   treemapPivotSplit,
@@ -55,6 +57,7 @@ describe("packSpace", () => {
   // Roadmap item k30 adds shelf-online: 3 levels of r by 2 fits, and 1 level of r by 2 fits. Before k30 the counts were 3831 and 1139.
   // Roadmap item k29 adds treemap-spiral: 1 base config with each count of levels. Before treemap-spiral the counts were 3837 and 1141.
   // Roadmap item k211 adds 4 shelf fits: 4 fits by 18 orders and samples with 3 levels, and 4 by 6 with 1 level. Before the fits the counts were 3838 and 1142.
+  // The methods hilbert and moore of treemap (k27) add 2 configs with 5 forms each. Before them the counts were 10356 and 3128.
   it("has 7 stages and 10354 base configs with 3 levels", () => {
     expect(packSpace.stages.map((s) => s.name)).toEqual(["order", "size-search", "placement", "local-search", "combine", "refine", "compact"]);
     // Roadmap item k100 adds circle-threshold with its levels of iterations. Before it the counts were 10353 and 3127.
@@ -630,6 +633,20 @@ describe("the pivot of the treemap (k27)", () => {
     expect(strip.stages["placement"]).toEqual({ option: "treemap", params: { method: "strip" } });
     const withPivot: StrategyConfig = { ...strip, stages: { ...strip.stages, placement: { option: "treemap", params: { method: "strip", pivot: "size" } } } };
     expect(checkConfig(packSpace, withPivot).length).toBeGreaterThan(0);
+  });
+});
+
+describe("the curves of the treemap (k27)", () => {
+  const input: PackInput = { container: { fixed: "none" }, items: [3, 9, 4, 12, 5, 7, 2, 8, 6].map((side, index) => ({ id: `b${index}`, w: side * 3, h: side * 2 })) };
+
+  it.each([
+    ["treemap-hilbert", "hilbert", treemapHilbert],
+    ["treemap-moore", "moore", treemapMoore],
+  ] as const)("gives %s the output of its function, in the strategy and in packSpace", (name, method, layout) => {
+    const want = outputHash(treemapPack(input, layout));
+    expect(outputHash(packWith("treemap", input, { method }))).toBe(want);
+    expect(outputHash(packConfig(input, named[name]!))).toBe(want);
+    expect(want).not.toBe(outputHash(packWith("treemap", input)));
   });
 });
 

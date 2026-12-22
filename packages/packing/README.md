@@ -119,7 +119,7 @@ The order `input` keeps the order of your array. Use it for a ranked list. `pack
 
 ## Treemaps
 
-`treemapSliceDice`, `treemapSquarified`, `treemapStrip`, `treemapPivotSplit`, `treemapPivotMiddle`, `treemapPivotSize`, `treemapSpiral`, `treemapHilbert`, `treemapMoore` and `treemapSplit` are the treemaps. They cut a rectangle into cells, one cell for each leaf of a list or a tree. The area of each cell is in proportion to the weight of its leaf. `treemapPack` puts each box at the center of its cell, and scales the cells until each box fits.
+`treemapSliceDice`, `treemapSquarified`, `treemapStrip`, `treemapPivotSplit`, `treemapPivotMiddle`, `treemapPivotSize`, `treemapSpiral`, `treemapHilbert`, `treemapMoore` and `treemapSplit` are the treemaps. They cut a rectangle into cells, one cell for each leaf of a list or a tree. The area of each cell is in proportion to the weight of its leaf. `treemapPack` puts each box at the center of its cell, and scales the cells until each box fits. `pack` does not choose a treemap. `packWith("treemap", input, options)` starts the first nine by the options `method` and `pivot`.
 
 `treemapNmap` takes items with a weight and a given point (Duarte 2014). Its cuts split the items by their points, so near items get near cells. These functions are standalone. They are not strategies of `pack` or of the registry.
 
