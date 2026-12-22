@@ -2064,6 +2064,26 @@ These are the means of 60 made-up inputs of 60 items with obstacles, with `maxre
 
 Thus an assignment by area costs density, because it does not see the shape of the free space. `reading-greedy` is the best trade of the three: it removes 28 % of the inversions for 2 % of height.
 
+## The parts of a graph
+
+A layout engine draws each connected part of a graph alone. `packComponents(graph, options)` (`src/components.ts`, k55) then puts the parts together. Each part moves as one rigid drawing. `componentsOf(count, links)` gives the parts. No default uses it.
+
+- **`by: "polyomino"`** (the default, Freivalds 2002) covers the boxes and the links of each part with the cells of a grid. From the largest part, each one goes on the free cells nearest to the center. A small part can go in a bay of a large part. No link of one part crosses another part. The option `cells` is the target count of the cells of each part, and its default is 100.
+- **`by: "boxes"`** puts the bounding box of each part, from the largest, at the corner that keeps the whole smallest for the aspect. The source of the catalog (Goehlsdorf 2007) has a rule that we did not read, so this rule is our own.
+
+The table gives the longer side of the whole over the root of the area of the boxes: the mean of 20 seeds, with 1 to 12 boxes in a part.
+
+| Drawings | Parts | `polyomino`, 25 cells | `polyomino`, 100 cells | `polyomino`, 400 cells | `boxes` |
+|---|---|---|---|---|---|
+| Chains in steps | 5 | 3.64 | 3.52 | 3.53 | 4.06 |
+| Chains in steps | 20 | 3.54 | 3.31 | 3.21 | 4.25 |
+| Chains in steps | 80 | 3.13 | 2.59 | 2.45 | 4.16 |
+| Full rows | 5 | 2.35 | 2.29 | 2.30 | 2.08 |
+| Full rows | 20 | 2.51 | 2.36 | 2.34 | 2.01 |
+| Full rows | 80 | 2.21 | 2.12 | 2.08 | 1.91 |
+
+Use `polyomino` when the drawings have bays, as trees and chains have. Use `boxes` when each drawing fills its bounding box.
+
 ## The kept prefix
 
 The function `keepPrefix` locks each box before the first change of the item list (roadmap item k30). It changes an input and does not pack, as `pinUnchanged` does. No default uses it.

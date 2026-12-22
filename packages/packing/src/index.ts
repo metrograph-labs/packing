@@ -240,6 +240,7 @@ export { OBSTACLE_MOVES_STAGE, packMovable, packMovableRefusal, type PackMovable
 export { ASSIGNS, binAssignment, orderFlow, packAssigned, readingGreedy, type Assign, type AssignOptions } from "./assign.ts";
 export { reverseFit, REVERSE_FIT_STAGE } from "./reverse-fit.ts";
 export { steinbergHeight, steinbergStrip, STEINBERG_STAGE } from "./steinberg.ts";
+export { COMPONENTS_STAGE, componentsOf, packComponents, type ComponentOptions, type ComponentPacker, type DrawnBox, type DrawnGraph } from "./components.ts";
 export {
   columnBalance,
   columnReading,
