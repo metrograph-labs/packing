@@ -92,7 +92,7 @@ describe("the stage refine of packSpace", () => {
 
   it("gives one config for one layout: a placement that a composite takes has no stage refine, and a composite has none", () => {
     for (const refiner of REFINERS) {
-      for (const id of ["rows", "skyline", "shelf", "maxrects", "guillotine", "push", "bottom-left", "best-fit", "hole-degree", "circle-quasi-physical"]) {
+      for (const id of ["rows", "skyline", "shelf", "maxrects", "guillotine", "push", "bottom-left", "best-fit", "hole-degree", "circle-quasi-physical", "circle-threshold"]) {
         expect([id, checkConfig(packSpace, withRefine(named[id]!, refiner)).some((b) => b.claim === "constraint")]).toEqual([id, true]);
         expect(() => packConfig(input, withRefine(named[id]!, refiner))).toThrow(RangeError);
       }

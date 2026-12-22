@@ -35,6 +35,9 @@
     "circle-quasi-physical": [
       {"optionSet":"default","inputs":0,"refused":162,"ties":{"changes":0,"moved":0,"dropped":0,"maxMove":0},"none":{"changes":0,"moved":0,"dropped":0,"maxMove":0},"edge":{"changes":0,"moved":0,"dropped":0,"maxMove":0},"marginTies":{"changes":0,"moved":0,"dropped":0,"maxMove":0},"marginEdge":{"changes":0,"moved":0,"dropped":0,"maxMove":0},"fillLost":0}
     ],
+    "circle-threshold": [
+      {"optionSet":"default","inputs":0,"refused":162,"ties":{"changes":0,"moved":0,"dropped":0,"maxMove":0},"none":{"changes":0,"moved":0,"dropped":0,"maxMove":0},"edge":{"changes":0,"moved":0,"dropped":0,"maxMove":0},"marginTies":{"changes":0,"moved":0,"dropped":0,"maxMove":0},"marginEdge":{"changes":0,"moved":0,"dropped":0,"maxMove":0},"fillLost":0}
+    ],
     "corner-points": [
       {"optionSet":"default","inputs":30,"refused":108,"ties":{"changes":36,"moved":28,"dropped":0,"maxMove":226.106,"at":"equal-heights.freeHeight.n50/s1"},"none":{"changes":12,"moved":0,"dropped":0,"maxMove":0.01,"at":"no-ties.freeHeight.n20/s2"},"edge":{"changes":12,"moved":7,"dropped":0,"maxMove":200.008,"at":"edge.freeHeight.n50/s1"},"marginTies":{"changes":36,"moved":0,"dropped":0,"maxMove":0},"marginEdge":{"changes":12,"moved":9,"dropped":0,"maxMove":200.076,"at":"edge.freeHeight.n50/s1"},"fillLost":0.0178}
     ],

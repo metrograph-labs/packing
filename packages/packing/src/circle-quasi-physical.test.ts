@@ -235,7 +235,7 @@ describe("circlesOutside", () => {
 
 describe("circle-quasi-physical in the registry and in packSpace", () => {
   it("is a strategy of shapeStrategies, not of strategies", () => {
-    expect(shapeStrategies.map((s) => s.id)).toEqual(["hole-degree", "circle-quasi-physical"]);
+    expect(shapeStrategies.map((s) => s.id)).toEqual(["hole-degree", "circle-quasi-physical", "circle-threshold"]);
     expect(strategies.map((s) => s.id)).not.toContain("circle-quasi-physical");
     expect(strategy("circle-quasi-physical")).toBe(circleQuasiPhysical);
   });

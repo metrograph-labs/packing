@@ -2,6 +2,7 @@ import { bestFit, bottomLeft, guillotine, maxrects, push, rows, shelf, skyline }
 import { aspectFit } from "./aspect-fit.ts";
 import { bboxStrategy } from "./bbox.ts";
 import { circleQuasiPhysical } from "./circle-quasi-physical.ts";
+import { circleThreshold } from "./circle-threshold.ts";
 import { holeDegree } from "./hole-degree.ts";
 import type { PackInput, PackOutput } from "./contract.ts";
 import { packRun, type PackRun } from "./pack-run.ts";
@@ -23,9 +24,10 @@ export const strategies: readonly Strategy[] = Object.freeze([rows, skyline, she
 
 /**
  * The single strategies of one shape kind that is not `rect`. Roadmap item k90 adds `hole-degree` for circles, and roadmap item k94 adds `circle-quasi-physical`.
+ * Roadmap item k100 adds `circle-threshold`.
  * Each corpus of the benchmark has only `rect` items. Thus these strategies are not in `strategies`, and the benchmark does not start them.
  */
-export const shapeStrategies: readonly Strategy[] = Object.freeze([holeDegree, circleQuasiPhysical] as Strategy[]);
+export const shapeStrategies: readonly Strategy[] = Object.freeze([holeDegree, circleQuasiPhysical, circleThreshold] as Strategy[]);
 
 /** The options of the strategy `aspect-fit` */
 export interface AspectFitStrategyOptions {

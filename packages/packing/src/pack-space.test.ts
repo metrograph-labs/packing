@@ -54,8 +54,9 @@ describe("packSpace", () => {
   // Roadmap item k29 adds 1 base config with each count of levels: shelf-breaks, with no param. Before k29 the counts were 3830 and 1138.
   // Roadmap item k30 adds shelf-online: 3 levels of r by 2 fits, and 1 level of r by 2 fits. Before k30 the counts were 3831 and 1139.
   // Roadmap item k29 adds treemap-spiral: 1 base config with each count of levels. Before treemap-spiral the counts were 3837 and 1141.
-  it("has 6 stages and 10354 base configs with 3 levels", () => {
+  it("has 6 stages and 10356 base configs with 3 levels", () => {
     expect(packSpace.stages.map((s) => s.name)).toEqual(["order", "size-search", "placement", "local-search", "combine", "refine"]);
+    // Roadmap item k100 adds circle-threshold with its levels of iterations. Before it the counts were 10353 and 3127.
     // Roadmap item k213 adds the optional stage refine with 4 passes for the standalone placements. Before it the counts were 10173 and 3019.
     // Roadmap item k210 adds 6 sort orders, 12 of 6 rect orders before. Before k210 the counts were 3838 and 1142.
     // Roadmap item k27 adds the pivots middle and size of pivot-split: 2 base configs with each count of levels. Before them the counts were 7636 and 2264.
@@ -63,8 +64,8 @@ describe("packSpace", () => {
     // Roadmap item k211 adds shelf-split-fit, shelf-floor-ceiling and shelf-knapsack: 1 base config each with each count of levels. Before k211 the counts were 7638 and 2266.
     // Roadmap item k210 adds 3 orders with two keys and the order area-bins. Before them the counts were 7641 and 2269, and the meta counts
     // 31219118043639197512896 and 10782549660066796742.
-    expect(spaceSize(packSpace, { levels: 3 }).base).toBe(10353n);
-    expect(spaceSize(packSpace, { levels: 1 }).base).toBe(3127n);
+    expect(spaceSize(packSpace, { levels: 3 }).base).toBe(10356n);
+    expect(spaceSize(packSpace, { levels: 1 }).base).toBe(3128n);
   });
 
   // Roadmap item L39 of the contract: cell-portfolio has a pool with one entry, the configs of PORTFOLIO_SETS.
@@ -108,11 +109,11 @@ describe("packSpace", () => {
     // The 3 packers of the corner places (k211) add 3 base configs. Before them the counts were 130437250341847198966980 and 44785014375885754172.
     // Roadmap item k211 adds 3 base configs to the members. Before k211 the counts were 31157865671693994353100 and 10711399866930406172,
     // and the rect counts 31035649355081797224816 and 10664175701624102012.
-    expect(spaceSize(packSpace, { levels: 3, maxMeta: 10n ** 25n }).meta).toBe(142604994300878946614640n);
+    expect(spaceSize(packSpace, { levels: 3, maxMeta: 10n ** 25n }).meta).toBe(142811764066004413307016n);
     // Roadmap item k193 adds the side none to side-anchors. Before k193 the count with 1 level was 345359641400039281.
     // Roadmap item k210 puts the count with 1 level above the default maxMeta. Before k210 the count was 346878105010926668.
     expect(spaceSize(packSpace, { levels: 1 }).meta).toBe(null);
-    expect(spaceSize(packSpace, { levels: 1, maxMeta: 10n ** 20n }).meta).toBe(53661335454516057398n);
+    expect(spaceSize(packSpace, { levels: 1, maxMeta: 10n ** 20n }).meta).toBe(53747243064872696828n);
     // Before the 3 packers of the corner places (k211) the rect counts were 10164, 130052865474756822929928, 3014 and 44636631300862304012.
     // Roadmap item k193 adds the side none to side-anchors. Before k193 the rect counts were 987919200607642297485 and 342338667185079123.
     // Before k210 the rect counts were 3832, 989209855826161117216, 1140 and 343846500125987340.
@@ -178,7 +179,7 @@ describe("packSpace and the shape kinds", () => {
       for (const o of s.options) {
         const at = `${s.name}.${o.id}`;
         if (o.id === "bbox") continue;
-        const want = at === "placement.hole-degree" || at === "placement.circle-quasi-physical" ? ["circle"] : outlines.includes(at) ? ["rect", "polygon", "circle"] : ["rect"];
+        const want = at === "placement.hole-degree" || at === "placement.circle-quasi-physical" || at === "placement.circle-threshold" ? ["circle"] : outlines.includes(at) ? ["rect", "polygon", "circle"] : ["rect"];
         expect(o.supports, at).toEqual({ shape: want });
       }
     // Roadmap item k91: the option bbox supports each kind, and its members get the bounding boxes (view bounds of contract 0.2.16)
@@ -205,9 +206,10 @@ describe("packSpace and the shape kinds", () => {
     // Roadmap item k211 adds 3 rect configs with each count of levels. Before k211 the rect counts were 3832 and 1140, and the shape counts 7664 and 2280.
     // Roadmap items k90 and k94: a circle input also gets the base configs of hole-degree and circle-quasi-physical, 1 for each level. Before k94 the counts were 3 and 1.
     // Roadmap item k200 adds the 6 and 2 base configs of near-rects and raster-nofit. Before k200 the circle counts were 6 and 2.
+    // Roadmap item k100 adds the 3 and 1 base configs of circle-threshold. Before k100 the circle counts were 12 and 4.
     // Roadmap item k210 adds 6 sort orders. Before k210 the rect counts were 3832 and 1140, and the shape counts 7664 and 2280.
-    expect(spaceSize(packSpace, { levels: 3, shapes: ["circle"] })).toEqual({ base: 12n, meta: 20694n });
-    expect(spaceSize(packSpace, { levels: 1, shapes: ["circle"] })).toEqual({ base: 4n, meta: 6250n });
+    expect(spaceSize(packSpace, { levels: 3, shapes: ["circle"] })).toEqual({ base: 15n, meta: 20694n });
+    expect(spaceSize(packSpace, { levels: 1, shapes: ["circle"] })).toEqual({ base: 5n, meta: 6250n });
     // Roadmap item k27 adds 2 rect configs with each count of levels. Before them the rect counts were 7630 and 2262, and the shape meta counts 15260 and 4524.
     // Roadmap item k211 adds shelf-split-fit, shelf-floor-ceiling and shelf-knapsack: 1 base config each with each count of levels. Before k211 the rect counts were 7632 and 2264, and the shape meta counts 15264 and 4528.
     expect([base3, base1]).toEqual([10347n, 3125n]);
@@ -215,7 +217,7 @@ describe("packSpace and the shape kinds", () => {
     expect(spaceSize(packSpace, { levels: 3, shapes: ["rect", "circle"] })).toEqual({ base: 6n, meta: 2n * base3 });
     // Roadmap item k210 adds 3 orders with two keys and the order area-bins. Before them the counts were 7641 and 2269, and the meta counts
     // 31219118043639197512896 and 10782549660066796742.
-    expect(spaceSize(packSpace, { levels: 3 }).base).toBe(base3 + 6n);
+    expect(spaceSize(packSpace, { levels: 3 }).base).toBe(base3 + 9n);
   });
 
   it("accepts each bbox config on a shape in checkConfig, and refuses a config without bbox", () => {
@@ -581,7 +583,7 @@ describe("configOfStrategy (k135)", () => {
   it("keeps the configId of each named config of main", () => {
     // The list of main before k135, with no named config pack and no named config of the rule wire of k136, of k137, of k25, of k94 or of k142. A change of a config or of canonicalConfig changes the hash.
     const standaloneNames = ["sleator", "shelf-breaks", "shelf-online", "shelf-split-fit", "shelf-floor-ceiling", "shelf-knapsack", "corner-points", "extreme-points", "skyline-score", "beam", "exact-strip", "binary-height", "near-rects", "raster-nofit", "masonry", "masonry-shortest", "masonry-lpt", "columns-linear-partition", "treemap", "treemap-squarified", "treemap-slice-dice", "treemap-strip", "treemap-pivot-split", "treemap-pivot-middle", "treemap-pivot-size", "treemap-spiral", "side-anchors-first-left"];
-    const added = ["pack", "maxrects-wire", "relax-pull-rows", "relax-pull-maxrects-bl", "bottom-left", "bottom-left-liu-teng", "best-fit", "best-fit-tall", "best-fit-short", "circle-quasi-physical", ...standaloneNames];
+    const added = ["pack", "maxrects-wire", "relax-pull-rows", "relax-pull-maxrects-bl", "bottom-left", "bottom-left-liu-teng", "best-fit", "best-fit-tall", "best-fit-short", "circle-quasi-physical", "circle-threshold", ...standaloneNames];
     const list = Object.entries(named).filter(([name]) => !added.includes(name)).map(([name, config]) => `${name}=${configId(packSpace, config)}`);
     expect(createHash("sha256").update(list.sort().join("\n")).digest("hex")).toBe("d83549fe8a13e3f8c5fe8af9fc08dc17ec13b0087dc55f81bc9f948316a67a46");
   });

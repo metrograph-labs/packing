@@ -1041,6 +1041,80 @@
       }
     },
     {
+      "key": "circle-threshold",
+      "id": "circle-threshold",
+      "family": "circles",
+      "kind": "shape",
+      "describe": "This strategy packs circles with a search that takes some worse layouts and skips the layouts that it saw.",
+      "supports": {
+        "containerSize": [
+          "fixed",
+          "freeAspect",
+          "freeArea"
+        ],
+        "containerShape": [
+          "circle"
+        ],
+        "obstacleMove": [],
+        "itemShape": [
+          "circle"
+        ],
+        "rotation": [
+          "none",
+          "quarter"
+        ],
+        "order": [
+          "free",
+          "soft"
+        ],
+        "groups": [
+          "none"
+        ],
+        "mode": [
+          "offline"
+        ]
+      },
+      "limits": {},
+      "deterministic": true,
+      "optIn": false,
+      "output": [
+        {
+          "property": "position-grid",
+          "class": "untested",
+          "evidence": {
+            "inputs": 0,
+            "fractionalInputs": 0,
+            "nearWholeInputs": 0,
+            "source": "whole-positions/1",
+            "optionSet": "default",
+            "catalogVersion": "0.20.0"
+          }
+        },
+        {
+          "property": "size-grid",
+          "class": "untested",
+          "evidence": {
+            "inputs": 0,
+            "fractionalInputs": 0,
+            "nearWholeInputs": 0,
+            "source": "whole-positions/1",
+            "optionSet": "default",
+            "catalogVersion": "0.20.0"
+          }
+        }
+      ],
+      "fingerprint": "2163e7d2ca4322a2",
+      "options": {
+        "iterations": {
+          "type": "integer",
+          "describe": "The count of the moves after the first layout. The value 0 keeps the first local minimum.",
+          "min": 0,
+          "max": 1024,
+          "default": 256
+        }
+      }
+    },
+    {
       "key": "corner-points",
       "id": "corner-points",
       "family": "corner",
