@@ -69,6 +69,11 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/raster-nofit"
           node bench/raster-nofit.ts --out "$RUNNER_TEMP/raster-nofit/raster-nofit.json" --instances "$RUNNER_TEMP/instances" --seeds "$SEEDS" --trials "$TRIALS" --instance-trials "$INSTANCE_TRIALS" | tee "$RUNNER_TEMP/raster-nofit/summary.jsonl"
+      # The import of the same files as layout-input/1, with the table of Sparrow (docs/BENCH.md, "The nesting sets")
+      - name: Import the nesting sets
+        if: ${{ !cancelled() }}
+        working-directory: packages/packing
+        run: node --no-warnings bench/nesting-sets.ts --in "$RUNNER_TEMP/instances" --out "$RUNNER_TEMP/raster-nofit/nesting" | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: raster-nofit
