@@ -497,6 +497,7 @@ Each corpus is a `layout-corpus/1` manifest with its `specs` and no `inputs`. Th
 | `pack-strip-v1` | 528 | The published sets of strip packing of roadmap item k46, by their rules. Write its prediction first. |
 | `pack-anchor-v1` | 51 | The inputs with locked items on the walls of roadmap item k111. Use it with the option `--anchor`. |
 | `pack-change-v1` | 480 | The chains of one edit of roadmap item k48. They give the stability measures. |
+| `pack-order-v1` | 1200 | The inputs with a rank on each item of roadmap item k181. [The power of the order read](#the-power-of-the-order-read) tells the count. Write its prediction first. |
 
 A corpus file can have the field `heldOut`: a seed, or `all`. It sets the held-out split of the portfolio report. The default is the seed 3.
 
@@ -2788,6 +2789,28 @@ The inputs are made-up strips of width 200 with 100 items and 30 seeds. The rank
 - The mean height falls at each listed window. The hard rules have 0 breaks.
 - Window 1 has inversions of 0.177, because `maxrects` can put a box above an earlier box.
 - The count of 100 items sets the scale of the windows. This run does not measure a window as a share of the count.
+
+## The power of the order read
+
+`bench/order-power.ts` reads how many inputs a paired test needs to find a rise of 0.01 of `pack.order.inversions` (k181). It packs each input with `maxrects-bl` and with the shuffle control `restarts-maxrects-bl-shuffle-k16`. The measure is not a time, so any computer can start it.
+
+```bash
+node bench/order-power.ts [--corpus pack-order-v1] [--base <entry>] [--candidate <entry>] [--delta 0.01] [--tests 1,5]
+```
+
+| Corpus | Inputs with an order | Mean difference | Standard deviation | Rises, falls, ties | Inputs for 1 test | Inputs for 5 tests |
+|---|---|---|---|---|---|---|
+| `pack-free-v1` | 360 | +0.0086 | 0.0742 | 26, 25, 309 | 434 | 645 |
+| `pack-order-v1` | 1200 | -0.0012 | 0.0990 | 224, 219, 757 | 771 | 1147 |
+
+- The counts come from `optionFloor` of `rigor-statistics`, with the power 0.8 and the two-sided level 0.05 of the family.
+- On `pack-order-v1`, the 95% interval of the mean is -0.0068 to +0.0044. Thus the control has no rise of 0.01 on the containers with a fixed width.
+- On `pack-free-v1`, the interval is +0.0010 to +0.0163, which is too wide for a claim about 0.01. Its containers have no fixed width, so the two reads have different cells.
+- The sign test cannot replace the test of the mean. The rises and the falls have equal counts, so the sign test finds nothing at any count.
+- At 100 items, the 16 tries of the control find no better layout, and each difference is 0. Thus `pack-order-v1` has only 10 and 30 items.
+- The screen corpora and the holdout corpus have no input with an order. More inputs of their cells do not help the order read.
+
+`node bench/order.ts` writes the corpus, and `--check` compares the file with the builder.
 
 ## Repack and match
 
