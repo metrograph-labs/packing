@@ -61,7 +61,7 @@ export interface MaxRectsOptions {
   rule?: MaxRectsRule;
   /**
    * A score that replaces the rule at each place. A tie goes to the box with the lowest bottom edge. The default is no
-   * score. `evolvedTreeScore` is a score that a search found.
+   * score. `evolvedProgramScore` and `evolvedTreeScore` are two scores that a search found.
    */
   score?: MaxRectsScore;
   /**

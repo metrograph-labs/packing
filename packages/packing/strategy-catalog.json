@@ -2291,6 +2291,80 @@
       }
     },
     {
+      "key": "maxrects-evolved",
+      "id": "maxrects-evolved",
+      "family": "maxrects",
+      "kind": "single",
+      "describe": "This strategy is maxrects for a strip, with a place score that a search found. No model starts at run time.",
+      "supports": {
+        "containerSize": [
+          "freeHeight"
+        ],
+        "containerShape": [
+          "rect"
+        ],
+        "obstacleMove": [],
+        "itemShape": [
+          "rect"
+        ],
+        "rotation": [
+          "none",
+          "quarter"
+        ],
+        "order": [
+          "free",
+          "soft"
+        ],
+        "groups": [
+          "none"
+        ],
+        "mode": [
+          "offline"
+        ]
+      },
+      "limits": {},
+      "deterministic": true,
+      "optIn": true,
+      "output": [
+        {
+          "property": "position-grid",
+          "class": "whole",
+          "evidence": {
+            "inputs": 48,
+            "fractionalInputs": 0,
+            "nearWholeInputs": 0,
+            "source": "whole-positions/1",
+            "optionSet": "default",
+            "catalogVersion": "0.20.0"
+          }
+        },
+        {
+          "property": "size-grid",
+          "class": "whole",
+          "evidence": {
+            "inputs": 48,
+            "fractionalInputs": 0,
+            "nearWholeInputs": 0,
+            "source": "whole-positions/1",
+            "optionSet": "default",
+            "catalogVersion": "0.20.0"
+          }
+        }
+      ],
+      "fingerprint": "3131c06c59581af3",
+      "options": {
+        "score": {
+          "type": "enum",
+          "describe": "The score that chooses each place: the program of a language model, or the tree of genetic programming.",
+          "values": [
+            "program",
+            "tree"
+          ],
+          "default": "program"
+        }
+      }
+    },
+    {
       "key": "near-rects",
       "id": "near-rects",
       "family": "near-rects",

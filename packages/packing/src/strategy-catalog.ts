@@ -22,6 +22,7 @@ import type { BboxStrategyOptions } from "./bbox.ts";
 import type { BeamOptions } from "./beam.ts";
 import { FIVE_BLOCK_NODE_LIMIT, type FiveBlockOptions } from "./five-block.ts";
 import { BEAM_WIDTH } from "./beam.ts";
+import { EVOLVED_SCORE_IDS, type MaxRectsEvolvedOptions } from "./maxrects-evolved.ts";
 import { GLOBAL_PLACE_DEPTH, GLOBAL_PLACE_ROUNDS, GLOBAL_PLACE_WINDOW, type GlobalPlaceOptions } from "./global-place.ts";
 import { WIDTH_REDUCTION_TRIALS, WIDTH_REDUCTION_WIDTHS, type WidthReductionOptions } from "./width-reduction.ts";
 import type { ShelfOnlineOptions } from "./shelf-online.ts";
@@ -322,6 +323,9 @@ const SCHEMAS: Readonly<Record<string, Readonly<Record<string, AnyOption>>>> = {
     depth: { type: "number", describe: "The cost of one unit of height against one unit of distance on x.", min: 0.001, max: 1000, scale: "log", default: GLOBAL_PLACE_DEPTH },
     seed: SEED,
   } satisfies OptionSchema<GlobalPlaceOptions>,
+  "maxrects-evolved": {
+    score: { type: "enum", describe: "The score that chooses each place: the program of a language model, or the tree of genetic programming.", values: EVOLVED_SCORE_IDS, default: "program" },
+  } satisfies OptionSchema<MaxRectsEvolvedOptions>,
   beam: {
     width: { type: "integer", describe: "The count of the states that each level keeps, and the count of the children of a state.", min: 1, max: 64, scale: "log", default: BEAM_WIDTH },
   } satisfies OptionSchema<BeamOptions>,
@@ -400,6 +404,7 @@ const DESCRIBES: Readonly<Record<string, string>> = {
   "five-block": "This strategy packs boxes of one size, with turns, in five blocks that split again.",
   "width-reduction": "This strategy reduces the width of a free container step by step, with a seeded search at each width.",
   "global-place": "This strategy moves all boxes at one time, with pulls from the links, and then puts each box close to its target.",
+  "maxrects-evolved": "This strategy is maxrects for a strip, with a place score that a search found. No model starts at run time.",
   beam: "This strategy packs a strip with a beam search over the next item.",
   "exact-strip": "This strategy searches a small strip until it proves the smallest height.",
   "binary-height": "This strategy does a binary search of the height with a seeded search of orders.",

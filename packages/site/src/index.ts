@@ -108,6 +108,7 @@ const STRATEGY_LABELS: Record<string, string> = {
   "five-block": "Five blocks",
   "width-reduction": "Width reduction",
   "global-place": "Global placement",
+  "maxrects-evolved": "MaxRects, evolved score",
   beam: "Beam search",
   "exact-strip": "Exact strip",
   "binary-height": "Binary height",

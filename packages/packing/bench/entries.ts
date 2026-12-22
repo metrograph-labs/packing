@@ -213,6 +213,7 @@ export const STANDALONE_ENTRIES: readonly BenchEntry[] = Object.freeze([
   { id: "five-block", strategy: "five-block", options: {} },
   { id: "width-reduction", strategy: "width-reduction", options: {} },
   { id: "global-place", strategy: "global-place", options: {} },
+  { id: "maxrects-evolved", strategy: "maxrects-evolved", options: {} },
   { id: "beam", strategy: "beam", options: {} },
   { id: "exact-strip", strategy: "exact-strip", options: {} },
   { id: "binary-height", strategy: "binary-height", options: {} },

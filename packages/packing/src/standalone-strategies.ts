@@ -15,6 +15,7 @@ import { shelfOnline, shelfOnlineRefusal, type ShelfOnlineOptions } from "./shel
 import { shelfFloorCeiling, shelfKnapsack, shelfLevelsRefusal, shelfSplitFit, type ShelfLevelsResult } from "./shelf-levels.ts";
 import { sleatorRefusal, sleatorStrip } from "./sleator.ts";
 import { assertSupported, UnsupportedCell, type PackContext, type Strategy, type Supports } from "./strategy.ts";
+import { packMaxRectsEvolved, type MaxRectsEvolvedOptions } from "./maxrects-evolved.ts";
 import { GLOBAL_PLACE_DEPTH, GLOBAL_PLACE_ROUNDS, GLOBAL_PLACE_WINDOW, globalPlaceRefusal, packGlobalPlace, type GlobalPlaceOptions } from "./global-place.ts";
 import { packWidthReduction, WIDTH_REDUCTION_TRIALS, WIDTH_REDUCTION_WIDTHS, widthReductionRefusal, type WidthReductionOptions } from "./width-reduction.ts";
 import {
@@ -219,6 +220,20 @@ export const globalPlaceStrategy: Strategy<GlobalPlaceOptions> = {
   },
 };
 
+/** The strategy `maxrects-evolved`: `packMaxRectsEvolved` for a strip. Each score is plain code, and no model starts at run time. */
+export const maxRectsEvolvedStrategy: Strategy<MaxRectsEvolvedOptions> = {
+  id: "maxrects-evolved",
+  family: "maxrects",
+  catalog: ["hh-gp-score", "llm-evolve-priority"],
+  supports: STRIP_SUPPORTS,
+  defaults: { score: "program" },
+  deterministic: true,
+  pack(input: PackInput, options: MaxRectsEvolvedOptions, context: PackContext): PackOutput {
+    assertSupported(maxRectsEvolvedStrategy.supports, input);
+    return refusing(() => packMaxRectsEvolved(input, options, context));
+  },
+};
+
 /** The strategy `beam`: `beamStrip` of roadmap item k85. It has no catalog row, because this first slice is not the method of either beam row. */
 export const beamStrategy: Strategy<BeamOptions> = {
   id: "beam",
@@ -408,4 +423,4 @@ export const sideAnchorsStrategy: Strategy<SideAnchorStrategyOptions> = {
 /**
  * The single strategies that a bench entry reaches by id. Each corpus run skips the cells that a strategy does not support.
  */
-export const standaloneStrategies: readonly Strategy[] = /* @__PURE__ */ Object.freeze([sleatorStrategy, shelfBreaksStrategy, shelfOnlineStrategy, shelfSplitFitStrategy, shelfFloorCeilingStrategy, shelfKnapsackStrategy, fiveBlockStrategy, widthReductionStrategy, globalPlaceStrategy, beamStrategy, exactStripStrategy, binaryHeightStrategy, nearRectsStrategy, rasterNofitStrategy, masonryStrategy, treemapStrategy] as Strategy[]);
+export const standaloneStrategies: readonly Strategy[] = /* @__PURE__ */ Object.freeze([sleatorStrategy, shelfBreaksStrategy, shelfOnlineStrategy, shelfSplitFitStrategy, shelfFloorCeilingStrategy, shelfKnapsackStrategy, fiveBlockStrategy, widthReductionStrategy, globalPlaceStrategy, maxRectsEvolvedStrategy, beamStrategy, exactStripStrategy, binaryHeightStrategy, nearRectsStrategy, rasterNofitStrategy, masonryStrategy, treemapStrategy] as Strategy[]);

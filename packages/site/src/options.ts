@@ -1,7 +1,7 @@
 // The strategies of the demo and the controls of their options. The lists come from the registry and from the entries of
 // the benchmark. The sync test `sync.test.ts` fails when a list on a page differs from them.
 
-import { BEST_FIT_SIDES, BOTTOM_LEFT_RULES, composites, GUILLOTINE_CHOICES, GUILLOTINE_SPLITS, MASONRY_METHOD_IDS, MAXRECTS_RULES, RESTART_PERTURBS, RUIN_KINDS, shapeStrategies, SHELF_FITS, sideAnchorsStrategy, SKYLINE_RULES, SORT_ORDERS, standaloneStrategies, strategies, strategy, TREEMAP_METHOD_IDS, type AnchorSide, type Strategy } from "@mark1russell7/packing";
+import { BEST_FIT_SIDES, BOTTOM_LEFT_RULES, composites, EVOLVED_SCORE_IDS, GUILLOTINE_CHOICES, GUILLOTINE_SPLITS, MASONRY_METHOD_IDS, MAXRECTS_RULES, RESTART_PERTURBS, RUIN_KINDS, shapeStrategies, SHELF_FITS, sideAnchorsStrategy, SKYLINE_RULES, SORT_ORDERS, standaloneStrategies, strategies, strategy, TREEMAP_METHOD_IDS, type AnchorSide, type Strategy } from "@mark1russell7/packing";
 import { ENTRIES, isComposite, STANDALONE_IDS, type BenchEntry } from "@mark1russell7/packing/bench/entries";
 
 /** This constant lists each strategy of `allStrategies`: the single strategies, the strategies of one shape kind, the standalone strategies, then the composite strategies. */
@@ -20,6 +20,7 @@ export const isCompositeId = (id: string): boolean => id === sideAnchorsStrategy
 export const KNOWN_SETS: Readonly<Record<string, readonly string[]>> = {
   sortOrder: SORT_ORDERS,
   rule: MAXRECTS_RULES,
+  score: EVOLVED_SCORE_IDS,
   fit: SHELF_FITS,
   perturb: RESTART_PERTURBS,
   ruin: RUIN_KINDS,

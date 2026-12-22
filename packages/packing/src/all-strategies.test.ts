@@ -29,6 +29,7 @@ const WRAPPED: Readonly<Record<string, string>> = {
   packFiveBlock: "five-block",
   packWidthReduction: "width-reduction",
   packGlobalPlace: "global-place",
+  packMaxRectsEvolved: "maxrects-evolved",
   beamStrip: "beam",
   columnsLinearPartition: "masonry",
   exactStrip: "exact-strip",

@@ -105,6 +105,7 @@ describe("the word of a skip", () => {
     // Roadmap item k88 adds the entry five-block. It has 2 skips of the free forms, each with the word "composition", so 120 pairs become 122.
     // Roadmap item k87 adds the entry width-reduction. It has 5 skips, each with the word "not done", so 122 pairs become 127.
     // Roadmap item k86 adds the entry global-place. It has 2 skips, each with the word "composition", so 127 pairs become 129.
-    expect(counts).toEqual({ pairs: 129, done: 43, composition: 44, other: 40, meaning: 2 });
+    // Roadmap item k84 adds the entry maxrects-evolved. It has 2 skips, each with the word "composition", so 129 pairs become 131.
+    expect(counts).toEqual({ pairs: 131, done: 43, composition: 46, other: 40, meaning: 2 });
   });
 });

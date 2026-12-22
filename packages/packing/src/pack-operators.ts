@@ -48,6 +48,7 @@ const OPERATORS: readonly Operator[] = [
   placement("five-block", { source: "literature", cite: "Birgin 2010", test: test("five-block"), summary: "Four cuts make four blocks around a block in the middle, and each block splits again until it is a grid of boxes of one size." }),
   placement("width-reduction", { source: "literature", cite: "He 2015", test: test("width-reduction"), summary: "A strip gets narrower step by step, and a swap search looks for a better layout at each width." }),
   placement("global-place", { source: "literature", cite: "Lu 2015", test: test("global-place"), summary: "Links pull the boxes together and an electric field pushes them apart, and a skyline then gives each box a place close to its target." }),
+  placement("maxrects-evolved", { source: "literature", cite: "Romera-Paredes 2024", test: test("maxrects-evolved"), summary: "The packer with maximal free rectangles takes the place with the lowest value of a score that a search found." }),
   placement("beam", { source: "literature", cite: "Wen 2025", test: test("beam"), summary: "A beam search on a skyline keeps the best partial layouts at each step." }),
   placement("exact-strip", { source: "literature", cite: "Scheithauer 1997, Martello 2003", test: test("exact-strip"), summary: "A branch and bound places one item at a time on the corners of a staircase." }),
   placement("binary-height", { source: "literature", cite: "Zhang 2013", test: test("binary-height"), summary: "A binary search on the height of the strip tests each height with fast packers." }),

@@ -83,12 +83,14 @@ type Dimension: build/strategy.d.ts#Dimension
 type DimensionValue: build/strategy.d.ts#DimensionValue
 type Direction: @mark1russell7/layout-contract#Direction (external)
 EPS: @mark1russell7/layout-contract#EPS (external)
+EVOLVED_SCORE_IDS: build/index.d.ts#EVOLVED_SCORE_IDS
 EXACT_STRATEGY_NODE_LIMIT: build/index.d.ts#EXACT_STRATEGY_NODE_LIMIT
 EXACT_STRIP_MAX_ITEMS: build/index.d.ts#EXACT_STRIP_MAX_ITEMS
 EXACT_STRIP_MAX_SIDE: build/index.d.ts#EXACT_STRIP_MAX_SIDE
 EXACT_STRIP_NODE_LIMIT: build/index.d.ts#EXACT_STRIP_NODE_LIMIT
 type EdgeCase: build/index.d.ts#EdgeCase
 type EdgeCaseParams: build/index.d.ts#EdgeCaseParams
+type EvolvedScoreId: build/index.d.ts#EvolvedScoreId
 type ExactStripOptions: build/index.d.ts#ExactStripOptions
 type ExactStripResult: build/index.d.ts#ExactStripResult
 FIVE_BLOCK_NODE_LIMIT: build/index.d.ts#FIVE_BLOCK_NODE_LIMIT
@@ -165,6 +167,7 @@ type MasonryLayout: build/index.d.ts#MasonryLayout
 type MasonryMethod: build/index.d.ts#MasonryMethod
 type MasonryOptions: build/index.d.ts#MasonryOptions
 type MasonryStrategyOptions: build/index.d.ts#MasonryStrategyOptions
+type MaxRectsEvolvedOptions: build/index.d.ts#MaxRectsEvolvedOptions
 type MaxRectsOptions: build/layout-strategy.d.ts#MaxRectsOptions
 type MaxRectsRule: build/layout-strategy.d.ts#MaxRectsRule
 type MaxRectsScore: build/layout-strategy.d.ts#MaxRectsScore
@@ -393,6 +396,7 @@ dashboardFamily: build/index.d.ts#dashboardFamily
 defaultLayoutOf: build/index.d.ts#defaultLayoutOf
 edgeCases: build/index.d.ts#edgeCases
 edgeCasesFamily: build/index.d.ts#edgeCasesFamily
+evolvedProgramScore: build/index.d.ts#evolvedProgramScore
 evolvedTreeScore: build/index.d.ts#evolvedTreeScore
 exactStrip: build/index.d.ts#exactStrip
 exactStripRefusal: build/index.d.ts#exactStripRefusal
@@ -463,6 +467,7 @@ packFree: build/index.d.ts#packFree
 packGlobalPlace: build/index.d.ts#packGlobalPlace
 packGuillotine: build/layout-strategy.d.ts#packGuillotine
 packMaxRects: build/layout-strategy.d.ts#packMaxRects
+packMaxRectsEvolved: build/index.d.ts#packMaxRectsEvolved
 packNearRects: build/index.d.ts#packNearRects
 packOperators: build/index.d.ts#packOperators
 packParts: build/index.d.ts#packParts
@@ -1092,6 +1097,9 @@ interface CutPiece {
   h: number;
 }
 
+### build/index.d.ts#EVOLVED_SCORE_IDS
+export declare const EVOLVED_SCORE_IDS: readonly ["program", "tree"];
+
 ### build/index.d.ts#EXACT_STRATEGY_NODE_LIMIT
 export declare const EXACT_STRATEGY_NODE_LIMIT = 1e5;
 
@@ -1112,6 +1120,9 @@ type EdgeCaseParams = {
   case: EdgeCase;
   count: number;
 };
+
+### build/index.d.ts#EvolvedScoreId
+type EvolvedScoreId = (typeof EVOLVED_SCORE_IDS)[number];
 
 ### build/index.d.ts#ExactStripOptions
 interface ExactStripOptions {
@@ -1405,6 +1416,11 @@ interface MasonryOptions {
 ### build/index.d.ts#MasonryStrategyOptions
 interface MasonryStrategyOptions extends MasonryOptions {
   readonly method: MasonryMethod;
+}
+
+### build/index.d.ts#MaxRectsEvolvedOptions
+interface MaxRectsEvolvedOptions {
+  readonly score?: EvolvedScoreId;
 }
 
 ### build/index.d.ts#MeasureFamily
@@ -2221,6 +2237,9 @@ export declare const edgeCases: CorpusGenerator<EdgeCaseParams>;
 ### build/index.d.ts#edgeCasesFamily
 export declare const edgeCasesFamily: CorpusFamily<GeneratedInput>;
 
+### build/index.d.ts#evolvedProgramScore
+export declare const evolvedProgramScore: MaxRectsScore;
+
 ### build/index.d.ts#evolvedTreeScore
 export declare const evolvedTreeScore: MaxRectsScore;
 
@@ -2407,6 +2426,9 @@ export declare function packFree<T>(rects: Rect<T>[], outer?: Rect<T>, options?:
 
 ### build/index.d.ts#packGlobalPlace
 export declare function packGlobalPlace(input: PackInput, options?: GlobalPlaceOptions): GlobalPlaceResult;
+
+### build/index.d.ts#packMaxRectsEvolved
+export declare function packMaxRectsEvolved(input: PackInput, options?: MaxRectsEvolvedOptions, context?: PackContext): PackOutput;
 
 ### build/index.d.ts#packNearRects
 export declare function packNearRects(input: PackInput, options?: NearRectsOptions): PackOutput;

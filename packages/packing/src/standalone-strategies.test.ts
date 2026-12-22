@@ -26,6 +26,7 @@ const INPUTS: readonly (readonly [string, PackInput])[] = [
   ["five-block", sameFixed],
   ["width-reduction", free],
   ["global-place", strip],
+  ["maxrects-evolved", strip],
   ["beam", strip],
   ["exact-strip", strip],
   ["binary-height", strip],
@@ -78,13 +79,15 @@ describe("the standalone strategies", () => {
   });
 
   it("gives an UnsupportedCell for an input outside the cells", () => {
-    for (const id of ["sleator", "shelf-breaks", "shelf-online", "shelf-split-fit", "shelf-floor-ceiling", "shelf-knapsack", "five-block", "global-place", "beam", "exact-strip", "binary-height"]) expect(() => packWith(id, free), id).toThrow(UnsupportedCell);
+    for (const id of ["sleator", "shelf-breaks", "shelf-online", "shelf-split-fit", "shelf-floor-ceiling", "shelf-knapsack", "five-block", "global-place", "maxrects-evolved", "beam", "exact-strip", "binary-height"]) expect(() => packWith(id, free), id).toThrow(UnsupportedCell);
     for (const id of ["masonry", "treemap", "width-reduction"]) expect(() => packWith(id, strip), id).toThrow(UnsupportedCell);
   });
 
   it("gives an UnsupportedCell for an input that a function refuses", () => {
     const gapped: PackInput = { ...strip, gap: 1 };
     for (const id of ["sleator", "shelf-breaks", "shelf-online", "shelf-split-fit", "shelf-floor-ceiling", "shelf-knapsack", "five-block", "global-place", "beam", "exact-strip", "binary-height", "near-rects", "raster-nofit"]) expect(() => packWith(id, gapped), id).toThrow(UnsupportedCell);
+    // The packer maxrects keeps a gap, so its evolved form packs this input.
+    expect(packWith("maxrects-evolved", gapped).placements).toHaveLength(gapped.items.length);
   });
 
   it("refuses a count of items above the limit of a search", () => {
