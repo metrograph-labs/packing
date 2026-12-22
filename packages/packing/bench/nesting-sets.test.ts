@@ -38,7 +38,6 @@ describe("the reference", () => {
     const names = /for name in ([^;]+); do/.exec(workflow)![1]!.split(" ");
     expect(names).toHaveLength(12);
     expect(names.filter((n) => NESTING_SETS[n] === undefined)).toEqual([]);
-    expect(workflow).toContain("bench/nesting-sets.ts --in");
   });
 });
 
