@@ -323,20 +323,39 @@ This is a paper argument, so the check `bench/skyline-equal.ts` reads it. `ci.ym
 | The search over the runs, with and without a limit on the height | `scanWindows` and `lowestWindow` | 8,000 for each family of heights |
 | The gaps, the rectangles under the skyline and the cells | The cell forms | 4,000 for each family |
 | The break rule, on limits that have their own breaks | `scanWindows` | 4,000 for each family |
+| The search of the rule `mw` over the runs | Each window of the cells | 4,000 for each of 7 families |
 
 The families are whole heights, few heights, fractional heights, thirds and scaled heights with a fraction. The code has no limit in its search at this time, so the read of the limit examines the rule by itself.
 
-The flip test `gate-flip.ts skyline` gives 3 faults. The first is a rule with no breaks of the limit, and the second is a rule with no falling breaks. The third is a search that takes the last of equal windows. Each fault goes red, and a clean copy stays green.
+The rule `mw` has 2 more families: near ties at a height of 1,000,000, and flat shelves far from the bottom edge.
 
-### The rule `mw` keeps its cells
+The flip test `gate-flip.ts skyline` gives 4 faults. The first is a rule with no breaks of the limit, and the second is a rule with no falling breaks. The third is a search that takes the last of equal windows. The fourth is a search of the rule `mw` with no window that ends at a break. Each fault goes red, and a clean copy stays green.
 
-The rule `mw` compares the waste of 2 windows with a tolerance of `1e-9` of the waste. On a near tie under that tolerance, it can take a window away from each break. The read `rule mw at breaks` finds 442 of 1,000 such cases, and 0 of 1,000 on whole heights. So `skyline-mw` and each entry on it keep one cell for each unit of the width. Their time still grows with the width, and the rows of the width read state it.
+### The rule `mw` on the runs
 
-A space that is not plain also keeps its cells, because a curve can have a break at each cell.
+Between two breaks, the height of a moved window stays, and its waste changes by the same amount for each cell. So the least waste is at a window that starts or ends at a break. `SkylineRuns.wasteWindow` reads only those windows, in O(runs) for one box.
+
+This moves some outputs, so the prediction came first: few outputs move, and each median stays. The read has 1,118 inputs of 6 corpora, with the outputs before and after the change.
+
+| Corpus | Entry | Inputs | Moved | Higher fill | Lower fill | Lowest change | Highest change | Median before | Median after |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `pack-free-v1` | `skyline-mw` | 180 | 47 | 37 | 8 | -0.016 | 0.506 | 0.830 | 0.837 |
+| `pack-free-v1` | `skyline-mw-waste` | 180 | 47 | 37 | 8 | -0.016 | 0.506 | 0.830 | 0.837 |
+| `pack-screen-v1` | `skyline-mw` | 164 | 29 | 14 | 7 | -0.045 | 0.684 | 0.512 | 0.515 |
+| `pack-screen-v1` | `skyline-mw-waste` | 164 | 29 | 17 | 5 | -0.033 | 0.684 | 0.542 | 0.545 |
+
+No output moves on `pack-change-v1`, `pack-strip-v1`, `pack-known-v1`, `pack-classes-free-v1`.
+
+- The medians hold the prediction. The count of moved outputs does not: approximately 1 of 4 outputs moves on `pack-free-v1`.
+- The cause is not the near tie. The old search took each waste from a sum over the cells of the width, and the rounding of that sum was above the tolerance. So a flat window had a waste, and the boxes made towers.
+- The highest gain shows it: 100 equal boxes in a width of 1306 go from a fill of 0.278 to 0.962. A test pins that input.
+- The new search measures each area from the lowest height. A waste under the rounding error of its area is 0.
+
+A space that is not plain keeps its cells, because a curve can have a break at each cell. Its search uses the same rule for the rounding error.
 
 ### The entries on the engine
 
-14 of the 64 entries reach this engine. Only the entries on the rule `bl` gain from the runs.
+14 of the 64 entries reach this engine. Each one gains from the runs in a plain space.
 
 | Rule on the engine | Entries | Count | Pages at this time |
 |---|---|---|---|
@@ -352,7 +371,7 @@ The members of the portfolio sets hold only the plain `skyline`, so the rule of 
 
 The cells stay whole. The code takes the floor of the width and the ceiling of each box width. The left edge of a locked box takes the floor, and its right edge takes the ceiling. So each run starts at a whole number, and one cell is one unit of the input. A width below 1 returns the container with no change, as before.
 
-The memory of a pack on the rule `bl` grows with the items and not with the width. A width too large for an array gave a `RangeError` before this change. At this time, 100 items in a width of `1e12` pack, and a test pins it.
+The memory of a pack grows with the items and not with the width. A width too large for an array gave a `RangeError` before this change. At this time, 100 items in a width of `1e12` pack, and a test pins it.
 
 ### The measure, its partner and its control
 
@@ -369,7 +388,8 @@ The sweep of `packFreeWith` (`src/free-width.ts`) has its own read: the column o
 - The limits come from 14 CI runs from 2026-12-06 to 2026-12-20, and the record has their addresses and their values. The engine did not change between these runs.
 - The limit of a cell is the worst slope of its runs plus their spread, plus 0.01 for the two decimals of the values. A flat time has the slope 0, so a worst slope below 0 counts as 0. The limits go from 0.05 to 0.43.
 - A test computes each limit again from its values, so a limit cannot rise by hand. A new limit needs new runs in the record.
-- The arm `skyline-mw` reads each cell of the width. Its lowest slope over the same runs is 0.54, so each limit is below the slope of the old path.
+- In these runs, the arm `skyline-mw` read each cell of the width. Its lowest slope is 0.54, so each limit is below the slope of a search over the cells.
+- The arm `skyline-mw` uses the runs too. It has no limit until 5 CI runs of its new search give the values.
 - The flip test `gate-flip.ts width` restores the search over each cell of the width, with the same outputs. At 100 items, the 4 cells must go over their limits. The read with no fault must pass.
 - With other values in the input `counts`, the gate reads only its own counts. A read with none of them fails.
 
