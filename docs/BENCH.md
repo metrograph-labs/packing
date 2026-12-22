@@ -3081,6 +3081,42 @@ With 256 starts, the search takes near 10 times as long:
 
 The raster no-fit had 64 trials in both runs, so the row with 256 starts does not compare at an equal time.
 
+## Packers on no-fit polygons
+
+`bench/polygon-nest.ts` compares the packers on exact no-fit polygons with one box for each shape and with the other nesting packers. The densities do not depend on the machine, so any computer can start it. The times need a CI run.
+
+```bash
+node bench/polygon-nest.ts --out <file.json> [--seeds 30] [--count 30] [--trials 32]
+```
+
+- The inputs are the family `raster-k92`: stars, boxes and circles on a strip.
+- `auditShapes` counts the overlaps of each output with the collision engine, not with the no-fit polygons. The count was 0 for each output.
+- `polygon-blf-1` decodes one order, by area. `polygon-blf` and `raster-nofit` decode 32 orders, and `phi-nlp` has 32 starts.
+
+These values are from a run of 2026-12-22. The test is a two-sided sign test over the seeds.
+
+| Arm | 30 seeds of 30 items | 10 seeds of 60 items |
+|---|---|---|
+| `bbox` | 67.09 % | 69.21 % |
+| `near-rects` | 69.68 % | 72.87 % |
+| `raster-nofit` | 74.68 % | 76.42 % |
+| `phi-nlp` | 75.75 % | 76.94 % |
+| `polygon-blf-1` | 74.04 % | 77.53 % |
+| `polygon-blf` | 77.60 % | 80.08 % |
+
+| Arm | Against | Items | Points | Wins and losses | p |
+|---|---|---|---|---|---|
+| `polygon-blf` | `bbox` | 30 | +10.51 | 30 and 0 | below 0.00001 |
+| `polygon-blf` | `raster-nofit` | 30 | +2.92 | 28 and 2 | below 0.00001 |
+| `polygon-blf` | `phi-nlp` | 30 | +1.85 | 27 and 3 | 0.00001 |
+| `polygon-blf` | `polygon-blf-1` | 30 | +3.56 | 30 and 0 | below 0.00001 |
+| `polygon-blf` | `raster-nofit` | 60 | +3.66 | 10 and 0 | 0.002 |
+| `polygon-blf` | `phi-nlp` | 60 | +3.14 | 10 and 0 | 0.002 |
+
+- The exact places are worth 3 to 4 points against the same fill on a grid of 1/32 of the mean box side.
+- The search over the order is worth 3 to 4 points against one order.
+- With 256 starts, `phi-nlp` gets 78.63 % on the 30 items (see "Phi-functions"). Thus a longer search of `phi-nlp` is denser than 32 orders of the fill.
+
 ## The learned order
 
 `bench/pointer-train.ts` trains the pointer network of `packLearnedOrder` (roadmap item `k89`) and reads it. The weights and the heights do not depend on the clock. The program has no gate and no workflow.

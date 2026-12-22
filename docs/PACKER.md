@@ -2176,8 +2176,9 @@ insideNoFit(nofit, 3, 4);
 - An exact fit has no area, so a union alone loses it. The fields `slits` and `points` keep it.
 - The tests compare the outlines and `insideNoFit` with the overlap test of the collision engine. They read 90000 places on stars, on stars with whole corners and on blocks.
 - A circle and an ellipse are polygons with 32 sides around the curve. Thus a place outside the no-fit polygon is free for the true curve too.
+- `noFitDepth` gives the depth of a place in the sums. With one sum it is the penetration depth.
 - The cost is about the square of the count of the sums. Make the result one time for each pair of outlines.
-- No strategy uses it yet.
+- `packPolygonBlf` uses it.
 
 ## Groups as near rectangles
 
@@ -2233,6 +2234,28 @@ A phi-function of two shapes reads the move of the second shape. It is above 0 w
 - The trace stage `phi-nlp` has the measures `phi.starts`, `phi.solved`, `phi.kept`, `phi.evals` and `pack.overflow`.
 
 `docs/BENCH.md`, "Phi-functions", has the measures.
+
+## Bottom-left fill for polygons
+
+Roadmap item `k95` (idea S6 of the survey, catalog row `nest-blf`) adds `packPolygonBlf` in `src/polygon-blf.ts`. It puts each shape at its lowest, then leftmost place with no overlap, and it searches the order (Burke 2006). No default uses it.
+
+- "Lowest" is the smallest `y`, because the strip grows down the page.
+- The places are exact. `noFit` gives the no-fit polygon of each pair of outlines one time, and `NofitTable` in `src/nofit-table.ts` keeps it.
+- The free places have a border of no-fit sides and walls. Thus the first free place is one of these points:
+  1. the corner of the walls
+  2. a corner of a no-fit polygon
+  3. a point where a side meets a wall
+  4. a point where two sides cross
+  5. an end of a slit or a single place of an exact fit
+- `lowestPlace` tests these points and keeps the first free one. A test compares it with a fine grid of places.
+- Burke 2006 finds a place in a different way: it moves a shape up past each overlap, line by line. The summary of the catalog gave the rule, and the full paper was not read.
+- The search decodes `trials` orders. It starts from 4 sorted orders: by area, by height, by width and the input order. Then it swaps two shapes of the best order, or it puts one shape at a new position.
+- Two orders with the same start share the places of that start. An order stops when it is longer than the best one.
+- A curve is the polygon with 32 sides around it. A turnable item tries the two orientations.
+- The function reads the inset, an obstacle and a locked item. It refuses a gap, `pairGaps`, a margin and a container that is not a rectangle.
+- The trace stage `polygon-blf` has the measures `blf.trials`, `blf.kept`, `blf.cut`, `blf.tested`, `blf.nofits` and `pack.overflow`.
+
+`docs/BENCH.md`, "Packers on no-fit polygons", has the measures.
 
 ## The learned order
 

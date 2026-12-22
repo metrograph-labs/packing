@@ -266,6 +266,16 @@ export function insideNoFit(nofit: Pick<NoFit, "parts">, x: number, y: number, t
   return nofit.parts.some((ring) => depthIn(sumPlanes(ring), x, y) > tolerance);
 }
 
+/**
+ * This function gives the depth of a place in the no-fit polygon: the largest depth in one of the convex sums. Outside of all sums it is 0.
+ * With one sum it is the penetration depth, the shortest move that parts the two shapes. With more sums the shortest move is this long or longer.
+ */
+export function noFitDepth(nofit: Pick<NoFit, "parts">, x: number, y: number): number {
+  let depth = 0;
+  for (const ring of nofit.parts) depth = Math.max(depth, depthIn(sumPlanes(ring), x, y));
+  return depth;
+}
+
 /** The half planes of the sums that `insideNoFit` read before */
 const planesOfRing = new WeakMap<Ring, readonly Plane[]>();
 
