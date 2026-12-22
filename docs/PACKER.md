@@ -2178,7 +2178,7 @@ insideNoFit(nofit, 3, 4);
 - A circle and an ellipse are polygons with 32 sides around the curve. Thus a place outside the no-fit polygon is free for the true curve too.
 - `noFitDepth` gives the depth of a place in the sums. With one sum it is the penetration depth.
 - The cost is about the square of the count of the sums. Make the result one time for each pair of outlines.
-- `packPolygonBlf` uses it.
+- `packPolygonBlf` and `packPolygonGls` use it.
 
 ## Groups as near rectangles
 
@@ -2254,6 +2254,26 @@ Roadmap item `k95` (idea S6 of the survey, catalog row `nest-blf`) adds `packPol
 - A curve is the polygon with 32 sides around it. A turnable item tries the two orientations.
 - The function reads the inset, an obstacle and a locked item. It refuses a gap, `pairGaps`, a margin and a container that is not a rectangle.
 - The trace stage `polygon-blf` has the measures `blf.trials`, `blf.kept`, `blf.cut`, `blf.tested`, `blf.nofits` and `pack.overflow`.
+
+`docs/BENCH.md`, "Packers on no-fit polygons", has the measures.
+
+## Overlap minimization for polygons
+
+Roadmap item `k96` (idea S7 of the survey, catalog rows `nest-sparrow` and `nest-gls-depth`) adds `packPolygonGls` in `src/polygon-gls.ts`. It shrinks the strip, then it removes the overlaps one shape at a time with guided weights. No default uses it.
+
+1. The first layout is the best one of `packPolygonBlf`.
+2. The strip loses 4 % of its length. The shapes outside of it move in, so some shapes overlap.
+3. Each pass visits the shapes with an overlap in a random order. A shape goes to the place with the lowest sum of its weighted depths. The place comes from 36 random samples, and the best 3 of them go down to a local best place.
+4. After each pass the weight of a pair with an overlap grows by 1.2 to 2 times, the deepest pair most. Each other weight goes back to 1 by 5 %.
+5. With no overlap left, `settleShapes` moves the shapes up and left. Then step 2 starts again.
+6. After 25 passes with no lower sum of the depths, the try fails. The share of the shrink halves, down to 0.5 %, and the next try first swaps two random shapes of the best layout.
+
+- The depth of a pair is `noFitDepth`. A depth of `EPS` or less is a touch.
+- The limit is the count of the passes. The function reads no clock, and the result is not longer than the first layout.
+- In a container of fixed size, the search puts in the shapes that the first layout left out, the smallest one first. A shape stays only when no overlap is left.
+- The function reads the inset, an obstacle and a locked item. It refuses a gap, `pairGaps`, a margin and a container that is not a rectangle.
+- The summaries of the catalog gave the rules, and the full papers were not read. `nest-sparrow` measures an overlap by a proxy of its area, and it keeps a pool of failed layouts. This function has the depth and no pool.
+- The trace stage `polygon-gls` has the measures `gls.passes`, `gls.moves`, `gls.tries`, `gls.kept`, `gls.firstLength`, `gls.nofits` and `pack.overflow`.
 
 `docs/BENCH.md`, "Packers on no-fit polygons", has the measures.
 

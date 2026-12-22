@@ -3,9 +3,9 @@ import { NEST_ARMS, nestPair, nestRows, type NestRow } from "./polygon-nest.ts";
 
 const row = (input: string, arm: NestRow["arm"], density: number): NestRow => ({ input, arm, density, overlaps: 0, overflow: 0, ms: 1 });
 
-describe("polygon-nest bench (k95)", () => {
+describe("polygon-nest bench (k95, k96)", () => {
   it("gives a row for each arm, with a density, no overlap and no overflow", () => {
-    const rows = nestRows(2, 8, { trials: 4 });
+    const rows = nestRows(2, 8, { trials: 4, passes: 10 });
     expect(rows.map((r) => r.arm)).toEqual([...NEST_ARMS]);
     for (const r of rows) {
       expect(r.density, r.arm).toBeGreaterThan(0);

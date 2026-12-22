@@ -3086,12 +3086,13 @@ The raster no-fit had 64 trials in both runs, so the row with 256 starts does no
 `bench/polygon-nest.ts` compares the packers on exact no-fit polygons with one box for each shape and with the other nesting packers. The densities do not depend on the machine, so any computer can start it. The times need a CI run.
 
 ```bash
-node bench/polygon-nest.ts --out <file.json> [--seeds 30] [--count 30] [--trials 32]
+node bench/polygon-nest.ts --out <file.json> [--seeds 30] [--count 30] [--trials 32] [--passes 400]
 ```
 
 - The inputs are the family `raster-k92`: stars, boxes and circles on a strip.
 - `auditShapes` counts the overlaps of each output with the collision engine, not with the no-fit polygons. The count was 0 for each output.
 - `polygon-blf-1` decodes one order, by area. `polygon-blf` and `raster-nofit` decode 32 orders, and `phi-nlp` has 32 starts.
+- `polygon-gls` starts from the layout of `polygon-blf`, and it has 400 passes.
 
 These values are from a run of 2026-12-22. The test is a two-sided sign test over the seeds.
 
@@ -3103,6 +3104,7 @@ These values are from a run of 2026-12-22. The test is a two-sided sign test ove
 | `phi-nlp` | 75.75 % | 76.94 % |
 | `polygon-blf-1` | 74.04 % | 77.53 % |
 | `polygon-blf` | 77.60 % | 80.08 % |
+| `polygon-gls` | 78.78 % | 80.27 % |
 
 | Arm | Against | Items | Points | Wins and losses | p |
 |---|---|---|---|---|---|
@@ -3112,10 +3114,24 @@ These values are from a run of 2026-12-22. The test is a two-sided sign test ove
 | `polygon-blf` | `polygon-blf-1` | 30 | +3.56 | 30 and 0 | below 0.00001 |
 | `polygon-blf` | `raster-nofit` | 60 | +3.66 | 10 and 0 | 0.002 |
 | `polygon-blf` | `phi-nlp` | 60 | +3.14 | 10 and 0 | 0.002 |
+| `polygon-gls` | `phi-nlp` | 30 | +3.03 | 29 and 1 | below 0.00001 |
+| `polygon-gls` | `polygon-blf` | 30 | +1.18 | 27 and 0 | below 0.00001 |
+| `polygon-gls` | `polygon-blf` | 60 | +0.18 | 3 and 0 | 0.25 |
 
 - The exact places are worth 3 to 4 points against the same fill on a grid of 1/32 of the mean box side.
 - The search over the order is worth 3 to 4 points against one order.
 - With 256 starts, `phi-nlp` gets 78.63 % on the 30 items (see "Phi-functions"). Thus a longer search of `phi-nlp` is denser than 32 orders of the fill.
+- The overlap minimization is worth 1.2 points on 30 items and near nothing on 60 items with 400 passes. It cannot lose, because it starts from the fill.
+
+The time of the overlap minimization is near 5 times the time of the fill. Thus a second run gave more orders to the fill, on 8 seeds. In this run `polygon-gls` started from 8 orders:
+
+| Items | `polygon-blf` | `polygon-gls` | Wins of `polygon-gls` |
+|---|---|---|---|
+| 30 | 79.63 % with 256 orders | 80.10 % with 2000 passes | 4 of 8 |
+| 60 | 80.80 % with 160 orders | 80.29 % with 1200 passes | 3 of 8 |
+
+- The fill took 0.6 s and 2.2 s, and the overlap minimization took 3.2 s and 7.1 s on one computer. Thus more orders of the fill are the better use of time on this family.
+- The published result of the survey is different: there the overlap minimization has the best densities. This function has fewer moves and no pool of layouts, and the inputs here are small.
 
 ## The learned order
 

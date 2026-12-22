@@ -1,7 +1,7 @@
-// The bench of roadmap item k95: the density of the bottom-left fill on exact no-fit polygons, against one box for each shape and the other nesting packers.
+// The bench of roadmap items k95 and k96: the density of the packers on exact no-fit polygons, against one box for each shape and the other nesting packers.
 // It is a separate program. It needs no file from outside, because its inputs are made-up families.
 //
-//   node bench/polygon-nest.ts --out <file.json> [--seeds 30] [--count 30] [--trials 32]
+//   node bench/polygon-nest.ts --out <file.json> [--seeds 30] [--count 30] [--trials 32] [--passes 400]
 //
 // Density, overlaps and overflow are safe to read from any computer. The times need a CI run.
 
@@ -9,18 +9,20 @@ import fs from "node:fs";
 import { packNearRects, packPhi, packRasterNofit, packWith, type PackInput, type PackOutput } from "@mark1russell7/packing";
 import { mean, median, signTest } from "@mark1russell7/rigor-statistics";
 import { packPolygonBlf } from "../src/polygon-blf.ts";
+import { packPolygonGls } from "../src/polygon-gls.ts";
 import { auditShapes } from "./nofit-audit.ts";
 import { CELL_DIVISORS, densityOf, rasterFamily } from "./raster-nofit.ts";
 
 /** The arms of the bench. */
-export const NEST_ARMS = ["bbox", "near-rects", "raster-nofit", "phi-nlp", "polygon-blf-1", "polygon-blf"] as const;
+export const NEST_ARMS = ["bbox", "near-rects", "raster-nofit", "phi-nlp", "polygon-blf-1", "polygon-blf", "polygon-gls"] as const;
 
 /** The name of one arm. */
 export type NestArm = (typeof NEST_ARMS)[number];
 
-/** The limit of the arms: the decoded orders of the fills. */
+/** The limits of the arms: the decoded orders of the fills, and the passes of the overlap minimization. */
 export interface NestBudget {
   readonly trials: number;
+  readonly passes: number;
 }
 
 /** One input of one arm. */
@@ -47,12 +49,13 @@ export interface NestPair {
 }
 
 /** This function gives the output of one arm on one input. */
-export function runNestArm(arm: NestArm, input: PackInput, { trials }: NestBudget, seed: number): PackOutput {
+export function runNestArm(arm: NestArm, input: PackInput, { trials, passes }: NestBudget, seed: number): PackOutput {
   const cell = mean(input.items.flatMap((i) => [i.w, i.h])) / Math.max(...CELL_DIVISORS);
   if (arm === "bbox") return packWith("bbox", input, {}, seed);
   if (arm === "near-rects") return packNearRects(input, { cell, seed, keep: "best" });
   if (arm === "raster-nofit") return packRasterNofit(input, { cell, trials, seed });
   if (arm === "phi-nlp") return packPhi(input, { seed });
+  if (arm === "polygon-gls") return packPolygonGls(input, { passes, trials, seed });
   return packPolygonBlf(input, { trials: arm === "polygon-blf-1" ? 1 : trials, seed });
 }
 
@@ -90,9 +93,9 @@ function main(args: readonly string[]): void {
   if (at < 0) throw new Error("Give --out <file>.");
   const seeds = numberFlag(args, "--seeds", 30);
   const count = numberFlag(args, "--count", 30);
-  const budget: NestBudget = { trials: numberFlag(args, "--trials", 32) };
+  const budget: NestBudget = { trials: numberFlag(args, "--trials", 32), passes: numberFlag(args, "--passes", 400) };
   const rows = Array.from({ length: seeds }, (_, i) => nestRows(i + 1, count, budget)).flat();
-  const pairs = (["polygon-blf"] as const).flatMap((arm) => NEST_ARMS.slice(0, NEST_ARMS.indexOf(arm)).map((against) => nestPair(rows, arm, against)));
+  const pairs = (["polygon-blf", "polygon-gls"] as const).flatMap((arm) => NEST_ARMS.slice(0, NEST_ARMS.indexOf(arm)).map((against) => nestPair(rows, arm, against)));
   const arms = NEST_ARMS.map((arm) => {
     const own = rows.filter((r) => r.arm === arm);
     return { arm, density: mean(own.map((r) => r.density)), medianMs: median(own.map((r) => r.ms)), overlaps: own.reduce((s, r) => s + r.overlaps, 0), overflow: own.reduce((s, r) => s + r.overflow, 0) };
