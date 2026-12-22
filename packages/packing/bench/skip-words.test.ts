@@ -71,10 +71,10 @@ describe("the word of a skip", () => {
     );
     const shapes = ["circle", "convex", "ellipse", "holes", "polygon"].map((shape) => `unsupported containerShape: ${shape}`);
     // Roadmap item k29 adds treemap-spiral, a treemap that has no defined result in a container that is not a rectangle.
-    // Roadmap item k27 adds treemap-pivot-middle and treemap-pivot-size, with the same skips.
+    // Roadmap item k27 adds treemap-pivot-middle and treemap-pivot-size, with the same skips. The entries treemap-hilbert and treemap-moore come later, with the same skips too.
     const pinned = [
       ...["unsupported containerSize: freeArea", "unsupported containerSize: freeAspect"].map((reason) => `no meaning|push|${reason}`),
-      ...["treemap-pivot-split", "treemap-pivot-middle", "treemap-pivot-size", "treemap-slice-dice", "treemap-spiral", "treemap-squarified", "treemap-strip"].flatMap((entry) =>
+      ...["treemap-hilbert", "treemap-moore", "treemap-pivot-split", "treemap-pivot-middle", "treemap-pivot-size", "treemap-slice-dice", "treemap-spiral", "treemap-squarified", "treemap-strip"].flatMap((entry) =>
         shapes.map((reason) => `other algorithm|${entry}|${reason}`),
       ),
     ];
@@ -104,6 +104,7 @@ describe("the word of a skip", () => {
     // Roadmap item k211 adds 3 level packers. Each one has 2 skips of the free forms, each with the word "composition", so 114 pairs become 120.
     // The 3 packers of the corner places (k211) have the same 2 skips each, so 120 pairs become 126.
     // Roadmap item k169 lifts the 5 shapes of bottom-left (2 entries), best-fit (3) and masonry (3): 40 pairs go, so 126 pairs become 86.
-    expect(counts).toEqual({ pairs: 86, done: 3, composition: 46, other: 35, meaning: 2 });
+    // The entries treemap-hilbert and treemap-moore (k27) add 10 skips with the word "other algorithm", so 86 pairs become 96.
+    expect(counts).toEqual({ pairs: 96, done: 3, composition: 46, other: 45, meaning: 2 });
   });
 });

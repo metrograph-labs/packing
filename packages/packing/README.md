@@ -117,7 +117,7 @@ The order `input` keeps the order of your array. Use it for a ranked list. `pack
 
 ## Treemaps
 
-`treemapSliceDice`, `treemapSquarified`, `treemapStrip`, `treemapPivotSplit`, `treemapPivotMiddle`, `treemapPivotSize` and `treemapSpiral` cut a rectangle into cells, one cell for each leaf of a list or a tree. The area of each cell is in proportion to the weight of its leaf. `treemapPack` puts each box at the center of its cell, and scales the cells until each box fits. These functions are standalone. They are not strategies of `pack` or of the registry.
+`treemapSliceDice`, `treemapSquarified`, `treemapStrip`, `treemapPivotSplit`, `treemapPivotMiddle`, `treemapPivotSize`, `treemapSpiral`, `treemapHilbert` and `treemapMoore` cut a rectangle into cells. Each leaf of a list or a tree gets one cell. The area of each cell is in proportion to the weight of its leaf. `treemapPack` puts each box at the center of its cell, and scales the cells until each box fits. `pack` does not choose a treemap. `packWith("treemap", input, options)` starts each one by the options `method` and `pivot`.
 
 ```ts
 import { treemapSquarified } from "@mark1russell7/packing";

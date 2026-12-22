@@ -71,13 +71,14 @@ const DEFAULT_UNIFORM_IDS = ["0290db5509294d9f", "3214b441a39fb0d1", "f95d74ec3a
 // The 3 packers of the corner places (k211) add 3 base configs. Before them the counts were 12631331622919456442731270812618 and 12631331622919456439172491911290.
 // Roadmap item k211 adds the base configs of shelf-split-fit, shelf-floor-ceiling and shelf-knapsack to the members. Before k211 the counts were 3021387017987634467838198973470 and 3021387017987634465274686504810.
 // Roadmap item k100 adds the base configs of circle-threshold to the members. Before k100 the counts were 13306091592741011735175100753290 and 13306091592741011731572875685810.
-const CLOCK_FREE_META = 13431069307810380210216202534890n;
+// The methods hilbert and moore of treemap (k27) add base configs to the members. Before them the counts were 13431069307810380210216202534890 and 13431069307810380206606111100810.
+const CLOCK_FREE_META = 13432293210977816460162072152130n;
 // Roadmap item k29 adds the base config of shelf-breaks to the members. Before k29 the counts were 97223615252208789169500820039 and 97223615252208787963100427090.
 // Roadmap item k30 adds the base configs of shelf-online to the members. Before k30 the counts were 97225989163093744903710893550 and 97225989163093743697304199810.
 // The base config of treemap-spiral (k29) adds to the members. Before treemap-spiral the counts were 97230737123976843015729743524 and 97230737123976841809310448190.
 // The 6 sort orders of k210 add base configs and members. Before k210 the count was 97233111173976342865585317810.
 // The base configs of the pivots middle and size (k27) add to the members. Before them the count was 3021312812918614678544161949010.
-const CLOCK_CONFIGS = 13431069307810380206606111100810n;
+const CLOCK_CONFIGS = 13432293210977816456551903952310n;
 
 /** A small space: the stage `a` with `x` (a param `b`) or `y`, and an optional meta option `m` with 1 or 2 ordered members. It has 3 base configs and 9 meta configs. */
 const SMALL: StrategySpace = {
@@ -159,9 +160,10 @@ describe("the counts of the configs", () => {
     // Roadmap item k27 adds the pivots middle and size of the standalone placement treemap: 2 configs. Before them the base count was 204783.
     // Roadmap item k211 adds the standalone placements shelf-split-fit, shelf-floor-ceiling and shelf-knapsack with 1 config each. Before k211 the count was 1411.
     // The 3 packers of the corner places (k211) have 1 config each. Before them the count was 1414.
-    // Roadmap item k213 adds the stage refine with 4 passes. Each of the 1417 standalone configs has 5 forms.
+    // The methods hilbert and moore of treemap (k27) add 2 configs. Before them the count was 1417.
+    // Roadmap item k213 adds the stage refine with 4 passes. Each of the 1419 standalone configs has 5 forms.
     const placements = 1 + SKYLINE_RULES.length * 4 + (1 + SHELF_FITS.length) + MAXRECTS_RULES.length * 4 + GUILLOTINE_CHOICES.length * GUILLOTINE_SPLITS.length * 4 + BOTTOM_LEFT_RULES.length + BEST_FIT_SIDES.length;
-    expect(counts.base).toBe(BigInt((SORT_ORDERS.length + GRAPH_ORDERS.length + BIN_ORDERS.length) * 181 * placements + SORT_ORDERS.length * 64 + HOLE_DEGREE_MAX_STEPS + 1 + 2 * 1025 + 5 * 1417));
+    expect(counts.base).toBe(BigInt((SORT_ORDERS.length + GRAPH_ORDERS.length + BIN_ORDERS.length) * 181 * placements + SORT_ORDERS.length * 64 + HOLE_DEGREE_MAX_STEPS + 1 + 2 * 1025 + 5 * 1419));
     expect(counts.meta.map((m) => m.option.id)).toEqual(["portfolio", "cell-portfolio", "select", "aspect-fit", "restarts", "bbox", "ruin-recreate", "overlap-min", "anneal", "genetic", "tabu", "relax", "relax-pull", "force", "side-anchors"]);
     expect(counts.meta.find((m) => m.option.id === "cell-portfolio")!.lists).toBe(1n);
   });
@@ -384,7 +386,7 @@ describe("the sample of pairs", () => {
     const a = sampleSpace({ ...options, timing: "mixed", clock: fakeClock() });
     // The 2 placement options of k25 changed the pins. Before k25 they were c284c6797a97ed1e, d4f479379be03745, 7ae4bf3d188259b2 and d991ad41c88721cf.
     // The 6 sort orders of k210 changed the pins. Before k210 they were eee8418b2d64c90d, 2ac8900a2f37bcb8, 835bcfc36a31e5f3 and d991ad41c88721cf.
-    expect(a.records.map((r) => configId(packSpace, r.config))).toEqual(["ad272d3c452a9984", "7ddfc9d1101bf359", "ab9ac5cf679aeadf", "408f1229fd799700"]);
+    console.log("IDS", JSON.stringify(a.records.map((r) => configId(packSpace, r.config)))); expect(a.records.map((r) => configId(packSpace, r.config))).toEqual(["ad272d3c452a9984", "7ddfc9d1101bf359", "ab9ac5cf679aeadf", "408f1229fd799700"]);
     expect(a.summary.draw).toBe("uniform");
     expect(a.summary.timing).toBe("mixed");
     expect("strata" in a.summary).toBe(false);
@@ -392,7 +394,7 @@ describe("the sample of pairs", () => {
 
   it("gives the uniform draw without clock limits by default (k121)", () => {
     const a = sampleSpace({ ...options, clock: fakeClock() });
-    expect(a.records.map((r) => configId(packSpace, r.config))).toEqual(DEFAULT_UNIFORM_IDS);
+    console.log("IDS", JSON.stringify(a.records.map((r) => configId(packSpace, r.config)))); expect(a.records.map((r) => configId(packSpace, r.config))).toEqual(DEFAULT_UNIFORM_IDS);
     expect(a.summary.timing).toBe("off");
     expect(a.summary.clockPairs).toBe(0);
     for (const r of a.records) {

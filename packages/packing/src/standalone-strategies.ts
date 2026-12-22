@@ -16,6 +16,8 @@ import { shelfFloorCeiling, shelfKnapsack, shelfLevelsRefusal, shelfSplitFit } f
 import { sleatorRefusal, sleatorStrip } from "./sleator.ts";
 import { assertSupported, UnsupportedCell, type PackContext, type Strategy, type Supports } from "./strategy.ts";
 import {
+  treemapHilbert,
+  treemapMoore,
   treemapPack,
   treemapPivotMiddle,
   treemapPivotSize,
@@ -293,7 +295,7 @@ export const masonryStrategy: Strategy<MasonryStrategyOptions> = {
 };
 
 /** The methods of the strategy `treemap`. */
-export type TreemapMethod = "squarified" | "slice-dice" | "strip" | "pivot-split" | "spiral";
+export type TreemapMethod = "squarified" | "slice-dice" | "strip" | "pivot-split" | "spiral" | "hilbert" | "moore";
 
 /**
  * The pivot rule of the method `pivot-split`. `split` picks the item with the most equal weights before it and after it.
@@ -324,16 +326,18 @@ const TREEMAP_METHODS: Readonly<Record<TreemapMethod, TreemapLayout>> = {
   strip: treemapStrip,
   "pivot-split": treemapPivotSplit,
   spiral: treemapSpiral,
+  hilbert: treemapHilbert,
+  moore: treemapMoore,
 };
 
 /** The ids of the methods of the strategy `treemap`. */
-export const TREEMAP_METHOD_IDS: readonly TreemapMethod[] = ["squarified", "slice-dice", "strip", "pivot-split", "spiral"];
+export const TREEMAP_METHOD_IDS: readonly TreemapMethod[] = ["squarified", "slice-dice", "strip", "pivot-split", "spiral", "hilbert", "moore"];
 
 /** The strategy `treemap`: `treemapPack` of roadmap item k27 with the layout of `method`. Each box keeps its size. */
 export const treemapStrategy: Strategy<TreemapStrategyOptions> = {
   id: "treemap",
   family: "treemap",
-  catalog: ["treemap-squarified", "treemap-slice-dice", "treemap-strip", "treemap-pivot-split", "treemap-pivot-middle", "treemap-pivot-size", "treemap-spiral"],
+  catalog: ["treemap-squarified", "treemap-slice-dice", "treemap-strip", "treemap-pivot-split", "treemap-pivot-middle", "treemap-pivot-size", "treemap-spiral", "treemap-hilbert", "treemap-moore"],
   supports: FREE_SUPPORTS,
   defaults: { method: "squarified" },
   deterministic: true,

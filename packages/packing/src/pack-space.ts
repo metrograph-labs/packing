@@ -467,6 +467,8 @@ const SINGLE: Readonly<Record<string, StrategyConfig>> = {
   "treemap-pivot-middle": baseConfig("treemap", { method: "pivot-split", pivot: "middle" }),
   "treemap-pivot-size": baseConfig("treemap", { method: "pivot-split", pivot: "size" }),
   "treemap-spiral": baseConfig("treemap", { method: "spiral" }),
+  "treemap-hilbert": baseConfig("treemap", { method: "hilbert" }),
+  "treemap-moore": baseConfig("treemap", { method: "moore" }),
 };
 
 const single = (id: string): StrategyConfig => SINGLE[id]!;

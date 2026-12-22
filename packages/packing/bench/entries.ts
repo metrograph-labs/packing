@@ -228,6 +228,8 @@ export const STANDALONE_ENTRIES: readonly BenchEntry[] = Object.freeze([
   { id: "treemap-pivot-middle", strategy: "treemap", options: { method: "pivot-split", pivot: "middle" } },
   { id: "treemap-pivot-size", strategy: "treemap", options: { method: "pivot-split", pivot: "size" } },
   { id: "treemap-spiral", strategy: "treemap", options: { method: "spiral" } },
+  { id: "treemap-hilbert", strategy: "treemap", options: { method: "hilbert" } },
+  { id: "treemap-moore", strategy: "treemap", options: { method: "moore" } },
   { id: "side-anchors-first-left", strategy: "side-anchors", options: { first: { side: "left", at: 0.5 } } },
 ]);
 

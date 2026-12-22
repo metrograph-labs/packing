@@ -521,7 +521,7 @@ The corpus `pack-classes-v1` has 100 specs, each with the seeds 1 to 5. It has n
 
 The corpus `pack-classes-free-v1` has 120 specs of the same classes, each with the seeds 1 to 5. It holds the 9 entries that refuse each input of `pack-classes-v1`.
 
-- 500 inputs have `freeAspect` or `freeArea` at the counts 20, 40, 60, 80 and 100. The 8 entries of masonry, treemap and columns accept only these forms.
+- 500 inputs have `freeAspect` or `freeArea` at the counts 20, 40, 60, 80 and 100. The entries of masonry, treemap and columns accept these forms.
 - 100 inputs have `freeHeight` at the counts 8 and 16. The entry `exact-strip` takes at most 16 items.
 - The container takes no random numbers, so each form of a class, a count and a seed has the same items. A test pins the bytes of each input of `pack-classes-v1`.
 
