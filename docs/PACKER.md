@@ -665,6 +665,22 @@ The site lists the strategy in its cards. Its demo and its compare page have onl
 
 `docs/BENCH.md`, "Circles in a circle against the literature", compares the radii with the best-known radii.
 
+### Circles on a front chain
+
+Roadmap item k93 packs the circles of a group outward from the middle, with no search. `packFrontChain` is in `src/front-chain.ts`. The method is the circle packing of Wang 2006. The full paper was not read: the rule comes from the catalog and from the known form of the method in `d3-hierarchy`.
+
+1. The first two circles touch, and the third one touches both. They are the front chain: a closed ring around the pack.
+2. Each next circle goes outside of the pair of neighbours that is nearest to the center. It touches both.
+3. When it overlaps a circle of the chain, the chain takes the shorter way to that circle. Then step 2 tries the new pair.
+4. The circle goes on the chain between its two neighbours.
+
+- The center is the center of the first circle, or the center of area of the pack. The function packs with both and keeps the smaller container.
+- The option `order` is `radius` or `input`. `radius` puts the largest circle first. `input` keeps the reading order, so the first circles are in the middle.
+- `enclosingCircle` in `src/enclosing-circle.ts` gives the container. It adds the circles in a random order from a seed and keeps a basis of 3 circles at most (Welzl 1991, Matoušek 1996). Its expected count of tests is linear.
+- `circleTreemap` packs a tree. The area of a leaf is in the ratio of its weight, and the smallest circle around the children of a branch gives the branch.
+- The function takes a free container, the gap, the margins and the inset. It refuses a strip, an obstacle, a lock, `pairGaps` and a shape that is not a circle.
+- The trace stage `front-chain` has the radius, the circles on the last chain, the cuts of the chain and the center that won.
+
 ### Circles by a threshold search
 
 Roadmap item k100 adds the single strategy `circle-threshold` (catalog rows `circle-threshold` and `circle-solution-hashing`, idea S11 of the survey). It is opt-in. No default uses it, and `pack()` does not choose it.

@@ -3276,6 +3276,32 @@ Each `circle-threshold` pack has 800 moves for `unit` and 300 for `equal`. The o
 - The gain is clear for 10 to 16 circles with unequal radii. At 20 circles there is no gain, and at 30 it is small.
 - For equal circles, the two strategies give the same radius.
 
+## The front chain
+
+`bench/front-chain.ts` compares `packFrontChain` of roadmap item k93 with `circle-quasi-physical` at 256 moves. Each arm packs circles into the smallest circle. The script reads no time, so any computer can start it.
+
+```bash
+node bench/front-chain.ts [--iterations 256] [--seeds 10] [--out <file.json>]
+```
+
+The density is the area of the circles over the area of the container. The radius is the radius of the order `radius` over the radius of the search. The family `drawn` has radii from 1 to 16, uniform in their logarithm.
+
+| Family | `n` | Inputs | Density, `radius` | Density, `input` | Density, search | Radius | Breaks |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `equal` | 10 | 1 | 0.502 | 0.502 | 0.688 | 1.171 | 0 |
+| `equal` | 30 | 1 | 0.758 | 0.758 | 0.781 | 1.015 | 0 |
+| `equal` | 100 | 1 | 0.745 | 0.745 | 0.814 | 1.045 | 0 |
+| `unit` | 10 | 1 | 0.703 | 0.504 | 0.773 | 1.049 | 0 |
+| `unit` | 30 | 1 | 0.766 | 0.639 | 0.830 | 1.041 | 0 |
+| `unit` | 100 | 1 | 0.785 | 0.611 | 0.842 | 1.036 | 0 |
+| `drawn` | 10 | 10 | 0.730 | 0.588 | 0.751 | 1.014 | 0 |
+| `drawn` | 30 | 10 | 0.774 | 0.635 | 0.841 | 1.043 | 0 |
+| `drawn` | 100 | 10 | 0.791 | 0.668 | 0.852 | 1.038 | 0 |
+
+- With the largest circle first, the radius is 1 to 5 percent over the radius of the search. The one exception is 10 equal circles.
+- The reading order costs 0.12 to 0.20 of the density on circles of different sizes.
+- The search is denser on each row. The front chain has no search, so it is the choice for a tree with many groups.
+
 ## The standalone strategies
 
 Roadmap item k141 adds 14 entries to `ENTRIES`: `STANDALONE_ENTRIES` of `bench/entries.ts`. `docs/PACKER.md` tells the strategies.
