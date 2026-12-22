@@ -127,6 +127,8 @@ The order `input` keeps the order of your array. Use it for a ranked list. `pack
 
 `treemapOrdered` and `treemapSpatial` put each cell near a place. With `treemapOrdered`, the distance of a cell from the corner of the frame grows with its place in the list. With `treemapSpatial`, each cell is near the point of its node, for example a city on a map. The y axis of the points goes down, as in the frame.
 
+`treemapVoronoi` cuts a convex polygon into convex cells: the Voronoi treemap of Nocaj and Brandes 2012. The area of each cell is near the share of the weight of its leaf. `treemapVoronoiPack` puts each box at the centroid of its cell, and scales the cells until each box fits.
+
 ```ts
 import { treemapSquarified } from "@mark1russell7/packing";
 

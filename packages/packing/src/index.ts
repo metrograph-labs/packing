@@ -454,3 +454,10 @@ export {
   type TreemapStripOptions,
 } from "./treemap.ts";
 export { treemapOrdered, treemapSpatial, type SpatialNode } from "./treemap-spatial.ts";
+export {
+  treemapVoronoi,
+  treemapVoronoiPack,
+  TREEMAP_VORONOI_DEFAULTS,
+  type TreemapVoronoiOptions,
+  type VoronoiCell,
+} from "./treemap-voronoi.ts";
