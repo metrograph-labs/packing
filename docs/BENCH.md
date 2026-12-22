@@ -3399,18 +3399,38 @@ The heights and the wires do not change with the computer. One local run took 0.
 
 ## The split of the free space
 
-`bench/split-fill.ts` reads the mean fill of 4 placements alone and through the split `obstacle-cuts` of roadmap item k41. It has 120 inputs of `rect-grid`: 6 obstacle layouts, a fixed size and a free height, 10 seeds and 60 items. The prediction is `packing-k41-split-stage`.
+`bench/split-fill.ts` reads 4 placements alone and through each split of roadmap items k41 and k42. It has 120 inputs of `rect-grid`: 6 obstacle layouts, a fixed size and a free height, 10 seeds and 60 items. The prediction of `obstacle-cuts` is `packing-k41-split-stage`. The split `one-region` is the placement alone. The height is the mean over the inputs with a free height.
 
-| Placement | Fill alone | Fill through `obstacle-cuts` | Overflow alone | Overflow through `obstacle-cuts` |
-| --- | --- | --- | --- | --- |
-| `skyline` | 0.5854 | 0.6260 | 176 | 95 |
-| `maxrects` | 0.5246 | 0.5887 | 45 | 94 |
-| `rows` | 0.7022 | 0.6178 | 265 | 95 |
-| `shelf` | 0.7179 | 0.6152 | 349 | 98 |
+| Placement | Split | Parts | Fill | Overflow | Height |
+| --- | --- | --- | --- | --- | --- |
+| `skyline` | `one-region` | 1.0 | 0.5854 | 176 | 546.3 |
+| `skyline` | `obstacle-cuts` | 11.5 | 0.6260 | 95 | 516.0 |
+| `skyline` | `maximal-rects` | 9.6 | 0.6409 | 51 | 505.1 |
+| `skyline` | `slabs` | 10.7 | 0.5378 | 49 | 508.6 |
+| `skyline` | `cells` | 42.5 | 0.5502 | 112 | 521.0 |
+| `maxrects` | `one-region` | 1.0 | 0.5246 | 45 | 552.0 |
+| `maxrects` | `obstacle-cuts` | 11.5 | 0.5887 | 94 | 548.5 |
+| `maxrects` | `maximal-rects` | 9.6 | 0.6037 | 51 | 526.6 |
+| `maxrects` | `slabs` | 10.7 | 0.5656 | 49 | 524.9 |
+| `maxrects` | `cells` | 42.5 | 0.5445 | 112 | 565.7 |
+| `rows` | `one-region` | 1.0 | 0.7046 | 215 | 530.7 |
+| `rows` | `obstacle-cuts` | 11.5 | 0.6178 | 95 | 518.0 |
+| `rows` | `maximal-rects` | 9.6 | 0.6483 | 51 | 504.4 |
+| `rows` | `slabs` | 10.7 | 0.5816 | 49 | 505.4 |
+| `rows` | `cells` | 42.5 | 0.5601 | 112 | 523.1 |
+| `shelf` | `one-region` | 1.0 | 0.7046 | 215 | 530.7 |
+| `shelf` | `obstacle-cuts` | 11.5 | 0.6167 | 95 | 518.0 |
+| `shelf` | `maximal-rects` | 9.6 | 0.6395 | 51 | 505.8 |
+| `shelf` | `slabs` | 10.7 | 0.5555 | 49 | 508.7 |
+| `shelf` | `cells` | 42.5 | 0.5527 | 112 | 524.8 |
 
-- The prediction told a lower fill for `skyline` through the split. The fill is higher, so this outcome is a miss.
-- Through the split, `rows` and `shelf` have a lower fill and fewer overflow items. The fill reads only the placed items, so a placement with more items in the overflow can have a higher fill.
-- `maxrects` packs around the obstacles by itself, and has more overflow items through the split. Thus a split helps a placement that packs one rectangle, and not a placement that packs around obstacles.
+- `maximal-rects` has the highest fill of the four splits that cut the space, for each placement. Its overflow is 51 items, and `obstacle-cuts` has 94 or 95.
+- `maximal-rects` is better than `skyline` and `maxrects` alone in fill and height. For `skyline`, it also lowers the overflow from 176 to 51.
+- `slabs` has the least overflow of the splits, 49 items, because an upright slab holds a tall item. Its fill is lower than that of `maximal-rects`.
+- `cells` has 42.5 parts, and the most overflow of the splits. It cuts space that no obstacle divides.
+- Through a split, `rows` and `shelf` have a lower fill and fewer overflow items. The fill reads only the placed items, so a placement with more items in the overflow can have a higher fill.
+- The prediction told a lower fill for `skyline` through `obstacle-cuts`. The fill is higher, so this outcome is a miss.
+- No layout of the table breaks a hard rule. These values have no interval.
 
 ## The new ideas
 

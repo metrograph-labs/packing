@@ -139,7 +139,7 @@ interface SizeSearch {
 
 /** The split of the free space around the obstacles and the locked items (k41, k42). It is in src/split.ts. */
 interface Split {
-  id: string; // "one-region" and "obstacle-cuts" (k41); "maximal-rects", "slabs", "cells" (k42)
+  id: string; // "one-region" and "obstacle-cuts" (k41); "maximal-rects", "slabs" and "cells" (k42)
   split(input: PackInput): Part[];
 }
 /** A rectangle of the free space, in the coordinates of the container. "whole" is the container of the input. */
@@ -174,6 +174,10 @@ function pipeline(parts: {
 - `packAssigned(input, split, assign, place, options, context)` gives the items to the parts first, with one of the three assignments of k43. "The items of each part" tells the rules.
 - The split `one-region` gives one part with `whole`, so `packParts` gives the output of `place` with no change.
 - The split `obstacle-cuts` cuts the free space at the top edge and the bottom edge of each obstacle and each locked item. Each free span of a band is a part.
+- The split `maximal-rects` takes the largest empty rectangle as a part, and does so again in the free space that is left.
+- The split `slabs` cuts at the left edge and the right edge of each obstacle and each locked item. Each free y-span of a slab is a part.
+- The split `cells` cuts at all these edges, in the two axes. Each free cell of the grid is a part.
+- With a free height, `maximal-rects`, `slabs` and `cells` give the band below the last obstacle as one part. Without a gap, each split fills the free space.
 - Each stage writes one `StageTrace`, with its id, its time and its own measures (for example `pack.search.widths`, `pack.split.parts`).
 
 ## The selector

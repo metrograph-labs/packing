@@ -51,7 +51,8 @@ The boxes of this project do not turn. A method from the literature with an opti
 | [Irregular shapes: nesting](#irregular-shapes-nesting) | k39, new item | 22 |
 | [Circles](#circles) | k39, new item | 14 |
 | [Containers of other shapes](#containers-of-other-shapes) | k37, new item | 12 |
-| [Obstacles, holes and defects](#obstacles-holes-and-defects) | k41, k92, new item | 11 |
+| [Obstacles, holes and defects](#obstacles-holes-and-defects) | k92, new item | 10 |
+| [Splits of the free space](#splits-of-the-free-space) | k41, k42 | 5 |
 | [Enclosing rectangles for shapes](#enclosing-rectangles-for-shapes) | new item | 6 |
 | [Learned and hybrid methods](#learned-and-hybrid-methods) | new item | 12 |
 | [New ideas](#new-ideas) | k31 | 13 |
@@ -669,7 +670,6 @@ An obstacle, a hole of the container and a defect of a sheet take the same place
 
 | `id` | Name | Rule | Source | Goal | Cost | Guarantee | Status | Item |
 |---|---|---|---|---|---|---|---|---|
-| `obstacle-cuts` | Cuts at the obstacle edges | Cut the free space at the top edge and the bottom edge of each obstacle. Pack each free span as a strip. | this repository | order, speed | one pack for each part | each box is out of the obstacles | implemented: the split `obstacle-cuts` of `packParts` | k41 |
 | `obstacle-fixed-piece` | An obstacle as a fixed piece | Give the obstacle to the no-fit test as a piece that is already in the layout. A hole and a defect work in the same way. | this repository | density | as the packer | each piece is out of the obstacles | implemented: `raster-nofit` | k92 |
 | `obstacle-sequence-pair` | Sequence pair with preplaced modules | Search the sequence pairs. A procedure changes each pair into one that the preplaced modules permit. | Murata 1998 | area | budget | — | planned | new item |
 | `obstacle-hole-place` | Bottom-left place in a layout with holes | Find the places of one box in a layout that does not have the bottom-left property. A layout with obstacles is such a layout. | Healy 1999 | speed | `O(n log n)` for each box (unverified) | exact for one box | planned | new item |
@@ -686,6 +686,23 @@ Notes:
 - `maxrects-locked` of [MaxRects and free spaces](#maxrects-and-free-spaces) starts with the free rectangles that the obstacles leave. The strategy `maxrects` does so.
 - The papers on defects use guillotine cuts, because a saw makes them. This project has no saw, so a method without that limit can give more.
 - An obstacle that moves at a cost is roadmap item k38. The papers of this section keep each obstacle at its place.
+
+## Splits of the free space
+
+A split gives the free space around the obstacles as parts, and a placement packs one part after another. Thus a packer of one rectangle packs around obstacles. `packParts` runs each split of this table, and `SPLITS` has them by id. The parts do not overlap, so no part knows the items of another part.
+
+| `id` | Name | Rule | Source | Goal | Cost | Guarantee | Status | Item |
+|---|---|---|---|---|---|---|---|---|
+| `one-region` | One region with holes | Give the container with its obstacles to the placement. The placement packs around them. | this repository | density | one pack | as the packer | implemented: the split `one-region` | k41 |
+| `obstacle-cuts` | Cuts at the obstacle edges | Cut the free space at the top edge and the bottom edge of each obstacle. Pack each free span as a strip. | this repository | order, speed | one pack for each part | each box is out of the obstacles | implemented: the split `obstacle-cuts` | k41 |
+| `maximal-rects` | Maximal empty rectangles | Take the largest empty rectangle as a part. Do it again in the free space that is left. | this repository. The empty rectangles are those of [MaxRects](#maxrects-and-free-spaces). | density, overflow | `O(p r^2 c)` for `p` parts in a grid of `r` rows and `c` columns | each box is out of the obstacles | implemented: the split `maximal-rects` | k42 |
+| `slabs` | Upright slabs | Cut the free space at the left edge and the right edge of each obstacle. Pack each free span as a column. | this repository | overflow of tall boxes | one pack for each part | each box is out of the obstacles | implemented: the split `slabs` | k42 |
+| `cells` | Cells of the obstacle grid | Cut the free space at each edge of each obstacle, in the two axes. Pack each free cell. | this repository | a reference with the smallest parts | one pack for each part | each box is out of the obstacles | implemented: the split `cells` | k42 |
+
+Notes:
+
+- `docs/BENCH.md`, "The split of the free space", has the measures. `maximal-rects` has the highest fill of the splits that cut the space, for each of the four placements.
+- `cells` loses to each other split in fill or in overflow. The cuts divide free space that no obstacle divides. It stays as the lower reference.
 
 ## Enclosing rectangles for shapes
 
