@@ -4,7 +4,7 @@ Apply it from the root of the repository with: git apply notes/workflows.patch
 Then remove this file.
 
 diff --git a/.github/workflows/adversary.yml b/.github/workflows/adversary.yml
-index 9c367c2..25f196b 100644
+index 6aa8471..25f196b 100644
 --- a/.github/workflows/adversary.yml
 +++ b/.github/workflows/adversary.yml
 @@ -1,9 +1,9 @@
@@ -28,34 +28,11 @@ index 9c367c2..25f196b 100644
            # The files of the strategies and the dependencies. They can move a row with no fault of the corpus.
            REPORT='packages/packing/src/.*|packages/packing/bench/entries\.ts|pnpm-lock\.yaml'
            if [ "$EVENT" = schedule ]; then
-@@ -83,12 +83,12 @@ jobs:
-       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-         with:
-           persist-credentials: false
--      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-+      - uses: mark1russell7/template/.github/actions/setup-pnpm@07b6c23e2b9df1b144b41e230bf37f70a1f86c2c # main
-       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-         with:
+@@ -116,14 +116,15 @@ jobs:
            node-version: 26
            cache: pnpm
--      - run: pnpm install --frozen-lockfile
-+      - uses: mark1russell7/template/.github/actions/pnpm-install@e925b4eafad204447aa33c6073a737e81e16be57 # main
-       - name: Compare a new search of each pair with the corpus, or report the moved rows
-         working-directory: packages/packing
-         shell: bash
-@@ -110,20 +110,21 @@ jobs:
-       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-         with:
-           persist-credentials: false
--      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-+      - uses: mark1russell7/template/.github/actions/setup-pnpm@07b6c23e2b9df1b144b41e230bf37f70a1f86c2c # main
-       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-         with:
-           node-version: 26
-           cache: pnpm
--      - run: pnpm install --frozen-lockfile
+       - uses: mark1russell7/template/.github/actions/pnpm-install@e925b4eafad204447aa33c6073a737e81e16be57 # main
 -      - name: Compare a new search of each cell of version 2 with the corpus, or report the moved rows
-+      - uses: mark1russell7/template/.github/actions/pnpm-install@e925b4eafad204447aa33c6073a737e81e16be57 # main
 +      - name: Compare a new search of each cell of the versions 2 and 3 with the corpora, or report the moved rows
          working-directory: packages/packing
          shell: bash
@@ -73,28 +50,8 @@ index 9c367c2..25f196b 100644
 +            node --no-warnings bench/adversary-v2.ts --version "$version" "$read" | tee -a "$GITHUB_STEP_SUMMARY" || status=1
 +          done
 +          exit "$status"
-diff --git a/.github/workflows/bench-smoke.yml b/.github/workflows/bench-smoke.yml
-index 4033312..cca5475 100644
---- a/.github/workflows/bench-smoke.yml
-+++ b/.github/workflows/bench-smoke.yml
-@@ -22,13 +22,13 @@ jobs:
-       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-         with:
-           persist-credentials: false
--      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-+      - uses: mark1russell7/template/.github/actions/setup-pnpm@07b6c23e2b9df1b144b41e230bf37f70a1f86c2c # main
-       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-         with:
-           node-version: 26
-           cache: pnpm
-       # Since 0.2.0, bench/main.ts imports @mark1russell7/layout-contract at run time
--      - run: pnpm install --frozen-lockfile
-+      - uses: mark1russell7/template/.github/actions/pnpm-install@e925b4eafad204447aa33c6073a737e81e16be57 # main
-       # One run for each entry, as the matrix of bench.yml does. A run with an error exits with the code 1.
-       - name: Run the smoke bench for each strategy
-         run: |
 diff --git a/.github/workflows/bench.yml b/.github/workflows/bench.yml
-index c838f22..769deaa 100644
+index af21068..769deaa 100644
 --- a/.github/workflows/bench.yml
 +++ b/.github/workflows/bench.yml
 @@ -70,6 +70,14 @@ on:
@@ -130,15 +87,6 @@ index c838f22..769deaa 100644
    cancel-in-progress: false
  
  # The shell bash has pipefail, so a failure before a tee fails the step.
-@@ -120,7 +130,7 @@ jobs:
-           node-version: 26
-           cache: pnpm
-       # Since 0.2.0, the strategy list imports @mark1russell7/layout-contract at run time
--      - run: pnpm install --frozen-lockfile
-+      - uses: mark1russell7/template/.github/actions/pnpm-install@e925b4eafad204447aa33c6073a737e81e16be57 # main
-       - name: Check the inputs and plan the matrix
-         id: plan
-         env:
 @@ -137,7 +147,9 @@ jobs:
            TIMING: ${{ inputs.timing }}
            JOB_MINUTES: ${{ inputs.job-minutes }}
@@ -149,7 +97,7 @@ index c838f22..769deaa 100644
            [[ "$JOB_MINUTES" =~ ^[1-9][0-9]*$ ]] && [ "$JOB_MINUTES" -le 350 ] || { echo "job-minutes must be a number from 1 to 350, not '$JOB_MINUTES'"; exit 1; }
            if [ "$BUDGET" = "true" ] && [ "$JOB_MINUTES" -le 10 ]; then echo "budget needs a job-minutes above 10"; exit 1; fi
            [[ "$CORPUS" =~ ^[a-z0-9][a-z0-9.-]*$ ]] || { echo "corpus must be a-z, 0-9, dot and hyphen, not '$CORPUS'"; exit 1; }
-@@ -181,17 +193,32 @@ jobs:
+@@ -181,10 +193,20 @@ jobs:
        ANCHOR: ${{ inputs.anchor }}
        BUDGET: ${{ inputs.budget }}
        JOB_MINUTES: ${{ inputs.job-minutes }}
@@ -170,11 +118,10 @@ index c838f22..769deaa 100644
        # The shared action starts pnpm after its install, and tries once more on a failure (the screen job of run 47021948708).
        - uses: mark1russell7/template/.github/actions/setup-pnpm@7f9cc26fd0c61c13c0ab4d70aedb963a176d8d41 # main
        - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-         with:
+@@ -192,6 +214,11 @@ jobs:
            node-version: 26
            cache: pnpm
--      - run: pnpm install --frozen-lockfile
-+      - uses: mark1russell7/template/.github/actions/pnpm-install@e925b4eafad204447aa33c6073a737e81e16be57 # main
+       - uses: mark1russell7/template/.github/actions/pnpm-install@e925b4eafad204447aa33c6073a737e81e16be57 # main
 +      - name: Install the baseline arm
 +        if: inputs.baseline != ''
 +        uses: mark1russell7/template/.github/actions/pnpm-install@e925b4eafad204447aa33c6073a737e81e16be57 # main
@@ -197,15 +144,6 @@ index c838f22..769deaa 100644
            if [ -f "$out/summary.md" ]; then
              {
                cat "$out/summary.md"
-@@ -245,7 +275,7 @@ jobs:
-           node-version: 26
-           cache: pnpm
-       # Since 0.2.0, bench/main.ts imports @mark1russell7/layout-contract at run time
--      - run: pnpm install --frozen-lockfile
-+      - uses: mark1russell7/template/.github/actions/pnpm-install@e925b4eafad204447aa33c6073a737e81e16be57 # main
-       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-         with:
-           pattern: bench-${{ inputs.corpus }}-*
 @@ -289,14 +319,15 @@ jobs:
            # k121: timing gives the clock limits of the sample. pairs measures only those pairs, each one repeats times.
            chosen=()
@@ -224,207 +162,6 @@ index c838f22..769deaa 100644
              if [ -f "$out/active/records.jsonl" ]; then active=(--active "$out/active"); fi
            fi
            node packages/packing/bench/coverage.ts --records "$out/records.jsonl" --corpus "$out/corpus.json" \
-diff --git a/.github/workflows/binary-height.yml b/.github/workflows/binary-height.yml
-index 55fdbed..706d8a5 100644
---- a/.github/workflows/binary-height.yml
-+++ b/.github/workflows/binary-height.yml
-@@ -38,12 +38,12 @@ jobs:
-       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-         with:
-           persist-credentials: false
--      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-+      - uses: mark1russell7/template/.github/actions/setup-pnpm@07b6c23e2b9df1b144b41e230bf37f70a1f86c2c # main
-       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-         with:
-           node-version: 26
-           cache: pnpm
--      - run: pnpm install --frozen-lockfile
-+      - uses: mark1russell7/template/.github/actions/pnpm-install@e925b4eafad204447aa33c6073a737e81e16be57 # main
-       - name: Check the inputs
-         run: |
-           [[ "$SEEDS" =~ ^[0-9]+$ ]] && [ "$SEEDS" -ge 1 ] && [ "$SEEDS" -le 200 ] || { echo "seeds out of range"; exit 1; }
-diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
-index 5aae000..9925531 100644
---- a/.github/workflows/ci.yml
-+++ b/.github/workflows/ci.yml
-@@ -100,15 +100,17 @@ jobs:
-       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-         with:
-           persist-credentials: false
--      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-+      - uses: mark1russell7/template/.github/actions/setup-pnpm@07b6c23e2b9df1b144b41e230bf37f70a1f86c2c # main
-       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-         with:
-           node-version: 26
-           cache: pnpm
--      - run: pnpm install --frozen-lockfile
-+      - uses: mark1russell7/template/.github/actions/pnpm-install@e925b4eafad204447aa33c6073a737e81e16be57 # main
-       - run: pnpm package add "$PACKAGE" --preset="$PRESET"
-       # The new package changes the lockfile
--      - run: pnpm install --no-frozen-lockfile
-+      - uses: mark1russell7/template/.github/actions/pnpm-install@e925b4eafad204447aa33c6073a737e81e16be57 # main
-+        with:
-+          args: --no-frozen-lockfile
-       - run: pnpm --filter "@template/$PACKAGE" typecheck
-       - run: pnpm --filter "@template/$PACKAGE" test
- 
-diff --git a/.github/workflows/circles.yml b/.github/workflows/circles.yml
-index 78ed07d..c1441ba 100644
---- a/.github/workflows/circles.yml
-+++ b/.github/workflows/circles.yml
-@@ -39,13 +39,13 @@ jobs:
-       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-         with:
-           persist-credentials: false
--      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-+      - uses: mark1russell7/template/.github/actions/setup-pnpm@07b6c23e2b9df1b144b41e230bf37f70a1f86c2c # main
-       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-         with:
-           node-version: 26
-           cache: pnpm
-       # bench/circles.ts imports @mark1russell7/rigor-statistics at run time
--      - run: pnpm install --frozen-lockfile
-+      - uses: mark1russell7/template/.github/actions/pnpm-install@e925b4eafad204447aa33c6073a737e81e16be57 # main
-       - name: Check the inputs
-         run: |
-           [[ "$SIZES" =~ ^[0-9]+(,[0-9]+)*$ ]] || { echo "sizes must be whole numbers with commas, not '$SIZES'"; exit 1; }
-diff --git a/.github/workflows/claims-time.yml b/.github/workflows/claims-time.yml
-index 90cc082..fb0efef 100644
---- a/.github/workflows/claims-time.yml
-+++ b/.github/workflows/claims-time.yml
-@@ -53,12 +53,12 @@ jobs:
-       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-         with:
-           persist-credentials: false
--      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-+      - uses: mark1russell7/template/.github/actions/setup-pnpm@07b6c23e2b9df1b144b41e230bf37f70a1f86c2c # main
-       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-         with:
-           node-version: 26
-       - name: Install
--        run: pnpm install --frozen-lockfile
-+        uses: mark1russell7/template/.github/actions/pnpm-install@e925b4eafad204447aa33c6073a737e81e16be57 # main
-       - name: Run the paired time test
-         run: |
-           [[ "$PREDICTION" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || { echo "prediction must be A-Z, a-z, 0-9, dot, underscore and hyphen, not '$PREDICTION'"; exit 1; }
-diff --git a/.github/workflows/coverage-method.yml b/.github/workflows/coverage-method.yml
-index 492cb90..05e7771 100644
---- a/.github/workflows/coverage-method.yml
-+++ b/.github/workflows/coverage-method.yml
-@@ -53,12 +53,12 @@ jobs:
-       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-         with:
-           persist-credentials: false
--      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-+      - uses: mark1russell7/template/.github/actions/setup-pnpm@07b6c23e2b9df1b144b41e230bf37f70a1f86c2c # main
-       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-         with:
-           node-version: 26
-           cache: pnpm
--      - run: pnpm install --frozen-lockfile
-+      - uses: mark1russell7/template/.github/actions/pnpm-install@e925b4eafad204447aa33c6073a737e81e16be57 # main
-       - name: Fit the records of the run, and compare the shares
-         env:
-           GH_TOKEN: ${{ github.token }}
-diff --git a/.github/workflows/coverage-nightly.yml b/.github/workflows/coverage-nightly.yml
-index 4093418..9609ee4 100644
---- a/.github/workflows/coverage-nightly.yml
-+++ b/.github/workflows/coverage-nightly.yml
-@@ -74,12 +74,12 @@ jobs:
-       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-         with:
-           persist-credentials: false
--      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-+      - uses: mark1russell7/template/.github/actions/setup-pnpm@07b6c23e2b9df1b144b41e230bf37f70a1f86c2c # main
-       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-         with:
-           node-version: 26
-           cache: pnpm
--      - run: pnpm install --frozen-lockfile
-+      - uses: mark1russell7/template/.github/actions/pnpm-install@e925b4eafad204447aa33c6073a737e81e16be57 # main
-       - name: Check the inputs
-         id: plan
-         env:
-@@ -115,12 +115,12 @@ jobs:
-       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-         with:
-           persist-credentials: false
--      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-+      - uses: mark1russell7/template/.github/actions/setup-pnpm@07b6c23e2b9df1b144b41e230bf37f70a1f86c2c # main
-       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-         with:
-           node-version: 26
-           cache: pnpm
--      - run: pnpm install --frozen-lockfile
-+      - uses: mark1russell7/template/.github/actions/pnpm-install@e925b4eafad204447aa33c6073a737e81e16be57 # main
-       - name: Pack one shard of the held-out sample
-         env:
-           SHARD: ${{ matrix.shard }}
-@@ -143,12 +143,12 @@ jobs:
-       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-         with:
-           persist-credentials: false
--      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-+      - uses: mark1russell7/template/.github/actions/setup-pnpm@07b6c23e2b9df1b144b41e230bf37f70a1f86c2c # main
-       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-         with:
-           node-version: 26
-           cache: pnpm
--      - run: pnpm install --frozen-lockfile
-+      - uses: mark1russell7/template/.github/actions/pnpm-install@e925b4eafad204447aa33c6073a737e81e16be57 # main
-       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-         with:
-           pattern: nightly-shard-*
-@@ -181,12 +181,12 @@ jobs:
-       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-         with:
-           persist-credentials: false
--      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-+      - uses: mark1russell7/template/.github/actions/setup-pnpm@07b6c23e2b9df1b144b41e230bf37f70a1f86c2c # main
-       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-         with:
-           node-version: 26
-           cache: pnpm
--      - run: pnpm install --frozen-lockfile
-+      - uses: mark1russell7/template/.github/actions/pnpm-install@e925b4eafad204447aa33c6073a737e81e16be57 # main
-       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-         with:
-           name: bench-${{ env.CORPUS }}
-@@ -217,12 +217,12 @@ jobs:
-       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-         with:
-           persist-credentials: false
--      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-+      - uses: mark1russell7/template/.github/actions/setup-pnpm@07b6c23e2b9df1b144b41e230bf37f70a1f86c2c # main
-       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-         with:
-           node-version: 26
-           cache: pnpm
--      - run: pnpm install --frozen-lockfile
-+      - uses: mark1russell7/template/.github/actions/pnpm-install@e925b4eafad204447aa33c6073a737e81e16be57 # main
-       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-         with:
-           name: bench-${{ env.CORPUS }}
-diff --git a/.github/workflows/exact.yml b/.github/workflows/exact.yml
-index 5cbb70c..65af233 100644
---- a/.github/workflows/exact.yml
-+++ b/.github/workflows/exact.yml
-@@ -44,13 +44,13 @@ jobs:
-       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-         with:
-           persist-credentials: false
--      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-+      - uses: mark1russell7/template/.github/actions/setup-pnpm@07b6c23e2b9df1b144b41e230bf37f70a1f86c2c # main
-       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-         with:
-           node-version: 26
-           cache: pnpm
-       # bench/exact.ts imports @mark1russell7/rigor-statistics at run time
--      - run: pnpm install --frozen-lockfile
-+      - uses: mark1russell7/template/.github/actions/pnpm-install@e925b4eafad204447aa33c6073a737e81e16be57 # main
-       - name: Check the inputs
-         run: |
-           [[ "$SIZES" =~ ^[0-9]+(,[0-9]+)*$ ]] || { echo "sizes must be whole numbers with commas, not '$SIZES'"; exit 1; }
 diff --git a/.github/workflows/global-place.yml b/.github/workflows/global-place.yml
 new file mode 100644
 index 0000000..9841b75
@@ -490,63 +227,10 @@ index 0000000..9841b75
 +        with:
 +          name: global-place
 +          path: ${{ runner.temp }}/global-place
-diff --git a/.github/workflows/gp-score.yml b/.github/workflows/gp-score.yml
-index 10cc7d0..616b8aa 100644
---- a/.github/workflows/gp-score.yml
-+++ b/.github/workflows/gp-score.yml
-@@ -43,12 +43,12 @@ jobs:
-       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-         with:
-           persist-credentials: false
--      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-+      - uses: mark1russell7/template/.github/actions/setup-pnpm@07b6c23e2b9df1b144b41e230bf37f70a1f86c2c # main
-       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-         with:
-           node-version: 26
-           cache: pnpm
--      - run: pnpm install --frozen-lockfile
-+      - uses: mark1russell7/template/.github/actions/pnpm-install@e925b4eafad204447aa33c6073a737e81e16be57 # main
-       - name: Check the inputs
-         run: |
-           [[ "$POPULATION" =~ ^[0-9]+$ ]] && [ "$POPULATION" -ge 8 ] && [ "$POPULATION" -le 512 ] || { echo "population out of range"; exit 1; }
-diff --git a/.github/workflows/near-rects.yml b/.github/workflows/near-rects.yml
-index a4f2a71..176e7d7 100644
---- a/.github/workflows/near-rects.yml
-+++ b/.github/workflows/near-rects.yml
-@@ -37,12 +37,12 @@ jobs:
-       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-         with:
-           persist-credentials: false
--      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-+      - uses: mark1russell7/template/.github/actions/setup-pnpm@07b6c23e2b9df1b144b41e230bf37f70a1f86c2c # main
-       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-         with:
-           node-version: 26
-           cache: pnpm
--      - run: pnpm install --frozen-lockfile
-+      - uses: mark1russell7/template/.github/actions/pnpm-install@e925b4eafad204447aa33c6073a737e81e16be57 # main
-       - name: Check the inputs
-         run: |
-           [[ "$SEEDS" =~ ^[0-9]+$ ]] && [ "$SEEDS" -ge 1 ] && [ "$SEEDS" -le 200 ] || { echo "seeds must be a whole number from 1 to 200"; exit 1; }
 diff --git a/.github/workflows/output-rows.yml b/.github/workflows/output-rows.yml
-index 260e50d..e6d6947 100644
+index 658b7f4..e6d6947 100644
 --- a/.github/workflows/output-rows.yml
 +++ b/.github/workflows/output-rows.yml
-@@ -21,12 +21,12 @@ jobs:
-       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-         with:
-           persist-credentials: false
--      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-+      - uses: mark1russell7/template/.github/actions/setup-pnpm@07b6c23e2b9df1b144b41e230bf37f70a1f86c2c # main
-       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-         with:
-           node-version: 26
-           cache: pnpm
--      - run: pnpm install --frozen-lockfile
-+      - uses: mark1russell7/template/.github/actions/pnpm-install@e925b4eafad204447aa33c6073a737e81e16be57 # main
-       - name: Compare the read with the table
-         working-directory: packages/packing
-         env:
 @@ -40,6 +40,13 @@ jobs:
          env:
            OUT: ${{ runner.temp }}/output-rows/fingerprints
@@ -561,65 +245,11 @@ index 260e50d..e6d6947 100644
        # A clean read of a strategy with whole rows, then the same read with half a position and with half a size. Each fault fails the check.
        - name: Flip test of the check
          working-directory: packages/packing
-@@ -63,12 +70,12 @@ jobs:
-       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-         with:
-           persist-credentials: false
--      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-+      - uses: mark1russell7/template/.github/actions/setup-pnpm@07b6c23e2b9df1b144b41e230bf37f70a1f86c2c # main
-       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-         with:
-           node-version: 26
-           cache: pnpm
--      - run: pnpm install --frozen-lockfile
-+      - uses: mark1russell7/template/.github/actions/pnpm-install@e925b4eafad204447aa33c6073a737e81e16be57 # main
-       - name: Compare the read with the table
-         working-directory: packages/packing
-         env:
-diff --git a/.github/workflows/paired-time.yml b/.github/workflows/paired-time.yml
-index 7943953..8e0338a 100644
---- a/.github/workflows/paired-time.yml
-+++ b/.github/workflows/paired-time.yml
-@@ -108,12 +108,12 @@ jobs:
-       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-         with:
-           persist-credentials: false
--      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-+      - uses: mark1russell7/template/.github/actions/setup-pnpm@07b6c23e2b9df1b144b41e230bf37f70a1f86c2c # main
-       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-         with:
-           node-version: 26
-       - name: Install
--        run: pnpm install --frozen-lockfile
-+        uses: mark1russell7/template/.github/actions/pnpm-install@e925b4eafad204447aa33c6073a737e81e16be57 # main
-       - name: Run the paired time test
-         run: |
-           [[ "$ARMS" =~ ^[a-z0-9][a-z0-9-]*(,[a-z0-9][a-z0-9-]*)*$ ]] || { echo "arms must be ids of a-z, 0-9 and hyphen with commas, not '$ARMS'"; exit 1; }
-@@ -162,12 +162,12 @@ jobs:
-       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-         with:
-           persist-credentials: false
--      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-+      - uses: mark1russell7/template/.github/actions/setup-pnpm@07b6c23e2b9df1b144b41e230bf37f70a1f86c2c # main
-       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-         with:
-           node-version: 26
-       - name: Install
--        run: pnpm install --frozen-lockfile
-+        uses: mark1russell7/template/.github/actions/pnpm-install@e925b4eafad204447aa33c6073a737e81e16be57 # main
-       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-         with:
-           pattern: paired-time-${{ inputs.corpus }}-${{ inputs.mode }}-run*
 diff --git a/.github/workflows/paired.yml b/.github/workflows/paired.yml
-index fc715cf..611cbf9 100644
+index d558b4e..611cbf9 100644
 --- a/.github/workflows/paired.yml
 +++ b/.github/workflows/paired.yml
-@@ -62,15 +62,20 @@ jobs:
-           ref: ${{ inputs.arm_b }}
-           path: arm-b
-           persist-credentials: false
--      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-+      - uses: mark1russell7/template/.github/actions/setup-pnpm@07b6c23e2b9df1b144b41e230bf37f70a1f86c2c # main
+@@ -66,11 +66,16 @@ jobs:
        - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
          with:
            node-version: 26
@@ -641,27 +271,8 @@ index fc715cf..611cbf9 100644
        - name: Run the paired test
          run: |
            [[ "$CORPUS" =~ ^[a-z0-9][a-z0-9.-]*$ ]] || { echo "corpus must be a-z, 0-9, dot and hyphen, not '$CORPUS'"; exit 1; }
-diff --git a/.github/workflows/portfolio-sets.yml b/.github/workflows/portfolio-sets.yml
-index 82fea03..76422cf 100644
---- a/.github/workflows/portfolio-sets.yml
-+++ b/.github/workflows/portfolio-sets.yml
-@@ -56,12 +56,12 @@ jobs:
-       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-         with:
-           persist-credentials: false
--      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-+      - uses: mark1russell7/template/.github/actions/setup-pnpm@07b6c23e2b9df1b144b41e230bf37f70a1f86c2c # main
-       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-         with:
-           node-version: 26
-           cache: pnpm
--      - run: pnpm install --frozen-lockfile
-+      - uses: mark1russell7/template/.github/actions/pnpm-install@e925b4eafad204447aa33c6073a737e81e16be57 # main
-       - name: Download the records of the run
-         env:
-           GH_TOKEN: ${{ github.token }}
 diff --git a/.github/workflows/predicates.yml b/.github/workflows/predicates.yml
-index 5f0ea3a..eb098e5 100644
+index 4e52f24..eb098e5 100644
 --- a/.github/workflows/predicates.yml
 +++ b/.github/workflows/predicates.yml
 @@ -1,6 +1,7 @@
@@ -685,7 +296,7 @@ index 5f0ea3a..eb098e5 100644
  
  permissions:
    contents: read
-@@ -40,17 +41,16 @@ jobs:
+@@ -40,7 +41,6 @@ jobs:
      timeout-minutes: 10
      outputs:
        cells: ${{ steps.plan.outputs.cells }}
@@ -693,18 +304,6 @@ index 5f0ea3a..eb098e5 100644
      steps:
        - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
          with:
-           persist-credentials: false
--      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-+      - uses: mark1russell7/template/.github/actions/setup-pnpm@07b6c23e2b9df1b144b41e230bf37f70a1f86c2c # main
-       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-         with:
-           node-version: 26
-           cache: pnpm
--      - run: pnpm install --frozen-lockfile
-+      - uses: mark1russell7/template/.github/actions/pnpm-install@e925b4eafad204447aa33c6073a737e81e16be57 # main
-       - name: Check the inputs and plan the matrix
-         id: plan
-         env:
 @@ -60,26 +60,18 @@ jobs:
          run: |
            [[ "$CORPUS" =~ ^[a-z0-9][a-z0-9.-]*$ ]] || { echo "corpus must be a-z, 0-9, dot and hyphen, not '$CORPUS'"; exit 1; }
@@ -737,21 +336,6 @@ index 5f0ea3a..eb098e5 100644
      timeout-minutes: 240
      strategy:
        fail-fast: false
-@@ -95,12 +87,12 @@ jobs:
-       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-         with:
-           persist-credentials: false
--      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-+      - uses: mark1russell7/template/.github/actions/setup-pnpm@07b6c23e2b9df1b144b41e230bf37f70a1f86c2c # main
-       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-         with:
-           node-version: 26
-           cache: pnpm
--      - run: pnpm install --frozen-lockfile
-+      - uses: mark1russell7/template/.github/actions/pnpm-install@e925b4eafad204447aa33c6073a737e81e16be57 # main
-       - name: Dump the near predicate inputs
-         run: node packages/packing/bench/main.ts predicates --corpus "$CORPUS" --strategies "$STRATEGY" --shard "$SHARD" --out "$RUNNER_TEMP/predicates/$NAME"
-       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
 @@ -111,13 +103,23 @@ jobs:
  
    merge:
@@ -809,80 +393,10 @@ index 5f0ea3a..eb098e5 100644
 -          parts=$({ ls -d "$RUNNER_TEMP"/parts/*/ 2>/dev/null || true; } | wc -l)
 -          echo "$parts parts of $COUNT jobs"
 -          [ "$parts" -eq "$COUNT" ] || { echo "::error::$parts parts of $COUNT jobs: the joined dump is not complete"; exit 1; }
-diff --git a/.github/workflows/profile.yml b/.github/workflows/profile.yml
-index 583f650..387cc9a 100644
---- a/.github/workflows/profile.yml
-+++ b/.github/workflows/profile.yml
-@@ -57,13 +57,13 @@ jobs:
-       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-         with:
-           persist-credentials: false
--      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-+      - uses: mark1russell7/template/.github/actions/setup-pnpm@07b6c23e2b9df1b144b41e230bf37f70a1f86c2c # main
-       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-         with:
-           node-version: 26
-           cache: pnpm
-       # bench/profile.ts imports @mark1russell7/layout-contract at run time
--      - run: pnpm install --frozen-lockfile
-+      - uses: mark1russell7/template/.github/actions/pnpm-install@e925b4eafad204447aa33c6073a737e81e16be57 # main
-       - name: Check the inputs
-         run: |
-           [[ "$CORPUS" =~ ^[a-z0-9][a-z0-9.-]*$ ]] || { echo "corpus must be a-z, 0-9, dot and hyphen, not '$CORPUS'"; exit 1; }
-diff --git a/.github/workflows/promotion.yml b/.github/workflows/promotion.yml
-index a7d419d..7321e32 100644
---- a/.github/workflows/promotion.yml
-+++ b/.github/workflows/promotion.yml
-@@ -110,13 +110,13 @@ jobs:
-       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-         with:
-           persist-credentials: false
--      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-+      - uses: mark1russell7/template/.github/actions/setup-pnpm@07b6c23e2b9df1b144b41e230bf37f70a1f86c2c # main
-       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-         with:
-           node-version: 26
-           cache: pnpm
-       # bench/main.ts imports @mark1russell7/layout-contract at run time
--      - run: pnpm install --frozen-lockfile
-+      - uses: mark1russell7/template/.github/actions/pnpm-install@e925b4eafad204447aa33c6073a737e81e16be57 # main
-       - name: Check the inputs
-         run: |
-           [[ "$TIME_CORPUS" =~ ^[a-z0-9][a-z0-9.-]*$ ]] || { echo "corpus must be a-z, 0-9, dot and hyphen, not '$TIME_CORPUS'"; exit 1; }
-@@ -163,12 +163,12 @@ jobs:
-       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-         with:
-           persist-credentials: false
--      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-+      - uses: mark1russell7/template/.github/actions/setup-pnpm@07b6c23e2b9df1b144b41e230bf37f70a1f86c2c # main
-       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-         with:
-           node-version: 26
-           cache: pnpm
--      - run: pnpm install --frozen-lockfile
-+      - uses: mark1russell7/template/.github/actions/pnpm-install@e925b4eafad204447aa33c6073a737e81e16be57 # main
-       - name: Download the records of the run
-         env:
-           GH_TOKEN: ${{ github.token }}
 diff --git a/.github/workflows/raster-nofit.yml b/.github/workflows/raster-nofit.yml
-index b9acb5f..c0fe005 100644
+index 3ce7893..c0fe005 100644
 --- a/.github/workflows/raster-nofit.yml
 +++ b/.github/workflows/raster-nofit.yml
-@@ -47,12 +47,12 @@ jobs:
-       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-         with:
-           persist-credentials: false
--      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-+      - uses: mark1russell7/template/.github/actions/setup-pnpm@07b6c23e2b9df1b144b41e230bf37f70a1f86c2c # main
-       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-         with:
-           node-version: 26
-           cache: pnpm
--      - run: pnpm install --frozen-lockfile
-+      - uses: mark1russell7/template/.github/actions/pnpm-install@e925b4eafad204447aa33c6073a737e81e16be57 # main
-       - name: Check the inputs
-         run: |
-           [[ "$SEEDS" =~ ^[0-9]+$ ]] && [ "$SEEDS" -ge 1 ] && [ "$SEEDS" -le 200 ] || { echo "seeds must be a whole number from 1 to 200, not '$SEEDS'"; exit 1; }
 @@ -69,6 +69,11 @@ jobs:
          run: |
            mkdir -p "$RUNNER_TEMP/raster-nofit"
@@ -1035,24 +549,9 @@ index 0000000..49e8db5
 +            gh pr create --draft -R "$GITHUB_REPOSITORY" --base main --head "$branch" --title "feat(select): the table of select from the run $RUN" --body-file "$RUNNER_TEMP/body.md"
 +          fi
 diff --git a/.github/workflows/site-check.yml b/.github/workflows/site-check.yml
-index ad354ee..2d6c605 100644
+index 6a2d2da..2d6c605 100644
 --- a/.github/workflows/site-check.yml
 +++ b/.github/workflows/site-check.yml
-@@ -31,12 +31,12 @@ jobs:
-         with:
-           persist-credentials: false
-           fetch-depth: 2
--      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-+      - uses: mark1russell7/template/.github/actions/setup-pnpm@07b6c23e2b9df1b144b41e230bf37f70a1f86c2c # main
-       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-         with:
-           node-version: 26
-           cache: pnpm
--      - run: pnpm install --frozen-lockfile
-+      - uses: mark1russell7/template/.github/actions/pnpm-install@e925b4eafad204447aa33c6073a737e81e16be57 # main
-       # The same template commit as pages.yml and ci.yml
-       - uses: mark1russell7/template/.github/actions/setup-playwright@7f9cc26fd0c61c13c0ab4d70aedb963a176d8d41 # main
-         with:
 @@ -94,16 +94,24 @@ jobs:
            mkdir -p "$data"
            cp packages/site/data/* "$data/"
@@ -1084,7 +583,7 @@ index ad354ee..2d6c605 100644
          run: pnpm --filter @packing/site run render-check
        - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
 diff --git a/.github/workflows/site-data.yml b/.github/workflows/site-data.yml
-index 793515b..de3f431 100644
+index ecabe76..de3f431 100644
 --- a/.github/workflows/site-data.yml
 +++ b/.github/workflows/site-data.yml
 @@ -37,11 +37,13 @@ defaults:
@@ -1103,22 +602,7 @@ index 793515b..de3f431 100644
      runs-on: ubuntu-latest
      timeout-minutes: 30
      permissions:
-@@ -57,19 +59,20 @@ jobs:
-           # The snapshots read the tags and the dates of the commits.
-           fetch-depth: 0
-           persist-credentials: false
--      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-+      - uses: mark1russell7/template/.github/actions/setup-pnpm@07b6c23e2b9df1b144b41e230bf37f70a1f86c2c # main
-       # This job has no dependency cache. It downloads the artifacts of other runs in the context of the default branch,
-       # and each branch reads a cache that this context writes. A clean install keeps a bad artifact out of each cache.
-       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-         with:
-           node-version: 26
--      - run: pnpm install --frozen-lockfile
-+      - uses: mark1russell7/template/.github/actions/pnpm-install@e925b4eafad204447aa33c6073a737e81e16be57 # main
-       - name: Write the files from the runs
-         id: write
-         env:
+@@ -70,6 +72,7 @@ jobs:
            GH_TOKEN: ${{ github.token }}
            RUNS: ${{ inputs.runs }}
            WEEKLY_RUN: ${{ github.event.workflow_run.id }}
@@ -1213,46 +697,8 @@ index 793515b..de3f431 100644
            cp -R "$RUNNER_TEMP/out/." .
            git add -A
            if git diff --cached --quiet; then echo "The runs give no change."; exit 0; fi
-diff --git a/.github/workflows/size-gate.yml b/.github/workflows/size-gate.yml
-index d21626c..2c68338 100644
---- a/.github/workflows/size-gate.yml
-+++ b/.github/workflows/size-gate.yml
-@@ -21,12 +21,12 @@ jobs:
-       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-         with:
-           persist-credentials: false
--      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-+      - uses: mark1russell7/template/.github/actions/setup-pnpm@07b6c23e2b9df1b144b41e230bf37f70a1f86c2c # main
-       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-         with:
-           node-version: 26
-           cache: pnpm
--      - run: pnpm install --frozen-lockfile
-+      - uses: mark1russell7/template/.github/actions/pnpm-install@e925b4eafad204447aa33c6073a737e81e16be57 # main
-       # The gate measures the published files in build/, so it builds them first
-       - name: Build the package
-         run: pnpm --filter @mark1russell7/packing build
-diff --git a/.github/workflows/skyline-equal.yml b/.github/workflows/skyline-equal.yml
-index c4d4c6b..92d059d 100644
---- a/.github/workflows/skyline-equal.yml
-+++ b/.github/workflows/skyline-equal.yml
-@@ -19,12 +19,12 @@ jobs:
-       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-         with:
-           persist-credentials: false
--      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-+      - uses: mark1russell7/template/.github/actions/setup-pnpm@07b6c23e2b9df1b144b41e230bf37f70a1f86c2c # main
-       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-         with:
-           node-version: 26
-           cache: pnpm
--      - run: pnpm install --frozen-lockfile
-+      - uses: mark1russell7/template/.github/actions/pnpm-install@e925b4eafad204447aa33c6073a737e81e16be57 # main
-       - name: Compare the runs with the cell scan
-         working-directory: packages/packing
-         run: node --no-warnings bench/skyline-equal.ts --cases 20000
 diff --git a/.github/workflows/skyline-width.yml b/.github/workflows/skyline-width.yml
-index a4b461f..6bbb580 100644
+index eaa0190..6bbb580 100644
 --- a/.github/workflows/skyline-width.yml
 +++ b/.github/workflows/skyline-width.yml
 @@ -1,8 +1,9 @@
@@ -1277,27 +723,7 @@ index a4b461f..6bbb580 100644
              .github/workflows/skyline-width.yml
  
    read:
-@@ -69,22 +72,27 @@ jobs:
-           persist-credentials: false
-           ref: ${{ github.event.pull_request.base.sha }}
-           path: .base
--      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-+      - uses: mark1russell7/template/.github/actions/setup-pnpm@07b6c23e2b9df1b144b41e230bf37f70a1f86c2c # main
-       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-         with:
-           node-version: 26
-           cache: pnpm
--      - run: pnpm install --frozen-lockfile
-+      - uses: mark1russell7/template/.github/actions/pnpm-install@e925b4eafad204447aa33c6073a737e81e16be57 # main
-       - name: Install the base commit
-         if: github.event_name == 'pull_request'
--        run: pnpm install --frozen-lockfile --dir .base
-+        uses: mark1russell7/template/.github/actions/pnpm-install@e925b4eafad204447aa33c6073a737e81e16be57 # main
-+        with:
-+          args: --frozen-lockfile --dir .base
-       - name: Read the time against the width
-         env:
-           BASE_ARGS: ${{ github.event_name == 'pull_request' && format('--base {0}/.base', github.workspace) || '' }}
+@@ -86,7 +89,10 @@ jobs:
            ENTRIES: ${{ inputs.entries }}
            COUNTS: ${{ inputs.counts || '10,100,1000' }}
          # BASE_ARGS has no space in its folder on a runner, so the shell splits it into 2 words.
@@ -1309,81 +735,6 @@ index a4b461f..6bbb580 100644
        - name: Test the read
          if: always()
          working-directory: packages/packing
-@@ -112,13 +120,15 @@ jobs:
-           persist-credentials: false
-           ref: ${{ github.event.pull_request.base.sha }}
-           path: .base
--      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-+      - uses: mark1russell7/template/.github/actions/setup-pnpm@07b6c23e2b9df1b144b41e230bf37f70a1f86c2c # main
-       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-         with:
-           node-version: 26
-           cache: pnpm
--      - run: pnpm install --frozen-lockfile
--      - run: pnpm install --frozen-lockfile --dir .base
-+      - uses: mark1russell7/template/.github/actions/pnpm-install@e925b4eafad204447aa33c6073a737e81e16be57 # main
-+      - uses: mark1russell7/template/.github/actions/pnpm-install@e925b4eafad204447aa33c6073a737e81e16be57 # main
-+        with:
-+          args: --frozen-lockfile --dir .base
-       - name: Compare the outputs with the base commit
-         working-directory: packages/packing
-         run: node --no-warnings bench/skyline-equal.ts --base "$GITHUB_WORKSPACE/.base" --out "$RUNNER_TEMP/base/skyline-base.json" | tee -a "$GITHUB_STEP_SUMMARY"
-diff --git a/.github/workflows/time-gate.yml b/.github/workflows/time-gate.yml
-index 42dcd68..e4a728d 100644
---- a/.github/workflows/time-gate.yml
-+++ b/.github/workflows/time-gate.yml
-@@ -84,12 +84,12 @@ jobs:
-       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-         with:
-           persist-credentials: false
--      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-+      - uses: mark1russell7/template/.github/actions/setup-pnpm@07b6c23e2b9df1b144b41e230bf37f70a1f86c2c # main
-       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-         with:
-           node-version: 26
-       - name: Install
--        run: pnpm install --frozen-lockfile
-+        uses: mark1russell7/template/.github/actions/pnpm-install@e925b4eafad204447aa33c6073a737e81e16be57 # main
-       - name: Run the paired time test of the gate and apply the gate
-         id: gate
-         env:
-@@ -158,7 +158,7 @@ jobs:
-         if: ${{ steps.first.outputs.verdict == 'cannot-decide' }}
-         with:
-           persist-credentials: false
--      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-+      - uses: mark1russell7/template/.github/actions/setup-pnpm@07b6c23e2b9df1b144b41e230bf37f70a1f86c2c # main
-         if: ${{ steps.first.outputs.verdict == 'cannot-decide' }}
-       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-         if: ${{ steps.first.outputs.verdict == 'cannot-decide' }}
-@@ -166,7 +166,7 @@ jobs:
-           node-version: 26
-       - name: Install
-         if: ${{ steps.first.outputs.verdict == 'cannot-decide' }}
--        run: pnpm install --frozen-lockfile
-+        uses: mark1russell7/template/.github/actions/pnpm-install@e925b4eafad204447aa33c6073a737e81e16be57 # main
-       - name: Run the gate a second time, and fail a second noisy run
-         if: ${{ steps.first.outputs.verdict == 'cannot-decide' }}
-         env:
-diff --git a/.github/workflows/treemap-literature.yml b/.github/workflows/treemap-literature.yml
-index 0d053b6..c0cae6c 100644
---- a/.github/workflows/treemap-literature.yml
-+++ b/.github/workflows/treemap-literature.yml
-@@ -35,12 +35,12 @@ jobs:
-       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-         with:
-           persist-credentials: false
--      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-+      - uses: mark1russell7/template/.github/actions/setup-pnpm@07b6c23e2b9df1b144b41e230bf37f70a1f86c2c # main
-       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-         with:
-           node-version: 26
-           cache: pnpm
--      - run: pnpm install --frozen-lockfile
-+      - uses: mark1russell7/template/.github/actions/pnpm-install@e925b4eafad204447aa33c6073a737e81e16be57 # main
-       - name: Compare the treemaps with the published tables
-         working-directory: packages/packing
-         run: node bench/treemap-literature.ts --trials "$TRIALS" --steps "$STEPS" --out "$RUNNER_TEMP/treemap-literature" >> "$GITHUB_STEP_SUMMARY"
 diff --git a/packages/packing/bench/adversary.test.ts b/packages/packing/bench/adversary.test.ts
 index 4ecd14d..899e291 100644
 --- a/packages/packing/bench/adversary.test.ts
