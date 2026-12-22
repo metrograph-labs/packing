@@ -26,11 +26,22 @@ import { EVOLVED_SCORE_IDS, type MaxRectsEvolvedOptions } from "./maxrects-evolv
 import { GLOBAL_PLACE_DEPTH, GLOBAL_PLACE_ROUNDS, GLOBAL_PLACE_WINDOW, type GlobalPlaceOptions } from "./global-place.ts";
 import { WIDTH_REDUCTION_TRIALS, WIDTH_REDUCTION_WIDTHS, type WidthReductionOptions } from "./width-reduction.ts";
 import type { ShelfOnlineOptions } from "./shelf-online.ts";
+import { FLEX_ALIGN, FLEX_JUSTIFY, type FlexWrapOptions } from "./flex-wrap.ts";
+import type { ShelfHarmonicOptions } from "./shelf-harmonic.ts";
+import type { ShelfLookaheadOptions } from "./shelf-lookahead.ts";
+import type { RankMaxRectsOptions } from "./rank-maxrects.ts";
+import { JUSTIFIED_METHODS } from "./justified-rows.ts";
+import { TREEMAP_VORONOI_DEFAULTS } from "./treemap-voronoi.ts";
+import type { WordSpiralOptions } from "./word-spiral.ts";
 import type { BestFitStrategyOptions, BottomLeftStrategyOptions } from "./bottom-left-strategy.ts";
 import type { BinaryHeightOptions } from "./binary-height.ts";
 import { EXACT_STRIP_MAX_ITEMS, EXACT_STRIP_MAX_SIDE, type ExactStripOptions } from "./exact-strip.ts";
 import type { ForceStrategyOptions } from "./force.ts";
 import { GUILLOTINE_CHOICES, GUILLOTINE_SPLITS } from "./guillotine.ts";
+import { FRONT_CHAIN_ORDERS, type FrontChainOptions } from "./front-chain.ts";
+import { LEGALIZE_ORDERS, type LegalizeNearOptions } from "./legalize-near.ts";
+import type { PolygonBlfOptions } from "./polygon-blf.ts";
+import type { PolygonGlsOptions } from "./polygon-gls.ts";
 import { HOLE_DEGREE_MAX_STEPS, type HoleDegreeStrategyOptions } from "./hole-degree.ts";
 import type { GuillotineStrategyOptions, LayoutStrategyOptions, MaxRectsStrategyOptions, SkylineStrategyOptions } from "./layout-strategy.ts";
 import { MAXRECTS_RULES } from "./maxrects.ts";
@@ -54,13 +65,13 @@ import { SHELF_FITS } from "./shelf.ts";
 import { SKYLINE_RULES } from "./skyline.ts";
 import { WALK_ACCEPTS, WALK_MOVES } from "./walk-rules.ts";
 import {
-  MASONRY_METHOD_IDS,
+  GRID_TEMPLATE_PAGE, MASONRY_METHOD_IDS,
   STANDALONE_MAX_ITEMS,
   TREEMAP_METHOD_IDS,
   TREEMAP_PIVOT_IDS,
-  type MasonryStrategyOptions,
+  type FlexGrowStrategyOptions, type GridTemplateStrategyOptions, type JustifiedRowsStrategyOptions, type MasonryStrategyOptions,
   type SideAnchorStrategyOptions,
-  type TreemapStrategyOptions,
+  type TreemapStrategyOptions, type TreemapVoronoiStrategyOptions,
 } from "./standalone-strategies.ts";
 import { allStrategies, strategy } from "./strategy-list.ts";
 
@@ -414,6 +425,58 @@ const SCHEMAS: Readonly<Record<string, Readonly<Record<string, AnyOption>>>> = {
       when: { param: "method", in: ["pivot-split"] },
     },
   } satisfies OptionSchema<TreemapStrategyOptions>,
+  "flex-wrap": {
+    justify: { type: "enum", describe: "The rule for the space that is left in each row.", values: FLEX_JUSTIFY, default: "start" },
+    align: { type: "enum", describe: "The place of each box in the height of its row.", values: FLEX_ALIGN, default: "start" },
+  } satisfies OptionSchema<FlexWrapOptions>,
+  "flex-grow": {
+    share: { type: "enum", describe: "The share of each box in the free width of its row.", values: ["equal", "width"], default: "equal" },
+  } satisfies OptionSchema<FlexGrowStrategyOptions>,
+  "justified-rows": {
+    method: { type: "enum", describe: "The rule of the row breaks.", values: JUSTIFIED_METHODS, default: "greedy" },
+  } satisfies OptionSchema<JustifiedRowsStrategyOptions>,
+  "ragged-breaks": {},
+  "rows-stack": {},
+  "shelf-harmonic": {
+    r: { type: "number", describe: "The ratio of the heights of two classes of shelves that follow each other.", min: 0.1, max: 0.9, default: 0.5 },
+    classes: { type: "integer", describe: "The count of the classes of width.", min: 2, max: 64, default: 6 },
+  } satisfies OptionSchema<ShelfHarmonicOptions>,
+  "shelf-lookahead": {
+    k: { type: "integer", describe: "The size of the window. A row can leave at most this count less 1 boxes for a later row.", min: 1, max: 64, default: 4 },
+    cost: { type: "number", describe: "The cost of each box that a row leaves for a later row.", min: 0, max: 1, default: 0.02 },
+  } satisfies OptionSchema<ShelfLookaheadOptions>,
+  "rank-maxrects": {
+    weight: { type: "number", describe: "The cost of a place in the wrong reading order, in mean heights of a box.", min: 0, max: 1000, default: 20 },
+  } satisfies OptionSchema<RankMaxRectsOptions>,
+  "reverse-fit": {},
+  steinberg: {},
+  insertion: {},
+  "grid-template": {
+    page: { type: "number", describe: "The height of a page as a share of the width of the strip.", min: 0.1, max: 10, scale: "log", default: GRID_TEMPLATE_PAGE },
+    pageCost: { type: "number", describe: "The cost of each page against the free area of the pages.", min: 0, max: 100, default: 1 },
+  } satisfies OptionSchema<GridTemplateStrategyOptions>,
+  "treemap-shelf": {},
+  "treemap-voronoi": {
+    maxIterations: { type: "integer", describe: "The largest count of the iterations.", min: 1, max: 1000, scale: "log", default: TREEMAP_VORONOI_DEFAULTS.maxIterations },
+  } satisfies OptionSchema<TreemapVoronoiStrategyOptions>,
+  "word-spiral": {
+    step: { type: "number", describe: "The space between two turns of the spiral.", min: 0.01, max: 4096, scale: "log", ...none("derived", "Without a step, the strategy uses half of the shortest side of the items.") },
+  } satisfies OptionSchema<WordSpiralOptions>,
+  "polygon-blf": {
+    trials: { type: "integer", describe: "The count of the orders that the search packs. The first order is the shapes by their area.", min: 1, max: 1024, scale: "log" },
+    seed: SEED,
+  } satisfies OptionSchema<PolygonBlfOptions>,
+  "polygon-gls": {
+    passes: { type: "integer", describe: "The count of the passes over the shapes that overlap. With 0, the first layout is the result.", min: 0, max: 4096 },
+    trials: { type: "integer", describe: "The count of the orders of the first layout.", min: 1, max: 1024, scale: "log", default: 32 },
+    seed: SEED,
+  } satisfies OptionSchema<PolygonGlsOptions>,
+  "front-chain": {
+    order: { type: "enum", describe: "The order of the circles from the center.", values: FRONT_CHAIN_ORDERS, default: "radius" },
+  } satisfies OptionSchema<FrontChainOptions>,
+  legalize: {
+    order: { type: "enum", describe: "The order of the boxes that have a place in the base layout.", values: LEGALIZE_ORDERS, default: "x" },
+  } satisfies OptionSchema<LegalizeNearOptions>,
   "side-anchors": {
     first: { type: "object", describe: "One anchor for the first item of the input.", ...none("unset", "Without it, only the option anchors holds anchors.") },
     strategy: { type: "strategy", describe: "The member that packs the other items.", kinds: ["single"], optionsKey: "strategyOptions", optIn: false, default: "maxrects" },
@@ -472,6 +535,25 @@ const DESCRIBES: Readonly<Record<string, string>> = {
   "raster-nofit": "This strategy puts shapes on a grid, and it searches the orders of the items.",
   masonry: "This strategy puts each box in a column, for a layout of equal columns.",
   treemap: "This strategy gives each box a cell with an area in proportion to its own area.",
+  "flex-wrap": "This strategy puts the boxes in rows in the reading order, as a CSS flex container that wraps.",
+  "flex-grow": "This strategy is flex-wrap, and the boxes that can be wider take the free width of their row.",
+  "justified-rows": "This strategy makes rows of the full width, as a gallery of photos.",
+  "ragged-breaks": "This strategy packs a strip into rows in the reading order, with the most even right edge.",
+  "rows-stack": "This strategy packs rows in the reading order, and it stacks the next box under a low box where it fits.",
+  "shelf-harmonic": "This strategy packs a strip online, with one open shelf for each class of width and height.",
+  "shelf-lookahead": "This strategy fills each row from a small window of the reading order.",
+  "rank-maxrects": "This strategy is maxrects for a strip, with the reading order in the score of each place.",
+  "reverse-fit": "This strategy packs a strip with the algorithm of Schiermeyer, with a proved bound of 2 times the optimum.",
+  steinberg: "This strategy packs a strip with the algorithm of Steinberg, with a proved bound of 2 times the lower bound.",
+  insertion: "This strategy adds the boxes to a slicing tree one at a time, at the place that adds the least height.",
+  "grid-template": "This strategy splits the reading order into pages, and it gives each page the grid template that fits best.",
+  "treemap-shelf": "This strategy takes the groups of a squarified treemap, and it puts each group on shelves.",
+  "treemap-voronoi": "This strategy puts each box in a cell of a Voronoi treemap. The cells grow until each box fits.",
+  "word-spiral": "This strategy puts the boxes around a center, as the words of a word cloud.",
+  "polygon-blf": "This strategy puts each shape at its lowest free place, with exact no-fit polygons.",
+  "polygon-gls": "This strategy makes a strip of shapes shorter, then it moves the shapes until no two overlap.",
+  "front-chain": "This strategy puts each circle against the chain of the circles before it, with no search.",
+  legalize: "This strategy keeps an earlier layout. Each box goes to the free place nearest to its old place.",
   "side-anchors": "This strategy keeps the anchored items at their sides, and a member packs the other items.",
 };
 
@@ -492,6 +574,10 @@ const LIMITS: Readonly<Record<string, Readonly<Record<string, CatalogLimit>>>> =
   "learned-order": STANDALONE_LIMIT,
   "phi-nlp": STANDALONE_LIMIT,
   "raster-nofit": STANDALONE_LIMIT,
+  "polygon-blf": STANDALONE_LIMIT,
+  "polygon-gls": STANDALONE_LIMIT,
+  "treemap-voronoi": STANDALONE_LIMIT,
+  "word-spiral": STANDALONE_LIMIT,
 };
 
 /** The notes of the determinism claim, by id. */

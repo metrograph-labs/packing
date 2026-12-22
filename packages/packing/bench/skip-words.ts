@@ -33,6 +33,23 @@ const SHAPES: readonly string[] = ["circle", "convex", "ellipse", "holes", "poly
 export const SKIP_ROWS: readonly SkipRow[] = [
   {
     entries: [
+      "polygon-blf",
+      "polygon-gls",
+      "legalize",
+      "flex-wrap",
+      "flex-grow",
+      "justified-greedy",
+      "justified-linear-partition",
+      "justified-line-break",
+      "ragged-breaks",
+      "rows-stack",
+      "shelf-harmonic",
+      "shelf-lookahead",
+      "rank-maxrects",
+      "reverse-fit",
+      "steinberg",
+      "insertion",
+      "grid-template",
       "beam",
       "binary-height",
       "exact-strip",
@@ -73,7 +90,7 @@ export const SKIP_ROWS: readonly SkipRow[] = [
     why: "The strategy `push` changes an earlier layout. An offline input has no earlier layout. Item k159 reads it on a chain of changes.",
   },
   {
-    entries: ["treemap-hilbert", "treemap-moore", "treemap-pivot-middle", "treemap-pivot-size", "treemap-pivot-split", "treemap-slice-dice", "treemap-spiral", "treemap-squarified", "treemap-strip"],
+    entries: ["treemap-hilbert", "treemap-moore", "treemap-pivot-middle", "treemap-pivot-size", "treemap-pivot-split", "treemap-slice-dice", "treemap-spiral", "treemap-squarified", "treemap-strip", "treemap-shelf", "treemap-voronoi"],
     reasons: SHAPES,
     word: "other algorithm",
     why: "A treemap cuts a rectangle into cells. This shape needs another partition, for example a Voronoi treemap or a circle treemap.",
@@ -83,6 +100,12 @@ export const SKIP_ROWS: readonly SkipRow[] = [
     reasons: SHAPES,
     word: "not done",
     why: "The decoder reads one skyline of a rectangle, and `FreeSpace` knows each shape.",
+  },
+  {
+    entries: ["word-spiral"],
+    reasons: SHAPES,
+    word: "not done",
+    why: "The spiral has a test against the placed boxes only. A test against the outline gives the form.",
   },
   {
     entries: ["best-fit", "best-fit-short", "best-fit-tall"],

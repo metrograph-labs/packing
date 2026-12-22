@@ -1,7 +1,7 @@
 // The strategies of the demo and the controls of their options. The lists come from the registry and from the entries of
 // the benchmark. The sync test `sync.test.ts` fails when a list on a page differs from them.
 
-import { BEST_FIT_SIDES, BOTTOM_LEFT_RULES, COMPACT_DIRECTIONS, composites, EVOLVED_SCORE_IDS, GUILLOTINE_CHOICES, GUILLOTINE_SPLITS, MASONRY_METHOD_IDS, MAXRECTS_RULES, RESTART_PERTURBS, RUIN_KINDS, shapeStrategies, SHELF_FITS, sideAnchorsStrategy, SKYLINE_RULES, SORT_ORDERS, standaloneStrategies, strategies, strategy, TREEMAP_METHOD_IDS, WALK_ACCEPTS, WALK_MOVES, type AnchorSide, type Strategy } from "@mark1russell7/packing";
+import { BEST_FIT_SIDES, BOTTOM_LEFT_RULES, COMPACT_DIRECTIONS, composites, EVOLVED_SCORE_IDS, FLEX_ALIGN, FLEX_JUSTIFY, FRONT_CHAIN_ORDERS, GUILLOTINE_CHOICES, GUILLOTINE_SPLITS, JUSTIFIED_METHODS, LEGALIZE_ORDERS, MASONRY_METHOD_IDS, MAXRECTS_RULES, RESTART_PERTURBS, RUIN_KINDS, shapeStrategies, SHELF_FITS, sideAnchorsStrategy, SKYLINE_RULES, SORT_ORDERS, standaloneStrategies, strategies, strategy, TREEMAP_METHOD_IDS, WALK_ACCEPTS, WALK_MOVES, type AnchorSide, type Strategy } from "@mark1russell7/packing";
 import { ENTRIES, isComposite, STANDALONE_IDS, type BenchEntry } from "@mark1russell7/packing/bench/entries";
 
 /** This constant lists each strategy of `allStrategies`: the single strategies, the strategies of one shape kind, the standalone strategies, then the composite strategies. */
@@ -38,6 +38,11 @@ export const STRATEGY_SETS: Readonly<Record<string, Readonly<Record<string, read
   "bottom-left": { rule: BOTTOM_LEFT_RULES },
   masonry: { method: MASONRY_METHOD_IDS },
   treemap: { method: TREEMAP_METHOD_IDS },
+  "front-chain": { order: FRONT_CHAIN_ORDERS },
+  legalize: { order: LEGALIZE_ORDERS },
+  "flex-wrap": { justify: FLEX_JUSTIFY, align: FLEX_ALIGN },
+  "flex-grow": { share: ["equal", "width"] },
+  "justified-rows": { method: JUSTIFIED_METHODS },
 };
 
 /** The limits of each option with a number value, by the name of the option. */

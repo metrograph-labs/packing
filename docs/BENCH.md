@@ -311,13 +311,13 @@ An operator of `packSpace` is one mechanism at one stage. A value of a param is 
 
 - The base config of an operator is the first named config with its option, and each param of the option has its default.
 - A variant changes one param of the base config. A number param has 3 levels: its ends and its middle. A param that reads a clock gives no variant.
-- Each config packs the probes of the output fingerprints with 20 items or fewer: 91 probes.
+- Each config packs the probes of the output fingerprints with 20 items or fewer: 93 probes.
 - The verdict comes from `distinctness` of `@mark1russell7/strategy-space`, and the count comes from `distinctCount`. This package adds no verdict.
 - The gate gets only the operators that pack at least one probe that the variant packs too. For example, `hole-degree` packs only circles, so it has no output to compare with a shelf. Without this rule, the count is 65, because most placement variants read `no-read`.
 
-On 2026-12-22, 115 of 152 variants are distinct. 28 variants are the same as an operator, 8 have no read, and 1 repeats another variant. A variant that reads `same` does nothing on small probes. For example, `tabu.tenure` of 32 or 64 has no effect there.
+On 2026-12-22, 166 of 261 variants are distinct. 44 variants are the same as an operator, 49 have no read, and 2 repeat another variant. A variant that reads `same` does nothing on small probes. For example, `tabu.tenure` of 32 or 64 has no effect there.
 
-The script writes `packages/site/data/distinct-variants.json`, with the verdict of each variant. The job `rows` of `output-rows.yml` compares the file with a new read. A read takes approximately 1 minute.
+The script writes `packages/site/data/distinct-variants.json`, with the verdict of each variant. The job `rows` of `output-rows.yml` compares the file with a new read. A read takes approximately 2 minutes.
 
 ```sh
 node --no-warnings bench/variants.ts            # Writes the file
@@ -2801,11 +2801,12 @@ The section `#coverage` of the results page reads `packages/site/data/coverage.j
 
 ## The row legalizer
 
-`bench/legalize.ts` compares three arms on the chains of `change-walk` (roadmap item k82). The counts are 20 and 60, the steps are 1 to 5, and the seeds are 1 to 10. Each arm starts from `rows` on step 0.
+`bench/legalize.ts` compares seven arms on the chains of `change-walk` (roadmap item k82). The counts are 20 and 60, the steps are 1 to 5, and the seeds are 1 to 10. Each arm starts from `rows` on step 0.
 
 - `fresh` packs each step again with `rows`.
 - `legalizeRows` starts each step from the layout of the step before it.
 - `Tetris` is the same code with `placeRow: false`.
+- `near-x`, `near-y`, `near-area` and `near-rank` are `legalizeNear` with each order.
 
 A value of this table is the mean of the 100 chains of a kind. `moved` and `distance` come from `pack.stability.*`. The height is the height at step 5.
 
@@ -2823,13 +2824,121 @@ A value of this table is the mean of the 100 chains of a kind. `moved` and `dist
 | `Tetris` | remove | 0 | 0 | 125.6 |
 | `Tetris` | resize | 0.104 | 0.0031 | 159.2 |
 | `Tetris` | reorder | 0 | 0 | 126.7 |
+| `near-x` | resize | 0.088 | 0.0029 | 145.4 |
+| `near-y` | resize | 0.052 | 0.0020 | 146.2 |
+| `near-area` | resize | 0.040 | 0.0023 | 143.8 |
+| `near-rank` | resize | 0.035 | 0.0026 | 152.5 |
+| each `near` | add | 0 | 0 | 171.9 |
+| each `near` | remove | 0 | 0 | 125.6 |
+| each `near` | reorder | 0 | 0 | 126.7 |
 
 - Over add, remove and resize, `legalizeRows` moves 0.267 of the share of `fresh`.
-- All 400 steps have 0 breaks and no overflow.
+- All 400 steps of each legalizer have 0 breaks and no overflow.
+- `legalizeNear` moves no box for a new box, because a new box goes in the free space or under the layout. Its height after add is that of `legalizeRows` within 1 %.
+- After a resize, each order of `legalizeNear` moves a smaller share of the boxes than `legalizeRows`, and three of the four orders are also lower. `area` has the least height and `y` the least distance.
 - `placeRow` gives 0.963 of the distance of `Tetris`. The paper reports 0.68 on circuits, and that claim does not transfer here. The main gain of `placeRow` here is the height after add: 170.7 against 232.6.
 - The mean height over the four edits is 1.142 times the height of `fresh`. Add is the largest cost: 1.240 times `fresh`.
 
 These values are from one bench on made-up chains, and they have no interval. `pack.time.ms` is not a part of this bench.
+
+## The strategies of the zoo
+
+`bench/zoo.ts` measures the strategies of roadmap item k9 on the classes I to X of the literature, up to 100 boxes. A geometry is not a time, so any computer can start it.
+
+```bash
+node bench/zoo.ts --out <file.json> [--entries flex-wrap,steinberg] [--most 100]
+```
+
+The area is the area of the layout over the area of the boxes, so 1 is a layout with no free space. The first table has 250 strips of `pack-classes-v1`. The first three rows are known packers.
+
+| Entry | Area, mean | Area, 90 percent | Pairs in the wrong order |
+| --- | --- | --- | --- |
+| `shelf` | 1.290 | 1.395 | 0.496 |
+| `shelf-breaks` | 1.585 | 1.814 | 0.000 |
+| `maxrects-bl` | 1.145 | 1.258 | 0.498 |
+| `flex-wrap` | 1.643 | 1.902 | 0.000 |
+| `flex-grow` | 1.643 | 1.902 | 0.000 |
+| `justified-greedy` | 3.112 | 5.826 | 0.000 |
+| `ragged-breaks` | 1.647 | 1.909 | 0.000 |
+| `rows-stack` | 1.581 | 1.786 | 0.001 |
+| `shelf-harmonic` | 2.423 | 3.183 | 0.151 |
+| `shelf-lookahead` | 1.412 | 1.606 | 0.033 |
+| `rank-maxrects` | 1.161 | 1.271 | 0.468 |
+| `reverse-fit` | 1.269 | 1.364 | 0.404 |
+| `steinberg` | 1.640 | 1.955 | 0.499 |
+| `insertion` | 1.306 | 1.496 | 0.320 |
+| `grid-template` | 3.296 | 4.813 | 0.000 |
+
+- `reverse-fit` and `insertion` are near to `shelf`. `reverse-fit` is the best of the packers with a proved bound of 2.
+- `rank-maxrects` is 0.016 above `maxrects-bl`, and it has 3 points fewer pairs in the wrong order.
+- `rows-stack` is the lowest of the packers that keep the breaks of the reading order. `shelf-breaks` is second.
+- `ragged-breaks` has an even right edge as its goal, not a low height. It is no lower than `flex-wrap`.
+- `justified-greedy` and `grid-template` lose here. The boxes have no `resize`, so a row cannot fill its width, and the templates fit cards of one kind.
+- `flex-grow` gives the layout of `flex-wrap`, because no box of the classes can be wider.
+
+The second table has 500 inputs of `pack-classes-free-v1` with a free width and a free height.
+
+| Entry | Area, mean | Area, 90 percent | Pairs in the wrong order |
+| --- | --- | --- | --- |
+| `maxrects-bl` | 1.074 | 1.123 | 0.498 |
+| `masonry-shortest` | 2.102 | 2.682 | 0.057 |
+| `treemap-squarified` | 45.110 | 102.824 | 0.507 |
+| `masonry-differencing` | 1.994 | 2.572 | 0.108 |
+| `columns-css-balance` | 2.080 | 2.761 | 0.311 |
+| `css-grid-lanes` | 2.102 | 2.682 | 0.058 |
+| `css-grid-sparse` | 3.973 | 4.743 | 0.000 |
+| `treemap-shelf` | 2.468 | 3.127 | 0.510 |
+| `treemap-voronoi` | 18.438 | 32.354 | 0.498 |
+| `word-spiral` | 1.389 | 1.492 | 0.504 |
+
+- `word-spiral` is the best of the new entries. It is far above `maxrects-bl`.
+- `masonry-differencing` has less area than `masonry-shortest`, with two times the share of the pairs in the wrong order.
+- `css-grid-lanes` gives the area of `masonry-shortest`. `css-grid-sparse` keeps the order and has the most area of the column layouts.
+- The two treemaps with one cell for each box lose, because the smallest cell sets the scale of the map. `treemap-voronoi` has 0.41 times the area of `treemap-squarified`.
+
+Each layout of the two tables has 0 breaks of a hard rule. No entry refused an input. The tables have no interval.
+
+## The physical passes
+
+`bench/physical.ts` measures the passes of the stages `refine` and `compact` on made-up inputs (roadmap item k217). A geometry is not a time, so any computer can start it.
+
+```bash
+node bench/physical.ts --out <file.json> [--seeds 30]
+```
+
+The first table has 30 rooms of 200 by 200. Each room has 14 boxes with sides from 10 to 49, and 6 links. The start is `maxrects` with the rule `bl`. Each value is a mean over the rooms.
+
+| Pass | Clearance to the nearest box | Distance of a linked pair | Movement of a box |
+| --- | --- | --- | --- |
+| `start` | 0.0 | 82.0 | 0.0 |
+| `relax` | 4.1 | 126.6 | 51.1 |
+| `relax-pull` | 0.0 | 69.8 | 13.1 |
+| `force` | 17.3 | 109.0 | 61.6 |
+| `spring` | 0.7 | 85.6 | 30.3 |
+| `repulsion` | 11.1 | 124.2 | 68.2 |
+| `stress` | 0.8 | 85.5 | 19.4 |
+| `prism` | 8.5 | 110.1 | 56.6 |
+| `vpsc` | 3.4 | 93.6 | 28.2 |
+| `force-scan` | 1.1 | 107.2 | 77.5 |
+
+- `force` gives the largest clearance, then `repulsion`, then `prism`.
+- `relax-pull` gives the shortest links. `stress` and `spring` keep the links near to the start with some clearance.
+- `stress` moves a box the least of the six physical passes. `force-scan` moves a box the most, and it gives little clearance. Its result stays in the table.
+
+The second table has 30 strips with the width 100 and 12 boxes. The start is a shelf pack with free space between its rows. The height is a share of the height of the start.
+
+| Direction | Height | Distance of a linked pair | Shorter than `left-up` |
+| --- | --- | --- | --- |
+| `up` | 0.667 | 58.2 | 0 of 30 |
+| `left` | 1.000 | 81.6 | 0 of 30 |
+| `left-up` | 0.667 | 58.2 | 0 of 30 |
+| `linked` | 0.667 | 57.8 | 0 of 30 |
+| `exact` | 0.598 | 57.3 | 27 of 30 |
+
+- `exact` is shorter than `left-up` on 27 of the 30 strips. Its mean height is 0.897 times the mean height of `left-up`.
+- Each layout of the two tables has 0 breaks of a hard rule, and no pass gave its start back.
+
+These values are from made-up inputs, and they have no interval.
 
 ## The Sleator strip
 
@@ -2981,6 +3090,58 @@ With 256 starts, the search takes near 10 times as long:
 | `circles` | `hole-degree` | 80.96 % against 81.44 % | -0.48 | 11 and 19 | 0.20 |
 
 The raster no-fit had 64 trials in both runs, so the row with 256 starts does not compare at an equal time.
+
+## Packers on no-fit polygons
+
+`bench/polygon-nest.ts` compares the packers on exact no-fit polygons with one box for each shape and with the other nesting packers. The densities do not depend on the machine, so any computer can start it. The times need a CI run.
+
+```bash
+node bench/polygon-nest.ts --out <file.json> [--seeds 30] [--count 30] [--trials 32] [--passes 400]
+```
+
+- The inputs are the family `raster-k92`: stars, boxes and circles on a strip.
+- `auditShapes` counts the overlaps of each output with the collision engine, not with the no-fit polygons. The count was 0 for each output.
+- `polygon-blf-1` decodes one order, by area. `polygon-blf` and `raster-nofit` decode 32 orders, and `phi-nlp` has 32 starts.
+- `polygon-gls` starts from the layout of `polygon-blf`, and it has 400 passes.
+
+These values are from a run of 2026-12-22. The test is a two-sided sign test over the seeds.
+
+| Arm | 30 seeds of 30 items | 10 seeds of 60 items |
+|---|---|---|
+| `bbox` | 67.09 % | 69.21 % |
+| `near-rects` | 69.68 % | 72.87 % |
+| `raster-nofit` | 74.68 % | 76.42 % |
+| `phi-nlp` | 75.75 % | 76.94 % |
+| `polygon-blf-1` | 74.04 % | 77.53 % |
+| `polygon-blf` | 77.60 % | 80.08 % |
+| `polygon-gls` | 78.78 % | 80.27 % |
+
+| Arm | Against | Items | Points | Wins and losses | p |
+|---|---|---|---|---|---|
+| `polygon-blf` | `bbox` | 30 | +10.51 | 30 and 0 | below 0.00001 |
+| `polygon-blf` | `raster-nofit` | 30 | +2.92 | 28 and 2 | below 0.00001 |
+| `polygon-blf` | `phi-nlp` | 30 | +1.85 | 27 and 3 | 0.00001 |
+| `polygon-blf` | `polygon-blf-1` | 30 | +3.56 | 30 and 0 | below 0.00001 |
+| `polygon-blf` | `raster-nofit` | 60 | +3.66 | 10 and 0 | 0.002 |
+| `polygon-blf` | `phi-nlp` | 60 | +3.14 | 10 and 0 | 0.002 |
+| `polygon-gls` | `phi-nlp` | 30 | +3.03 | 29 and 1 | below 0.00001 |
+| `polygon-gls` | `polygon-blf` | 30 | +1.18 | 27 and 0 | below 0.00001 |
+| `polygon-gls` | `polygon-blf` | 60 | +0.18 | 3 and 0 | 0.25 |
+
+- The exact places are worth 3 to 4 points against the same fill on a grid of 1/32 of the mean box side.
+- The search over the order is worth 3 to 4 points against one order.
+- With 256 starts, `phi-nlp` gets 78.63 % on the 30 items (see "Phi-functions"). Thus a longer search of `phi-nlp` is denser than 32 orders of the fill.
+- The overlap minimization is worth 1.2 points on 30 items and near nothing on 60 items with 400 passes. It cannot lose, because it starts from the fill.
+
+The time of the overlap minimization is near 5 times the time of the fill. Thus a second run gave more orders to the fill, on 8 seeds. In this run `polygon-gls` started from 8 orders:
+
+| Items | `polygon-blf` | `polygon-gls` | Wins of `polygon-gls` |
+|---|---|---|---|
+| 30 | 79.63 % with 256 orders | 80.10 % with 2000 passes | 4 of 8 |
+| 60 | 80.80 % with 160 orders | 80.29 % with 1200 passes | 3 of 8 |
+
+- The fill took 0.6 s and 2.2 s, and the overlap minimization took 3.2 s and 7.1 s on one computer. Thus more orders of the fill are the better use of time on this family.
+- The published result of the survey is different: there the overlap minimization has the best densities. This function has fewer moves and no pool of layouts, and the inputs here are small.
 
 ## The learned order
 
@@ -3177,6 +3338,32 @@ Each `circle-threshold` pack has 800 moves for `unit` and 300 for `equal`. The o
 - The gain is clear for 10 to 16 circles with unequal radii. At 20 circles there is no gain, and at 30 it is small.
 - For equal circles, the two strategies give the same radius.
 
+## The front chain
+
+`bench/front-chain.ts` compares `packFrontChain` of roadmap item k93 with `circle-quasi-physical` at 256 moves. Each arm packs circles into the smallest circle. The script reads no time, so any computer can start it.
+
+```bash
+node bench/front-chain.ts [--iterations 256] [--seeds 10] [--out <file.json>]
+```
+
+The density is the area of the circles over the area of the container. The radius is the radius of the order `radius` over the radius of the search. The family `drawn` has radii from 1 to 16, uniform in their logarithm.
+
+| Family | `n` | Inputs | Density, `radius` | Density, `input` | Density, search | Radius | Breaks |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `equal` | 10 | 1 | 0.502 | 0.502 | 0.688 | 1.171 | 0 |
+| `equal` | 30 | 1 | 0.758 | 0.758 | 0.781 | 1.015 | 0 |
+| `equal` | 100 | 1 | 0.745 | 0.745 | 0.814 | 1.045 | 0 |
+| `unit` | 10 | 1 | 0.703 | 0.504 | 0.773 | 1.049 | 0 |
+| `unit` | 30 | 1 | 0.766 | 0.639 | 0.830 | 1.041 | 0 |
+| `unit` | 100 | 1 | 0.785 | 0.611 | 0.842 | 1.036 | 0 |
+| `drawn` | 10 | 10 | 0.730 | 0.588 | 0.751 | 1.014 | 0 |
+| `drawn` | 30 | 10 | 0.774 | 0.635 | 0.841 | 1.043 | 0 |
+| `drawn` | 100 | 10 | 0.791 | 0.668 | 0.852 | 1.038 | 0 |
+
+- With the largest circle first, the radius is 1 to 5 percent over the radius of the search. The one exception is 10 equal circles.
+- The reading order costs 0.12 to 0.20 of the density on circles of different sizes.
+- The search is denser on each row. The front chain has no search, so it is the choice for a tree with many groups.
+
 ## The standalone strategies
 
 Roadmap item k141 adds 14 entries to `ENTRIES`: `STANDALONE_ENTRIES` of `bench/entries.ts`. `docs/PACKER.md` tells the strategies.
@@ -3212,18 +3399,38 @@ The heights and the wires do not change with the computer. One local run took 0.
 
 ## The split of the free space
 
-`bench/split-fill.ts` reads the mean fill of 4 placements alone and through the split `obstacle-cuts` of roadmap item k41. It has 120 inputs of `rect-grid`: 6 obstacle layouts, a fixed size and a free height, 10 seeds and 60 items. The prediction is `packing-k41-split-stage`.
+`bench/split-fill.ts` reads 4 placements alone and through each split of roadmap items k41 and k42. It has 120 inputs of `rect-grid`: 6 obstacle layouts, a fixed size and a free height, 10 seeds and 60 items. The prediction of `obstacle-cuts` is `packing-k41-split-stage`. The split `one-region` is the placement alone. The height is the mean over the inputs with a free height.
 
-| Placement | Fill alone | Fill through `obstacle-cuts` | Overflow alone | Overflow through `obstacle-cuts` |
-| --- | --- | --- | --- | --- |
-| `skyline` | 0.5854 | 0.6260 | 176 | 95 |
-| `maxrects` | 0.5246 | 0.5887 | 45 | 94 |
-| `rows` | 0.7022 | 0.6178 | 265 | 95 |
-| `shelf` | 0.7179 | 0.6152 | 349 | 98 |
+| Placement | Split | Parts | Fill | Overflow | Height |
+| --- | --- | --- | --- | --- | --- |
+| `skyline` | `one-region` | 1.0 | 0.5854 | 176 | 546.3 |
+| `skyline` | `obstacle-cuts` | 11.5 | 0.6260 | 95 | 516.0 |
+| `skyline` | `maximal-rects` | 9.6 | 0.6409 | 51 | 505.1 |
+| `skyline` | `slabs` | 10.7 | 0.5378 | 49 | 508.6 |
+| `skyline` | `cells` | 42.5 | 0.5502 | 112 | 521.0 |
+| `maxrects` | `one-region` | 1.0 | 0.5246 | 45 | 552.0 |
+| `maxrects` | `obstacle-cuts` | 11.5 | 0.5887 | 94 | 548.5 |
+| `maxrects` | `maximal-rects` | 9.6 | 0.6037 | 51 | 526.6 |
+| `maxrects` | `slabs` | 10.7 | 0.5656 | 49 | 524.9 |
+| `maxrects` | `cells` | 42.5 | 0.5445 | 112 | 565.7 |
+| `rows` | `one-region` | 1.0 | 0.7046 | 215 | 530.7 |
+| `rows` | `obstacle-cuts` | 11.5 | 0.6178 | 95 | 518.0 |
+| `rows` | `maximal-rects` | 9.6 | 0.6483 | 51 | 504.4 |
+| `rows` | `slabs` | 10.7 | 0.5816 | 49 | 505.4 |
+| `rows` | `cells` | 42.5 | 0.5601 | 112 | 523.1 |
+| `shelf` | `one-region` | 1.0 | 0.7046 | 215 | 530.7 |
+| `shelf` | `obstacle-cuts` | 11.5 | 0.6167 | 95 | 518.0 |
+| `shelf` | `maximal-rects` | 9.6 | 0.6395 | 51 | 505.8 |
+| `shelf` | `slabs` | 10.7 | 0.5555 | 49 | 508.7 |
+| `shelf` | `cells` | 42.5 | 0.5527 | 112 | 524.8 |
 
-- The prediction told a lower fill for `skyline` through the split. The fill is higher, so this outcome is a miss.
-- Through the split, `rows` and `shelf` have a lower fill and fewer overflow items. The fill reads only the placed items, so a placement with more items in the overflow can have a higher fill.
-- `maxrects` packs around the obstacles by itself, and has more overflow items through the split. Thus a split helps a placement that packs one rectangle, and not a placement that packs around obstacles.
+- `maximal-rects` has the highest fill of the four splits that cut the space, for each placement. Its overflow is 51 items, and `obstacle-cuts` has 94 or 95.
+- `maximal-rects` is better than `skyline` and `maxrects` alone in fill and height. For `skyline`, it also lowers the overflow from 176 to 51.
+- `slabs` has the least overflow of the splits, 49 items, because an upright slab holds a tall item. Its fill is lower than that of `maximal-rects`.
+- `cells` has 42.5 parts, and the most overflow of the splits. It cuts space that no obstacle divides.
+- Through a split, `rows` and `shelf` have a lower fill and fewer overflow items. The fill reads only the placed items, so a placement with more items in the overflow can have a higher fill.
+- The prediction told a lower fill for `skyline` through `obstacle-cuts`. The fill is higher, so this outcome is a miss.
+- No layout of the table breaks a hard rule. These values have no interval.
 
 ## The new ideas
 

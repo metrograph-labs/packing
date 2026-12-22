@@ -139,7 +139,7 @@ interface SizeSearch {
 
 /** The split of the free space around the obstacles and the locked items (k41, k42). It is in src/split.ts. */
 interface Split {
-  id: string; // "one-region" and "obstacle-cuts" (k41); "maximal-rects", "slabs", "cells" (k42)
+  id: string; // "one-region" and "obstacle-cuts" (k41); "maximal-rects", "slabs" and "cells" (k42)
   split(input: PackInput): Part[];
 }
 /** A rectangle of the free space, in the coordinates of the container. "whole" is the container of the input. */
@@ -174,6 +174,10 @@ function pipeline(parts: {
 - `packAssigned(input, split, assign, place, options, context)` gives the items to the parts first, with one of the three assignments of k43. "The items of each part" tells the rules.
 - The split `one-region` gives one part with `whole`, so `packParts` gives the output of `place` with no change.
 - The split `obstacle-cuts` cuts the free space at the top edge and the bottom edge of each obstacle and each locked item. Each free span of a band is a part.
+- The split `maximal-rects` takes the largest empty rectangle as a part, and does so again in the free space that is left.
+- The split `slabs` cuts at the left edge and the right edge of each obstacle and each locked item. Each free y-span of a slab is a part.
+- The split `cells` cuts at all these edges, in the two axes. Each free cell of the grid is a part.
+- With a free height, `maximal-rects`, `slabs` and `cells` give the band below the last obstacle as one part. Without a gap, each split fills the free space.
 - Each stage writes one `StageTrace`, with its id, its time and its own measures (for example `pack.search.widths`, `pack.split.parts`).
 
 ## The selector
@@ -484,7 +488,7 @@ const lower = packWith("bbox", input, { member: "skyline", turn: true });
 - Thus the hull, `pack.fill`, `pack.whitespace`, the overflow measures and `pack.shapeFill` use the same boxes. Each share stays from 0 to 1.
 - In `packSpace`, the option `combine.bbox` supports each shape kind. Its members have `view: "bounds"`, so `checkConfig` checks them with the kind `rect`.
 - Thus `spaceSize` with a shape kind counts the `bbox` configs: 5940 meta configs with 3 levels, and 1780 with 1 level.
-- With `polygon` or `free` it counts 0 base configs. With `circle` it counts the base configs of `hole-degree` (roadmap item k90), `circle-quasi-physical` (roadmap item k94) and `circle-threshold` (roadmap item k100).
+- With `free` it counts 0 base configs. With `polygon` it counts the base configs of `near-rects`, `phi-nlp`, `raster-nofit`, `polygon-blf` and `polygon-gls`. With `circle` it counts the base configs of `hole-degree` (roadmap item k90), `circle-quasi-physical` (roadmap item k94), `circle-threshold` (roadmap item k100), `front-chain` (roadmap item k93) and the packers of outlines.
 
 ### A raster no-fit
 
@@ -664,6 +668,23 @@ The meta configs take base configs as members, so their count grows. The sampler
 The site lists the strategy in its cards. Its demo and its compare page have only rectangle containers, so they do not offer it.
 
 `docs/BENCH.md`, "Circles in a circle against the literature", compares the radii with the best-known radii.
+
+### Circles on a front chain
+
+Roadmap item k93 packs the circles of a group outward from the middle, with no search. `packFrontChain` is in `src/front-chain.ts`, and the strategy is `front-chain`. The method is the circle packing of Wang 2006. The full paper was not read: the rule comes from the catalog and from the known form of the method in `d3-hierarchy`.
+
+1. The first two circles touch, and the third one touches both. They are the front chain: a closed ring around the pack.
+2. Each next circle goes outside of the pair of neighbours that is nearest to the center. It touches both.
+3. When it overlaps a circle of the chain, the chain takes the shorter way to that circle. Then step 2 tries the new pair.
+4. The circle goes on the chain between its two neighbours.
+
+- The center is the center of the first circle, or the center of area of the pack. The function packs with both and keeps the smaller container.
+- The option `order` is `radius` or `input`. `radius` puts the largest circle first. `input` keeps the reading order, so the first circles are in the middle.
+- `enclosingCircle` in `src/enclosing-circle.ts` gives the container. It adds the circles in a random order from a seed and keeps a basis of 3 circles at most (Welzl 1991, Matoušek 1996). Its expected count of tests is linear.
+- `circleTreemap` packs a tree. The area of a leaf is in the ratio of its weight, and the smallest circle around the children of a branch gives the branch.
+- In a circle of a fixed size, the pack goes to the center. When it is too large, the last circles of the order go to the overflow until the rest fits.
+- The function takes a free container or a fixed circle, the gap, the margins and the inset. It refuses a strip, an obstacle, a lock, `pairGaps` and a shape that is not a circle.
+- The trace stage `front-chain` has the radius, the circles on the last chain, the cuts of the chain and the center that won.
 
 ### Circles by a threshold search
 
@@ -2160,8 +2181,9 @@ insideNoFit(nofit, 3, 4);
 - An exact fit has no area, so a union alone loses it. The fields `slits` and `points` keep it.
 - The tests compare the outlines and `insideNoFit` with the overlap test of the collision engine. They read 90000 places on stars, on stars with whole corners and on blocks.
 - A circle and an ellipse are polygons with 32 sides around the curve. Thus a place outside the no-fit polygon is free for the true curve too.
+- `noFitDepth` gives the depth of a place in the sums. With one sum it is the penetration depth.
 - The cost is about the square of the count of the sums. Make the result one time for each pair of outlines.
-- No strategy uses it yet.
+- `packPolygonBlf` and `packPolygonGls` use it.
 
 ## Groups as near rectangles
 
@@ -2217,6 +2239,48 @@ A phi-function of two shapes reads the move of the second shape. It is above 0 w
 - The trace stage `phi-nlp` has the measures `phi.starts`, `phi.solved`, `phi.kept`, `phi.evals` and `pack.overflow`.
 
 `docs/BENCH.md`, "Phi-functions", has the measures.
+
+## Bottom-left fill for polygons
+
+Roadmap item `k95` (idea S6 of the survey, catalog row `nest-blf`) adds `packPolygonBlf` in `src/polygon-blf.ts`. It puts each shape at its lowest, then leftmost place with no overlap, and it searches the order (Burke 2006). The strategy is `polygon-blf`. No default uses it.
+
+- "Lowest" is the smallest `y`, because the strip grows down the page.
+- The places are exact. `noFit` gives the no-fit polygon of each pair of outlines one time, and `NofitTable` in `src/nofit-table.ts` keeps it.
+- The free places have a border of no-fit sides and walls. Thus the first free place is one of these points:
+  1. the corner of the walls
+  2. a corner of a no-fit polygon
+  3. a point where a side meets a wall
+  4. a point where two sides cross
+  5. an end of a slit or a single place of an exact fit
+- `lowestPlace` tests these points and keeps the first free one. A test compares it with a fine grid of places.
+- Burke 2006 finds a place in a different way: it moves a shape up past each overlap, line by line. The summary of the catalog gave the rule, and the full paper was not read.
+- The search decodes `trials` orders. It starts from 4 sorted orders: by area, by height, by width and the input order. Then it swaps two shapes of the best order, or it puts one shape at a new position.
+- Two orders with the same start share the places of that start. An order stops when it is longer than the best one.
+- A curve is the polygon with 32 sides around it. A turnable item tries the two orientations.
+- The function reads the inset, an obstacle and a locked item. It refuses a gap, `pairGaps`, a margin and a container that is not a rectangle.
+- The trace stage `polygon-blf` has the measures `blf.trials`, `blf.kept`, `blf.cut`, `blf.tested`, `blf.nofits` and `pack.overflow`.
+
+`docs/BENCH.md`, "Packers on no-fit polygons", has the measures.
+
+## Overlap minimization for polygons
+
+Roadmap item `k96` (idea S7 of the survey, catalog rows `nest-sparrow` and `nest-gls-depth`) adds `packPolygonGls` in `src/polygon-gls.ts`. It shrinks the strip, then it removes the overlaps one shape at a time with guided weights. The strategy is `polygon-gls`. No default uses it.
+
+1. The first layout is the best one of `packPolygonBlf`.
+2. The strip loses 4 % of its length. The shapes outside of it move in, so some shapes overlap.
+3. Each pass visits the shapes with an overlap in a random order. A shape goes to the place with the lowest sum of its weighted depths. The place comes from 36 random samples, and the best 3 of them go down to a local best place.
+4. After each pass the weight of a pair with an overlap grows by 1.2 to 2 times, the deepest pair most. Each other weight goes back to 1 by 5 %.
+5. With no overlap left, `settleShapes` moves the shapes up and left. Then step 2 starts again.
+6. After 25 passes with no lower sum of the depths, the try fails. The share of the shrink halves, down to 0.5 %, and the next try first swaps two random shapes of the best layout.
+
+- The depth of a pair is `noFitDepth`. A depth of `EPS` or less is a touch.
+- The limit is the count of the passes. The function reads no clock, and the result is not longer than the first layout.
+- In a container of fixed size, the search puts in the shapes that the first layout left out, the smallest one first. A shape stays only when no overlap is left.
+- The function reads the inset, an obstacle and a locked item. It refuses a gap, `pairGaps`, a margin and a container that is not a rectangle.
+- The summaries of the catalog gave the rules, and the full papers were not read. `nest-sparrow` measures an overlap by a proxy of its area, and it keeps a pool of failed layouts. This function has the depth and no pool.
+- The trace stage `polygon-gls` has the measures `gls.passes`, `gls.moves`, `gls.tries`, `gls.kept`, `gls.firstLength`, `gls.nofits` and `pack.overflow`.
+
+`docs/BENCH.md`, "Packers on no-fit polygons", has the measures.
 
 ## The learned order
 
@@ -2440,7 +2504,17 @@ The function `compactLeft` is the first slice of roadmap item k213. It is the sa
 - The order is the left edge of each box, then its top, then the order of the input.
 - The sweep is the one-dimensional compaction of a constraint graph. A box stops at the right edge of each box before it that overlaps it across `y`.
 - On made-up packs, `compactLeft` gives the same places as `compactUp` of the transposed layout. A second pass moves no box.
-- The optional stage `compact` of `packSpace` has the options `up`, `left` and `left-up`. It comes after the stage `refine`. The strategy `compact` gives the same pass around one strategy of the registry.
+- The optional stage `compact` of `packSpace` has the options `up`, `left`, `left-up`, `linked` and `exact`. It comes after the stage `refine`. The strategy `compact` gives the same pass around one strategy of the registry.
+
+## The compaction by a constraint graph
+
+The options `linked` and `exact` of the stage `compact` come from roadmap item k217. The code is `src/compact-graph.ts`. No default uses them.
+
+- `linked` (`compactLinked`) moves the boxes left, then up. Each linked pair has a largest distance on each axis: its distance before the pass (Liao 1983). Thus a box stays near to a partner that cannot move. Without links, the places are those of `left-up`.
+- `exact` (`compactExact`) compacts the two axes at once (Klau 1999). Each pair keeps its order on an axis. A branch and bound chooses the axis that keeps the pair apart, for the shortest free side.
+- `exact` takes at most `EXACT_COMPACT_MAX_BOXES` (14) boxes and `EXACT_COMPACT_NODES` (20,000) nodes. On a larger layout, it gives the places of `left-up`.
+- The trace stage `compact` has the measures `compact.links` and `compact.passes`, or `compact.nodes` and `compact.optimal`. The value 1 of `compact.optimal` tells that the search came to its end.
+- The two options take only a container that is a rectangle. They refuse pair gaps and an item with a parent. The other options take each container shape.
 
 ## The stage refine
 
@@ -2452,12 +2526,38 @@ The function `refineWith` is a slice of roadmap item k213. It takes a finished l
 | `relax-pull` | Each box moves toward the balance point of its links. | `relax` with `strength` 0 and `pull` 1 |
 | `force` | Forces move the boxes to a target gap. | `force` |
 | `overlap-min` | The strip gets shorter, with at most 1024 moves. | `overlap-min` |
+| `spring`, `repulsion`, `stress`, `prism`, `vpsc`, `force-scan` | One physical mechanism, see the next section. | none |
 
 - A composite takes only a member of the registry. The optional stage `refine` of `packSpace` gives the same passes to the standalone placements, for example `corner-points` and `beam`.
-- For each other placement, use the composite. Thus one layout has one config, and the space does not count it two times.
+- For each other placement, use the composite. Thus one layout has one config, and the space does not count it two times. This rule does not apply to the physical passes, because no composite has them.
 - A meta option replaces the other stages of its config. To refine the output of a composite, call `refineWith` on it.
 - A pass takes the inputs of its composite: a rectangle container, and a free side for `overlap-min`. Each other input gives `UnsupportedCell` before the placement packs.
 - A config without the stage keeps its `configId`.
+
+## The physical passes
+
+Roadmap item k217 adds one pass for each physical mechanism to `REFINERS`. The code is `src/mechanics.ts`, and the list is `MECHANICS`. No default uses them.
+
+A hybrid of a packer and a physical pass has no name of its own. The stage `refine` of `packSpace` makes it from a placement and a pass, for each placement of rectangles.
+
+| Pass | The mechanism | Source |
+| --- | --- | --- |
+| `spring` | A spring joins each two near boxes and each linked pair. Its rest length is the target gap. | Eades 1984, Li 2005 |
+| `repulsion` | Each box pushes each other box, and each wall pushes each box. The push gets less with the distance. | Fruchterman 1991 |
+| `stress` | The boxes keep their distances. A near pair wants the target gap, and a linked pair wants to be near. | Gansner 2004 |
+| `prism` | The boxes grow by the target gap. Then rounds of PRISM remove the overlaps on the proximity graph. | Gansner 2010 |
+| `vpsc` | Each box moves the least squared distance that gives each pair its gap. | Dwyer 2006 |
+| `force-scan` | The boxes grow by the target gap. Then a scan along each axis moves the boxes behind each overlap. | Misue 1995 |
+
+- The first step gives a target for each box. The targets can overlap.
+- The second step is the full solver of VPSC (`src/vpsc.ts`). It moves the boxes to the places nearest to their targets, and it keeps the order of each pair. Thus each result has no overlap.
+- `satisfy` of `relax` joins blocks and never splits them. The full solver also splits a block, so its places have the least sum of the squared movement.
+- In a full row, `vpsc` divides the slack of the row between its gaps. Thus one full row does not take the gap from the other rows.
+- The size of the layout does not change, and a locked item keeps its place.
+- The trace stage has the id of the pass. Its measures are `move.mechanic`, `mechanic.gap`, `mechanic.overlaps`, `mechanic.steps`, `mechanic.shift`, `mechanic.fallback` and `mechanic.capped`.
+- The limits are those of `force`. Above them, and for a start with an overlap, the pass gives the start back with `mechanic.fallback` 1.
+
+The values of each pass are in `docs/BENCH.md`, "The physical passes".
 
 ## Repack and match
 
@@ -2634,7 +2734,23 @@ These parts are not in the paper:
 - The cells of the gap fill are new. They keep the layout of `rows` on a chain.
 - A row that keeps its top can leave a gap above it.
 
-The first slice takes a strip of a fixed width, with no shape. It refuses obstacles, gaps, margins, locks, parents, turns and a base layout with overflow. `docs/BENCH.md`, "The row legalizer", has the measures.
+`legalizeRows` takes a strip of a fixed width, with no shape. With a gap or a margin, each box takes its margins and one gap in its size, and the strip is one gap wider. It refuses obstacles, pair gaps, locks, parents, turns and a base layout with overflow. `docs/BENCH.md`, "The row legalizer", has the measures.
+
+### The nearest free place
+
+`legalizeNear(input, previous, options)` takes each input with a rectangle container (roadmap item k82). It needs no rows. It is the greedy legalizer: each box goes to the free place nearest to its target. The strategy is `legalize`.
+
+1. The target of a box is its place in `previous`. Without that place, the target is the `x` and the `y` of the item.
+2. The obstacles and the locked items block their places. An obstacle counts as its bounding box.
+3. The boxes with a target go first. The option `order` sorts them by `x` (Hill 2002), by `y`, by `area` or by `rank`.
+4. Then each new box goes near the box before it in the rank order: at its right, or at the start of the next row.
+
+`nearestPlace` finds the nearest free place exactly. The left edge of that place is the target, a wall or an edge of a blocked rectangle. The function reads these edges from near to far. For each edge it finds the nearest free top. It stops when the distance in `x` alone is too large.
+
+- A box whose target is free does not move, so an unchanged input keeps each place to the last bit.
+- It keeps the gap, the margins, the pair gaps, the inset and the turn of a turnable box.
+- A free side always has room. In a container with two fixed sides, a box with no free place goes to the overflow. The legalizer does not close the gaps, so a full container can lose a box that a fresh packing places.
+- The trace stage `legalize` has `legalize.moved`, `legalize.distance` and `legalize.new`. The first two do not count a new box.
 
 ## The standalone strategies
 
@@ -2664,14 +2780,40 @@ The registry does not hold these strategies. `strategy`, `packWith` and `allStra
 | `phi-nlp` | `packPhi` | `phi-nlp` | `single` | `fixed`, `freeHeight` | `rect`, `polygon`, `circle`, `mixed` |
 | `raster-nofit` | `packRasterNofit` | `raster-nofit` | `single` | `fixed`, `freeHeight` | `rect`, `polygon`, `circle`, `mixed` |
 | `learned-order` | `packLearnedOrder` | `learned-order` | `single` | `fixed`, `freeHeight` | `rect` |
-| `masonry` | `masonryShortest`, `masonryLpt`, `columnsLinearPartition` | `masonry` | `single` | `freeAspect`, `freeArea` | `rect` |
+| `masonry` | `masonryShortest`, `masonryLpt`, `columnsLinearPartition`, `masonryDifferencing`, `columnsCssBalance`, `cssGridLanes`, `cssGridSparse` | `masonry` | `single` | `freeAspect`, `freeArea` | `rect` |
 | `treemap` | `treemapPack` | `treemap` | `single` | `freeAspect`, `freeArea` | `rect` |
+| `flex-wrap` | `flexWrap` | `flex` | `single` | `freeHeight` | `rect` |
+| `flex-grow` | `flexWrapGrow` | `flex` | `single` | `freeHeight` | `rect` |
+| `justified-rows` | `justifiedRows` | `justified` | `single` | `freeHeight` | `rect` |
+| `ragged-breaks` | `raggedBreaks` | `shelf` | `single` | `freeHeight` | `rect` |
+| `rows-stack` | `rowsStack` | `shelf` | `single` | `freeHeight` | `rect` |
+| `shelf-harmonic` | `shelfHarmonic` | `shelf` | `single` | `freeHeight` | `rect` |
+| `shelf-lookahead` | `shelfLookahead` | `shelf` | `single` | `freeHeight` | `rect` |
+| `rank-maxrects` | `rankMaxRects` | `maxrects` | `single` | `freeHeight` | `rect` |
+| `reverse-fit` | `reverseFit` | `shelf` | `single` | `freeHeight` | `rect` |
+| `steinberg` | `steinbergStrip` | `steinberg` | `single` | `freeHeight` | `rect` |
+| `insertion` | `insertionPack` | `insertion` | `single` | `freeHeight` | `rect` |
+| `grid-template` | `gridTemplateLayout` | `grid-template` | `single` | `freeHeight` | `rect` |
+| `treemap-shelf` | `treemapShelf` | `treemap` | `single` | `freeAspect`, `freeArea` | `rect` |
+| `treemap-voronoi` | `treemapVoronoiPack` | `treemap` | `single` | `freeAspect`, `freeArea` | `rect` |
+| `word-spiral` | `wordSpiral` | `word-spiral` | `single` | `freeAspect`, `freeArea` | `rect` |
+| `polygon-blf` | `packPolygonBlf` | `polygon-blf` | `single` | `fixed`, `freeHeight` | `rect`, `polygon`, `circle`, `mixed` |
+| `polygon-gls` | `packPolygonGls` | `polygon-gls` | `single` | `fixed`, `freeHeight` | `rect`, `polygon`, `circle`, `mixed` |
+| `front-chain` | `packFrontChain` | `circles` | `single` | `fixed`, `freeAspect`, `freeArea` | `circle` |
+| `legalize` | `legalizeNear` | `legalize` | `single` | `fixed`, `freeHeight`, `freeWidth` | `rect` |
 | `side-anchors` | `packSideAnchors` | `side-anchors` | `composite` | `fixed`, `freeHeight`, `freeWidth` | `rect` |
 
-- The option `method` of `masonry` picks one of its three functions. The option `method` of `treemap` picks one of its seven layouts. The methods `hilbert` and `moore` put the items in the input order along a curve (Tak 2013).
+- The option `method` of `masonry` picks one of its seven functions. The option `method` of `treemap` picks one of its seven layouts. The methods `hilbert` and `moore` put the items in the input order along a curve (Tak 2013).
+- Roadmap item k9 adds the strategies from `flex-wrap` to `word-spiral` and four methods of `masonry`. They wrap functions of the items k27 to k31, k52 and k56, and each one gives the layout of its function.
+- The methods `differencing`, `css-balance`, `grid-lanes` and `grid-sparse` of `masonry` take only a rectangle container. The other three methods take a container with a shape too.
+- `legalize` packs a change of a layout: `context.previous` gives the old places. Without it, the target of a box is its `x` and `y`. A box with no target goes at the right of the box before it.
+- `front-chain` takes a container with the shape `circle`, free or of a fixed size, as `circle-quasi-physical` does. The function `packFrontChain` also takes a free container with no shape.
+- `polygon-gls` has 100 passes, and the function `packPolygonGls` has 400. On 60 items the strategy takes near a third of the time of the function.
+- `grid-template` has pages with the height of 0.75 times the width of the strip. A taller box makes each page as tall as the box.
+- `cssGridDense`, `masonryMultiSpan`, `spatialShelf`, `dynamicPack` and `packGroups` need data that an input alone does not have, for example a width of the columns or an old layout. Thus they stay functions. `treemapJigsaw` gives regions of unit cells, so it is not a strategy.
 - `beam` has no catalog row. The first slice is neither the filtered search of Chen 2025 nor the parallel search of Wen 2025.
 - `exact-strip` has a limit of 100,000 nodes, and `binary-height` has 32 trials. The functions have higher defaults. These strategies take less time in a bench or on a page.
-- `binary-height`, `width-reduction`, `near-rects`, `phi-nlp`, `raster-nofit` and `learned-order` refuse more than 256 items, because the time of their search grows fast with the count.
+- `binary-height`, `width-reduction`, `near-rects`, `phi-nlp`, `polygon-blf`, `polygon-gls`, `raster-nofit`, `learned-order`, `treemap-voronoi` and `word-spiral` refuse more than 256 items, because the time of their search grows fast with the count.
 - A refusal of a function becomes an `UnsupportedCell` with the dimension `containerSize` and the value `refused`. The taxonomy has no dimension for the reason. The message tells it.
 - The option `first` of `side-anchors` anchors the first item. An entry of the bench uses it, because an entry cannot name the items of each input. With no anchor, the strategy gives the layout of its member.
 
@@ -2718,8 +2860,27 @@ Roadmap item k142 gives each strategy of this section a point in `packSpace`. Th
 | `phi-nlp` | `placement` | `starts` | 1 to 256, log scale | 32 |
 | `raster-nofit` | `placement` | `trials` | 1 to 256, log scale | 64 |
 | `learned-order` | `placement` | `samples` | 1 to 256, log scale | 16 |
-| `masonry` | `placement` | `method`, `columns` | 3 methods, 1 to 16 | `shortest`, 4 |
+| `masonry` | `placement` | `method`, `columns` | 7 methods, 1 to 16 | `shortest`, 4 |
 | `treemap` | `placement` | `method` | 7 methods | `squarified` |
+| `flex-wrap` | `placement` | `justify`, `align` | 6 rules, 3 rules | `start`, `start` |
+| `flex-grow` | `placement` | `share` | `equal`, `width` | `equal` |
+| `justified-rows` | `placement` | `method` | 3 methods | `greedy` |
+| `ragged-breaks` | `placement` | none | |  |
+| `rows-stack` | `placement` | none | |  |
+| `shelf-harmonic` | `placement` | `r`, `classes` | 0.1 to 0.9, and 2 to 16 | 0.5 and 6 |
+| `shelf-lookahead` | `placement` | `k`, `cost` | 1 to 16, and 0 to 0.5 | 4 and 0.02 |
+| `rank-maxrects` | `placement` | `weight` | 0 to 100 | 20 |
+| `reverse-fit` | `placement` | none | |  |
+| `steinberg` | `placement` | none | |  |
+| `insertion` | `placement` | none | |  |
+| `grid-template` | `placement` | `page` | 0.25 to 2 | 0.75 |
+| `treemap-shelf` | `placement` | none | |  |
+| `treemap-voronoi` | `placement` | `maxIterations` | 30, 100, 300 | 300 |
+| `word-spiral` | `placement` | none | |  |
+| `polygon-blf` | `placement` | `trials` | 1, 8, 32 | 32 |
+| `polygon-gls` | `placement` | `passes` | 25, 100 | 100 |
+| `front-chain` | `placement` | `order` | `radius`, `input` | `radius` |
+| `legalize` | `placement` | none | | |
 | `side-anchors` | `combine` | `side`, `at` | 4 sides and `none`, 0 to 1 | `left`, 0.5 |
 
 - Constraints keep the order `input` and the size search `none` with each placement option.
@@ -2728,9 +2889,9 @@ Roadmap item k142 gives each strategy of this section a point in `packSpace`. Th
 - `configOfStrategy` and the named configs reach each id. The named config `side-anchors-first-left` is the bench entry of that name.
 - `packConfig` refuses a composite with a standalone member. A composite finds only a member of the registry. The refusal is an `UnsupportedCell`, so the sampler draws again.
 - The contract has no rule that keeps a placement out of the members. Thus 10 of the 18 placements in a member draw give a refusal, and the sampler misses more strata.
-- The points of `near-rects`, `phi-nlp` and `raster-nofit` support `rect`, `polygon` and `circle`, as their entries of the registry do (roadmap item k200). Before k200 they supported only `rect`, and `packConfig` refused a circle that `packWith` packed.
+- The points of `near-rects`, `phi-nlp`, `polygon-blf`, `polygon-gls` and `raster-nofit` support `rect`, `polygon` and `circle`, as their entries of the registry do (roadmap item k200). Before k200 they supported only `rect`, and `packConfig` refused a circle that `packWith` packed.
 - `packConfig` checks these points with the hard rules at the level `safe`, and not with the measures. The measures read only `rect` items. Thus `packConfig` gives the output of `packWith` on each of these kinds.
-- The order `input` and the options `none` of the size search and the local search support the same 3 kinds. Each other option keeps its kinds. Thus a polygon input gets only the points of `near-rects`, `phi-nlp` and `raster-nofit`, and the `bbox` configs.
+- The order `input` and the options `none` of the size search and the local search support the same 3 kinds. Each other option keeps its kinds. Thus a polygon input gets only the points of these five placements, and the `bbox` configs.
 - `PACK_SPACE_LEFT_OUT` lists each option with no param: `seed`, `cell`, `precision`, `columnWidth` and `anchors`.
 
 | `spaceSize` | Before k142 | Since k142 |

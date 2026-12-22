@@ -194,6 +194,101 @@ export const STRATEGY_STAGES: Readonly<Record<string, StageInfo>> = {
   "learned-order": { stage: "placement" },
   "phi-nlp": { stage: "placement" },
   "raster-nofit": { stage: "placement" },
+  "flex-wrap": {
+    stage: "placement",
+    rule: "Put each box in the row until the next box is too wide. Then start a new row, as a CSS flex container.",
+    cost: "`O(n)`",
+  },
+  "flex-grow": {
+    stage: "placement",
+    rule: "Make the rows of a flex container that wraps. Then make the boxes that can be wider fill the row.",
+    cost: "`O(n)`",
+  },
+  "justified-rows": {
+    stage: "placement",
+    rule: "Break the reading order into rows. Then scale each row to the full width of the strip.",
+    cost: "`O(n^2)` at most",
+  },
+  "ragged-breaks": {
+    stage: "placement",
+    rule: "Find all the row breaks at once. The cost of a row is the square of its free width.",
+    cost: "`O(n k)` for `k` boxes in a row",
+  },
+  "rows-stack": {
+    stage: "placement",
+    rule: "Find the row breaks of the least height. Put the next box under a low box when it fits there.",
+    cost: "`O(n k)` for `k` boxes in a row",
+  },
+  "shelf-harmonic": {
+    stage: "placement",
+    rule: "Give each box a class of width and a class of height. Put it on the open shelf of its classes.",
+    cost: "`O(n)`",
+  },
+  "shelf-lookahead": {
+    stage: "placement",
+    rule: "Look at the next few boxes. Fill the row with the best set, and leave the other boxes for the next row.",
+    cost: "`O(n k)` for a window of `k`",
+  },
+  "rank-maxrects": {
+    stage: "placement",
+    rule: "Keep the free rectangles. Take the lowest place, with a cost for each placed box in the wrong order.",
+    cost: "the time of maxrects",
+  },
+  "reverse-fit": {
+    stage: "placement",
+    rule: "Stack the wide boxes. Then fill one level from the left, and push the next level down against it from the right.",
+    cost: "`O(n^2)`",
+  },
+  steinberg: {
+    stage: "placement",
+    rule: "Cut the rectangle and the boxes into two smaller problems that keep the same condition, again and again.",
+    cost: "`O(n^2)` at most",
+  },
+  insertion: {
+    stage: "placement",
+    rule: "Take the next box. Try it at each side of each node of the tree, and keep the lowest result.",
+    cost: "`O(n^2)`",
+  },
+  "grid-template": {
+    stage: "placement",
+    rule: "Split the order into pages with a dynamic program. Give each page the template with the least empty area.",
+    cost: "`O(n t)` for `t` cells of the templates",
+  },
+  "treemap-shelf": {
+    stage: "placement",
+    rule: "Make a squarified treemap. Pack the boxes of each of its rows on shelves, then join the rows.",
+    cost: "`O(n log n)`",
+  },
+  "treemap-voronoi": {
+    stage: "placement",
+    rule: "Move the sites to the centers of their cells and change their weights until each cell has its area.",
+    cost: "at most 300 iterations of `O(n^2)`",
+  },
+  "word-spiral": {
+    stage: "placement",
+    rule: "Start with the largest box in the center. Move each next box along a spiral until it touches no other box.",
+    cost: "`O(n s)` for `s` steps of the spiral",
+  },
+  "polygon-blf": {
+    stage: "placement",
+    rule: "Put each shape at its lowest, then leftmost place where it touches no shape. Then change the order and try again.",
+    cost: "trials x `O(n^2)` tests of pairs",
+  },
+  "polygon-gls": {
+    stage: "placement",
+    rule: "Make the strip a little shorter. Move each shape that overlaps to its place of the least weighted depth, until no shape overlaps.",
+    cost: "passes x `O(n^2)` tests of pairs",
+  },
+  "front-chain": {
+    stage: "placement",
+    rule: "Put each circle where it touches two circles of the outer chain, near the center. Then find the smallest circle around all.",
+    cost: "`O(n^2)` at most",
+  },
+  legalize: {
+    stage: "placement",
+    rule: "Keep each box at its old place when that place is free. Move it to the nearest free place when it is not.",
+    cost: "`O(n^3 log n)` at worst",
+  },
   masonry: { stage: "placement" },
   treemap: { stage: "placement" },
   "side-anchors": {
@@ -443,7 +538,7 @@ export const OPTION_INFO: Readonly<Record<keyof AnyOptions, OptionInfo>> = {
   accept: { type: oneOf(WALK_ACCEPTS), note: "The acceptance rule of `walk`: no worse order, a falling band, a band from the best order, or a history." },
   move: { type: oneOf(WALK_MOVES), note: "The change of the order at each step of `walk`: a swap, an insert, a reversed block, or a swap or an insert." },
   band: { type: "number", note: "The largest loss that the rules `threshold` and `record` of `walk` take, from 0.0001 to 1." },
-  direction: { type: oneOf(COMPACT_DIRECTIONS), note: "The direction of the compaction of `compact`: up, left, or left and then up." },
+  direction: { type: oneOf(COMPACT_DIRECTIONS), note: "The direction of the compaction of `compact`: up, left, or left and then up. `linked` also holds the linked pairs together, and `exact` compacts the two axes at once." },
   history: { type: "number", note: "The count of the steps back that the rule `late` of `walk` compares with, from 1 to 1024." },
 };
 
