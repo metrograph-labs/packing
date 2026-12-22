@@ -220,52 +220,60 @@ function hardSum(input: PackInput, output: PackOutput): number {
 }
 
 /** The supports of the strategy of this module */
-const SUPPORTS: Supports = /* @__PURE__ */ relaxSupports();
+export const RELAX_SUPPORTS: Supports = /* @__PURE__ */ relaxSupports();
+
+/**
+ * This function is the pass of the strategy `relax` on a layout. It does not read `options.member`. The caller checks the input
+ * and the options. The stage `refine` of `packSpace` gives it the output of any placement (roadmap item k213).
+ * When the pass gives the layout of `base` back, `fallback` of the output tells the reason, from `relax` to `member`. Without `member`, the output has no new `fallback`.
+ */
+export function relaxOutput(input: PackInput, base: PackOutput, options: Pick<RelaxStrategyOptions, "strength" | "pull">, member?: string): PackOutput {
+  const strength = options.strength ?? 1;
+  const pull = options.pull ?? 0;
+  const measures: Record<string, number> = { "move.relax": 0, "relax.constraints": 0, "relax.moved": 0, "relax.fallback": 0 };
+  if (pull > 0) Object.assign(measures, { "relax.pull.rounds": 0, "relax.pull.before": 0, "relax.pull.after": 0 });
+  const keep = (reason?: PackFallbackReason): PackOutput => {
+    const output: PackOutput = { ...base, trace: [...(base.trace ?? []), { id: RELAX_STAGE, measures: { ...measures, "relax.fallback": reason === undefined ? 0 : 1 } }] };
+    return reason === undefined || member === undefined ? output : asFallback("relax", member, output, reason);
+  };
+  if ((strength === 0 && pull === 0) || base.placements.length === 0) return keep();
+  const boxes = new Boxes(input, base);
+  if (boxes.n === 0 || !boxes.clean()) return keep("start");
+  const targets = ([0, 1] as const).map((axis) => (Number.isFinite(boxes.span[axis]) ? targetsOf(boxes, axis, strength) : undefined));
+  for (const axis of [0, 1] as const) {
+    const t = targets[axis];
+    if (t === undefined || strength === 0) continue;
+    const constraints = boxes.separate(axis, t, RELAX_MAX_CONSTRAINTS);
+    if (constraints === undefined) return keep(boxes.capped ? "cap" : "no-layout");
+    measures["relax.constraints"]! += constraints;
+  }
+  if (pull > 0 && boxes.pos[0].length <= RELAX_PULL_MAX_BOXES) {
+    boxes.closeFreeSides(input, base);
+    if (!boxes.clean()) return keep("no-layout");
+    const pulls = pullsOf(input, boxes);
+    if (pulls.some((list) => list.length > 0)) pullLinks(boxes, pulls, pull, measures);
+  }
+  const moved = boxes.output();
+  const byId = new Map(moved.map((p) => [p.id, p]));
+  const placements = base.placements.map((p) => byId.get(p.id) ?? p);
+  measures["relax.moved"] = moved.filter((p, i) => Math.abs(p.x - boxes.placements[i]!.x) > TOUCH || Math.abs(p.y - boxes.placements[i]!.y) > TOUCH).length;
+  measures["move.relax"] = measures["relax.moved"];
+  const output: PackOutput = { ...ownLayout(base), placements, trace: [...(base.trace ?? []), { id: RELAX_STAGE, measures }] };
+  if (hardSum(input, output) > hardSum(input, base)) return keep("hard-breaks");
+  return output;
+}
 
 /** This function makes the strategy `relax` for the members of a registry. `relaxStrategy` of the registry tells the strategy. */
 export const createRelax = (registry: Registry): Strategy<RelaxStrategyOptions> => ({
   id: "relax",
   family: "relax",
   catalog: ["overlap-vpsc"],
-  supports: SUPPORTS,
+  supports: RELAX_SUPPORTS,
   defaults: { strength: 1 },
   deterministic: true,
   pack(input: PackInput, options: RelaxStrategyOptions, context: PackContext): PackOutput {
-    assertSupported(SUPPORTS, input);
+    assertSupported(RELAX_SUPPORTS, input);
     const member = checked(registry, options);
-    const strength = options.strength ?? 1;
-    const base = registry.packWith(member.strategy, input, member.options, context.seed);
-    const pull = options.pull ?? 0;
-    const measures: Record<string, number> = { "move.relax": 0, "relax.constraints": 0, "relax.moved": 0, "relax.fallback": 0 };
-    if (pull > 0) Object.assign(measures, { "relax.pull.rounds": 0, "relax.pull.before": 0, "relax.pull.after": 0 });
-    const keep = (reason?: PackFallbackReason): PackOutput => {
-      const output: PackOutput = { ...base, trace: [...(base.trace ?? []), { id: RELAX_STAGE, measures: { ...measures, "relax.fallback": reason === undefined ? 0 : 1 } }] };
-      return reason === undefined ? output : asFallback("relax", member.strategy, output, reason);
-    };
-    if ((strength === 0 && pull === 0) || base.placements.length === 0) return keep();
-    const boxes = new Boxes(input, base);
-    if (boxes.n === 0 || !boxes.clean()) return keep("start");
-    const targets = ([0, 1] as const).map((axis) => (Number.isFinite(boxes.span[axis]) ? targetsOf(boxes, axis, strength) : undefined));
-    for (const axis of [0, 1] as const) {
-      const t = targets[axis];
-      if (t === undefined || strength === 0) continue;
-      const constraints = boxes.separate(axis, t, RELAX_MAX_CONSTRAINTS);
-      if (constraints === undefined) return keep(boxes.capped ? "cap" : "no-layout");
-      measures["relax.constraints"]! += constraints;
-    }
-    if (pull > 0 && boxes.pos[0].length <= RELAX_PULL_MAX_BOXES) {
-      boxes.closeFreeSides(input, base);
-      if (!boxes.clean()) return keep("no-layout");
-      const pulls = pullsOf(input, boxes);
-      if (pulls.some((list) => list.length > 0)) pullLinks(boxes, pulls, pull, measures);
-    }
-    const moved = boxes.output();
-    const byId = new Map(moved.map((p) => [p.id, p]));
-    const placements = base.placements.map((p) => byId.get(p.id) ?? p);
-    measures["relax.moved"] = moved.filter((p, i) => Math.abs(p.x - boxes.placements[i]!.x) > TOUCH || Math.abs(p.y - boxes.placements[i]!.y) > TOUCH).length;
-    measures["move.relax"] = measures["relax.moved"];
-    const output: PackOutput = { ...ownLayout(base), placements, trace: [...(base.trace ?? []), { id: RELAX_STAGE, measures }] };
-    if (hardSum(input, output) > hardSum(input, base)) return keep("hard-breaks");
-    return output;
+    return relaxOutput(input, registry.packWith(member.strategy, input, member.options, context.seed), options, member.strategy);
   },
 });

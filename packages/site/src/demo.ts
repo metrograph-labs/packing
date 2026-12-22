@@ -72,6 +72,9 @@ const ORDER_LABELS: Record<SortOrder, string> = {
   "side-diff-desc": "Most uneven sides first",
   "ratio-desc": "Most elongated first",
   "diagonal-desc": "Longest diagonal first",
+  "height-width-desc": "Tallest first, then widest",
+  "long-short-desc": "Longest side first, then the short side",
+  "short-long-desc": "Longest short side first, then the long side",
   input: "List order",
 };
 /** The names of the strategies on the page. An id without a name shows the id. */
@@ -102,6 +105,9 @@ const STRATEGY_LABELS: Record<string, string> = {
   "shelf-split-fit": "Split-fit shelf",
   "shelf-floor-ceiling": "Floor-ceiling shelf",
   "shelf-knapsack": "Knapsack shelf",
+  "corner-points": "Corner points",
+  "extreme-points": "Extreme points",
+  "skyline-score": "Skyline with a fit score",
   beam: "Beam search",
   "exact-strip": "Exact strip",
   "binary-height": "Binary height",

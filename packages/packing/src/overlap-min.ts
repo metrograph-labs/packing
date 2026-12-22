@@ -77,38 +77,45 @@ interface Counts {
 }
 
 /** The supports of the strategy of this module */
-const SUPPORTS: Supports = /* @__PURE__ */ overlapSupports();
+export const OVERLAP_MIN_SUPPORTS: Supports = /* @__PURE__ */ overlapSupports();
 
 /** This function makes the strategy `overlap-min` for the members of a registry. `overlapMinStrategy` of the registry tells the strategy. */
 export const createOverlapMin = (registry: Registry): Strategy<OverlapMinStrategyOptions> => ({
   id: "overlap-min",
   family: "overlap-min",
   catalog: ["nest-gls-overlap"],
-  supports: SUPPORTS,
+  supports: OVERLAP_MIN_SUPPORTS,
   defaults: { iterations: 8192, step: 0.01 },
   deterministic: true,
   pack(input: PackInput, options: OverlapMinStrategyOptions, context: PackContext): PackOutput {
-    assertSupported(SUPPORTS, input);
+    assertSupported(OVERLAP_MIN_SUPPORTS, input);
     const member = checked(registry, options);
-    const iterations = options.iterations ?? 8192;
-    const step = options.step ?? 0.01;
-    const base = registry.packWith(member.strategy, input, member.options, context.seed);
-    const strip = new Strip(input, base);
-    const counts: Counts = { moves: 0, tries: 0, cuts: 0, raises: 0 };
-    const output = strip.search(iterations, step, context.seed, counts);
-    const measures = {
-      "move.overlapMin": counts.cuts,
-      "overlap-min.iterations": counts.moves,
-      "overlap-min.tries": counts.tries,
-      "overlap-min.cuts": counts.cuts,
-      "overlap-min.raises": counts.raises,
-      "overlap-min.length": strip.ratio(),
-    };
-    const stage = { id: OVERLAP_MIN_STAGE, measures };
-    if (output === undefined) return { ...base, trace: [...(base.trace ?? []), stage] };
-    return { ...output, trace: [stage] };
+    return overlapMinOutput(input, registry.packWith(member.strategy, input, member.options, context.seed), options, context.seed);
   },
 });
+
+/**
+ * This function is the search of the strategy `overlap-min` on a layout. It does not read `options.member`. The caller checks
+ * the input and the options. The stage `refine` of `packSpace` gives it the output of any placement (roadmap item k213).
+ */
+export function overlapMinOutput(input: PackInput, base: PackOutput, options: Pick<OverlapMinStrategyOptions, "iterations" | "step">, seed: number): PackOutput {
+  const iterations = options.iterations ?? 8192;
+  const step = options.step ?? 0.01;
+  const strip = new Strip(input, base);
+  const counts: Counts = { moves: 0, tries: 0, cuts: 0, raises: 0 };
+  const output = strip.search(iterations, step, seed, counts);
+  const measures = {
+    "move.overlapMin": counts.cuts,
+    "overlap-min.iterations": counts.moves,
+    "overlap-min.tries": counts.tries,
+    "overlap-min.cuts": counts.cuts,
+    "overlap-min.raises": counts.raises,
+    "overlap-min.length": strip.ratio(),
+  };
+  const stage = { id: OVERLAP_MIN_STAGE, measures };
+  if (output === undefined) return { ...base, trace: [...(base.trace ?? []), stage] };
+  return { ...output, trace: [stage] };
+}
 
 /**
  * The state of one search of `overlap-min` on one input. The boxes are the rectangles of the frame: each item grows by its

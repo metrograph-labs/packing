@@ -60,8 +60,14 @@ export const STRATEGY_OUTPUT: OutputTable = {
   "circle-quasi-physical": [
     {"optionSet":"default","inputs":0,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
   ],
+  "corner-points": [
+    {"optionSet":"default","inputs":6,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
+  ],
   "exact-strip": [
     {"optionSet":"default","inputs":2,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
+  ],
+  "extreme-points": [
+    {"optionSet":"default","inputs":6,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
   ],
   "force": [
     {"optionSet":"default","inputs":144,"position":{"fractional":144,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
@@ -170,6 +176,9 @@ export const STRATEGY_OUTPUT: OutputTable = {
     {"optionSet":"skyline-bl-waste","inputs":240,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
     {"optionSet":"skyline-mw","inputs":240,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
     {"optionSet":"skyline-mw-waste","inputs":240,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
+  ],
+  "skyline-score": [
+    {"optionSet":"default","inputs":6,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
   ],
   "sleator": [
     {"optionSet":"default","inputs":6,"position":{"fractional":6,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},

@@ -244,12 +244,17 @@ const SPACE_ONLY_REASONS: Readonly<Record<string, string>> = {
   "combine/portfolio.limitTime": "This flag of the space turns on the param `budgetMs`.",
   "combine/portfolio.limitWork": WORK_FLAG,
   "combine/portfolio.targetAspect": "This param goes to the strategy `aspect-fit` around the portfolio.",
+  "refine/relax-pull": "The stage `refine` runs the pass of `relax` with the strength 0 and the option `pull` on a standalone placement.",
   "combine/relax-pull": "This option of the space is `relax` with the strength 0 and the option `pull`.",
   "combine/restarts.limitWork": WORK_FLAG,
   "combine/tabu.limitWork": WORK_FLAG,
   "local-search/none": STAGE_OFF,
   "order/area-desc": ORDER_VALUE,
+  "order/area-bins": ORDER_VALUE,
   "order/diagonal-desc": ORDER_VALUE,
+  "order/height-width-desc": ORDER_VALUE,
+  "order/long-short-desc": ORDER_VALUE,
+  "order/short-long-desc": ORDER_VALUE,
   "order/graph-bfs": ORDER_VALUE,
   "order/height-asc": ORDER_VALUE,
   "order/height-desc": ORDER_VALUE,
@@ -277,7 +282,7 @@ const check = checkCatalog(strategyCatalog, live, { spaces: [packSpace], paramRo
 describe("the strategy catalog (k144)", () => {
   it("has each strategy of the engine, with a line and the live fields", () => {
     expect(strategyCatalog.strategies.map((e) => e.id).sort()).toEqual(allStrategies.map((s) => s.id).sort());
-    expect(strategyCatalog.strategies).toHaveLength(36);
+    expect(strategyCatalog.strategies).toHaveLength(39);
     for (const s of allStrategies) {
       const entry = entries.get(s.id)!;
       expect({ family: entry.family, kind: entry.kind, supports: entry.supports, deterministic: entry.deterministic }, s.id).toEqual({ family: s.family, kind: s.kind, supports: s.supports, deterministic: s.deterministic });

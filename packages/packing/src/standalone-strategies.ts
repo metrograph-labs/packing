@@ -4,6 +4,7 @@
 import { beamStrip, type BeamOptions } from "./beam.ts";
 import { packBinaryHeight, type BinaryHeightOptions } from "./binary-height.ts";
 import type { PackInput, PackOutput } from "./contract.ts";
+import { cornerPoints, extremePoints, skylineScore } from "./corner-places.ts";
 import { exactStrip, exactStripRefusal, type ExactStripOptions } from "./exact-strip.ts";
 import { columnsLinearPartition, masonryLpt, masonryShortest, type MasonryOptions } from "./masonry.ts";
 import { packNearRects, type NearRectsOptions } from "./near-rects.ts";
@@ -12,7 +13,7 @@ import { itemAnchors } from "./anchors.ts";
 import { packSideAnchors, type SideAnchor, type SideAnchorOptions } from "./side-anchors.ts";
 import { shelfBreaks, shelfBreaksRefusal } from "./shelf-breaks.ts";
 import { shelfOnline, shelfOnlineRefusal, type ShelfOnlineOptions } from "./shelf-online.ts";
-import { shelfFloorCeiling, shelfKnapsack, shelfLevelsRefusal, shelfSplitFit, type ShelfLevelsResult } from "./shelf-levels.ts";
+import { shelfFloorCeiling, shelfKnapsack, shelfLevelsRefusal, shelfSplitFit } from "./shelf-levels.ts";
 import { sleatorRefusal, sleatorStrip } from "./sleator.ts";
 import { assertSupported, refusal, type PackContext, type Strategy, type Supports } from "./strategy.ts";
 import {
@@ -125,12 +126,15 @@ export const shelfOnlineStrategy: Strategy<ShelfOnlineOptions> = {
   },
 };
 
-/** This function gives a strategy of the family `shelf` for a level packer of roadmap item k211. Each one takes the cells of `sleator`. */
-function levelStrategy(id: string, pack: (input: PackInput) => ShelfLevelsResult): Strategy<Record<string, never>> {
+/**
+ * This function gives a strategy for a strip packer of roadmap item k211. Each one takes the cells of `sleator`.
+ * The level packers have the family `shelf`, and the packers of `corner-places.ts` have their own families and catalog rows.
+ */
+function levelStrategy(id: string, pack: (input: PackInput) => { readonly output: PackOutput }, family = "shelf", catalog: string[] = []): Strategy<Record<string, never>> {
   const strategy: Strategy<Record<string, never>> = {
     id,
-    family: "shelf",
-    catalog: [],
+    family,
+    catalog,
     supports: STRIP_SUPPORTS,
     defaults: {},
     deterministic: true,
@@ -152,6 +156,15 @@ export const shelfFloorCeilingStrategy: Strategy<Record<string, never>> = /* @__
 
 /** The strategy `shelf-knapsack`: `shelfKnapsack` of roadmap item k211. A 0-1 knapsack on the area fills each level. */
 export const shelfKnapsackStrategy: Strategy<Record<string, never>> = /* @__PURE__ */ levelStrategy("shelf-knapsack", shelfKnapsack);
+
+/** The strategy `corner-points`: `cornerPoints` of roadmap item k211. Each box goes to the lowest inner corner of the staircase of the placed boxes. */
+export const cornerPointsStrategy: Strategy<Record<string, never>> = /* @__PURE__ */ levelStrategy("corner-points", cornerPoints, "corner", ["corner-points"]);
+
+/** The strategy `extreme-points`: `extremePoints` of roadmap item k211. Each box goes to the lowest projected corner where it fits. */
+export const extremePointsStrategy: Strategy<Record<string, never>> = /* @__PURE__ */ levelStrategy("extreme-points", extremePoints, "corner", ["extreme-points"]);
+
+/** The strategy `skyline-score`: `skylineScore` of roadmap item k211. The lowest segment of the skyline takes the box that fits it best. */
+export const skylineScoreStrategy: Strategy<Record<string, never>> = /* @__PURE__ */ levelStrategy("skyline-score", skylineScore, "skyline", ["skyline-score"]);
 
 /** The strategy `beam`: `beamStrip` of roadmap item k85. It has no catalog row, because this first slice is not the method of either beam row. */
 export const beamStrategy: Strategy<BeamOptions> = {
@@ -248,12 +261,15 @@ const MASONRY_METHODS: Readonly<Record<MasonryMethod, (input: PackInput, options
   "linear-partition": columnsLinearPartition,
 };
 
+/** The cells of the columns: a free container of each shape. A shape with free sides has only its holes. */
+const COLUMN_SUPPORTS: Supports = /* @__PURE__ */ cells({ containerSize: ["freeAspect", "freeArea"], containerShape: ["rect", "convex", "polygon", "circle", "ellipse", "holes"] });
+
 /** The strategy `masonry`: the three column layouts of roadmap item k28, one for each `method`. The default is 4 columns. */
 export const masonryStrategy: Strategy<MasonryStrategyOptions> = {
   id: "masonry",
   family: "masonry",
   catalog: ["masonry-shortest", "masonry-lpt", "columns-linear-partition"],
-  supports: FREE_SUPPORTS,
+  supports: COLUMN_SUPPORTS,
   defaults: { method: "shortest", columns: 4 },
   deterministic: true,
   pack(input: PackInput, options: MasonryStrategyOptions): PackOutput {
@@ -342,4 +358,4 @@ export const sideAnchorsStrategy: Strategy<SideAnchorStrategyOptions> = {
 /**
  * The single strategies that a bench entry reaches by id. Each corpus run skips the cells that a strategy does not support.
  */
-export const standaloneStrategies: readonly Strategy[] = /* @__PURE__ */ Object.freeze([sleatorStrategy, shelfBreaksStrategy, shelfOnlineStrategy, shelfSplitFitStrategy, shelfFloorCeilingStrategy, shelfKnapsackStrategy, beamStrategy, exactStripStrategy, binaryHeightStrategy, nearRectsStrategy, rasterNofitStrategy, masonryStrategy, treemapStrategy] as Strategy[]);
+export const standaloneStrategies: readonly Strategy[] = /* @__PURE__ */ Object.freeze([sleatorStrategy, shelfBreaksStrategy, shelfOnlineStrategy, shelfSplitFitStrategy, shelfFloorCeilingStrategy, shelfKnapsackStrategy, cornerPointsStrategy, extremePointsStrategy, skylineScoreStrategy, beamStrategy, exactStripStrategy, binaryHeightStrategy, nearRectsStrategy, rasterNofitStrategy, masonryStrategy, treemapStrategy] as Strategy[]);

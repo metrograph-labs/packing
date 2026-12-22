@@ -49,6 +49,9 @@ export const POOL_OUT: Readonly<Record<string, string>> = Object.freeze({
   "near-rects": "One pack of 60 items took 143 to 156 ms, more than 50 ms.",
   "raster-nofit": "One pack of 60 items took 146 to 2045 ms, more than 50 ms.",
   "exact-strip": "It is an exact search that refuses 60 items.",
+  "corner-points": "It came to the benchmark after the search of version 3. The next version of the search adds it to its pool.",
+  "extreme-points": "It came to the benchmark after the search of version 3. The next version of the search adds it to its pool.",
+  "skyline-score": "It came to the benchmark after the search of version 3. The next version of the search adds it to its pool.",
 });
 
 /**

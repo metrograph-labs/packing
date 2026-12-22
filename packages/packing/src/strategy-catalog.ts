@@ -32,7 +32,7 @@ import type { GuillotineStrategyOptions, LayoutStrategyOptions, MaxRectsStrategy
 import { MAXRECTS_RULES } from "./maxrects.ts";
 import { OUTPUT_READ_VERSION, OUTPUT_SOURCE, STRATEGY_OUTPUT, type GridCount, type OutputRead } from "./strategy-output.ts";
 import type { NearRectsOptions } from "./near-rects.ts";
-import { GRAPH_ORDERS, SORT_ORDERS } from "./order.ts";
+import { BIN_ORDERS, GRAPH_ORDERS, SORT_ORDERS } from "./order.ts";
 import type { AnnealStrategyOptions, GeneticStrategyOptions, TabuStrategyOptions } from "./order-search.ts";
 import type { OverlapMinStrategyOptions } from "./overlap-min.ts";
 import type { PortfolioStrategyOptions } from "./portfolio-strategy.ts";
@@ -77,7 +77,7 @@ const MEMBER_ITEM = { type: "strategy", kinds: ["single"], inlineOptions: true, 
 const MEMBER = { ...MEMBER_ITEM, describe: "The strategy that the composite packs with.", default: MAXRECTS_BL } as const;
 
 /** The declaration of the option `sortOrder` with the orders of the items and the graph orders. */
-const SORT_ORDER = { type: "enum", describe: "The order of the items before the packing.", values: [...SORT_ORDERS, ...GRAPH_ORDERS] } as const;
+const SORT_ORDER = { type: "enum", describe: "The order of the items before the packing.", values: [...SORT_ORDERS, ...GRAPH_ORDERS, ...BIN_ORDERS] } as const;
 
 /** The declaration of the option `samples`. */
 const SAMPLES = { type: "integer", describe: "The number of widths that the first pass of the size search tries.", min: 12, max: 192, scale: "log" } as const;
@@ -307,6 +307,9 @@ const SCHEMAS: Readonly<Record<string, Readonly<Record<string, AnyOption>>>> = {
   "shelf-split-fit": {},
   "shelf-floor-ceiling": {},
   "shelf-knapsack": {},
+  "corner-points": {},
+  "extreme-points": {},
+  "skyline-score": {},
   sleator: {},
   beam: {
     width: { type: "integer", describe: "The count of the states that each level keeps, and the count of the children of a state.", min: 1, max: 64, scale: "log", default: BEAM_WIDTH },
@@ -384,6 +387,9 @@ const DESCRIBES: Readonly<Record<string, string>> = {
   "shelf-split-fit": "This strategy packs the wide boxes on levels, then the narrow boxes in a region at the side of those levels.",
   "shelf-floor-ceiling": "This strategy packs each level on its floor from the left and under its ceiling from the right.",
   "shelf-knapsack": "This strategy opens each level with the tallest box left, and a knapsack on the area fills the rest of its width.",
+  "corner-points": "This strategy puts each box in the lowest inner corner of the staircase of the placed boxes.",
+  "extreme-points": "This strategy puts each box at the lowest projected corner of the placed boxes where it fits, also in an open hole.",
+  "skyline-score": "This strategy fills the lowest segment of the skyline with the box that has the most sides that fit exactly.",
   sleator: "This strategy packs a strip with the algorithm of Sleator, with a proved bound of 2.5 times the optimum.",
   beam: "This strategy packs a strip with a beam search over the next item.",
   "exact-strip": "This strategy searches a small strip until it proves the smallest height.",

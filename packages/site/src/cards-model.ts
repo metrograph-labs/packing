@@ -138,6 +138,21 @@ export const STRATEGY_STAGES: Readonly<Record<string, StageInfo>> = {
     rule: "Open each level with the tallest box left. Fill the rest of the width with the boxes of the largest area, by a 0-1 knapsack.",
     cost: "`O(n^2 S)` for at most `S` states",
   },
+  "corner-points": {
+    stage: "placement",
+    rule: "Keep the staircase around the placed boxes. Put the tallest box left in the lowest inner corner where it fits.",
+    cost: "`O(n s)` for `s` steps",
+  },
+  "extreme-points": {
+    stage: "placement",
+    rule: "Move two corners of each placed box to the nearest edge. Put the tallest box left at the lowest of these points where it fits.",
+    cost: "`O(n^3)`",
+  },
+  "skyline-score": {
+    stage: "placement",
+    rule: "Take the lowest segment of the skyline. Put on it the box with the most sides that fit the segment and its neighbors exactly.",
+    cost: "`O(n^2)`",
+  },
   beam: {
     stage: "placement",
     rule: "Keep the `width` best partial layouts. Give each state one more box in its lowest valley, and rank the children by a greedy completion.",

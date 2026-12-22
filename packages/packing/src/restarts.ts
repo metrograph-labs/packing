@@ -6,7 +6,7 @@ import { maxrects, push, rows, shelf, skyline } from "./adapters.ts";
 import { marginOf, type Item, type PackInput, type PackOutput } from "./contract.ts";
 import { byRank } from "./frame.ts";
 import { assertInputNumbers } from "./input-numbers.ts";
-import { graphOrderOf, isGraphOrder, sortKey, type ItemLink, type ItemOrder } from "./order.ts";
+import { isGraphOrder, orderIndexes, sortKey, type BoxSize, type ItemLink, type ItemOrder } from "./order.ts";
 import { PORTFOLIO_LEVELS, type PortfolioEntry } from "./portfolio.ts";
 import type { Registry } from "./registry-access.ts";
 import { measureKey, measureLevel } from "./select-key.ts";
@@ -78,21 +78,22 @@ function rankLinks(input: PackInput, keyed: readonly Keyed[]): ItemLink[] {
 /**
  * This function gives the items in the order of the member: the rank order, then a stable sort by the sort order.
  * The sizes are the sizes of the frame: the margins and the gap are in them. A fixed height turns the axes.
- * A graph order reads `input.links`. Its key is the area of the item.
+ * A graph order reads `input.links`. Its key is the area of the item, and the key of a bin order is the height.
  */
 export function memberOrder(input: PackInput, order: ItemOrder): Keyed[] {
   const half = (input.gap ?? 0) / 2;
   const turned = input.container.fixed === "height";
+  const sizes: BoxSize[] = [];
   const keyed = byRank(input.items).map((item): Keyed => {
     const m = marginOf(item);
     const w = item.w + m.left + m.right + 2 * half;
     const h = item.h + m.top + m.bottom + 2 * half;
     const [x, y] = turned ? [h, w] : [w, h];
-    const key = isGraphOrder(order) ? x * y : sortKey(order, x, y);
+    sizes.push({ w: x, h: y });
+    const key = isGraphOrder(order) ? x * y : order === "area-bins" ? y : sortKey(order, x, y);
     return { item, key };
   });
-  if (isGraphOrder(order)) return graphOrderOf(keyed.map((k) => k.key), rankLinks(input, keyed)).map((i) => keyed[i]!);
-  return order === "input" ? keyed : keyed.toSorted((a, b) => b.key - a.key);
+  return orderIndexes(sizes, order, isGraphOrder(order) ? rankLinks(input, keyed) : []).map((i) => keyed[i]!);
 }
 
 /** This function puts the items from `from` to `to` (not included) in a random order: the Fisher-Yates shuffle. */

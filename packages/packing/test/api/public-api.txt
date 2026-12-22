@@ -30,6 +30,7 @@ BEASLEY_GCUT_SIDES: build/index.d.ts#BEASLEY_GCUT_SIDES
 BERKEY_WANG_RULES: build/index.d.ts#BERKEY_WANG_RULES
 BEST_FIT_SIDES: build/index.d.ts#BEST_FIT_SIDES
 BINARY_HEIGHT_STAGE: build/index.d.ts#BINARY_HEIGHT_STAGE
+BIN_ORDERS: build/order.d.ts#BIN_ORDERS
 BL_TRAP_WIDTH: build/index.d.ts#BL_TRAP_WIDTH
 BL_TRAP_WIDTHS: build/index.d.ts#BL_TRAP_WIDTHS
 BOTTOM_LEFT_RULES: build/index.d.ts#BOTTOM_LEFT_RULES
@@ -44,6 +45,7 @@ type BerkeyWangParams: build/index.d.ts#BerkeyWangParams
 type BerkeyWangRule: build/index.d.ts#BerkeyWangRule
 type BestFitSide: build/index.d.ts#BestFitSide
 type BestFitStrategyOptions: build/index.d.ts#BestFitStrategyOptions
+type BinOrder: build/order.d.ts#BinOrder
 type BinaryHeightOptions: build/index.d.ts#BinaryHeightOptions
 type BinaryHeightResult: build/index.d.ts#BinaryHeightResult
 type BlTrapParams: build/index.d.ts#BlTrapParams
@@ -53,6 +55,7 @@ type BoundKind: build/index.d.ts#BoundKind
 type BoundMeasures: build/index.d.ts#BoundMeasures
 type BoundObjective: build/index.d.ts#BoundObjective
 type BoundOptions: build/index.d.ts#BoundOptions
+type BoxSize: build/order.d.ts#BoxSize
 type BurkeKendallWhitwellParams: build/index.d.ts#BurkeKendallWhitwellParams
 type BurkeKendallWhitwellProblem: build/index.d.ts#BurkeKendallWhitwellProblem
 CHANGE_WALK_KINDS: build/index.d.ts#CHANGE_WALK_KINDS
@@ -75,6 +78,7 @@ type ColumnBalance: build/index.d.ts#ColumnBalance
 type ColumnReading: build/index.d.ts#ColumnReading
 type ConsecutiveSquaresParams: build/index.d.ts#ConsecutiveSquaresParams
 type ContainerTest: @mark1russell7/layout-contract#ContainerTest (external)
+type CornerPlacesResult: build/index.d.ts#CornerPlacesResult
 type Corpus: build/index.d.ts#Corpus
 type CorpusCell: build/index.d.ts#CorpusCell
 type CorpusEntry: build/index.d.ts#CorpusEntry
@@ -225,6 +229,8 @@ type PushStrategyOptions: build/push-strategy.d.ts#PushStrategyOptions
 RASTER_NOFIT_MAX_CELLS: build/index.d.ts#RASTER_NOFIT_MAX_CELLS
 RASTER_NOFIT_STAGE: build/index.d.ts#RASTER_NOFIT_STAGE
 RECORD_EPS: @mark1russell7/layout-contract#RECORD_EPS (external)
+REFINERS: build/index.d.ts#REFINERS
+REFINE_OVERLAP_MOVES: build/index.d.ts#REFINE_OVERLAP_MOVES
 RELAX_MAX_CONSTRAINTS: build/index.d.ts#RELAX_MAX_CONSTRAINTS
 RELAX_PULL_MAX_BOXES: build/index.d.ts#RELAX_PULL_MAX_BOXES
 RELAX_STAGE: build/index.d.ts#RELAX_STAGE
@@ -238,6 +244,7 @@ Rect: build/order.d.ts#Rect$1
 type RectGridParams: build/index.d.ts#RectGridParams
 type RectGridV2Params: build/index.d.ts#RectGridV2Params
 type RectScatteredParams: build/index.d.ts#RectScatteredParams
+type Refiner: build/index.d.ts#Refiner
 type Region: @mark1russell7/layout-contract#Region (external)
 type RelaxStrategyOptions: build/index.d.ts#RelaxStrategyOptions
 type RepackMethod: build/index.d.ts#RepackMethod
@@ -332,6 +339,7 @@ anchorGenerators: build/index.d.ts#anchorGenerators
 anchorStability: build/index.d.ts#anchorStability
 anchorStep: build/index.d.ts#anchorStep
 annealStrategy: build/index.d.ts#annealStrategy
+areaBins: build/order.d.ts#areaBins
 aspectError: build/index.d.ts#aspectError
 aspectFit: build/index.d.ts#aspectFit
 aspectFitStrategy: build/index.d.ts#aspectFitStrategy
@@ -383,7 +391,8 @@ composites: build/index.d.ts#composites
 configOfStrategy: build/index.d.ts#configOfStrategy
 consecutiveSquares: build/index.d.ts#consecutiveSquares
 consecutiveSquaresFamily: build/index.d.ts#consecutiveSquaresFamily
-convexParts: build/index.d.ts#convexParts
+cornerPlacesRefusal: build/index.d.ts#cornerPlacesRefusal
+cornerPoints: build/index.d.ts#cornerPoints
 corpus: build/index.d.ts#corpus
 corpusFamilies: build/index.d.ts#corpusFamilies
 countCell: build/index.d.ts#countCell
@@ -398,6 +407,8 @@ edgeCases: build/index.d.ts#edgeCases
 edgeCasesFamily: build/index.d.ts#edgeCasesFamily
 exactStrip: build/index.d.ts#exactStrip
 exactStripRefusal: build/index.d.ts#exactStripRefusal
+extremePoints: build/index.d.ts#extremePoints
+fitScore: build/index.d.ts#fitScore
 fnv1a32: build/index.d.ts#fnv1a32
 forceStrategy: build/index.d.ts#forceStrategy
 frameOfOutput: build/index.d.ts#frameOfOutput
@@ -452,6 +463,7 @@ objectiveBound: build/index.d.ts#objectiveBound
 objectiveResult: build/index.d.ts#objectiveResult
 obstacleCuts: build/index.d.ts#obstacleCuts
 oneRegion: build/index.d.ts#oneRegion
+orderIndexes: build/order.d.ts#orderIndexes
 orderRects: build/order.d.ts#orderRects
 outputHash: build/index.d.ts#outputHash
 overflowReasons: build/index.d.ts#overflowReasons
@@ -501,6 +513,7 @@ rectGridFamily: build/index.d.ts#rectGridFamily
 rectGridV2: build/index.d.ts#rectGridV2
 rectGridV2Family: build/index.d.ts#rectGridV2Family
 rectScattered: build/index.d.ts#rectScattered
+refineWith: build/index.d.ts#refineWith
 relaxStrategy: build/index.d.ts#relaxStrategy
 repackPinned: build/index.d.ts#repackPinned
 restartsStrategy: build/index.d.ts#restartsStrategy
@@ -527,6 +540,7 @@ sideAnchorsStrategy: build/index.d.ts#sideAnchorsStrategy
 skyline: build/skyline-strategy.d.ts#skyline
 skylineGap: build/index.d.ts#skylineGap
 skylineGapFamily: build/index.d.ts#skylineGapFamily
+skylineScore: build/index.d.ts#skylineScore
 sleatorRefusal: build/index.d.ts#sleatorRefusal
 sleatorStrip: build/index.d.ts#sleatorStrip
 sortKey: build/order.d.ts#sortKey
@@ -1074,6 +1088,12 @@ type ConsecutiveSquaresParams = {
   containerSize: "freeHeight" | "freeArea";
   count: number;
 };
+
+### build/index.d.ts#CornerPlacesResult
+interface CornerPlacesResult {
+  readonly output: PackOutput;
+  readonly height: number;
+}
 
 ### build/index.d.ts#Corpus
 interface Corpus {
@@ -1640,6 +1660,12 @@ export declare const RASTER_NOFIT_MAX_CELLS: number;
 ### build/index.d.ts#RASTER_NOFIT_STAGE
 export declare const RASTER_NOFIT_STAGE = "raster-nofit";
 
+### build/index.d.ts#REFINERS
+export declare const REFINERS: readonly ["relax", "relax-pull", "force", "overlap-min"];
+
+### build/index.d.ts#REFINE_OVERLAP_MOVES
+export declare const REFINE_OVERLAP_MOVES = 1024;
+
 ### build/index.d.ts#RELAX_MAX_CONSTRAINTS
 export declare const RELAX_MAX_CONSTRAINTS = 2e5;
 
@@ -1698,6 +1724,9 @@ type RectGridV2Params = RectGridParams & {
 type RectScatteredParams = {
   count: number;
 };
+
+### build/index.d.ts#Refiner
+type Refiner = (typeof REFINERS)[number];
 
 ### build/index.d.ts#RelaxStrategyOptions
 interface RelaxStrategyOptions {
@@ -2196,8 +2225,11 @@ export declare const consecutiveSquares: CorpusGenerator<ConsecutiveSquaresParam
 ### build/index.d.ts#consecutiveSquaresFamily
 export declare const consecutiveSquaresFamily: CorpusFamily<GeneratedInput>;
 
-### build/index.d.ts#convexParts
-export declare function convexParts(region: Region): Corner[][];
+### build/index.d.ts#cornerPlacesRefusal
+export declare function cornerPlacesRefusal(input: PackInput): string | null;
+
+### build/index.d.ts#cornerPoints
+export declare function cornerPoints(input: PackInput): CornerPlacesResult;
 
 ### build/index.d.ts#corpus
 export declare function corpus(name: string, specs: readonly CorpusSpec[]): Corpus;
@@ -2237,6 +2269,15 @@ export declare function exactStrip(input: PackInput, options?: ExactStripOptions
 
 ### build/index.d.ts#exactStripRefusal
 export declare function exactStripRefusal(input: PackInput): string | null;
+
+### build/index.d.ts#extremePoints
+export declare function extremePoints(input: PackInput): CornerPlacesResult;
+
+### build/index.d.ts#fitScore
+export declare function fitScore(item: {
+  readonly w: number;
+  readonly h: number;
+}, w: number, left: number, right: number): number;
 
 ### build/index.d.ts#fnv1a32
 export declare function fnv1a32(text: string): number;
@@ -2511,6 +2552,9 @@ export declare const rectGridV2Family: CorpusFamily<GeneratedInput>;
 ### build/index.d.ts#rectScattered
 export declare const rectScattered: CorpusGenerator<RectScatteredParams>;
 
+### build/index.d.ts#refineWith
+export declare function refineWith(input: PackInput, output: PackOutput, refiner: Refiner, seed?: number): PackOutput;
+
 ### build/index.d.ts#relaxStrategy
 export declare const relaxStrategy: Strategy<RelaxStrategyOptions>;
 
@@ -2582,6 +2626,9 @@ export declare const skylineGap: CorpusGenerator<SkylineGapParams>;
 
 ### build/index.d.ts#skylineGapFamily
 export declare const skylineGapFamily: CorpusFamily<GeneratedInput>;
+
+### build/index.d.ts#skylineScore
+export declare function skylineScore(input: PackInput): CornerPlacesResult;
 
 ### build/index.d.ts#sleatorRefusal
 export declare function sleatorRefusal(input: PackInput): string | null;
@@ -2860,6 +2907,18 @@ declare function packSkyline<T>(rects: Rect$1<T>[], outer: Rect$1<T>, options?: 
 ### build/maxrects-strategy.d.ts#maxrects
 declare const maxrects: Strategy<MaxRectsStrategyOptions>;
 
+### build/order.d.ts#BIN_ORDERS
+declare const BIN_ORDERS: readonly BinOrder[];
+
+### build/order.d.ts#BinOrder
+type BinOrder = "area-bins";
+
+### build/order.d.ts#BoxSize
+interface BoxSize {
+  readonly w: number;
+  readonly h: number;
+}
+
 ### build/order.d.ts#GRAPH_ORDERS
 declare const GRAPH_ORDERS: readonly GraphOrder[];
 
@@ -2870,7 +2929,7 @@ type GraphOrder = "graph-bfs";
 type ItemLink = PackLink;
 
 ### build/order.d.ts#ItemOrder
-type ItemOrder = SortOrder | GraphOrder;
+type ItemOrder = SortOrder | GraphOrder | BinOrder;
 
 ### build/order.d.ts#Rect$1
 declare class Rect$1<T = unknown> {
@@ -2897,7 +2956,7 @@ declare class Rect$1<T = unknown> {
 declare const SORT_ORDERS: readonly SortOrder[];
 
 ### build/order.d.ts#SortOrder
-type SortOrder = "height-desc" | "height-asc" | "width-desc" | "area-desc" | "perimeter-desc" | "long-side-desc" | "short-side-desc" | "side-diff-desc" | "ratio-desc" | "diagonal-desc" | "input";
+type SortOrder = "height-desc" | "height-asc" | "width-desc" | "area-desc" | "perimeter-desc" | "long-side-desc" | "short-side-desc" | "side-diff-desc" | "ratio-desc" | "diagonal-desc" | "height-width-desc" | "long-short-desc" | "short-long-desc" | "input";
 
 ### build/order.d.ts#Vector
 declare class Vector {
@@ -2918,6 +2977,9 @@ declare class Vector {
   static get Infinity(): Vector;
 }
 
+### build/order.d.ts#areaBins
+declare function areaBins(sizes: readonly BoxSize[]): number[];
+
 ### build/order.d.ts#compareRects
 declare function compareRects(order: SortOrder): <T>(a: Rect$1<T>, b: Rect$1<T>) => number;
 
@@ -2926,6 +2988,9 @@ declare function graphOrder<T>(rects: readonly Rect$1<T>[], links?: readonly Ite
 
 ### build/order.d.ts#isGraphOrder
 declare function isGraphOrder(order: ItemOrder): order is GraphOrder;
+
+### build/order.d.ts#orderIndexes
+declare function orderIndexes(sizes: readonly BoxSize[], order: ItemOrder, links?: readonly ItemLink[]): number[];
 
 ### build/order.d.ts#orderRects
 declare function orderRects<T>(rects: readonly Rect$1<T>[], order: ItemOrder, links?: readonly ItemLink[]): Rect$1<T>[];

@@ -530,6 +530,8 @@ A strategy that refuses a cell leaves a skip record. A reader of the results nee
 
 The table holds each skip of `pack-free-v1` in run 41975155011: 99 pairs, with 38 `not done`, 34 `composition`, 25 `other algorithm` and 2 `no meaning`. The same refusal has the same word on another corpus. A new pair on another corpus reads `not read` until a person reads it.
 
+Roadmap item k169 lifts 8 entries to each shape: the 2 of `bottom-left`, the 3 of `best-fit` and the 3 of `masonry`. Thus 40 pairs leave the table. Of the 38 pairs with the word `not done`, 3 stay: the rank of `best-fit`.
+
 ## The budget of a pair
 
 The flag `--budget` holds each pair of an entry and an input to a wall budget. A run of `all` can then finish on the corpora with 1000 items. The input `budget` of the workflow sets the flag. Each pair runs in a child process of `superviseCases` from `@mark1russell7/rigor-bench/supervise`, so a stop works on code that does not return. Only an overrun costs a new child, so the times of the other pairs do not change.
@@ -1791,7 +1793,7 @@ A peak of a process is a coarse measure of a small heap. A better measure is the
 
 ## The gap to a proved optimum
 
-The workflow `Exact` (`.github/workflows/exact.yml`) compares each named entry with the proved optimum of `exactStrip` (roadmap item k10, `docs/PACKER.md`, "The exact strip"). It uses small made-up strips from 9 families. The script is `packages/packing/bench/exact.ts`, and it is not a command of `bench/main.ts`.
+The workflow `Exact` (`.github/workflows/exact.yml`) compares each named entry with a proved optimum (roadmap item k10, `docs/PACKER.md`, "The exact strip"). Two searches solve each input: `exactStripTwoStep` and `exactStrip`. It uses small made-up strips from 9 families. The script is `packages/packing/bench/exact.ts`, and it is not a command of `bench/main.ts`.
 
 Start it with the GitHub CLI:
 
@@ -1801,7 +1803,7 @@ gh workflow run exact.yml -f sizes=6,8,10,12 -f seeds=5 -f nodes=5000000 -f entr
 
 These values are the defaults. The artifact `exact-<sha>` has `records.jsonl`, `summary.json` and `summary.md`. The job summary shows `summary.md`:
 
-- For each count of items: the proved inputs, the best entry and its mean gap.
+- For each count of items: the proved inputs, the inputs that each search proved, the best entry and its mean gap.
 - The costs: the nodes, the nodes in each second and the peak memory.
 - For each family and count of items: the proved inputs.
 - For each entry: the mean gap, the worst gap, the inputs at the optimum and the Wilson interval of that share.
@@ -1810,7 +1812,8 @@ A gap is `height / optimum - 1`, with the height of the hull. Only an input with
 
 The job fails only on a break of a proof:
 
-- Two searches of one input give different bytes.
+- One search gives different bytes on a second start.
+- The two searches disagree: the lower bound of one is above the height of the other.
 - An exact layout breaks a hard rule.
 - The lower bound is under the k51 bound, or the k51 bound is above a proved optimum.
 - A layout with no overlap is below a proved optimum.
@@ -1932,6 +1935,28 @@ A file `strategies-*` has a verdict for each measure of `SNAPSHOT_MEASURES`. `pa
 | `gaps-pack-known-v1.json` | `node bench/snapshot.ts gaps <folder of 40768140939> --run 40768140939 --measure pack.gapToOpt --release 0.2.17` | `pack.gapToOpt` of 6 strategies on `pack-known-v1`, by cell (k45). |
 | `coverage.json` | `node bench/snapshot.ts coverage <folder of 40783923164> --run 40783923164 --date 2026-10-28 --release 0.2.17` | The space coverage of 5 strategies on `pack-select-v2` (k105). Each new run adds a point to the trend. The folder `sample` of a run adds the whole space (k112). |
 | `measured-entries.json` | `node bench/snapshot.ts measured <folder of 42050010460> --run 42050010460 --date 2026-11-05 --release 0.9.1` | One row for each corpus: its run, its date, and how far the records of each entry reach (k159). |
+
+### The training of the table of select
+
+The script `bench/select-train.ts` fits `SELECT_TABLE` from the records of `rows` and `maxrects-bl` on `pack-screen-v1` and `pack-free-v1`:
+
+```sh
+cd packages/packing
+node bench/select-train.ts --train <folder>=<run id> --train <folder>=<run id> --test <folder>=<run id> --test <folder>=<run id> --write
+```
+
+- The fit takes the table with the most right picks, over all tables of its tests. A tie takes the table with fewer leaves.
+- The first test is always `fixed`, because `pack` without a strategy reads that branch. A path has 3 tests or fewer, and a leaf has 10 inputs or more.
+- Each threshold is a value that other code uses: the ends of the bands of `countCell`, and `SPREAD_THRESHOLDS`.
+- The test corpora `pack-select-v1` and `pack-select-v2` only score the table: the right picks and the mean fill of the pick.
+- With `--write`, the script writes the parts between the marks `select-train:begin` and `select-train:end`, the fixture of the training inputs and a changeset.
+- A new table is a MINOR version, because the layouts of `pack` can change. New wins with the same table are a PATCH version.
+- `bench/select-train.test.ts` trains on the fixture. It fails when the committed table is not the result of the training.
+- After a new table, write the fingerprints again with `node bench/fingerprints.ts --write`. `src/select.test.ts` pins an input for each leaf, so a person adapts it.
+
+The page `/results/studies/` has no data stamp yet. A limit of 30 days needs the link of a public ruling, because it is over 14 days. `Site data` writes `select-table.json` each week while the wins of the new records are the committed wins. When a release changes these wins, the file stays old until a training writes the new wins.
+
+### The count of the measured entries
 
 The file `measured-entries.json` gives the count of the entries over the corpora:
 

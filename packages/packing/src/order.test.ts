@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { compareRects, graphOrder, isGraphOrder, orderRects, SORT_ORDERS, sortKey, type ItemLink, type ItemOrder, type SortOrder } from "./order.ts";
+import { areaBins, compareRects, graphOrder, isGraphOrder, orderIndexes, orderRects, SORT_ORDERS, sortKey, type ItemLink, type ItemOrder, type SortOrder } from "./order.ts";
 import { mulberry32 } from "./index.ts";
 import { pack } from "./pack.ts";
 import { Rect } from "./rect.ts";
@@ -195,6 +195,79 @@ describe("the sort keys of roadmap item k210", () => {
       outer.fixedWidth = true;
       pack(r, outer, { strategy: "skyline", sortOrder: order });
       expect(r.every((x) => x.wasPacked), order).toBe(true);
+    }
+  });
+});
+
+describe("the orders with two keys and the area bins", () => {
+  it("orders equal first keys by the second key", () => {
+    // Heights: 5, 5, 7, 5. Widths: 2, 9, 1, 4.
+    expect(orderRects(rects([[2, 5], [9, 5], [1, 7], [4, 5]]), "height-width-desc").map((r) => r.id)).toEqual([2, 1, 3, 0]);
+    // Longer sides: 8, 8, 8, 9. Shorter sides: 2, 5, 3, 1.
+    expect(orderRects(rects([[8, 2], [5, 8], [8, 3], [1, 9]]), "long-short-desc").map((r) => r.id)).toEqual([3, 1, 2, 0]);
+    // Shorter sides: 3, 3, 4, 3. Longer sides: 4, 9, 4, 6.
+    expect(orderRects(rects([[3, 4], [9, 3], [4, 4], [3, 6]]), "short-long-desc").map((r) => r.id)).toEqual([2, 1, 3, 0]);
+  });
+
+  it("keeps the first key of the order with one key, and differs from it only in equal keys, on 200 made-up sets", () => {
+    let other = 0;
+    for (const [two, one, second] of [
+      ["height-width-desc", "height-desc", (r: Rect<number>) => r.size.x],
+      ["long-short-desc", "long-side-desc", (r: Rect<number>) => Math.min(r.size.x, r.size.y)],
+      ["short-long-desc", "short-side-desc", (r: Rect<number>) => Math.max(r.size.x, r.size.y)],
+    ] as const) {
+      for (let seed = 1; seed <= 200; seed++) {
+        const r = rects(drawnSizes(seed, 30));
+        const [a, b] = [orderRects(r, two), orderRects(r, one)];
+        const key = (x: Rect<number>): number => sortKey(one, x.size.x, x.size.y);
+        expect(a.map(key)).toEqual(b.map(key));
+        for (let i = 1; i < a.length; i++) if (key(a[i - 1]!) === key(a[i]!)) expect(second(a[i - 1]!)).toBeGreaterThanOrEqual(second(a[i]!));
+        if (a.some((x, i) => x !== b[i])) other++;
+      }
+    }
+    expect(other).toBeGreaterThan(500);
+  });
+
+  it("puts the areas into bins of 4 to 1 below the largest area", () => {
+    // Areas: 64, 17, 16, 5, 4, 1, 0. The bins end at 16 and at 4.
+    const sizes = [[8, 8], [17, 1], [4, 4], [5, 1], [2, 2], [1, 1], [3, 0]].map(([w, h]) => ({ w: w!, h: h! }));
+    expect(areaBins(sizes)).toEqual([0, 0, 1, 1, 2, 3, Infinity]);
+    expect(areaBins([{ w: 0, h: 3 }])).toEqual([Infinity]);
+    expect(areaBins([])).toEqual([]);
+  });
+
+  it("goes from bin to bin, with the tallest item first in a bin", () => {
+    // Areas: 6, 64, 20, 5, 40, 0. Heights: 6, 8, 20, 1, 5, 9. The bins: 1, 0, 0, 1, 0, Infinity.
+    const r = rects([[1, 6], [8, 8], [1, 20], [5, 1], [8, 5], [0, 9]]);
+    expect(orderRects(r, "area-bins").map((x) => x.id)).toEqual([2, 1, 4, 0, 3, 5]);
+  });
+
+  it("does not depend on the scale of the boxes, and differs from each sort order on some set", () => {
+    const same = new Set<string>(SORT_ORDERS);
+    for (let seed = 1; seed <= 100; seed++) {
+      const sizes = drawnSizes(seed, 30).map(([w, h]) => ({ w, h }));
+      const bins = orderIndexes(sizes, "area-bins");
+      expect(orderIndexes(sizes.map((s) => ({ w: s.w * 8, h: s.h * 8 })), "area-bins")).toEqual(bins);
+      expect(bins.toSorted((a, b) => a - b)).toEqual(sizes.map((_, i) => i));
+      for (const order of [...same]) if (orderIndexes(sizes, order as SortOrder).join() !== bins.join()) same.delete(order);
+    }
+    expect([...same]).toEqual([]);
+  });
+
+  it("gives memberOrder the area bins of orderRects, and packs each rectangle", () => {
+    for (let seed = 1; seed <= 50; seed++) {
+      const sizes = drawnSizes(seed, 25);
+      const items = sizes.map(([w, h], i) => ({ id: `i${i}`, w, h }));
+      const want = orderRects(rects(sizes), "area-bins").map((r) => `i${r.id}`);
+      expect(memberOrder({ container: { fixed: "width", w: 100 }, items }, "area-bins").map((k) => k.item.id)).toEqual(want);
+    }
+    for (const strategy of ["rows", "skyline", "shelf", "maxrects", "guillotine"] as const) {
+      const r = rects(drawnSizes(3, 40));
+      const outer = new Rect<number>();
+      outer.size.set(40, 0);
+      outer.fixedWidth = true;
+      pack(r, outer, { strategy, sortOrder: "area-bins" });
+      expect(r.every((x) => x.wasPacked || strategy === "rows"), strategy).toBe(true);
     }
   });
 });

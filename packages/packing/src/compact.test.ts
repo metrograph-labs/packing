@@ -1,6 +1,6 @@
 // The compaction of roadmap items k30 (up) and k213 (left). Each test uses made-up inputs.
 import { describe, expect, it } from "vitest";
-import { checkHard, compactLeft, compactUp, mulberry32, packWith, pinUnchanged, type Item, type PackInput, type PackOutput, type Placement } from "@mark1russell7/packing";
+import { checkHard, compactLeft, compactUp, mulberry32, packWith, pinUnchanged, type Item, type PackInput, type PackOutput, type Placement, type Region } from "@mark1russell7/packing";
 
 /** This function gives a layout with the boxes `[x, y, w, h]` on a strip of width 10. */
 function layout(boxes: readonly (readonly [number, number, number, number])[], more: Partial<PackInput> = {}): { input: PackInput; output: PackOutput } {
@@ -75,10 +75,8 @@ describe("compactUp", () => {
     expect(ysOf(compactUp(input, turned))).toEqual([0, 4]);
   });
 
-  it("refuses a shape, pair gaps and a parent", () => {
+  it("refuses pair gaps and a parent", () => {
     const { input, output } = layout([[0, 0, 2, 2]]);
-    const shape: PackInput = { ...input, container: { ...input.container, shape: { kind: "circle", cx: 5, cy: 5, r: 5 } } };
-    expect(() => compactUp(shape, output)).toThrow(RangeError);
     expect(() => compactUp({ ...input, pairGaps: [{ a: "i0", b: "i0", gap: 1 }] } as PackInput, output)).toThrow(RangeError);
     expect(() => compactUp({ ...input, items: [{ ...input.items[0]!, parent: "p" }] }, output)).toThrow(RangeError);
   });
@@ -157,10 +155,9 @@ describe("compactLeft", () => {
     expect(result.size).toEqual({ w: 4, h: 10 });
   });
 
-  it("refuses a shape, pair gaps and a parent", () => {
+  it("refuses pair gaps and a parent, and names itself", () => {
     const { input, output } = layout([[0, 0, 2, 2]]);
-    const shape: PackInput = { ...input, container: { ...input.container, shape: { kind: "circle", cx: 5, cy: 5, r: 5 } } };
-    expect(() => compactLeft(shape, output)).toThrow(/compactLeft/);
+    expect(() => compactLeft({ ...input, pairGaps: [{ a: "i0", b: "i0", gap: 1 }] } as PackInput, output)).toThrow(/compactLeft/);
     expect(() => compactLeft({ ...input, pairGaps: [{ a: "i0", b: "i0", gap: 1 }] } as PackInput, output)).toThrow(RangeError);
     expect(() => compactLeft({ ...input, items: [{ ...input.items[0]!, parent: "p" }] }, output)).toThrow(RangeError);
   });
@@ -197,5 +194,73 @@ describe("compactLeft", () => {
     expect(bad).toBe(0);
     expect(right).toBe(0);
     expect(again).toBe(0);
+  });
+});
+
+/** The outlines of a container of 400 by 300, one for each kind of a region, and one with a hole. */
+const SHAPES: Readonly<Record<string, Region>> = {
+  circle: { kind: "circle", cx: 150, cy: 150, r: 150 },
+  ellipse: { kind: "ellipse", cx: 200, cy: 150, rx: 200, ry: 150 },
+  triangle: { kind: "polygon", points: [[200, 0], [400, 300], [0, 300]] },
+  holes: { kind: "polygon", points: [[0, 0], [400, 0], [400, 300], [0, 300]], holes: [[[150, 100], [250, 80], [230, 200], [160, 180]]] },
+};
+
+/** This function gives the count of the hard rule breaks of a layout. */
+const breaks = (input: PackInput, output: PackOutput): number => Object.values(checkHard(input, output)).reduce<number>((sum, v) => sum + (typeof v === "number" ? v : 0), 0);
+
+describe("the compaction in a container with a shape", () => {
+  const circle = { fixed: "size", w: 10, h: 10, shape: { kind: "circle", cx: 5, cy: 5, r: 5 } } as unknown as PackInput["container"];
+
+  it("stops a box at the outline of a circle", () => {
+    const { input, output } = layout([[2, 5, 6, 1]], { container: circle });
+    // The half chord of 3 has the distance 4 from the center, so the box stops at 1 from each side of the axis.
+    expect(ysOf(compactUp(input, { ...output, size: { w: 10, h: 10 } }))[0]).toBeCloseTo(1, 5);
+    const left = layout([[5, 2, 1, 6]], { container: circle });
+    expect(xsOf(compactLeft(left.input, { ...left.output, size: { w: 10, h: 10 } }))[0]).toBeCloseTo(1, 5);
+  });
+
+  it("stops a box at a hole, and it does not jump over the hole", () => {
+    const shape: Region = { kind: "polygon", points: [[0, 0], [10, 0], [10, 10], [0, 10]], holes: [[[2, 2], [6, 2], [6, 4], [2, 4]]] };
+    const { input, output } = layout([[3, 7, 2, 2], [8, 7, 2, 2]], { container: { fixed: "size", w: 10, h: 10, shape } as unknown as PackInput["container"] });
+    expect(ysOf(compactUp(input, { ...output, size: { w: 10, h: 10 } }))).toEqual([4, 0]);
+  });
+
+  it("stops a box at the outline of an obstacle, also when the box is in the bounding box of the obstacle", () => {
+    const { input, output } = layout([[8, 7.8, 2, 2]], { obstacles: [{ id: "o", region: { kind: "circle", cx: 5, cy: 5, r: 4 } }] } as Partial<PackInput>);
+    expect(breaks(input, output)).toBe(0);
+    const result = compactUp(input, output);
+    expect(breaks(input, result)).toBe(0);
+    // The nearest point of the box is its corner at x = 8, at 3 from the center. The circle has the half chord sqrt(7) there.
+    expect(ysOf(result)[0]).toBeCloseTo(5 + Math.sqrt(7), 5);
+  });
+
+  it.each(Object.keys(SHAPES))("has no hard rule break in the shape %s, no box goes back, and a second pass moves no box", (id) => {
+    const shape = SHAPES[id]!;
+    const size = id === "circle" ? { w: 300, h: 300 } : { w: 400, h: 300 };
+    let bad = 0;
+    let back = 0;
+    let moves = 0;
+    let second = 0;
+    for (let seed = 1; seed <= 150; seed++) {
+      const random = mulberry32(seed);
+      const items: Item[] = Array.from({ length: 4 + (seed % 12) }, (_, i) => ({ id: `i${i}`, w: 5 + Math.floor(random() * 50), h: 5 + Math.floor(random() * 50), ...(seed % 3 === 0 ? { margin: 2 } : {}) }));
+      const input = { container: { fixed: "size", ...size, shape, ...(seed % 2 === 0 ? { inset: 4 } : {}) }, items, ...(seed % 5 === 0 ? { gap: 3 } : {}) } as unknown as PackInput;
+      const output = packWith("maxrects", input, { rule: "bssf" }, seed);
+      const allowed = breaks(input, output);
+      for (const [compact, key] of [[compactUp, "y"], [compactLeft, "x"]] as const) {
+        const result = compact(input, output);
+        bad += Math.max(0, breaks(input, result) - allowed);
+        result.placements.forEach((p, i) => {
+          if (p[key] > output.placements[i]![key]) back++;
+          if (p[key] < output.placements[i]![key] - 1e-6) moves++;
+        });
+        const again = compact(input, result);
+        again.placements.forEach((p, i) => {
+          if (Math.abs(p[key] - result.placements[i]![key]) > 1e-6) second++;
+        });
+      }
+    }
+    expect({ bad, back, second }).toEqual({ bad: 0, back: 0, second: 0 });
+    expect(moves).toBeGreaterThan(0);
   });
 });

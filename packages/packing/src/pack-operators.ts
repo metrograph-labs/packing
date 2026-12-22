@@ -16,6 +16,8 @@ const order = (id: string, fields: Omit<Operator, "id" | "stage">): Operator => 
 const placement = (id: string, fields: Omit<Operator, "id" | "stage">): Operator => ({ id, stage: "placement", ...fields });
 const combine = (id: string, fields: Omit<Operator, "id" | "stage">): Operator => ({ id, stage: "combine", ...fields });
 
+const refine = (id: string, fields: Omit<Operator, "id" | "stage">): Operator => ({ id, stage: "refine", ...fields });
+
 const OPERATORS: readonly Operator[] = [
   order("height-desc", { source: "literature", cite: "Coffman 1980", test: test("order"), summary: "The items go in the order of their heights, the tallest first." }),
   order("height-asc", { source: "mutation", parent: "height-desc", test: test("order"), summary: "The items go in the order of their heights, the shortest first." }),
@@ -27,6 +29,10 @@ const OPERATORS: readonly Operator[] = [
   order("side-diff-desc", { source: "literature", cite: "Jylänki 2010", test: test("order"), summary: "The items go in the order of the difference between their two sides, the largest first." }),
   order("ratio-desc", { source: "literature", cite: "Jylänki 2010", test: test("order"), summary: "The items go in the order of the longer side over the shorter side, the largest ratio first." }),
   order("diagonal-desc", { source: "mutation", parent: "perimeter-desc", test: test("order"), summary: "The items go in the order of the lengths of their diagonals, the longest first." }),
+  order("height-width-desc", { source: "mutation", parent: "height-desc", test: test("order"), summary: "The items go in the order of their heights, the tallest first. Equal heights go in the order of their widths, the widest first." }),
+  order("long-short-desc", { source: "mutation", parent: "long-side-desc", test: test("order"), summary: "The items go in the order of their longer sides, the longest first. Equal longer sides go in the order of their shorter sides." }),
+  order("short-long-desc", { source: "mutation", parent: "short-side-desc", test: test("order"), summary: "The items go in the order of their shorter sides, the longest first. Equal shorter sides go in the order of their longer sides." }),
+  order("area-bins", { source: "ours", test: test("order"), summary: "The items go into bins by their area, each bin with areas of 4 to 1. The bin of the largest areas comes first, and the tallest item comes first in a bin." }),
   order("graph-bfs", { source: "ours", test: test("order-links"), summary: "The order starts at the item with the largest sum of link weights and goes breadth-first along the links." }),
   { id: "log-sweep", stage: "size-search", source: "ours", test: test("adapters"), summary: "The search packs at widths on a log scale, then at the widths near the best width." },
   placement("rows", { source: "ours", test: test("all-strategies"), summary: "The items go in rows, and later items fill the space under each lower item and at the end of each row." }),
@@ -45,6 +51,9 @@ const OPERATORS: readonly Operator[] = [
   placement("shelf-split-fit", { source: "literature", cite: "Coffman 1980", test: test("shelf-levels"), summary: "The wide items go on levels by first fit, and the narrow items go into a region at the side of those levels." }),
   placement("shelf-floor-ceiling", { source: "literature", cite: "Lodi 1999", test: test("shelf-levels"), summary: "Each level takes items on its floor from the left and under its ceiling from the right, by best fit." }),
   placement("shelf-knapsack", { source: "literature", cite: "Lodi 1999", test: test("shelf-levels"), summary: "The tallest item left opens a level, and a 0-1 knapsack on the area fills the rest of its width." }),
+  placement("corner-points", { source: "literature", cite: "Martello 2000", test: test("corner-places"), summary: "Each item goes to the lowest inner corner of the staircase of the placed items." }),
+  placement("extreme-points", { source: "literature", cite: "Crainic 2008", test: test("corner-places"), summary: "Each item goes to the lowest point where it fits, from the corners of the placed items moved to the nearest edge." }),
+  placement("skyline-score", { source: "literature", cite: "Wei 2011", test: test("corner-places"), summary: "The lowest segment of the skyline takes the item with the most sides that fit exactly." }),
   placement("beam", { source: "literature", cite: "Wen 2025", test: test("beam"), summary: "A beam search on a skyline keeps the best partial layouts at each step." }),
   placement("exact-strip", { source: "literature", cite: "Scheithauer 1997, Martello 2003", test: test("exact-strip"), summary: "A branch and bound places one item at a time on the corners of a staircase." }),
   placement("binary-height", { source: "literature", cite: "Zhang 2013", test: test("binary-height"), summary: "A binary search on the height of the strip tests each height with fast packers." }),
@@ -64,6 +73,10 @@ const OPERATORS: readonly Operator[] = [
   combine("relax-pull", { source: "mutation", parent: "relax", test: test("relax-pull"), summary: "The relax pass, then each box moves toward the balance point of its links." }),
   combine("force", { source: "literature", cite: "Gansner 2010", test: test("force"), summary: "Forces move the items to a target gap, and a round of PRISM removes the overlaps." }),
   combine("side-anchors", { source: "ours", test: test("side-anchors"), summary: "Each anchor fixes an item to one side of the container, and a search on the free length packs the rest." }),
+  refine("relax", { source: "literature", cite: "Dwyer 2006", test: test("refine"), summary: "The pass of the composite relax on the output of the other stages." }),
+  refine("relax-pull", { source: "mutation", parent: "relax", test: test("refine"), summary: "The pull of the composite relax-pull on the output of the other stages, with no spread of the slack." }),
+  refine("force", { source: "literature", cite: "Gansner 2010", test: test("refine"), summary: "The pass of the composite force on the output of the other stages." }),
+  refine("overlap-min", { source: "literature", cite: "Egeblad 2007, Imamichi 2009, Umetani 2009", test: test("refine"), summary: "The search of the composite overlap-min on the output of the other stages, with fewer moves." }),
 ];
 
 /**

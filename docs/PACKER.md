@@ -320,7 +320,9 @@ const leaf = selectLeaf(selectFeatures(input)); // { leaf, pick }
 | `rect` | `true` when the container is a rectangle with no obstacle of another shape. |
 | `spread` | `spreadOf`: the standard deviation of `ln(sqrt(w * h))` over the items. |
 
-`SELECT_TABLE` is data with comments. It has 3 levels and 7 leaves. Pick 0 is `rows`, and pick 1 is `maxrects` with the rule `bl`:
+`SELECT_TABLE` is data with comments. It has 3 levels or fewer. Pick 0 is `rows`, and pick 1 is `maxrects` with the rule `bl`:
+
+<!-- select-train:begin table -->
 
 | Leaf | Path | Pick | Wins of `maxrects-bl` in the training records |
 |---:|---|---|---:|
@@ -332,9 +334,11 @@ const leaf = selectLeaf(selectFeatures(input)); // { leaf, pick }
 | 5 | free, spread 0.27 or more, a rectangle | `rows` | 7 of 50 |
 | 6 | free, spread 0.27 or more, another shape | `maxrects-bl` | 172 of 200 |
 
-- The fit used all seeds of `pack-screen-v1` and `pack-free-v1`. A win is a fill ratio of 1.05 or more with no added hard break.
+<!-- select-train:end table -->
+
+- The script `bench/select-train.ts` fits the table and writes these rows. The fit uses all seeds of `pack-screen-v1` and `pack-free-v1`. A win is a fill ratio of 1.05 or more with no added hard break.
 - The fit tests the run-time features against the wins, not the generator labels of the inputs.
-- Each threshold is in a plateau of the training accuracy. The table takes the value that other code uses: `SPREAD_THRESHOLDS` and the end of the band `100` of `countCell`.
+- The table has the most right picks of all tables with 3 tests on a path. Each threshold is a value that other code uses: `SPREAD_THRESHOLDS` and the ends of the bands of `countCell`.
 - The option `members` replaces the members, and the option `table` replaces the table. `checkSelectTable` refuses a path of more than 3 tests, a bad pick and a threshold that is not a number.
 - The output gets the trace stage `select` (`SELECT_STAGE`) as its last stage. Its measures are `move.select`, `select.member`, `select.pick.<id>`, `select.leaf` and the 4 feature values.
 - The measure `move.select` is 1 when the pick is not member 0. A flag feature is 1 for `true`, and `select.spread` has 3 decimals.
@@ -1653,6 +1657,7 @@ Roadmap item k25 adds the strategies `bottom-left` and `best-fit`. They ship off
 - `bottom-left` costs `O(n L)`, with `L` the legs of all slides. The worst case is `O(n^3)`, and a test on a stair of pegs shows growth over `O(n^2)`.
 - `best-fit` costs `O(n^2)`: at most `2n + 1` rounds, and each round examines at most `2n + 1` segments and boxes. A test pins the count.
 - `bottom-left` accepts fixed obstacles and locked items. `best-fit` does not, and it does not accept a rank. Each strategy throws `UnsupportedCell` for such an input.
+- Each strategy takes each container shape. The next section tells the rules.
 - Neither strategy turns a box. `best-fit` has no tower step. The corpora have no turnable items.
 
 `packSpace` gets 2 placement options. The space version stays 1, because each old named config keeps its `configId`.
@@ -1666,6 +1671,37 @@ Roadmap item k25 adds the strategies `bottom-left` and `best-fit`. They ship off
 
 - `ENTRIES` of the benchmark: 45 before, 50 after. The strata of `strataOf`: 26 before, 28 after.
 - The uniform draws of the sampler change, because the space has more configs.
+
+### The slide and the best fit in a shape
+
+Roadmap item k169 lifts the refusal of a container that is not a rectangle. The packers read `FreeSpace` only when it is not plain, so each layout in a rectangle stays the same.
+
+- **The start of a slide.** A shape has no strip above it. A box starts at the highest level that no placed box closes, as far right as the outline permits. A hole with a closed top stays empty.
+- **The stop of a slide.** The outline, a hole and an obstacle stop a slide as a wall does. The rule `liu-teng` moves a box on a slope as `baker` does, because each step on a slope opens a move down.
+- **The gap of `best-fit`.** A box fits when the outline has room for it at the height of the gap. Without such a box, the gap rises to its lower neighbor or to the first height with a place.
+- **The split.** The outline can leave a free part at each side of the box, so a gap can become 3 segments.
+
+The prediction, before the first run:
+
+| Prediction | Result |
+|---|---|
+| No entry refuses a shape in a size that it takes in a rectangle. `best-fit` keeps its refusal of obstacles, locks and ranks. | Correct |
+| The methods of `masonry` keep the refusal of each fixed side, also in a shape. | Correct |
+| No layout breaks a hard rule. | Correct on 6 shapes, 4 sizes and 6 seeds |
+| The slides fill a circle the worst, because a wide first box closes the cap below it. | False: the worst shape is the square with a hole |
+
+The next table gives the mean share of the shape that the boxes fill, for 60 seeded inputs. Each input has 80 boxes with sides of 25 or less, and they have more area than the shape.
+
+| Shape | `maxrects-bl` | `skyline` | `bottom-left` | `liu-teng` | `best-fit` |
+|---|---:|---:|---:|---:|---:|
+| rectangle, 90 by 90 | 0.895 | 0.836 | 0.756 | 0.785 | 0.937 |
+| circle, radius 50 | 0.778 | 0.730 | 0.706 | 0.710 | 0.821 |
+| ellipse, 60 and 40 | 0.781 | 0.746 | 0.711 | 0.715 | 0.803 |
+| triangle, 100 by 100 | 0.748 | 0.716 | 0.736 | 0.736 | 0.820 |
+| a cup with a slot | 0.862 | 0.801 | 0.764 | 0.765 | 0.874 |
+| a square with a hole | 0.839 | 0.745 | 0.568 | 0.568 | 0.895 |
+
+`best-fit` has a free choice of the box, so the count of the packed boxes is not equal between the packers. These are made-up inputs, not a benchmark run.
 
 ## The exact strip
 
@@ -1702,7 +1738,31 @@ The size limit comes from counts of nodes, because a count of nodes does not cha
 
 Thus `exactStrip` is a baseline for 8 items, and for 10 items in most families. At 12 items, the limit stopped 8 of 18 inputs in a test with 2 seeds of each family. `EXACT_STRIP_MAX_ITEMS` is 16 only to keep the arrays small, and it is not a promise of a proof. The workflow `Exact` measures this with the default limit: see "The gap to a proved optimum" in `docs/BENCH.md`.
 
-The function is the branch and bound half of k10. The constraint solver half is planned. Bins with a fixed container have no exact search yet.
+The function is the branch and bound half of k10. The next section has the constraint search half. Bins with a fixed container have no exact search yet.
+
+### The two-step search
+
+The function `exactStripTwoStep` solves the same problem with a constraint search (roadmap item k10). It is the method of Clautiaux 2007: choose each x first, then examine the y axis. It accepts the same inputs, it has the same node limit, and its result makes the same claims.
+
+1. The first step goes from left to right. At each x, it chooses the items that start there. The next x is the nearest right side of an open item, because each item goes left until it stops.
+2. The sum of the heights over a column stays in the longest sum of heights up to the target, which is a raster of Herz 1972.
+3. The free area has a limit: the area of the target less the area of the items. A choice that wastes more ends the branch.
+4. The items that are left must fit right of the next x. Items wider than half of that length all cross its middle, so their heights add up.
+5. The second step puts the items in the order of their y, with each x fixed. A column whose top plus the heights that are left is above the target ends the branch.
+
+Column sums in the target do not prove a layout. A test has 7 items with column sums of 4 or less, and no y puts them in the height 4. Thus the second step is necessary.
+
+The two searches share the range of the target, the first layout and the k51 bound. They share no branch and no cut, so each one is a check of the other. In the test with 1,000,000 nodes and 4 seeds of each family, no pair of claims disagrees:
+
+| Items | Proved by the two-step search | Proved by the staircase |
+|---|---|---|
+| 8 | 36 of 36 | 36 of 36 |
+| 10 | 36 of 36 | 28 of 36 |
+| 12 | 28 of 36 | not measured |
+
+The two-step search needs fewer nodes on most inputs with free space. On a perfect cut of 6 pieces, the staircase needs fewer nodes. The bench keeps the claim of each search, and it takes the proof that exists.
+
+The strategy `exact-strip` still uses `exactStrip`, so its layouts do not change. The search has no outside solver. A model for a general solver, for example `cp-sat-no-overlap-2d` of the catalog, needs a program that this repository does not have.
 
 ## The Sleator strip
 
@@ -1765,6 +1825,36 @@ The functions `shelfSplitFit`, `shelfFloorCeiling` and `shelfKnapsack` pack a st
   - Above 1,024 states (`SHELF_KNAPSACK_STATES`), it keeps the last state of each of 1,024 buckets of the width. Thus the cost is `O(n^2 S)` for at most `S` states.
 
 The test `src/shelf-levels.test.ts` has hand cases for each function and three oracles. On equal heights, `shelfFloorCeiling` gives the height of the best fit by decreasing height. The first level of `shelfKnapsack` holds the area of the best subset that a search of all subsets finds. The wide levels of `shelfSplitFit` are the levels of a first-fit oracle. Each output also has the height bounds of the area and of the tallest item.
+
+## The corner places
+
+The functions `cornerPoints`, `extremePoints` and `skylineScore` choose a place at a corner of the placed items (roadmap item k211). The strategies `corner-points`, `extreme-points` and `skyline-score` wrap them. No default uses them. Each function accepts the same inputs as `sleatorStrip`.
+
+- `cornerPoints` uses the corner points of Martello 2000, in two dimensions.
+  - The placed items have a staircase around them. Each inner corner of the staircase is a corner point.
+  - The items go in the order of decreasing height. Each item goes to the lowest corner point where it fits.
+  - The space behind the staircase stays empty.
+- `extremePoints` uses the extreme points of Crainic 2008, in two dimensions.
+  - A placed item gives two points. Its top right corner moves up to the nearest item, and its bottom left corner moves left to the nearest item.
+  - The items go in the order of decreasing height. Each item goes to the lowest point where it fits, and a tie goes to the left.
+  - A point can be behind the staircase, so an item can fill a hole that is open at one side.
+- `skylineScore` uses a fit score from 0 to 4, after Wei 2011.
+  - The lowest segment of the skyline takes the item with the best score. A tie goes to the largest area.
+  - An item as wide as the segment scores 2, and 1 more for each neighbor that ends at the height of the item.
+  - A narrower item scores 1 when one neighbor ends at its height, and it goes next to that neighbor.
+  - The score follows the text of the catalog. The score table of the paper is not read, so the output can differ from the output of the paper.
+
+The other rules of the survey are values of options that existed before:
+
+| Rule of the survey | Point in `packSpace` |
+| --- | --- |
+| Skyline minimum waste | `skyline` with `rule: "mw"` |
+| Best fit on the lowest gap | `best-fit` |
+| Touching perimeter | `maxrects` with `rule: "cp"` and the order `area-desc` |
+| Bottom-left fill | `maxrects` with `rule: "bl"` |
+| Rectangle merge | `guillotine` with `merge: true` |
+
+The test `src/corner-places.test.ts` has hand cases for each function. It compares each height with the exact height of small inputs, and it examines the hard rules on 60 made-up inputs.
 
 ## Side anchors
 
@@ -1884,6 +1974,10 @@ Each function takes a `PackInput` and `{ columns, columnWidth? }`, and gives a `
 
 - The default column width is the widest box with its margins. A wider box is a `RangeError`.
 - The container must have `fixed: "none"`, because the columns set the size. An obstacle, a locked item and `pairGaps` are a `RangeError`.
+- The three functions of the table take a container with a shape (roadmap item k169). Its sides are free, so only its holes count. Each other layout of the file refuses it.
+- In a shape, a box goes to the first free top of its column. `masonryShortest` and `masonryLpt` take the column with the lowest such top.
+- **The two bounds of Graham do not hold in a shape.** A hole can close a column at the height of the best layout, so one box more goes under the hole. A test gives 105 for a best layout of 5.
+- `columnsLinearPartition` keeps its rule in a shape: no other cut has a shorter tallest column. It reads the bottom of each column, because a column with a hole has no sum.
 - The input order is the `rank` of an item and then its position in the list. A box does not turn.
 - The heights of a column add the top margin, the bottom margin and the gap of each box.
 - Many cuts can have the same tallest column. `columnsLinearPartition` takes the cut with the least sum of squared heights, so a column does not stay empty next to a tall card.
@@ -1984,7 +2078,9 @@ The function `compactUp` is the first slice of roadmap item k30. It takes a layo
 
 - The order is the top of each box, then its left edge, then the order of the input. The steps come from the classic compactor of react-grid-layout.
 - A locked item and an obstacle stay at their places. A box keeps its `x`, and it does not jump past another box.
-- The function refuses a container with a shape, pair gaps and an item with a parent.
+- In a container with a shape, a box stops at the outline and at each hole. The free space of `freeSpace` gives the ends.
+- An obstacle that is not a rectangle stops a box at its outline, not at its bounding box.
+- The function refuses pair gaps and an item with a parent.
 
 After `pinUnchanged`, give `compactUp` the input without the locks. Then the pinned boxes can move up too.
 
@@ -1994,6 +2090,23 @@ The function `compactLeft` is the first slice of roadmap item k213. It is the sa
 - The sweep is the one-dimensional compaction of a constraint graph. A box stops at the right edge of each box before it that overlaps it across `y`.
 - On made-up packs, `compactLeft` gives the same places as `compactUp` of the transposed layout. A second pass moves no box.
 - The stage `compact` of `packSpace` comes in a later slice of k213. It holds `up`, `left` and both.
+
+## The stage refine
+
+The function `refineWith` is a slice of roadmap item k213. It takes a finished layout and gives it one refinement pass. The layout can come from each packer. No default uses it.
+
+| Refiner | The pass | The same pass as a composite |
+| --- | --- | --- |
+| `relax` | The slack of each fixed side spreads evenly. | `relax` |
+| `relax-pull` | Each box moves toward the balance point of its links. | `relax` with `strength` 0 and `pull` 1 |
+| `force` | Forces move the boxes to a target gap. | `force` |
+| `overlap-min` | The strip gets shorter, with at most 1024 moves. | `overlap-min` |
+
+- A composite takes only a member of the registry. The optional stage `refine` of `packSpace` gives the same passes to the standalone placements, for example `corner-points` and `beam`.
+- For each other placement, use the composite. Thus one layout has one config, and the space does not count it two times.
+- A meta option replaces the other stages of its config. To refine the output of a composite, call `refineWith` on it.
+- A pass takes the inputs of its composite: a rectangle container, and a free side for `overlap-min`. Each other input gives `UnsupportedCell` before the placement packs.
+- A config without the stage keeps its `configId`.
 
 ## Repack and match
 
@@ -2077,6 +2190,9 @@ The registry does not hold these strategies. `strategy`, `packWith` and `allStra
 | `shelf-split-fit` | `shelfSplitFit` | `shelf` | `single` | `freeHeight` | `rect` |
 | `shelf-floor-ceiling` | `shelfFloorCeiling` | `shelf` | `single` | `freeHeight` | `rect` |
 | `shelf-knapsack` | `shelfKnapsack` | `shelf` | `single` | `freeHeight` | `rect` |
+| `corner-points` | `cornerPoints` | `corner` | `single` | `freeHeight` | `rect` |
+| `extreme-points` | `extremePoints` | `corner` | `single` | `freeHeight` | `rect` |
+| `skyline-score` | `skylineScore` | `skyline` | `single` | `freeHeight` | `rect` |
 | `exact-strip` | `exactStrip` | `exact` | `single` | `freeHeight` | `rect` |
 | `binary-height` | `packBinaryHeight` | `binary-height` | `single` | `freeHeight` | `rect` |
 | `beam` | `beamStrip` | `beam` | `single` | `freeHeight` | `rect` |
@@ -2119,6 +2235,9 @@ Roadmap item k142 gives each strategy of this section a point in `packSpace`. Th
 | `shelf-split-fit` | `placement` | none | | |
 | `shelf-floor-ceiling` | `placement` | none | | |
 | `shelf-knapsack` | `placement` | none | | |
+| `corner-points` | `placement` | none | | |
+| `extreme-points` | `placement` | none | | |
+| `skyline-score` | `placement` | none | | |
 | `beam` | `placement` | `width` | 1 to 64, log scale | 16 |
 | `exact-strip` | `placement` | `nodeLimit` | 1,000, 10,000, 100,000 | 100,000 |
 | `binary-height` | `placement` | `trials` | 1 to 1,024, log scale | 32 |

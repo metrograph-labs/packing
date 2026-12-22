@@ -39,13 +39,14 @@ import type { RelaxStrategyOptions } from "./relax.ts";
 import { MAXRECTS_RULES } from "./maxrects.ts";
 import { SKYLINE_RULES } from "./skyline.ts";
 import { MEASURE_SPECS } from "./measures.ts";
-import { GRAPH_ORDERS, SORT_ORDERS } from "./order.ts";
+import { BIN_ORDERS, GRAPH_ORDERS, SORT_ORDERS } from "./order.ts";
 import type { PackLayoutOptions } from "./pack.ts";
 import type { PortfolioEntry } from "./portfolio.ts";
 import { PORTFOLIO_FRAME_MS } from "./portfolio-cell.ts";
 import { PORTFOLIO_SETS } from "./portfolio-sets.ts";
 import type { PortfolioStrategyOptions } from "./portfolio-strategy.ts";
 import { strategy, type AspectFitStrategyOptions } from "./registry.ts";
+import { assertRefinable, REFINERS, refineWith, type Refiner } from "./refine.ts";
 import { RESTART_PERTURBS, type RestartsStrategyOptions } from "./restarts.ts";
 import type { OverlapMinStrategyOptions } from "./overlap-min.ts";
 import { RUIN_KINDS, type RuinRecreateStrategyOptions } from "./ruin-recreate.ts";
@@ -174,7 +175,7 @@ const TABU_PARAMS: readonly SpaceParam[] = [
  * The placements of the standalone strategies of roadmap item k142. Each one goes with the order `input` and the size search `none`, because it does its own search.
  * A composite finds only a member of the registry, so `packConfig` refuses a composite with one of these members.
  */
-const STANDALONE_PLACEMENTS: readonly string[] = ["sleator", "shelf-breaks", "shelf-online", "shelf-split-fit", "shelf-floor-ceiling", "shelf-knapsack", "beam", "exact-strip", "binary-height", "near-rects", "raster-nofit", "masonry", "treemap"];
+const STANDALONE_PLACEMENTS: readonly string[] = ["sleator", "shelf-breaks", "shelf-online", "shelf-split-fit", "shelf-floor-ceiling", "shelf-knapsack", "corner-points", "extreme-points", "skyline-score", "beam", "exact-strip", "binary-height", "near-rects", "raster-nofit", "masonry", "treemap"];
 
 /** The values of the param `nodeLimit` of `exact-strip`. The largest value is the default of the strategy, so a draw costs no more than the named config. */
 const EXACT_NODE_LIMITS: readonly number[] = [1000, 10000, EXACT_STRATEGY_NODE_LIMIT];
@@ -279,9 +280,15 @@ const POOL: Readonly<Record<string, StrategyConfig>> = Object.fromEntries(
 /** The configs of the entries of `PORTFOLIO_SETS`. They are the one entry of the `pool` of `cell-portfolio` (roadmap item L39 of the contract). */
 const pool: readonly StrategyConfig[] = Object.values(POOL);
 
+/**
+ * The placements that do not go with the stage `refine` (roadmap item k213). The composites `relax`, `relax-pull`,
+ * `force` and `overlap-min` take a member with one of these placements, so the stage gives no new layout there. The last two placements support only circles.
+ */
+const NOT_REFINED: readonly string[] = ["rows", "skyline", "shelf", "maxrects", "guillotine", "push", "bottom-left", "best-fit", "hole-degree", "circle-quasi-physical"];
+
 /** The stages of `packSpace`, in the order of the pipeline. Each option has `supports` with only the shape kind `rect`. */
 const STAGES: readonly SpaceStage[] = [
-  { name: "order", options: [...SORT_ORDERS, ...GRAPH_ORDERS].map((id) => (id === "input" ? { id, params: [], supports: PASS_THROUGH, identity: true } : { id, params: [], supports: RECT_ONLY })) },
+  { name: "order", options: [...SORT_ORDERS, ...GRAPH_ORDERS, ...BIN_ORDERS].map((id) => (id === "input" ? { id, params: [], supports: PASS_THROUGH, identity: true } : { id, params: [], supports: RECT_ONLY })) },
   {
     name: "size-search",
     options: [
@@ -341,6 +348,9 @@ const STAGES: readonly SpaceStage[] = [
       { id: "shelf-split-fit", params: [], supports: RECT_ONLY },
       { id: "shelf-floor-ceiling", params: [], supports: RECT_ONLY },
       { id: "shelf-knapsack", params: [], supports: RECT_ONLY },
+      { id: "corner-points", params: [], supports: RECT_ONLY },
+      { id: "extreme-points", params: [], supports: RECT_ONLY },
+      { id: "skyline-score", params: [], supports: RECT_ONLY },
       { id: "beam", params: [{ name: "width", kind: "int", min: 1, max: 64, scale: "log", default: BEAM_WIDTH }], supports: RECT_ONLY },
       { id: "exact-strip", params: [{ name: "nodeLimit", kind: "enum", values: [...EXACT_NODE_LIMITS], default: EXACT_STRATEGY_NODE_LIMIT }], supports: RECT_ONLY },
       { id: "binary-height", params: [{ name: "trials", kind: "int", min: 1, max: 1024, scale: "log", default: BINARY_HEIGHT_TRIALS }], supports: RECT_ONLY },
@@ -391,6 +401,8 @@ const STAGES: readonly SpaceStage[] = [
       { id: "side-anchors", params: SIDE_ANCHOR_PARAMS, members: { min: 1, max: 1, ordered: true }, supports: RECT_ONLY },
     ],
   },
+  // The stage of roadmap item k213. With `omitUnused`, a config that does not use it keeps its `configId`.
+  { name: "refine", optional: true, omitUnused: true, options: REFINERS.map((id) => ({ id, params: [], supports: RECT_ONLY })) },
 ];
 
 /** The placements that do their own size search, or none: only they go with the size search `none`. */
@@ -430,6 +442,9 @@ const SINGLE: Readonly<Record<string, StrategyConfig>> = {
   "shelf-split-fit": baseConfig("shelf-split-fit"),
   "shelf-floor-ceiling": baseConfig("shelf-floor-ceiling"),
   "shelf-knapsack": baseConfig("shelf-knapsack"),
+  "corner-points": baseConfig("corner-points"),
+  "extreme-points": baseConfig("extreme-points"),
+  "skyline-score": baseConfig("skyline-score"),
   beam: baseConfig("beam"),
   "exact-strip": baseConfig("exact-strip"),
   "binary-height": baseConfig("binary-height"),
@@ -452,10 +467,11 @@ const SINGLE: Readonly<Record<string, StrategyConfig>> = {
 const single = (id: string): StrategyConfig => SINGLE[id]!;
 
 /**
- * The strategy space of `packing`, schema `strategy-space/1`. It has 5 stages: `order`, `size-search`, `placement`,
- * `local-search` and `combine`. Each entry of the benchmark and each id of the registry is a named config.
+ * The strategy space of `packing`, schema `strategy-space/1`. It has 6 stages: `order`, `size-search`, `placement`,
+ * `local-search`, `combine` and `refine`. Each entry of the benchmark and each id of the registry is a named config.
  *
  * - The order `graph-bfs` reads `input.links`. Without links it gives `area-desc`. The placement `push` does not read links, so it does not go with this order.
+ * - The order `area-bins` puts the items into bins by area. The placement `push` takes only a sort order, so it does not go with this order.
  * - `size-search` acts only on a container of free size. The option `none` goes with `push`, `hole-degree` and `circle-quasi-physical` only.
  * - `hole-degree` of roadmap item k90 goes with the order `input` and the size search `none`. It does its own height search.
  * - `circle-quasi-physical` of roadmap item k94 goes with the order `input` and the size search `none`. It does its own radius search, in a circle container only.
@@ -473,6 +489,8 @@ const single = (id: string): StrategyConfig => SINGLE[id]!;
  * - The members of `bbox` have `view: "bounds"`, so the checks give them the kind `rect`.
  * - Thus `spaceSize` with `polygon` or `free` counts only the configs with `bbox`. With `circle` it also counts the base configs of these two placements.
  * - Each option of each strategy is a param, a stage or the members of a meta option. `PACK_SPACE_OPTIONS` tells the place.
+ * - The optional stage `refine` of roadmap item k213 moves the boxes of the output of a standalone placement. For each other placement, the composite of the same id does that.
+ * - A config with a composite has no stage `refine`: a meta option replaces the other stages. The function `refineWith` refines its output.
  */
 export const packSpace: StrategySpace = Object.freeze({
   schema: STRATEGY_SPACE_SCHEMA,
@@ -490,9 +508,12 @@ export const packSpace: StrategySpace = Object.freeze({
       { if: { stage: "placement", option }, then: { stage: "order", option: "input" } },
     ]),
     // The placement `push` does not read `input.links`, so a graph order has no effect on it.
-    ...GRAPH_ORDERS.map((option) => ({ if: { stage: "placement", option: "push" }, then: { not: { stage: "order", option } } })),
+    // Its option `sortOrder` takes only a sort order, so a bin order does not go with it.
+    ...[...GRAPH_ORDERS, ...BIN_ORDERS].map((option) => ({ if: { stage: "placement", option: "push" }, then: { not: { stage: "order", option } } })),
     // The size search `none` goes only with the placements of `NO_SIZE_SEARCH`. Each other placement (rows to guillotine) needs `log-sweep`.
     ...placementIds.filter((option) => !NO_SIZE_SEARCH.includes(option)).map((option) => ({ if: { stage: "size-search", option: "none" }, then: { not: { stage: "placement", option } } })),
+    // The stage `refine` goes with the standalone placements only.
+    ...REFINERS.flatMap((option) => NOT_REFINED.map((placement) => ({ if: { stage: "refine", option }, then: { not: { stage: "placement", option: placement } } }))),
   ],
   named: {
     ...SINGLE,
@@ -674,6 +695,9 @@ export const PACK_SPACE_OPTIONS: Readonly<Record<string, Readonly<Record<string,
   "shelf-split-fit": {},
   "shelf-floor-ceiling": {},
   "shelf-knapsack": {},
+  "corner-points": {},
+  "extreme-points": {},
+  "skyline-score": {},
   beam: { width: "placement.beam.width" } satisfies Places<BeamOptions>,
   "exact-strip": { nodeLimit: "placement.exact-strip.nodeLimit" } satisfies Places<ExactStripOptions>,
   "binary-height": { trials: "placement.binary-height.trials", seed: null, precision: null } satisfies Places<BinaryHeightOptions>,
@@ -991,6 +1015,7 @@ function placementOf(config: StrategyConfig): string | undefined {
  * - A meta config packs with `portfolio`, `select`, `aspect-fit`, `restarts`, `bbox`, `ruin-recreate`, `overlap-min`, `anneal`, `genetic` or `tabu`.
  * - The members of `cell-portfolio` are the entries of `PORTFOLIO_SETS`. Other members break the `pool` and cause a `RangeError`.
  * - The output of each named config is equal to the output of the strategy or the benchmark entry of that name.
+ * - The stage `refine` gives the output of the other stages to `refineWith`. An input that the refiner does not take causes `UnsupportedCell`.
  */
 export function packConfig(input: PackInput, config: StrategyConfig, seed = 0): PackOutput {
   const boxes = { id: SHAPE_INPUT_ID, boxes: input.items };
@@ -1002,6 +1027,15 @@ export function packConfig(input: PackInput, config: StrategyConfig, seed = 0): 
   const shapeBreaks = [...shapes, ...found];
   if (shapeBreaks.length > 0) throw new UnsupportedShape(itemShapeOf(boxes), shapeBreaks);
   const c = canonicalConfig(packSpace, config);
+  const refiner = c.stages["refine"]?.option as Refiner | undefined;
+  // The stage refuses an input before the other stages pack.
+  if (refiner !== undefined) assertRefinable(input, refiner);
+  const output = packStages(input, c, seed);
+  return refiner === undefined ? output : refineWith(input, output, refiner, seed);
+}
+
+/** This function packs an input with a canonical config of `packSpace`, without the stage `refine`. */
+function packStages(input: PackInput, c: StrategyConfig, seed: number): PackOutput {
   const combine = c.stages["combine"];
   if (combine === null || combine === undefined) {
     const run = runOf(c);
