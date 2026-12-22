@@ -49,6 +49,8 @@ export {
   type LayoutContainer,
   type Margin,
   type Obstacle,
+  type OverflowItem,
+  type OverflowReason,
   type PackFallback,
   type PackFallbackReason,
   type PackInput,
@@ -135,6 +137,7 @@ export {
   type TreemapStrategyOptions,
 } from "./standalone-strategies.ts";
 export { allStrategies, packFrames, packWith, strategy } from "./strategy-list.ts";
+export { overflowReasons } from "./overflow-reasons.ts";
 export { frameOfOutput, startOutputOf, type FrameCallback, type PackRun } from "./pack-run.ts";
 export { DEFAULT_STRATEGY, packDefault } from "./default.ts";
 export {

@@ -32,7 +32,7 @@ Since 0.2.0, `packing` imports the data types from `@mark1russell7/layout-contra
 | `PackInput` | `PackInput` | A `container`, the `items`, and the optional `obstacles`, `gap` and `pairGaps`. |
 | `PairGap` | `PairGap` | The ids `a` and `b` of two items, their `gap`, and an optional `lanes`. Decision 3 gives the rule. |
 | `Placement` | `Placement` | An `id`, `x`, `y` and an optional `turn` of 0 or 90. |
-| `PackOutput` | `PackOutput` | The `placements`, the `overflow`, the `size`, the `moved` obstacles, and the optional `trace` and `fallback`. |
+| `PackOutput` | `PackOutput` | The `placements`, the `overflow`, the `size`, the `moved` obstacles, and the optional `trace`, `fallback` and `overflowReasons`. |
 | `StageTrace` | `StageTrace` | An `id`, and an optional `ms` and `measures`. Each strategy of `packing` writes both. |
 | `PackHard` | `PackHard` | The count of each hard rule: `no-overlap`, `in-container`, `locked-kept` and `complete`. |
 | `LayoutInput`, `LayoutEdge` | `LayoutInput`, `LayoutEdge` | The file `layout-input/1` and its edges. |
@@ -54,6 +54,27 @@ packWith("force", input).fallback; // { from: "force", to: "maxrects", reason: "
 - The reason `no-layout` tells that no try removed each overlap. `hard-breaks` tells that the new layout has more hard breaks than the layout of the member.
 - The trace measures `force.fallback`, `force.capped` and `relax.fallback` stay.
 - `packOutputForm` does not read `fallback`, so no fingerprint changes.
+
+### The reasons of the overflow
+
+`packWith`, `packFrames` and `packDefault` give the reason of each item of the overflow in `overflowReasons`, in the order of `overflow`. `overflowReasons(input, output)` gives the same list for another output.
+
+- `too-large`: the item with its margin does not fit in the empty container, in each turn that it can have. No packer can place it.
+- `no-place`: the item fits in the empty container, but the packer found no free place. Another strategy can perhaps place it.
+- The test uses the bounding box of the container. For a rectangle item in a circle or an ellipse, it uses the exact outline.
+- An item that is too large only for the outline of a polygon gets `no-place`.
+- The measure `pack.overflow.forced` uses the same fit test, with the slack of the hard rules.
+- An output with no overflow has no `overflowReasons`. `packOutputForm` does not read the field.
+
+The function `pack` of the 0.1 API reads rectangles, and its set `options.tooLarge` tells the same fact:
+
+```ts
+const tooLarge = new Set();
+pack(rects, outer, { tooLarge }); // with outer.fixedWidth: each rectangle that is wider than that width
+```
+
+- With `fixedWidth`, a rectangle that is wider than the width still gets its own row and goes out of the outer rectangle.
+- With `fixedSize`, a rectangle that is not packed and not in the set found no free place.
 
 ## The strategy
 
@@ -2291,7 +2312,7 @@ The test pins each difference that stays, with its reason:
 - `GeneratedInput`, `GeneratorStamp` and `CorpusCell` are narrower than `LayoutInput`, `LayoutGenerator` and `LayoutCell`. A generator writes each of these fields. Each one fits the contract type.
 - `MeasureSpec` of `packing` has a necessary `family`. Each measure of the packer has a family of `docs/MEASURES.md`.
 - `checkHard` reads a packer input, and `packHard` reads a file (gap 12).
-- `PackOutput` of `packing` adds the optional `fallback`. An output fits in both directions. The field moves to the contract with its next release.
+- `PackOutput` of `packing` adds the optional `fallback` and `overflowReasons`. An output fits in both directions. The fields move to the contract with its next release.
 
 0. The install. `packing`: the specifier `github:metrograph-labs/layout-contract#d15b240` installs the root of the repository. The contract: the package is in `packages/layout-contract`. Thus `packing` adds `&path:packages/layout-contract`. No decision applies. The npm release closes this gap.
    - **Closed in `packing` 0.2.0:** the dependency is `^0.2.1` from npm, at run time.

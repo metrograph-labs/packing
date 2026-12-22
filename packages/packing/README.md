@@ -21,7 +21,7 @@ outer.size; // the size of the layout
 rects[0].position; // the place of the first rectangle
 ```
 
-Without fixed sizes, the outer rectangle grows until all rectangles fit. With `fixedWidth`, the width stays. With `fixedSize`, a rectangle that does not fit stays unpacked.
+Without fixed sizes, the outer rectangle grows until all rectangles fit. With `fixedWidth`, the width stays, and the set `tooLarge` of the options gets each rectangle that is wider. With `fixedSize`, a rectangle that does not fit stays unpacked.
 
 ## Strategies
 

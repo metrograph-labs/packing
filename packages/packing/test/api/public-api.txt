@@ -178,6 +178,8 @@ type ObjectiveBound: build/index.d.ts#ObjectiveBound
 type Obstacle: @mark1russell7/layout-contract#Obstacle (external)
 type ObstacleLayout: build/index.d.ts#ObstacleLayout
 type OptionPlace: build/index.d.ts#OptionPlace
+type OverflowItem: build/strategy.d.ts#OverflowItem
+type OverflowReason: build/strategy.d.ts#OverflowReason
 type OverlapMinStrategyOptions: build/index.d.ts#OverlapMinStrategyOptions
 PACK_DEFAULT_TABLE: build/index.d.ts#PACK_DEFAULT_TABLE
 PACK_SPACE_LEFT_OUT: build/index.d.ts#PACK_SPACE_LEFT_OUT
@@ -449,6 +451,7 @@ obstacleCuts: build/index.d.ts#obstacleCuts
 oneRegion: build/index.d.ts#oneRegion
 orderRects: build/order.d.ts#orderRects
 outputHash: build/index.d.ts#outputHash
+overflowReasons: build/index.d.ts#overflowReasons
 overlapMinStrategy: build/index.d.ts#overlapMinStrategy
 pack: build/index.d.ts#pack
 packBinaryHeight: build/index.d.ts#packBinaryHeight
@@ -2375,6 +2378,9 @@ export declare const oneRegion: Split;
 ### build/index.d.ts#outputHash
 export declare function outputHash(output: Pick<PackOutput, "placements">): string;
 
+### build/index.d.ts#overflowReasons
+export declare function overflowReasons(input: PackInput, output: Pick<PackOutput, "overflow">): OverflowItem[];
+
 ### build/index.d.ts#overlapMinStrategy
 export declare const overlapMinStrategy: Strategy<OverlapMinStrategyOptions>;
 
@@ -2760,6 +2766,7 @@ interface PackLayoutOptions extends PackOptions {
   merge?: boolean;
   turnable?: ReadonlySet<unknown>;
   turned?: Set<unknown>;
+  tooLarge?: Set<unknown>;
 }
 
 ### build/layout-strategy.d.ts#PackOptions
@@ -2964,6 +2971,15 @@ type Dimension = keyof Supports;
 ### build/strategy.d.ts#DimensionValue
 type DimensionValue<D extends Dimension = Dimension> = Supports[D][number];
 
+### build/strategy.d.ts#OverflowItem
+interface OverflowItem {
+  readonly id: string;
+  readonly reason: OverflowReason;
+}
+
+### build/strategy.d.ts#OverflowReason
+type OverflowReason = "too-large" | "no-place";
+
 ### build/strategy.d.ts#PackContext
 interface PackContext {
   seed: number;
@@ -2989,6 +3005,7 @@ type PackFallbackReason = "cap" | "start" | "no-layout" | "hard-breaks";
 ### build/strategy.d.ts#PackOutput$1
 interface PackOutput$1 extends PackOutput {
   readonly fallback?: PackFallback;
+  readonly overflowReasons?: readonly OverflowItem[];
 }
 
 ### build/strategy.d.ts#SizeSearch

@@ -45,6 +45,15 @@ export interface PackFallback {
   readonly reason: PackFallbackReason;
 }
 
+/** The reason that an item is in the overflow. `too-large`: it does not fit in the empty container. `no-place`: the packer found no free place. */
+export type OverflowReason = "too-large" | "no-place";
+
+/** The reason of one item of the overflow. */
+export interface OverflowItem {
+  readonly id: string;
+  readonly reason: OverflowReason;
+}
+
 /**
  * The output of a packer: the `PackOutput` of the contract, with the fields that tell a host why the layout is as it is.
  * The fields have the names and the types of the next release of the contract. Thus an output fits both types.
@@ -52,6 +61,8 @@ export interface PackFallback {
 export interface PackOutput extends ContractOutput {
   /** The fallback of the strategy. An output without it is the layout of the chosen strategy. */
   readonly fallback?: PackFallback;
+  /** The reason of each item of `overflow`, in the order of `overflow`. `packWith`, `packFrames` and `packDefault` give it for an output with an overflow. */
+  readonly overflowReasons?: readonly OverflowItem[];
 }
 
 /** This function gives the margin of an item on each side. A number is the same margin on each side. */
