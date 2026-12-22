@@ -3111,3 +3111,7 @@ A third review found that the count changed under a flip of the axis. So neighbo
 The number stays 31 of 87, and the 56 missing pairs do not change. Of the 544 specs, 4 change their area law. 2 `bl-trap` specs go from bimodal to multimodal, and 2 `burke-kendall-whitwell` specs go from uniform to normal. One cell of 16 goes, and its pairs have other cells.
 
 Each of the 31 pairs has a spec with 300 items or more, or a spec with an area law that is not smooth. Under 300 items the choice of a smooth law is weak. 8 pairs have only one generator. At half and at three times its size, each spec with few distinct areas keeps its class of 1, 2 or more modes. 14 specs with 40 or more distinct areas change that class, because a kernel reads them. No pair of an area law rests only on their generators. The number stays an estimate: at 300 items the read gives the normal law for 85 percent of normal samples, and at 1,000 items for 97 percent.
+
+### The third reading
+
+The corpus covers 35 of the 87 pairs. The read gives laws for 668 specs and refuses 368. The corpora with an order, a margin, a gap and a moved obstacle add 44 of the 668 specs. 8 of the new `rect-grid` specs give the 4 new pairs. They have a narrow or an extreme mixed aspect law, where the second reading had none over the floor with items that all differ.

@@ -1,9 +1,9 @@
 {
   "schema": "packing-law-cover/1",
-  "covered": 31,
+  "covered": 35,
   "pairs": 87,
-  "specs": 624,
-  "refused": 361,
+  "specs": 668,
+  "refused": 368,
   "floor": 200,
   "cells": [
     {
@@ -13,6 +13,15 @@
       "specs": 4,
       "generators": [
         "bl-trap"
+      ]
+    },
+    {
+      "area": "bimodal",
+      "aspect": "narrow",
+      "assortment": "all-differ",
+      "specs": 4,
+      "generators": [
+        "rect-grid"
       ]
     },
     {
@@ -70,14 +79,24 @@
     },
     {
       "area": "log-normal",
+      "aspect": "extreme-mixed",
+      "assortment": "all-differ",
+      "specs": 4,
+      "generators": [
+        "rect-grid"
+      ]
+    },
+    {
+      "area": "log-normal",
       "aspect": "wide",
       "assortment": "all-differ",
-      "specs": 241,
+      "specs": 277,
       "generators": [
         "beasley-gcut",
         "change-walk",
         "edge-cases",
         "ladder",
+        "obstacle-walk",
         "rect-grid",
         "tall-row"
       ]
@@ -189,14 +208,12 @@
     "area:exponential+aspect:discrete",
     "area:log-normal+aspect:fixed",
     "area:log-normal+aspect:narrow",
-    "area:log-normal+aspect:extreme-mixed",
     "area:log-normal+aspect:discrete",
     "area:pareto+aspect:fixed",
     "area:pareto+aspect:narrow",
     "area:pareto+aspect:extreme-mixed",
     "area:pareto+aspect:discrete",
     "area:bimodal+aspect:fixed",
-    "area:bimodal+aspect:narrow",
     "area:bimodal+aspect:extreme-mixed",
     "area:multimodal+aspect:fixed",
     "area:multimodal+aspect:narrow",
@@ -215,11 +232,9 @@
     "area:pareto+assortment:cut-from-box",
     "area:bimodal+assortment:few-types",
     "area:multimodal+assortment:all-differ",
-    "aspect:narrow+assortment:all-differ",
     "aspect:narrow+assortment:few-types",
     "aspect:narrow+assortment:cut-from-box",
     "aspect:wide+assortment:few-types",
-    "aspect:extreme-mixed+assortment:all-differ",
     "aspect:extreme-mixed+assortment:few-types",
     "aspect:extreme-mixed+assortment:cut-from-box",
     "aspect:discrete+assortment:all-differ"
