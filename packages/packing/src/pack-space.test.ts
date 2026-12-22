@@ -54,6 +54,7 @@ describe("packSpace", () => {
   // Roadmap item k29 adds 1 base config with each count of levels: shelf-breaks, with no param. Before k29 the counts were 3830 and 1138.
   // Roadmap item k30 adds shelf-online: 3 levels of r by 2 fits, and 1 level of r by 2 fits. Before k30 the counts were 3831 and 1139.
   // Roadmap item k29 adds treemap-spiral: 1 base config with each count of levels. Before treemap-spiral the counts were 3837 and 1141.
+  // Roadmap item k211 adds 4 shelf fits: 4 fits by 18 orders and samples with 3 levels, and 4 by 6 with 1 level. Before the fits the counts were 3838 and 1142.
   it("has 6 stages and 10354 base configs with 3 levels", () => {
     expect(packSpace.stages.map((s) => s.name)).toEqual(["order", "size-search", "placement", "local-search", "combine", "refine"]);
     // Roadmap item k213 adds the optional stage refine with 4 passes for the standalone placements. Before it the counts were 10173 and 3019.
@@ -111,6 +112,8 @@ describe("packSpace", () => {
     // Roadmap item k211 adds 3 base configs to the members. Before k211 the counts were 31157865671693994353100 and 10711399866930406172,
     // and the rect counts 31035649355081797224816 and 10664175701624102012.
     // The walks of k212 give 600 param points for each base config with 3 levels, and 80 with 1 level: 60 for climb and 180 for each other walk.
+    // Roadmap item k211 adds 4 shelf fits to the members, and the count with 3 levels goes above 1e21.
+    // Before the fits the counts were 996982144242458314300, 346878105010926668, 989209855826161117216 and 343846500125987340.
     expect(spaceSize(packSpace, { levels: 3, maxMeta: 10n ** 25n }).meta).toBe(142604994300878946614640n);
     // Roadmap item k193 adds the side none to side-anchors. Before k193 the count with 1 level was 345359641400039281.
     // Roadmap item k210 puts the count with 1 level above the default maxMeta. Before k210 the count was 346878105010926668.
@@ -209,6 +212,7 @@ describe("packSpace and the shape kinds", () => {
     // Roadmap items k90 and k94: a circle input also gets the base configs of hole-degree and circle-quasi-physical, 1 for each level. Before k94 the counts were 3 and 1.
     // Roadmap item k200 adds the 6 and 2 base configs of near-rects and raster-nofit. Before k200 the circle counts were 6 and 2.
     // Roadmap item k210 adds 6 sort orders. Before k210 the rect counts were 3832 and 1140, and the shape counts 7664 and 2280.
+    // Roadmap item k211 adds 72 rect configs with 3 levels and 24 with 1 level. Before the fits the rect counts were 3832 and 1140, and the shape counts 7664 and 2280.
     expect(spaceSize(packSpace, { levels: 3, shapes: ["circle"] })).toEqual({ base: 12n, meta: 20694n });
     expect(spaceSize(packSpace, { levels: 1, shapes: ["circle"] })).toEqual({ base: 4n, meta: 6250n });
     // Roadmap item k27 adds 2 rect configs with each count of levels. Before them the rect counts were 7630 and 2262, and the shape meta counts 15260 and 4524.
