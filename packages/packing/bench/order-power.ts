@@ -44,7 +44,7 @@ export function orderDifferences(c: BenchCorpus, base: string, candidate: string
 }
 
 /**
- * This function gives the inputs that a paired test of the mean needs to find a rise of `delta`. The power is 0.8 and
+ * This function gives the count of inputs at which a paired test of the mean finds a rise of `delta`. The power is 0.8 and
  * the level of the family is 0.05 with two sides.
  *
  * `optionFloor` compares two groups that are not paired. The variance of its difference is `2 sigma^2 / n`. A paired mean

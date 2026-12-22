@@ -92,6 +92,12 @@ The manifest of a corpus is `corpus.json`:
 }
 ```
 
+A spec can have `knobs`: a `margin` and a `gap`, each 0 or more. The generator makes the input, and then each item gets the margin and the input gets the gap. The family of the id then ends with `.m<margin>` and `.g<gap>`. A value above 0 removes `known`, because the known best value is for no distance.
+
+```json
+{ "generator": "cards", "version": 1, "params": { "count": 30 }, "knobs": { "margin": 8, "gap": 24 }, "seeds": [1, 2] }
+```
+
 ### The cells
 
 `cell` names the cell of an input in the taxonomy, with one value for each dimension. The coverage of a corpus (the cells and the pairs of values that it covers) comes from these cells.

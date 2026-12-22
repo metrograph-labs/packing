@@ -498,6 +498,7 @@ Each corpus is a `layout-corpus/1` manifest with its `specs` and no `inputs`. Th
 | `pack-anchor-v1` | 51 | The inputs with locked items on the walls of roadmap item k111. Use it with the option `--anchor`. |
 | `pack-change-v1` | 480 | The chains of one edit of roadmap item k48. They give the stability measures. |
 | `pack-order-v1` | 1200 | The inputs with a rank on each item of roadmap item k181. [The power of the order read](#the-power-of-the-order-read) tells the count. Write its prediction first. |
+| `pack-knobs-v1` | 396 | The margins 0, 8 and 24 with the gaps 0, 8 and 24 on 11 kinds of inputs, of roadmap item k65. The points of the two axes have the same boxes, so they are pairs. Write its prediction first. |
 
 A corpus file can have the field `heldOut`: a seed, or `all`. It sets the held-out split of the portfolio report. The default is the seed 3.
 
@@ -967,6 +968,8 @@ A corpus file can have the claim `claims.declared`: the count of its inputs for 
 | `aspect` | the container has `aspect` |
 | `free-size` | the cell `containerSize` is not `fixed` |
 | `shaped` | the container has a shape that is not a rectangle |
+| `margin` | an item has a margin above 0. Only a claim of a corpus with margins has this id. |
+| `gap` | the input has a gap above 0. Only a claim of a corpus with gaps has this id. |
 
 - The claim has `minCount`, the list `thin` and `counts`. Each id is in `counts`, with the count of the generated inputs.
 - An id with a count below `minCount` is in `thin`. Thus a thin property is a known fact of the corpus, not a surprise.
@@ -2792,7 +2795,7 @@ The inputs are made-up strips of width 200 with 100 items and 30 seeds. The rank
 
 ## The power of the order read
 
-`bench/order-power.ts` reads how many inputs a paired test needs to find a rise of 0.01 of `pack.order.inversions` (k181). It packs each input with `maxrects-bl` and with the shuffle control `restarts-maxrects-bl-shuffle-k16`. The measure is not a time, so any computer can start it.
+`bench/order-power.ts` reads the count of inputs at which a paired test finds a rise of 0.01 of `pack.order.inversions` (k181). It packs each input with `maxrects-bl` and with the shuffle control `restarts-maxrects-bl-shuffle-k16`. The measure is not a time, so any computer can start it.
 
 ```bash
 node bench/order-power.ts [--corpus pack-order-v1] [--base <entry>] [--candidate <entry>] [--delta 0.01] [--tests 1,5]
@@ -2805,7 +2808,7 @@ node bench/order-power.ts [--corpus pack-order-v1] [--base <entry>] [--candidate
 
 - The counts come from `optionFloor` of `rigor-statistics`, with the power 0.8 and the two-sided level 0.05 of the family.
 - On `pack-order-v1`, the 95% interval of the mean is -0.0068 to +0.0044. Thus the control has no rise of 0.01 on the containers with a fixed width.
-- On `pack-free-v1`, the interval is +0.0010 to +0.0163, which is too wide for a claim about 0.01. Its containers have no fixed width, so the two reads have different cells.
+- On `pack-free-v1`, the interval is +0.0010 to +0.0163, which is too wide for a claim on a rise of 0.01. Its containers have no fixed width, so the two reads have different cells.
 - The sign test cannot replace the test of the mean. The rises and the falls have equal counts, so the sign test finds nothing at any count.
 - At 100 items, the 16 tries of the control find no better layout, and each difference is 0. Thus `pack-order-v1` has only 10 and 30 items.
 - The screen corpora and the holdout corpus have no input with an order. More inputs of their cells do not help the order read.

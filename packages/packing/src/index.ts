@@ -375,7 +375,7 @@ export {
   type RectScatteredParams,
   type UiParams,
 } from "./generators.ts";
-export { corpus, type Corpus, type CorpusEntry, type CorpusManifest, type CorpusSpec } from "./corpus.ts";
+export { corpus, type Corpus, type CorpusEntry, type CorpusKnobs, type CorpusManifest, type CorpusSpec } from "./corpus.ts";
 export { legalizeRows, placeRow, type LegalizeOptions } from "./legalize.ts";
 export {
   treemapHilbert,

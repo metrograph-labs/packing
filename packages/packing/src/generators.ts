@@ -1744,6 +1744,20 @@ function withKnobs(file: GeneratedInput, dims: DimensionValues): GeneratedInput 
   return { ...body, hash: hashInput(body) };
 }
 
+/**
+ * This function gives an input with a margin and a gap over it, for a spec of a corpus file (roadmap item k65).
+ * With no value above 0, it gives the same input. A margin or a gap makes a known best value wrong, so the function
+ * removes `known`, as the registry does. It throws a `RangeError` for a value below 0 or a value that is not finite.
+ */
+export function withMarginAndGap(file: GeneratedInput, knobs: { margin?: number; gap?: number } = {}): GeneratedInput {
+  const { margin = 0, gap = 0, ...other } = knobs;
+  if (Object.keys(other).length > 0) throw new RangeError(`A spec has the knobs margin and gap, not ${Object.keys(other).join(", ")}.`);
+  for (const [name, value] of Object.entries({ margin, gap })) if (!Number.isFinite(value) || value < 0) throw new RangeError(`The knob "${name}" is a number of 0 or more, not ${String(value)}.`);
+  if (round3(margin) === 0 && round3(gap) === 0) return file;
+  const { known: _known, ...rest } = file;
+  return withKnobs(rest, { margin, gap });
+}
+
 /** The data of a family, after its generator. */
 interface FamilySpec {
   meaning: string;

@@ -277,7 +277,7 @@ The table gives the properties of an input, the field that declares each propert
 | Change pair | `change-pair` | Both records have the stability measure. | `pack.stability.mean`, `pack.stability.q95` and `pack.stability.moved` |
 | Shaped | `shaped` | The container has a shape that is not a rectangle. | none of its own. The report gives each shape. |
 
-- A corpus file gives the count of its inputs for the ids `order`, `aspect`, `free-size` and `shaped` in `claims.declared`. `docs/BENCH.md` ("The declared properties") tells the check.
+- A corpus file gives the count of its inputs for the ids `order`, `aspect`, `free-size` and `shaped` in `claims.declared`. A corpus with distances also gives `margin` and `gap`, which have no guard of their own. `docs/BENCH.md` ("The declared properties") tells the check.
 
 - `pack.order.inversions` counts the pairs of boxes out of their rank order. An input with the order `free` has no rank order to keep.
 - `pack.aspectError` compares the hull with `container.aspect ?? 1`. A container without `aspect` does not ask for an aspect.

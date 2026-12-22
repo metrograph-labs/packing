@@ -1333,7 +1333,7 @@ export function summaryMarkdown(run: BenchRun, records: readonly BenchRecord[], 
   if (run.declared !== undefined) {
     // The counts of the declarations of the inputs. They are facts of the corpus, not measures.
     lines.push("", "## Declared properties", "", "| property | inputs |", "|---|---:|");
-    for (const id of DECLARED_IDS) lines.push(`| ${id} | ${run.declared[id] ?? 0} |`);
+    for (const id of new Set([...DECLARED_IDS, ...Object.keys(run.declared)])) lines.push(`| ${id} | ${run.declared[id] ?? 0} |`);
   }
 
   lines.push("", ...screenMarkdown(run, run.strategies));

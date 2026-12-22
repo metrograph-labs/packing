@@ -162,4 +162,17 @@ describe("corpus", () => {
     expect(() => corpus("c", [{ generator: "rect-grid", params: { order: "soft" }, seeds: [1] }])).toThrow(RangeError);
     expect(() => corpus("c", [{ generator: "cards", seeds: [1, 1] }])).toThrow(RangeError);
   });
+
+  it("puts the margin and the gap of a spec over the input, and removes a known best value", () => {
+    const at = (knobs?: { margin?: number; gap?: number }) => corpus("c", [{ generator: "perfect-cut", ...(knobs === undefined ? {} : { knobs }), seeds: [1] }]);
+    const plain = at().inputs[0]!;
+    expect(plain.known).toBeDefined();
+    // A knob at 0 changes no byte of the input
+    expect(at({ margin: 0, gap: 0 }).inputs[0]).toEqual(plain);
+    const both = at({ margin: 3, gap: 2 }).inputs[0]!;
+    expect([both.known, both.gap, new Set(both.boxes.map((b) => b.margin))]).toEqual([undefined, 2, new Set([3])]);
+    expect(both.id).toBe(plain.id.replace(/\/s1$/, ".m3.g2/s1"));
+    expect(both.hash).not.toBe(plain.hash);
+    for (const knobs of [{ margin: -1 }, { gap: Number.NaN }, { space: 1 } as object]) expect(() => at(knobs)).toThrow(RangeError);
+  });
 });
