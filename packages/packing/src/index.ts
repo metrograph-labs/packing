@@ -504,7 +504,7 @@ export {
   type RectScatteredParams,
   type UiParams,
 } from "./generators.ts";
-export { corpus, type Corpus, type CorpusEntry, type CorpusKnobs, type CorpusManifest, type CorpusSpec } from "./corpus.ts";
+export { cellOfSpec, corpus, type Corpus, type CorpusEntry, type CorpusKnobs, type CorpusManifest, type CorpusSpec } from "./corpus.ts";
 export { NMAP_METHODS, treemapNmap, type NmapItem, type NmapMethod, type NmapOptions } from "./treemap-nmap.ts";
 export { legalizeRows, placeRow, type LegalizeOptions } from "./legalize.ts";
 export { JIGSAW_DEFAULT_MAX_SIDE, JIGSAW_MAX_SIDE, treemapJigsaw, type JigsawRegion, type TreemapJigsaw, type TreemapJigsawOptions } from "./treemap-jigsaw.ts";
