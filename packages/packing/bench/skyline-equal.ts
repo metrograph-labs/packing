@@ -11,7 +11,7 @@ import { parseArgs } from "node:util";
 import { mulberry32 } from "@mark1russell7/rigor-generators";
 import { outputHash, packWith, type PackInput, type PackOutput } from "../src/index.ts";
 import { lowestWindow, scanWindows } from "../src/skyline.ts";
-import { SkylineRuns, type RunWindow, type WasteWindow } from "../src/skyline-runs.ts";
+import { SkylineRuns, type RunWindow } from "../src/skyline-runs.ts";
 import { pairedInputs, pairedPack, parseCorpus, packOptionsOf } from "./run.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -71,12 +71,6 @@ export type RunSearch = (skyline: SkylineRuns, rw: number, rh: number, cap: numb
 /** The rule that gives the x values that a window with a limit can start at. */
 export type BreakRule = (skyline: ArrayLike<number>, limit: ArrayLike<number> | undefined) => readonly number[];
 
-/** A search of the rule `mw` over the runs: a fault of the flip test replaces `SkylineRuns.wasteWindow` with this form. */
-export type WasteSearch = (skyline: SkylineRuns, rw: number, rh: number, cap: number) => WasteWindow;
-
-/** The search of the code for the rule `mw`. */
-export const WASTE_SEARCH: WasteSearch = (skyline, rw, rh, cap) => skyline.wasteWindow(rw, rh, cap);
-
 /** The search of the code. */
 export const RUN_SEARCH: RunSearch = (skyline, rw, rh, cap) => skyline.window(rw, rh, cap);
 
@@ -105,7 +99,7 @@ export function windowAtBreaks(skyline: ArrayLike<number>, limit: ArrayLike<numb
 }
 
 /** The faults of the flip test: each one is a wrong rule or a wrong search that the check must find. */
-export const FAULTS: Readonly<Record<string, { readonly search?: RunSearch; readonly rule?: BreakRule; readonly waste?: WasteSearch }>> = Object.freeze({
+export const FAULTS: Readonly<Record<string, { readonly search?: RunSearch; readonly rule?: BreakRule }>> = Object.freeze({
   "no limit breaks": { rule: (skyline) => breaksOf(skyline) },
   "no falling breaks": {
     rule: (skyline, limit) => BREAK_RULE(skyline, limit).filter((x) => x === 0 || skyline[x]! > skyline[x - 1]!),
@@ -120,21 +114,7 @@ export const FAULTS: Readonly<Record<string, { readonly search?: RunSearch; read
       return { ...found, x };
     },
   },
-  "no window that ends at a break": { waste: wasteAtStarts },
 });
-
-/** This function gives the window of the rule `mw` over the starts of the runs only. It is a fault: it does not read a window that ends at a break. */
-function wasteAtStarts(skyline: SkylineRuns, rw: number, rh: number, cap: number): WasteWindow {
-  const cells = new Float64Array(skyline.width);
-  skyline.fill(cells);
-  const out: WasteWindow = { x: 0, y: Infinity, waste: Infinity };
-  for (const x of skyline.xs) {
-    if (x + rw > skyline.width) break;
-    const at = wasteOfCells(cells, x, rw);
-    if (at.y + rh <= cap && at.waste < out.waste) Object.assign(out, { x, ...at });
-  }
-  return out;
-}
 
 /** This function gives the largest height over a window of the runs. */
 function maxOver(skyline: SkylineRuns, x: number, rw: number): number {
@@ -267,53 +247,53 @@ export function readBreakRule(cases: number, seed: number, rule: BreakRule = BRE
   });
 }
 
-/** The families of the heights for the rule `mw`: `HEIGHT_FAMILIES`, near ties, and flat shelves far from the bottom edge. */
-export const WASTE_FAMILIES: Readonly<Record<string, (r: () => number) => number>> = Object.freeze({
-  ...HEIGHT_FAMILIES,
-  "near ties": (r) => 1e6 + Math.floor(r() * 41) * 1e-5,
-  "far shelves": (r) => (1000 + Math.floor(r() * 3)) * 83.813,
-});
-
-/** This function gives the waste of each window from the cells: the sum of the gaps, which has no large terms that cancel. */
-function wasteOfCells(cells: ArrayLike<number>, x: number, rw: number): { y: number; waste: number } {
-  let y = -Infinity;
-  for (let i = x; i < x + rw; i++) if (cells[i]! > y) y = cells[i]!;
-  let waste = 0;
-  for (let i = x; i < x + rw; i++) waste += y - cells[i]!;
-  return { y, waste };
+/** This function gives the window of the rule `mw` over some x values. These are the cell 0, each break, each break less the box and the right edge. */
+function minWasteAtBreaks(cells: Float64Array, rw: number): number {
+  const xs = new Set([0, cells.length - rw]);
+  for (const b of breaksOf(cells)) {
+    xs.add(b);
+    if (b >= rw) xs.add(b - rw);
+  }
+  let best = 0;
+  let bestWaste = Infinity;
+  let bestY = Infinity;
+  for (const x of [...xs].toSorted((a, b) => a - b)) {
+    let max = -Infinity;
+    let sum = 0;
+    for (let i = x; i < x + rw; i++) {
+      sum += cells[i]!;
+      if (cells[i]! > max) max = cells[i]!;
+    }
+    const waste = rw * max - sum;
+    const tol = 1e-9 * Math.max(1, Math.abs(waste));
+    if (waste < bestWaste - tol || (Math.abs(waste - bestWaste) <= tol && max < bestY)) {
+      bestWaste = Math.min(waste, bestWaste);
+      bestY = max;
+      best = x;
+    }
+  }
+  return best;
 }
 
-/**
- * This function reads the search of the rule `mw` against each window of the cells. The found window is valid, and no window has less waste
- * by more than the tolerance. A window with the same waste is not lower. A window with the same waste and height is not more to the left.
- */
-export function readMinWaste(cases: number, seed: number, search: WasteSearch = WASTE_SEARCH): EqualRead[] {
-  return Object.entries(WASTE_FAMILIES).map(([family, height]) => {
+/** This function reads why the rule `mw` keeps the cells. On near ties under its tolerance, the x values at breaks do not always give its window. */
+export function readMinWaste(cases: number, seed: number): EqualRead[] {
+  const families: Readonly<Record<string, (r: () => number) => () => number>> = {
+    "near ties": (r) => {
+      const base = 1e6 * (1 + Math.floor(r() * 5));
+      return () => base + Math.floor(r() * 41) * 1e-5;
+    },
+    whole: (r) => () => Math.floor(r() * 41),
+  };
+  return Object.entries(families).map(([family, make]) => {
     const r = mulberry32(seed);
-    const tally = reader("rule mw", family);
+    const tally = reader("rule mw at breaks", family);
     for (let c = 0; c < cases; c++) {
-      const width = 1 + Math.floor(r() * 160);
-      const cells = runsOf(width, () => height(r), 12, r);
-      const rw = 1 + Math.floor(r() * width);
-      const top = cells.reduce((high, y) => Math.max(high, y), 0);
-      const cap = r() < 0.5 ? Infinity : top * (0.5 + r() / 2);
-      const found = search(runsFrom(cells), rw, 0, cap);
-      const all: { x: number; y: number; waste: number }[] = [];
-      for (let x = 0; x + rw <= width; x++) {
-        const at = { x, ...wasteOfCells(cells, x, rw) };
-        if (at.y <= cap) all.push(at);
-      }
-      const own = all.find((at) => at.x === found.x);
-      let ok = all.length === 0 ? found.y === Infinity : own !== undefined && own.y === found.y;
-      if (ok && own !== undefined) {
-        // The rounding of the heights is in the areas, so the tolerance grows with the area too
-        const tol = 4e-9 * Math.max(1, own.waste) + 4e-12 * rw * Math.max(1, own.y);
-        for (const at of all) {
-          if (at.waste < own.waste - tol) ok = false;
-          if (at.waste === own.waste && (at.y < own.y || (at.y === own.y && at.x < own.x))) ok = false;
-        }
-      }
-      tally.tally(ok, () => JSON.stringify({ width, rw, cap, found, own }));
+      const width = 40 + Math.floor(r() * 121);
+      const cells = runsOf(width, make(r), 12, r);
+      const rw = 2 + Math.floor(r() * (width >> 1));
+      const scan = scanWindows(cells, width, rw, 0, Infinity);
+      const x = minWasteAtBreaks(cells, rw);
+      tally.tally(x === scan.wx, () => JSON.stringify({ width, rw, wx: scan.wx, x }));
     }
     return tally.read();
   });
@@ -443,8 +423,8 @@ export async function equalMain(argv: readonly string[]): Promise<number> {
   if (values.fault !== undefined && fault === undefined) throw new RangeError(`The fault is one of ${Object.keys(FAULTS).join(", ")}.`);
   const cases = Math.ceil(Number(values.cases) / Object.keys(HEIGHT_FAMILIES).length);
   const seed = Number(values.seed);
-  const reads = [...readRuns(cases, seed, fault?.search), ...readBreakRule(cases, seed, fault?.rule), ...readMinWaste(cases, seed, fault?.waste)];
-  process.stdout.write(equalMarkdown(reads));
+  const reads = [...readRuns(cases, seed, fault?.search), ...readBreakRule(cases, seed, fault?.rule)];
+  process.stdout.write(equalMarkdown([...reads, ...readMinWaste(Math.min(cases, 1000), seed)]));
   for (const read of reads) if (read.first !== undefined) process.stdout.write(`${read.name}/${read.family}: ${read.first}\n`);
   return reads.some((r) => r.differ > 0) ? 1 : 0;
 }

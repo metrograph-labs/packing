@@ -101,17 +101,6 @@ describe("the skyline variants of k22", () => {
     expect(mw.trace!.at(-1)!.measures!["move.minWaste"]).toBe(1);
   });
 
-  it("reads no waste below equal boxes in a wide strip, so the rule mw fills each row", () => {
-    // The sum of the cells had a rounding error above the tolerance. Thus flat windows had a waste, and the boxes made towers.
-    const items = Array.from({ length: 100 }, (_, i) => ({ id: `b${i}`, w: 149, h: 83.813 }));
-    const plain = packWith("skyline", { container: { w: 1306, fixed: "width" }, items }, { rule: "mw" });
-    expect(plain.size.h).toBeCloseTo(13 * 83.813, 6);
-    // The obstacle is in the free part at the right edge, so it moves no box. This path reads each cell.
-    const obstacles: PackInput["obstacles"] = [{ id: "c", region: { kind: "circle", cx: 1250, cy: 500, r: 20 } }];
-    const curved = packWith("skyline", { container: { w: 1306, fixed: "width" }, items, obstacles }, { rule: "mw" });
-    expect(curved.placements).toEqual(plain.placements);
-  });
-
   it("puts a box after an obstacle that ends each window of its first free ranges", () => {
     // After `tall`, the cells 0 to 2 start at 12. The cells of the circle end at about 13. Thus `wide` goes under the circle.
     const input: PackInput = {

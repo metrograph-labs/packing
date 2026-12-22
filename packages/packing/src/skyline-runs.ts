@@ -8,22 +8,6 @@ export interface RunWindow {
 }
 
 /**
- * This function gives the waste of a window: the area `box` under its height, less the area `under` the skyline. Each area is a sum of
- * `total` or less, and the sum has a rounding error. A difference under that error is 0, so a flat window has no waste at each scale.
- */
-export function wasteOf(box: number, under: number, total: number): number {
-  const waste = box - under;
-  return waste <= 1e-12 * total ? 0 : waste;
-}
-
-/** The result of `SkylineRuns.wasteWindow`: the window with the least waste below it. */
-export interface WasteWindow {
-  x: number;
-  y: number;
-  waste: number;
-}
-
-/**
  * This class holds the top of a skyline as runs of equal height over whole cells. It keeps no neighbors of equal height, and its
  * memory grows with the runs, not with the width. Each run starts at a whole number, because a box covers whole cells.
  */
@@ -90,64 +74,6 @@ export class SkylineRuns {
         out.y = max;
         out.x = x;
       }
-    }
-    return out;
-  }
-
-  /**
-   * This function finds the window of `rw` cells with the least waste, then the lowest, then the leftmost. The waste is the area below
-   * the window and above the skyline. A window is valid when its height plus `rh` is not more than `cap`.
-   *
-   * Between two breaks, the height of a moved window stays, and its waste changes by the same amount for each cell. So the least waste
-   * is at a window that starts or ends at a break. Two wastes nearer than `1e-9` of their size are equal, because each one is a sum.
-   * The search moves over the runs one time, so it costs O(runs) for one box.
-   */
-  wasteWindow(rw: number, rh: number = 0, cap: number = Infinity): WasteWindow {
-    const { xs, ys, width } = this;
-    const runs = xs.length;
-    if (this.deque.length < runs) this.deque = new Int32Array(runs * 2);
-    const deque = this.deque;
-    const out: WasteWindow = { x: 0, y: Infinity, waste: Infinity };
-    let head = 0;
-    let tail = 0;
-    let next = 0;
-    // The areas start at the lowest height, so a skyline far from the bottom edge keeps its exact differences
-    const floor = ys.reduce((low, y) => Math.min(low, y), Infinity);
-    // The run at the left edge of the window, the run after its right edge, and the area of the runs that the window touches
-    let first = 0;
-    let area = 0;
-    let start = 0;
-    let end = 0;
-    for (let x = 0; x + rw <= width; ) {
-      const right = x + rw;
-      while (next < runs && xs[next]! < right) {
-        while (tail > head && ys[deque[tail - 1]!]! <= ys[next]!) tail--;
-        area += (ys[next]! - floor) * (this.endOf(next) - xs[next]!);
-        deque[tail++] = next++;
-      }
-      while (this.endOf(first) <= x) {
-        area -= (ys[first]! - floor) * (this.endOf(first) - xs[first]!);
-        first++;
-      }
-      while (deque[head]! < first) head++;
-      const max = ys[deque[head]!]!;
-      if (max + rh <= cap) {
-        const under = area - (ys[first]! - floor) * (x - xs[first]!) - (ys[next - 1]! - floor) * (this.endOf(next - 1) - right);
-        const box = rw * (max - floor);
-        const waste = wasteOf(box, under, box);
-        const tol = 1e-9 * Math.max(1, Math.abs(waste));
-        if (waste < out.waste - tol || (Math.abs(waste - out.waste) <= tol && max < out.y)) {
-          out.waste = Math.min(waste, out.waste);
-          out.y = max;
-          out.x = x;
-        }
-      }
-      // The next window starts at a break, or it ends at a break or at the right edge
-      while (start < runs && xs[start]! <= x) start++;
-      while (end < runs && this.endOf(end) <= right) end++;
-      const byStart = start < runs ? xs[start]! : Infinity;
-      const byEnd = end < runs ? this.endOf(end) - rw : Infinity;
-      x = Math.min(byStart, byEnd);
     }
     return out;
   }

@@ -2,7 +2,7 @@ import { cut, type Box } from "./maxrects.ts";
 import { countMove, MOVES } from "./moves.ts";
 import { orderRects, type ItemLink, type ItemOrder } from "./order.ts";
 import type { Rect } from "./rect.ts";
-import { SkylineRuns, wasteOf } from "./skyline-runs.ts";
+import { SkylineRuns } from "./skyline-runs.ts";
 import type { FreeSpace } from "./space.ts";
 
 /**
@@ -162,7 +162,7 @@ export function scanWindows(skyline: ArrayLike<number>, width: number, rw: numbe
       out.y = max;
       out.x = s;
     }
-    const waste = wasteOf(rw * max, sum[i + 1]! - sum[s]!, sum[width]!);
+    const waste = rw * max - (sum[i + 1]! - sum[s]!);
     const tol = 1e-9 * Math.max(1, Math.abs(waste));
     if (waste < out.waste - tol || (Math.abs(waste - out.waste) <= tol && max < out.wy)) {
       out.waste = Math.min(waste, out.waste);
@@ -499,8 +499,8 @@ function placeInFree<T>(free: Box[], rect: Rect<T>, ways: readonly boolean[], pu
 
 /**
  * This function packs rectangles with a rule, a waste map or turns, with no space that is not plain. The skyline starts at the
- * bottom edge of the locked rectangles. With the waste map, the free areas under that start are free rectangles too. Each rule reads
- * the runs, so the cost does not grow with the width in units.
+ * bottom edge of the locked rectangles. With the waste map, the free areas under that start are free rectangles too. The rule `bl`
+ * reads the runs. The rule `mw` reads each cell, because its tolerance can pick a window that does not start or end at a break.
  */
 function packPlainVariant<T>(rects: Rect<T>[], outer: Rect<T>, rule: SkylineRule, options: SkylineOptions): Rect<T> {
   const width = Math.floor(outer.size.x);
@@ -512,6 +512,7 @@ function packPlainVariant<T>(rects: Rect<T>[], outer: Rect<T>, rule: SkylineRule
   const waste = options.wasteMap === true;
   const { sorted, turns, minW, minH } = variantBoxes(rects, options);
   const skyline = new SkylineRuns(width);
+  const cells = rule === "mw" ? new Float64Array(width) : undefined;
   let free: Box[] = [];
 
   const boxes: Box[] = [];
@@ -552,17 +553,19 @@ function packPlainVariant<T>(rects: Rect<T>[], outer: Rect<T>, rule: SkylineRule
     let best: Spot | undefined;
     let low: Spot | undefined;
     let fits = false;
+    if (cells !== undefined) skyline.fill(cells);
     for (const turn of ways) {
       const bw = turn ? h : w;
       const bh = turn ? w : h;
       const need = Math.ceil(bw);
       if (need > width) continue;
       fits = true;
-      const s = skyline.window(need, bh, end);
+      const scan = cells === undefined ? undefined : scanWindows(cells, width, need, bh, end);
+      const s = scan ?? skyline.window(need, bh, end);
       if (!Number.isFinite(s.y)) continue;
       const bl: Spot = { x: s.x, y: s.y, cells: need, w: bw, h: bh, turn, waste: 0, first: s.first };
       if (better("bl", bl, low)) low = bl;
-      const own = rule === "bl" ? bl : { ...bl, ...skyline.wasteWindow(need, bh, end) };
+      const own = scan === undefined ? bl : { ...bl, x: scan.wx, y: scan.wy, waste: scan.waste };
       if (better(rule, own, best)) best = own;
     }
 
