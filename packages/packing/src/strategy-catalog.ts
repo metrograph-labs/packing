@@ -320,6 +320,7 @@ const SCHEMAS: Readonly<Record<string, Readonly<Record<string, AnyOption>>>> = {
     cell: CELL,
     rounds: { type: "integer", describe: "The count of the join rounds. A group has at most 2 to the power of this count shapes.", min: 0, max: 4, default: 2 },
     seed: SEED,
+    keep: { type: "enum", describe: "The layout to give: the one after the last round, or the shortest one of each round and rule.", values: ["last", "best"], default: "last" },
   } satisfies OptionSchema<NearRectsOptions>,
   "raster-nofit": {
     cell: CELL,

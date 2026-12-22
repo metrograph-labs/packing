@@ -2217,6 +2217,15 @@
             "reason": "derived",
             "describe": "Without a seed, the strategy uses the seed of the call."
           }
+        },
+        "keep": {
+          "type": "enum",
+          "describe": "The layout to give: the one after the last round, or the shortest one of each round and rule.",
+          "values": [
+            "last",
+            "best"
+          ],
+          "default": "last"
         }
       }
     },

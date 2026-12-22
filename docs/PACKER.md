@@ -1738,6 +1738,13 @@ The box of a group is the true extent of its shapes, not its cells. Thus the gri
 
 The cost of a round is about `n ** 2` pair searches. Two groups with the same cells get one search. Thus an input with many equal shapes is fast.
 
+The option `keep` picks the layout that the function gives:
+
+- `last` packs the groups after the last round. It is the default.
+- `best` packs the groups after each round, and the plain boxes too, with the rules `bl`, `bssf`, `baf` and `cp`. The fewest overflow shapes win, then the lowest bottom.
+- Thus `best` is not longer than `last` or than `bbox`. A join can make a layout longer, because a large box is harder to place.
+- The trace of `best` has the measures `near.packs`, `near.round` and `near.rule`: the count of the packs, and the round and the rule of the result.
+
 The function has no use in a default. It refuses a locked item, a margin, a gap, an inset and a container shape with a `RangeError`.
 
 ## Masonry and columns

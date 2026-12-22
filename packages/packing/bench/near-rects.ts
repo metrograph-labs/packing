@@ -18,8 +18,8 @@ const FAMILY_DIVISOR = Math.max(...CELL_DIVISORS);
 /** The cell side of an instance, as a divisor of the strip width: the finest of `INSTANCE_DIVISORS` of the bench of k92. */
 const INSTANCE_DIVISOR = Math.max(...INSTANCE_DIVISORS);
 
-/** The name of each arm. */
-export const NEAR_ARMS = ["bbox", "near-rects", "raster-nofit"] as const;
+/** The name of each arm. The arm `bbox-best` tries each rule on the plain boxes, so it shows the gain of the rules with no groups. */
+export const NEAR_ARMS = ["bbox", "bbox-best", "near-rects", "near-rects-best", "raster-nofit"] as const;
 
 /** The name of one arm. */
 export type NearArm = (typeof NEAR_ARMS)[number];
@@ -52,7 +52,9 @@ export interface NearPair {
 /** This function gives the output of one arm on one input. */
 export function runArm(arm: NearArm, input: PackInput, cell: number, trials: number, seed: number): PackOutput {
   if (arm === "bbox") return packWith("bbox", input, {}, seed);
+  if (arm === "bbox-best") return packNearRects(input, { cell, seed, rounds: 0, keep: "best" });
   if (arm === "near-rects") return packNearRects(input, { cell, seed });
+  if (arm === "near-rects-best") return packNearRects(input, { cell, seed, keep: "best" });
   return packRasterNofit(input, { cell, trials, seed });
 }
 
@@ -76,6 +78,11 @@ export function comparePair(rows: readonly NearRow[], set: string, a: NearArm, b
   const wins = diffs.filter((d) => d > 0).length;
   const losses = diffs.filter((d) => d < 0).length;
   return { set, a, b, pairs: names.length, meanA, meanB, points: meanA - meanB, wins, losses, p: wins + losses > 0 ? signTest(wins, losses, 2) : 1 };
+}
+
+/** This function compares `keep: "best"` with its two parts: the groups with one rule, and the rules with no groups. */
+export function bestPairs(rows: readonly NearRow[], set: string): NearPair[] {
+  return [comparePair(rows, set, "near-rects-best", "near-rects"), comparePair(rows, set, "near-rects-best", "bbox-best"), comparePair(rows, set, "bbox-best", "bbox")];
 }
 
 /** This function gives the mean box side of an input. */
@@ -104,15 +111,15 @@ function main(args: readonly string[]): void {
   const dir = flag(args, "--instances");
   for (const file of dir === undefined ? [] : fs.readdirSync(dir).filter((f) => f.endsWith(".json")).sort()) {
     const { name, input } = instanceInput(path.basename(file, ".json"), fs.readFileSync(path.join(dir!, file), "utf8"));
-    for (const arm of ["bbox", "near-rects"] as const) rows.push(measureRow("instances", name, arm, input, input.container.w! / INSTANCE_DIVISOR, trials, 1));
+    for (const arm of NEAR_ARMS.filter((a) => a !== "raster-nofit")) rows.push(measureRow("instances", name, arm, input, input.container.w! / INSTANCE_DIVISOR, trials, 1));
   }
   const times: number[] = [];
   for (let seed = 1; seed <= timeSeeds; seed++) {
     const input = rasterFamily(seed, 100);
     times.push(measureRow("time", `s${seed}`, "near-rects", input, meanSide(input) / FAMILY_DIVISOR, trials, seed).ms);
   }
-  const pairs = [comparePair(rows, "family", "near-rects", "bbox"), comparePair(rows, "family", "near-rects", "raster-nofit")];
-  if (rows.some((r) => r.set === "instances")) pairs.push(comparePair(rows, "instances", "near-rects", "bbox"));
+  const pairs = [comparePair(rows, "family", "near-rects", "bbox"), comparePair(rows, "family", "near-rects", "raster-nofit"), ...bestPairs(rows, "family"), comparePair(rows, "family", "near-rects-best", "raster-nofit")];
+  if (rows.some((r) => r.set === "instances")) pairs.push(comparePair(rows, "instances", "near-rects", "bbox"), ...bestPairs(rows, "instances"));
   const crossings = rows.reduce((sum, r) => sum + r.crossings, 0);
   const report = { seeds, count, trials, crossings, medianMsAt100: median(times), pairs, rows };
   fs.writeFileSync(out, `${JSON.stringify(report, null, 1)}\n`);

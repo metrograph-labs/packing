@@ -2626,13 +2626,29 @@ The plain band is shorter on 12 seeds, but each of those 12 layouts has an overl
 
 The workflow `Near rects` measures `packNearRects` of roadmap item `k97`. It has the inputs `seeds` (default 30) and `count` (default 40). The artifact `near-rects` has `near-rects.json`.
 
-- The made-up family is `raster-k92`. Each input has stars, boxes and circles. The arms are `bbox`, `near-rects` and `raster-nofit` at 64 trials.
-- The public instances are the 12 sets of the workflow `Raster no-fit`. The arms are `bbox` and `near-rects`.
+- The made-up family is `raster-k92`. Each input has stars, boxes and circles.
+- The arms are `bbox`, `bbox-best`, `near-rects`, `near-rects-best` and `raster-nofit` at 64 trials.
+- The arms with `best` have the option `keep: "best"`. `bbox-best` has no join round, so it shows the gain of the rules alone.
+- The public instances are the 12 sets of the workflow `Raster no-fit`. Each arm but `raster-nofit` packs them.
 - The cell is the finest cell of the bench of `k92`: the mean box side over 32, and the strip width over 160.
 - The density is `densityOf`, and `crossingPairs` audits each output with no grid.
 - The time of the pair search is the median over 5 inputs of 100 items, in one CI process.
 
 The file holds a paired comparison for each pair of arms, with a two-sided sign test. The prediction is `packing-k97-near-rects`.
+
+The densities do not depend on the machine. These values are from a run of 2026-12-22 on the family, with 30 seeds of 40 items and a two-sided sign test:
+
+| Arm | Against | Mean density | Points | Wins and losses | p |
+|---|---|---|---|---|---|
+| `near-rects` | `bbox` | 69.90 % against 67.81 % | +2.09 | 26 and 4 | 0.00006 |
+| `near-rects-best` | `near-rects` | 70.61 % against 69.90 % | +0.70 | 8 and 0 | 0.008 |
+| `near-rects-best` | `bbox-best` | 70.61 % against 67.94 % | +2.67 | 28 and 0 | below 0.00001 |
+| `bbox-best` | `bbox` | 67.94 % against 67.81 % | +0.12 | 3 and 0 | 0.25 |
+| `near-rects-best` | `raster-nofit` | 70.61 % against 75.42 % | -4.81 | 0 and 30 | below 0.00001 |
+
+- The groups give the gain, and not the rules: the rules alone do not separate from `bbox`.
+- The raster no-fit is denser on each input. The groups are the cheaper method, because their time has no search over orders.
+- `crossings` was 0 for each output. The rows of the public instances need a CI run, because the workflow fetches the files.
 
 ## The evolved place score
 
