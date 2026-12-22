@@ -4,7 +4,7 @@ Apply it from the root of the repository with: git apply notes/workflows.patch
 Then remove this file.
 
 diff --git a/.github/workflows/adversary.yml b/.github/workflows/adversary.yml
-index 9c367c2..4e143d0 100644
+index 9c367c2..25f196b 100644
 --- a/.github/workflows/adversary.yml
 +++ b/.github/workflows/adversary.yml
 @@ -1,9 +1,9 @@
@@ -19,15 +19,6 @@ index 9c367c2..4e143d0 100644
  # A change of a strategy runs --report: it names the moved rows and exits with the code 0, because a better strategy is
  # not a fault of the corpus. A push or a release does not repeat the job: the pull request of the change ran it.
  # A report that exits with the code 0 is read by nobody, so the schedule runs --check on main each week. A red run asks
-@@ -13,7 +13,7 @@ name: Adversary corpus
- 
- on:
-   schedule:
--    - cron: "59 3 * * 2"
-+    - cron: "50 3 * * 2"
-   workflow_call:
-   workflow_dispatch:
- 
 @@ -45,7 +45,7 @@ jobs:
            BASE: ${{ github.event.pull_request.base.sha }}
          run: |
@@ -336,18 +327,9 @@ index 492cb90..05e7771 100644
          env:
            GH_TOKEN: ${{ github.token }}
 diff --git a/.github/workflows/coverage-nightly.yml b/.github/workflows/coverage-nightly.yml
-index 4093418..0d3d650 100644
+index 4093418..9609ee4 100644
 --- a/.github/workflows/coverage-nightly.yml
 +++ b/.github/workflows/coverage-nightly.yml
-@@ -21,7 +21,7 @@ name: Coverage nightly
- 
- on:
-   schedule:
--    - cron: "59 2 * * 1"
-+    - cron: "52 2 * * 1"
-   workflow_dispatch:
-     inputs:
-       corpus:
 @@ -74,12 +74,12 @@ jobs:
        - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
          with:
@@ -594,19 +576,6 @@ index 260e50d..e6d6947 100644
        - name: Compare the read with the table
          working-directory: packages/packing
          env:
-diff --git a/.github/workflows/pages.yml b/.github/workflows/pages.yml
-index 24150f2..f5de3ea 100644
---- a/.github/workflows/pages.yml
-+++ b/.github/workflows/pages.yml
-@@ -14,7 +14,7 @@ on:
-     branches: [main]
-   # One build each day, so the Status page shows the open pull requests and the data date of the day
-   schedule:
--    - cron: "45 6 * * *"
-+    - cron: "23 6 * * *"
-   workflow_dispatch:
- 
- permissions: {}
 diff --git a/.github/workflows/paired-time.yml b/.github/workflows/paired-time.yml
 index 7943953..8e0338a 100644
 --- a/.github/workflows/paired-time.yml
@@ -926,22 +895,9 @@ index b9acb5f..c0fe005 100644
        - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
          with:
            name: raster-nofit
-diff --git a/.github/workflows/security.yml b/.github/workflows/security.yml
-index 770bd20..e779ef5 100644
---- a/.github/workflows/security.yml
-+++ b/.github/workflows/security.yml
-@@ -9,7 +9,7 @@ on:
-     branches: [main]
-   # A weekly scan finds the new advisories for the dependencies that do not change
-   schedule:
--    - cron: "2 5 * * 1"
-+    - cron: "18 5 * * 1"
-   workflow_dispatch:
- 
- permissions: {}
 diff --git a/.github/workflows/select-train.yml b/.github/workflows/select-train.yml
 new file mode 100644
-index 0000000..952d929
+index 0000000..49e8db5
 --- /dev/null
 +++ b/.github/workflows/select-train.yml
 @@ -0,0 +1,133 @@
@@ -955,7 +911,7 @@ index 0000000..952d929
 +on:
 +  schedule:
 +    # The 3rd day of each month. The age limit of the studies page is 30 days.
-+    - cron: "17 5 3 * *"
++    - cron: "57 5 3 * *"
 +  workflow_dispatch:
 +    inputs:
 +      run:
@@ -1257,19 +1213,6 @@ index 793515b..de3f431 100644
            cp -R "$RUNNER_TEMP/out/." .
            git add -A
            if git diff --cached --quiet; then echo "The runs give no change."; exit 0; fi
-diff --git a/.github/workflows/site-rerun.yml b/.github/workflows/site-rerun.yml
-index bc7c8b7..3afcf27 100644
---- a/.github/workflows/site-rerun.yml
-+++ b/.github/workflows/site-rerun.yml
-@@ -13,7 +13,7 @@ name: Site rerun
- 
- on:
-   schedule:
--    - cron: "21 3 * * 3"
-+    - cron: "4 3 * * 3"
-   workflow_dispatch:
- 
- permissions:
 diff --git a/.github/workflows/size-gate.yml b/.github/workflows/size-gate.yml
 index d21626c..2c68338 100644
 --- a/.github/workflows/size-gate.yml
@@ -1525,172 +1468,10 @@ index e933739..86bf1fb 100644
      expect(publish).not.toMatch(/git rm|rm -rf/);
      expect(siteData).not.toMatch(/cp strategies-/);
 diff --git a/packages/site/src/overlay.test.ts b/packages/site/src/overlay.test.ts
-index f12d570..1a855f7 100644
+index f12d570..fd572a9 100644
 --- a/packages/site/src/overlay.test.ts
 +++ b/packages/site/src/overlay.test.ts
-@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
- import { join } from "node:path";
- import { fileURLToPath } from "node:url";
- import { afterEach, describe, expect, it } from "vitest";
--import { isLater, overlayChoices, readDataBranch, timeOfRecord, withPointsOf, type GitResult } from "./overlay.ts";
-+import { isLater, overlayChoices, timeOfRecord } from "./overlay.ts";
- 
- const KNOWN = "gaps-pack-known-v1.json";
- const known = readFileSync(new URL(`../data/${KNOWN}`, import.meta.url), "utf8");
-@@ -56,35 +56,35 @@ describe("the choice of each file", () => {
-     expect(oldKnown()).not.toContain("atMargin");
-     expect(timeOfRecord(oldKnown())).toEqual(timeOfRecord(known));
-     const choices = overlayChoices(new Map([[KNOWN, oldKnown()]]), new Map([[KNOWN, known]]));
--    expect(choices.take.size).toBe(0);
-+    expect(choices.take).toEqual([]);
-     expect(choices.faults).toEqual([]);
-     expect(choices.lines[0]).toContain(`${KNOWN}: from main`);
-   });
- 
-   it("takes a later file of the branch, by the date and by the run of one day", () => {
--    expect(one(record(at("2026-11-05", 1)), record(at("2026-10-28", 9))).take.keys().toArray()).toEqual(["a.json"]);
--    expect(one(record(at("2026-10-28", 9)), record(at("2026-10-28", 5))).take.keys().toArray()).toEqual(["a.json"]);
-+    expect(one(record(at("2026-11-05", 1)), record(at("2026-10-28", 9))).take).toEqual(["a.json"]);
-+    expect(one(record(at("2026-10-28", 9)), record(at("2026-10-28", 5))).take).toEqual(["a.json"]);
-   });
- 
-   it("keeps a file of main that is later", () => {
--    expect(one(record(at("2026-10-28", 5)), record(at("2026-11-05", 1))).take.size).toBe(0);
-+    expect(one(record(at("2026-10-28", 5)), record(at("2026-11-05", 1))).take).toEqual([]);
-   });
- 
-   it("takes a file of the branch that is not on main", () => {
--    expect(one(record(at("2026-10-28", 5))).take.keys().toArray()).toEqual(["a.json"]);
-+    expect(one(record(at("2026-10-28", 5))).take).toEqual(["a.json"]);
-   });
- 
-   it("names the file and its side when a time does not read, and takes nothing of it", () => {
-     const good = record(at("2026-10-28", 5));
--    expect(one("{", good)).toMatchObject({ take: new Map(), faults: ["a.json: the file of the branch has no readable time in its origin."] });
--    expect(one(good, "{}")).toMatchObject({ take: new Map(), faults: ["a.json: the file of main has no readable time in its origin."] });
-+    expect(one("{", good)).toMatchObject({ take: [], faults: ["a.json: the file of the branch has no readable time in its origin."] });
-+    expect(one(good, "{}")).toMatchObject({ take: [], faults: ["a.json: the file of main has no readable time in its origin."] });
-   });
- 
-   it("does not read a later file as a pass of the data gate: a later file can lack a field", () => {
-     const later = JSON.parse(oldKnown()) as { origin: { run: number; date: string }[] };
-     later.origin[0]!.date = "2027-01-01";
-     const choices = overlayChoices(new Map([[KNOWN, JSON.stringify(later)]]), new Map([[KNOWN, known]]));
--    expect([...choices.take.keys()]).toEqual([KNOWN]);
-+    expect(choices.take).toEqual([KNOWN]);
-   });
- 
-   it("gives one line for each file of the branch, in name order", () => {
-@@ -94,75 +94,6 @@ describe("the choice of each file", () => {
-   });
- });
- 
--describe("the points of a trend", () => {
--  const point = (date: string, run: number | null): { date: string; run: number | null; corpus: string } => ({ date, run, corpus: "c" });
--  const file = (last: ReturnType<typeof at>, ...trend: unknown[]): string => JSON.stringify({ origin: [last], latest: last, trend });
--  const runs = (text: string | undefined): unknown[] => (JSON.parse(text!) as { trend: { run: unknown }[] }).trend.map((p) => p.run);
--  const [a, b, c] = [point("2026-11-05", 1), point("2026-11-09", 2), point("2026-12-21", 3)];
--
--  it("gives a later file of the branch the points that only main has, in the order of the dates", () => {
--    const choices = overlayChoices(new Map([["t.json", file(at("2026-12-21", 3), a, c)]]), new Map([["t.json", file(at("2026-11-09", 2), a, b)]]));
--    expect(runs(choices.take.get("t.json"))).toEqual([1, 2, 3]);
--    expect(JSON.parse(choices.take.get("t.json")!)).toMatchObject({ latest: { run: 3 } });
--    expect(choices.lines[0]).toMatch(/only main has: 1\.$/);
--  });
--
--  it("gives a later file of main the points that only the branch has", () => {
--    const choices = overlayChoices(new Map([["t.json", file(at("2026-11-09", 2), a, b)]]), new Map([["t.json", file(at("2026-12-21", 3), a, c)]]));
--    expect(runs(choices.take.get("t.json"))).toEqual([1, 2, 3]);
--    expect(JSON.parse(choices.take.get("t.json")!)).toMatchObject({ latest: { run: 3 } });
--  });
--
--  it("keeps the point of the chosen file for a run of both, and keeps its text when no point lacks", () => {
--    const text = file(at("2026-12-21", 3), { ...a, mark: "own" }, c);
--    expect(withPointsOf(text, file(at("2026-11-05", 1), { ...a, mark: "other" }))).toEqual({ text, added: 0 });
--  });
--
--  it("counts a point with no run by its date and corpus, and changes no file without a trend", () => {
--    const old = point("2026-10-28", null);
--    expect(withPointsOf(file(at("2026-12-21", 3), old, c), file(at("2026-10-28", null), old)).added).toBe(0);
--    expect(runs(withPointsOf(file(at("2026-12-21", 3), c), file(at("2026-10-28", null), old)).text)).toEqual([null, 3]);
--    expect(withPointsOf("{}", file(at("2026-11-05", 1), a))).toEqual({ text: "{}", added: 0 });
--  });
--});
--
--describe("the read of the branch", () => {
--  const ok = (stdout = ""): GitResult => ({ status: 0, stdout, stderr: "" });
--  const refused: GitResult = { status: 128, stdout: "", stderr: "fatal: unable to access: The requested URL returned error: 403" };
--  /** This function gives a git that answers `fetch` and `ls-remote` from the lists, and the waits of the read. */
--  const remote = (heads: GitResult[], fetches: GitResult[]): { git: (args: readonly string[]) => GitResult; waits: number[]; wait: (ms: number) => Promise<void> } => {
--    const waits: number[] = [];
--    const git = (args: readonly string[]): GitResult => {
--      if (args[0] === "ls-remote") return heads.shift()!;
--      if (args[0] === "fetch") return fetches.shift()!;
--      return args[0] === "ls-tree" ? ok("a.json\0b.json\0") : ok(`text of ${args[1]}`);
--    };
--    return { git, waits, wait: async (ms) => { waits.push(ms); } };
--  };
--
--  it("reads each file after a refused fetch, so one 403 does not hide the branch", async () => {
--    const r = remote([ok("x"), ok("x")], [refused, ok()]);
--    expect(await readDataBranch(r)).toEqual(new Map([["a.json", "text of FETCH_HEAD:a.json"], ["b.json", "text of FETCH_HEAD:b.json"]]));
--    expect(r.waits).toEqual([5000]);
--  });
--
--  it("throws after the last try, and never reads a refusal as no branch", async () => {
--    const r = remote([refused, refused, refused], []);
--    await expect(readDataBranch({ ...r, tries: 3 })).rejects.toThrow(/did not read in 3 tries: fatal: .*403/);
--    expect(r.waits).toEqual([5000, 10000]);
--  });
--
--  it("gives no branch only when the remote answers that it has none", async () => {
--    expect(await readDataBranch(remote([{ status: 2, stdout: "", stderr: "" }], []))).toBeUndefined();
--  });
--
--  it("throws when a file of the fetched branch does not read", async () => {
--    const r = remote([ok("x")], [ok()]);
--    const git = (args: readonly string[]): GitResult => (args[0] === "show" ? refused : r.git(args));
--    await expect(readDataBranch({ ...r, git })).rejects.toThrow(/git show FETCH_HEAD:a\.json failed/);
--  });
--});
--
- describe("the command", () => {
-   const script = fileURLToPath(new URL("../scripts/overlay.ts", import.meta.url));
-   const folders: string[] = [];
-@@ -199,32 +130,6 @@ describe("the command", () => {
-   });
- });
- 
--describe("the command with --fetch", () => {
--  const script = fileURLToPath(new URL("../scripts/overlay.ts", import.meta.url));
--  const run = (cwd: string, ...args: string[]): string => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.invalid", ...args], { cwd, encoding: "utf8" });
--
--  it("reads the branch of the remote, and a remote with no branch leaves the files of main", () => {
--    const root = mkdtempSync(join(tmpdir(), "overlay-fetch-"));
--    try {
--      const [origin, clone] = [join(root, "origin"), join(root, "clone")];
--      run(root, "init", "-q", "-b", "site-data", origin);
--      const late = record(at("2026-11-05", 7));
--      writeFileSync(join(origin, "a.json"), late);
--      run(origin, "add", "-A");
--      run(origin, "commit", "-q", "-m", "data");
--      run(root, "clone", "-q", origin, clone);
--      const start = (): string => execFileSync(process.execPath, ["--no-warnings", script, "--fetch", clone], { cwd: clone, encoding: "utf8" });
--      writeFileSync(join(clone, "a.json"), record(at("2026-10-28", 5)));
--      expect(start()).toContain("a.json: from the branch, run 7");
--      expect(readFileSync(join(clone, "a.json"), "utf8")).toBe(late);
--      run(origin, "branch", "-m", "other");
--      expect(start()).toContain("has no branch site-data");
--    } finally {
--      rmSync(root, { recursive: true, force: true });
--    }
--  });
--});
--
- describe("each build that reads the branch", () => {
-   const config = new URL("../../../.github/site.json", import.meta.url);
-   // The build of the Pages workflow can be in the site config of the template (.github/site.json, field build).
-@@ -235,9 +140,15 @@ describe("each build that reads the branch", () => {
+@@ -235,9 +235,15 @@ describe("each build that reads the branch", () => {
      return `${text}\n${build ?? ""}`;
    };
  
