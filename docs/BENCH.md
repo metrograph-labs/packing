@@ -202,6 +202,21 @@ The budgets are a committed record. Thus the size goes only down by default:
 
 - The module `bench/size-gate.ts` has no packing logic, so it can move to the planned home of gates (rigor-gates).
 
+## The page weight gate
+
+The job of `site-check.yml` weighs each page of the built site with `bench/page-weight.ts`. The measure is the gzip bytes at level 9, from the Vite manifest of the build.
+
+- The first load is the HTML of the page, and each script and style that it imports at once. The full load adds the parts that the page imports later.
+- Each page has two targets and two limits in `bench/gates/page-weight.json`. The gate fails when a load is above its limit, or when a page has no entry.
+- The first load of the home page has a target of 10,369 bytes: its HTML, its styles and its page script on 2026-11-05. Its full load has a target of 128,935 bytes.
+- The targets of the explorer and the results page are their weights on the same day: 34,062 and 85,756 bytes.
+- A limit is the measured bytes plus 5 %, rounded up to a whole KiB. The target is the largest limit.
+- A page more than 5 % under its record also fails. Then the same change lowers the limit with `--derive <commit>`.
+- The report names each data file that a page fetches. Those files are not in the two loads. The fonts of another host are also not in them.
+- The flip test `gate-flip.ts pages` grows the page script, puts the demo in the first load, and adds a page with no entry. Each fault goes red.
+
+To make the record again, build the site with `SITE_BASE=/packing`. Then start `node bench/page-weight.ts --dist ../site/dist --derive <commit>` in `packages/packing`.
+
 ## The output rows
 
 The catalog states if the positions and the sizes of each strategy are whole numbers. The file `src/strategy-output.ts` holds these rows. The script `bench/whole-positions.ts` writes it. Do not edit it.

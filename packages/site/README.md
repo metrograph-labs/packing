@@ -17,6 +17,20 @@ SITE_BASE=/packing pnpm --filter @packing/site build
 
 `SITE_BASE` sets the base path. The Pages workflow sets it to `/packing`. A build without it uses the root.
 
+## The weight of a page
+
+The first load of a page has only the parts that the first view shows. The function `whenNear` of `src/deferred.ts` loads a later part when it comes near the view:
+
+- The home page shows its header and its first text, and then loads the demo with the library.
+- The results page loads the corpus coverage with its data files near its section.
+- The strategy page loads the survey near its section.
+
+An import of `<file>.md?html` gives the HTML of a text at the build (`scripts/markdown-html.ts`). So no page loads a Markdown parser.
+
+The attribute `data-deferred` of a part tells its state: `waiting`, `ready` or `failed`. The performance timeline has the time of each load, with the name `deferred:<id>`.
+
+The page weight gate holds a limit and a target for each page. [docs/BENCH.md](../../docs/BENCH.md) tells how it works.
+
 ## The render check
 
 The script `scripts/render-check.ts` opens each built page in Playwright Chromium. The workflow `site-check.yml` starts it for each change to the site.
@@ -38,6 +52,7 @@ A page view fails on each of these conditions:
 - A failed request, or a 4xx or 5xx response, from the origin of the site.
 - No `main` element, or a `main` element with no text.
 - A horizontal scroll at the phone width: `scrollWidth` is more than `innerWidth + 1`.
+- A later part of the page that does not load in 15 seconds after a scroll to it.
 
 A failed request to a different origin is a warning, not a failure. The fonts come from a different origin. The script does not follow the links to `status/` and `releases/`.
 

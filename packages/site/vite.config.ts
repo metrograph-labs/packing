@@ -5,6 +5,7 @@ import { allStrategies, packOperators } from "@mark1russell7/packing";
 import { changelogVersions } from "@mark1russell7/site-pages";
 import { siteKpi, siteStamps } from "@mark1russell7/site-pages/vite";
 import { defineConfig } from "vite";
+import { markdownHtml } from "./scripts/markdown-html.ts";
 import { entryShares, LEFT_OUT_WORDS, parseSnapshot, stopsEarly, UNDER_HALF } from "./src/data.ts";
 import { emittedCells, kpiInput, skipCounts, trendLines, type LawCell, type SegmentedPoint, type SkipSummary } from "./src/kpi.ts";
 import { DEMO_IDS } from "./src/options.ts";
@@ -105,8 +106,10 @@ const dataStamps = () => siteDataStamps((file) => readFileSync(page(`./data/${fi
 export default defineConfig({
   base,
   define: { __SITE_BUILD__: JSON.stringify(build) },
-  plugins: [siteKpi(kpiData, env), siteStamps(dataStamps)],
+  plugins: [markdownHtml(), siteKpi(kpiData, env), siteStamps(dataStamps)],
   build: {
+    // The gate on the weight of the pages reads which files each page loads (`packages/packing/bench/page-weight.ts`)
+    manifest: true,
     target: "es2022",
     rollupOptions: {
       input: {

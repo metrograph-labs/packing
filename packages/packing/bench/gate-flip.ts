@@ -14,6 +14,7 @@
 // - `promotion --records <folder> --candidate <id> --default <id> --win <measure> --guards <set> --out <folder>`
 // - `output --strategy <id> --out <folder>`, with a strategy that has whole rows
 // - `tie --strategy <id> --out <folder>`
+// - `pages --dist <built site> --out <folder>`
 //
 // The exit code is 0 when each row gives its stated code, and 1 when a row does not.
 
@@ -481,13 +482,44 @@ function flipTie(argv: readonly string[]): FlipRow[] {
   ];
 }
 
+/** This function gives the rows of the flip test of the page weight gate. Each fault is in a copy of the built site. */
+function flipPages(argv: readonly string[]): FlipRow[] {
+  const dist = optionOf(argv, "--dist");
+  const out = optionOf(argv, "--out");
+  mkdirSync(out, { recursive: true });
+  const copy = (name: string): string => {
+    const dir = join(out, name);
+    cpSync(dist, dir, { recursive: true });
+    return dir;
+  };
+  const gate = (dir: string): string[] => [process.execPath, "--no-warnings", join(here, "page-weight.ts"), "--dist", dir];
+  const manifestOf = (dir: string): string => join(dir, ".vite", "manifest.json");
+  type Chunks = Record<string, { file: string; imports?: string[]; dynamicImports?: string[] }>;
+  const chunks = JSON.parse(readFileSync(manifestOf(dist), "utf8")) as Chunks;
+  const home = chunks["index.html"]!;
+  const grown = copy("grown");
+  const script = join(grown, home.file);
+  writeFileSync(script, growCode(readFileSync(script, "utf8"), 1 << 14));
+  // The demo of the home page is in its first load again, as it was before the split
+  const early = copy("demo-in-the-first-load");
+  writeFileSync(manifestOf(early), JSON.stringify({ ...chunks, "index.html": { ...home, imports: [...(home.imports ?? []), ...(home.dynamicImports ?? [])], dynamicImports: [] } }));
+  const extra = copy("new-page");
+  writeFileSync(join(extra, "new.html"), "<main>new</main>");
+  return [
+    runCase("clean", 0, gate(dist), out, "gate: pass"),
+    runCase("a page script that is 16 KiB larger", 1, gate(grown), out, "The first load of index.html"),
+    runCase("the demo in the first load", 1, gate(early), out, "The first load of index.html"),
+    runCase("a page with no entry", 1, gate(extra), out, "The page new.html has no entry"),
+  ];
+}
+
 /** This function starts the flip test of one gate, writes its table and gives its exit code. */
 export function flipMain(argv: readonly string[]): number {
   const gate = argv[0];
   const rest = argv.slice(1);
   const rows =
-    gate === "size" ? flipSize(rest) : gate === "time" ? flipTime(rest) : gate === "portfolio" ? flipPortfolio(rest) : gate === "smoke" ? flipSmoke(rest) : gate === "skyline" ? flipSkyline(rest) : gate === "promotion" ? flipPromotion(rest) : gate === "output" ? flipOutput(rest) : gate === "data" ? flipData(rest) : gate === "tie" ? flipTie(rest) : gate === "width" ? flipWidth(rest) : undefined;
-  if (rows === undefined) throw new Error("A flip test needs the gate size, time, portfolio, smoke, skyline, promotion, output, data, tie or width.");
+    gate === "size" ? flipSize(rest) : gate === "time" ? flipTime(rest) : gate === "portfolio" ? flipPortfolio(rest) : gate === "smoke" ? flipSmoke(rest) : gate === "skyline" ? flipSkyline(rest) : gate === "promotion" ? flipPromotion(rest) : gate === "output" ? flipOutput(rest) : gate === "data" ? flipData(rest) : gate === "tie" ? flipTie(rest) : gate === "width" ? flipWidth(rest) : gate === "pages" ? flipPages(rest) : undefined;
+  if (rows === undefined) throw new Error("A flip test needs the gate size, time, portfolio, smoke, skyline, promotion, output, data, tie, width or pages.");
   const text = flipMarkdown(gate!, rows);
   process.stdout.write(text);
   const summary = process.env["GITHUB_STEP_SUMMARY"];
