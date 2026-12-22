@@ -7,10 +7,11 @@
 // - The search grows the length to the first good try, then halves the range. It keeps the shortest good try.
 // - No default uses this function. `checkSideAnchors` is the rule `anchor-kept`: the rule reads the final size of the output.
 //
-// This first slice has its own types and check. The field of an item and the entry of `PACK_HARD_RULES` belong to the contract.
+// The anchors are the `anchor` fields of the items, or a list of the caller. `checkHard` counts the rule for the fields.
 
+import { anchorBreaks, anchorPlace, itemAnchors, withoutAnchor } from "./anchors.ts";
 import { checkHard } from "./check.ts";
-import { marginOf, RECORD_EPS, type Item, type PackInput, type PackOutput } from "./contract.ts";
+import { marginOf, type PackInput, type PackOutput } from "./contract.ts";
 import { packWith } from "./registry.ts";
 
 /** The side of the container that an anchor touches. */
@@ -63,17 +64,6 @@ interface Attempt {
   readonly problems: number;
 }
 
-/** This function gives the place of an anchored item for a container size. */
-function anchorPlace(item: Item, anchor: SideAnchor, w: number, h: number, inset: number): { x: number; y: number } {
-  const across = anchor.side === "top" || anchor.side === "bottom";
-  const free = across ? w - 2 * inset - item.w : h - 2 * inset - item.h;
-  const along = inset + (anchor.at !== undefined ? anchor.at * free : anchor.offset!);
-  if (anchor.side === "top") return { x: along, y: inset };
-  if (anchor.side === "bottom") return { x: along, y: h - inset - item.h };
-  if (anchor.side === "left") return { x: inset, y: along };
-  return { x: w - inset - item.w, y: along };
-}
-
 /** This function throws a `RangeError` for an input or an anchor that this slice does not read. */
 function checkAnchors(input: PackInput, anchors: readonly SideAnchor[], precision: number): void {
   if (!(precision > 0)) throw new RangeError(`precision is ${precision}, but it must be above 0.`);
@@ -99,40 +89,29 @@ function checkAnchors(input: PackInput, anchors: readonly SideAnchor[], precisio
 }
 
 /**
- * This function counts the breaks of the rule `anchor-kept` for an output.
+ * This function counts the breaks of the rule `anchor-kept` for an output. The default anchors are the `anchor` fields of the items.
  *
  * - An anchored item with no placement, or with a turn, counts as one break.
  * - An anchored item counts as one break if it is further than `RECORD_EPS` from the place that `output.size` gives.
  */
-export function checkSideAnchors(input: PackInput, output: PackOutput, anchors: readonly SideAnchor[]): number {
-  const inset = input.container.inset ?? 0;
-  const items = new Map(input.items.map((item) => [item.id, item]));
-  const placements = new Map(output.placements.map((p) => [p.id, p]));
-  let breaks = 0;
-  for (const anchor of anchors) {
-    const item = items.get(anchor.id);
-    const p = placements.get(anchor.id);
-    if (item === undefined || p === undefined || p.turn === 90) {
-      breaks += 1;
-      continue;
-    }
-    const want = anchorPlace(item, anchor, output.size.w, output.size.h, inset);
-    if (Math.abs(p.x - want.x) > RECORD_EPS || Math.abs(p.y - want.y) > RECORD_EPS) breaks += 1;
-  }
-  return breaks;
+export function checkSideAnchors(input: PackInput, output: PackOutput, anchors: readonly SideAnchor[] = itemAnchors(input)): number {
+  const turned = new Set(output.placements.filter((p) => p.turn === 90).map((p) => p.id));
+  const bad = anchors.filter((anchor) => turned.has(anchor.id)).length;
+  return bad + anchorBreaks(input, output, anchors.filter((anchor) => !turned.has(anchor.id)));
 }
 
 /**
- * This function packs an input with each anchored item at its side.
+ * This function packs an input with each anchored item at its side. The default anchors are the `anchor` fields of the items.
  *
  * - A container with a fixed size needs one pack. The other containers need a search on the free length.
  * - An anchor keeps its rule at each size. Thus a larger layout keeps it too.
+ * - A list of anchors takes the place of the fields. The function then does not read a field.
  * - The function refuses a shaped container and a container with no fixed side.
  * - The function refuses an anchor on a locked item, a shaped item or an item with a margin.
  *
  * @throws RangeError if an anchor or an option has a bad value.
  */
-export function packSideAnchors(input: PackInput, anchors: readonly SideAnchor[], options: SideAnchorOptions = {}): SideAnchorResult {
+export function packSideAnchors(input: PackInput, anchors: readonly SideAnchor[] = itemAnchors(input), options: SideAnchorOptions = {}): SideAnchorResult {
   const precision = options.precision ?? 0.005;
   checkAnchors(input, anchors, precision);
   const strategy = options.strategy ?? "maxrects";
@@ -152,7 +131,8 @@ export function packSideAnchors(input: PackInput, anchors: readonly SideAnchor[]
       container: { ...container, w, h, fixed: "size" },
       items: input.items.map((item) => {
         const anchor = byId.get(item.id);
-        return anchor === undefined ? item : { ...item, ...anchorPlace(item, anchor, w, h, inset), locked: true };
+        const bare = withoutAnchor(item);
+        return anchor === undefined ? bare : { ...bare, ...anchorPlace(item, anchor, w, h, inset), locked: true };
       }),
     };
     packs += 1;
@@ -166,7 +146,7 @@ export function packSideAnchors(input: PackInput, anchors: readonly SideAnchor[]
   if (freeSide === undefined) return finish(attempt(0));
 
   // The first length: the free pack of the other items, or the longest anchor.
-  const rest: PackInput = { ...input, items: input.items.filter((item) => !byId.has(item.id)) };
+  const rest: PackInput = { ...input, items: input.items.filter((item) => !byId.has(item.id)).map(withoutAnchor) };
   packs += 1;
   const size = packWith(strategy, rest, memberOptions, seed).size;
   const reach = Math.max(0, ...input.items.filter((item) => byId.has(item.id)).map((item) => (freeSide === "h" ? item.h : item.w) + 2 * inset));

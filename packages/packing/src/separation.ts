@@ -93,6 +93,8 @@ export class Boxes {
   readonly offsets: [number[], number[]] = [[], []];
   /** The index of the box of each placed item, moving or locked, by item id. An obstacle has no entry. */
   readonly index: Map<string, number> = new Map();
+  /** The value `true` tells that `separate` stopped at its limit of constraints. */
+  capped = false;
 
   constructor(input: PackInput, base: PackOutput) {
     const bounds = containerBounds(input);
@@ -170,6 +172,7 @@ export class Boxes {
    * This function moves the boxes on one axis to the positions nearest to the targets that keep the order. A pair of
    * boxes that overlap on the other axis keeps its order on this axis. The walls of the frame are fixed variables.
    * It gives the count of the constraints, or `undefined` when the solve fails or the count is above `maxConstraints`.
+   * For a count above `maxConstraints`, it also sets `capped`.
    */
   separate(axis: 0 | 1, targets: Float64Array, maxConstraints: number): number | undefined {
     const other = axis === 0 ? 1 : 0;
@@ -196,7 +199,10 @@ export class Boxes {
         const first = p[i]! + s[i]! / 2 <= p[j]! + s[j]! / 2;
         constraints.push(first ? { left: i, right: j, gap: s[i]! } : { left: j, right: i, gap: s[j]! });
       }
-      if (constraints.length > maxConstraints) return undefined;
+      if (constraints.length > maxConstraints) {
+        this.capped = true;
+        return undefined;
+      }
     }
     const order = [...Array(count + 2).keys()].sort((a, b) => (a === wallNear ? -1 : b === wallNear ? 1 : a === wallFar ? 1 : b === wallFar ? -1 : p[a]! - p[b]! || a - b));
     const solved = satisfy(goal, fixed, constraints, order);

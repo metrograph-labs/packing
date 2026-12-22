@@ -3,7 +3,7 @@
 // The sets of each cell come from all the 1305 inputs. A cell with fewer than 12 inputs is thin.
 // The default member count of a cell is the largest prefix with a median summed time of 50 ms or less on these CI records.
 
-import type { PortfolioSets } from "./portfolio-cell.ts";
+import type { PortfolioSets } from "./portfolio-table.ts";
 
 /** The table of the per-cell portfolio: the sets of 1, 2 and 3 members of each cell, with their training scores. The run 40652567756 gives it. */
 export const PORTFOLIO_SETS: PortfolioSets = {

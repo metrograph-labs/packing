@@ -33,6 +33,7 @@ import {
 import { declaredClaimOf, HARD_RULE_VERSION, type Carried, type DeclaredClaim, type PortfolioKey, type ShapeKind } from "@mark1russell7/layout-contract";
 import { controlFactor, type GroupFactor } from "@mark1russell7/rigor-bench";
 import { portfolioWith } from "../src/portfolio.ts";
+import { packWith as registryPackWith, strategy as registryStrategy } from "../src/registry.ts";
 import { refusalRecord } from "../src/standalone-strategies.ts";
 import { assertClaim, declaredCounts, DECLARED_IDS } from "./claims.ts";
 import { benchEntry, benchPack, benchStrategy } from "./controls.ts";
@@ -493,7 +494,7 @@ export function pairedPack(id: string, at: PairedCorpusInput, over?: EntryOption
   const s = benchStrategy(e.strategy);
   if (unsupportedOf(s.supports, at.cell) !== undefined) return undefined;
   const given = givenOf(e, s.defaults);
-  if (wrapped !== undefined) return () => portfolioWith([{ id: e.id, strategy: e.strategy, options: given }], EMPTY_KEY, { seed: at.seed }).run(at.input);
+  if (wrapped !== undefined) return () => portfolioWith({ strategy: registryStrategy, packWith: registryPackWith }, [{ id: e.id, strategy: e.strategy, options: given }], EMPTY_KEY, { seed: at.seed }).run(at.input);
   return () => benchPack(e.strategy, at.input, given, at.seed);
 }
 

@@ -5,9 +5,10 @@
 
 import { guillotine, maxrects, rows, shelf, skyline } from "./adapters.ts";
 import { checkHard } from "./check.ts";
-import type { PackInput, PackOutput } from "./contract.ts";
+import type { PackFallbackReason, PackInput, PackOutput } from "./contract.ts";
+import { asFallback, ownLayout } from "./fallback.ts";
 import type { PortfolioEntry } from "./portfolio.ts";
-import { packWith, strategy } from "./registry.ts";
+import type { Registry } from "./registry-access.ts";
 import { Boxes, TOUCH } from "./separation.ts";
 import { assertSupported, type PackContext, type Strategy, type Supports } from "./strategy.ts";
 
@@ -68,10 +69,10 @@ function forceSupports(): Supports {
 const isCount = (v: number | undefined): boolean => v === undefined || (Number.isInteger(v) && v >= 0);
 
 /** This function checks the options of `force`, and gives the member with its options. It throws a `RangeError` for a bad option. */
-function checked(options: ForceStrategyOptions): PortfolioEntry {
+function checked(registry: Registry, options: ForceStrategyOptions): PortfolioEntry {
   const given = options.member ?? DEFAULT_MEMBER;
   const member = typeof given === "string" ? { id: given, strategy: given } : given;
-  strategy(member.strategy);
+  registry.strategy(member.strategy);
   if (!isCount(options.iterations)) throw new RangeError(`The option iterations of force is an integer of 0 or more, not ${String(options.iterations)}.`);
   if (!isCount(options.rounds)) throw new RangeError(`The option rounds of force is an integer of 0 or more, not ${String(options.rounds)}.`);
   return member;
@@ -294,7 +295,7 @@ function startOutput(base: PackOutput, previous: PackOutput): PackOutput {
     const { turn: _turn, ...rest } = p;
     return q.turn === undefined ? { ...rest, x: q.x, y: q.y } : { ...rest, x: q.x, y: q.y, turn: q.turn };
   });
-  return { ...base, placements, size: { w: Math.max(base.size.w, previous.size.w), h: Math.max(base.size.h, previous.size.h) } };
+  return { ...ownLayout(base), placements, size: { w: Math.max(base.size.w, previous.size.w), h: Math.max(base.size.h, previous.size.h) } };
 }
 
 /**
@@ -346,43 +347,38 @@ function hardSum(input: PackInput, output: PackOutput): number {
   return Object.values(checkHard(input, output, undefined, { exactContainer: false })).reduce((a, b) => a + b, 0);
 }
 
-/**
- * The composite strategy `force` of roadmap item k125. The member packs the input. Then the boxes push each other and
- * the walls, and the overlap removal of PRISM and the satisfy step of VPSC make the layout legal. The placed set and
- * the size do not change. The origin is not part of the contract: a lone box stops at half of the target gap from a wall.
- *
- * When the pass fails or gives more hard breaks than the member, the output is the output of the member. The trace
- * stage `force` has `move.force`, `force.gap`, `force.tries`, `force.overlaps`, `force.rounds`, `force.vpsc` and `force.fallback`.
- * The measure `force.capped` is 1 when `FORCE_MAX_BOXES` or `FORCE_MAX_FIXED` stops the pass.
- *
- * With `context.previous`, the pass starts from the previous output and not from the member output (roadmap item
- * k220). Only the boxes that overlap move, so a clean start gives the same placements. The trace stage then has
- * `force.start` 1 and `force.steps`. When the start cannot settle, the pass starts from the member output.
- */
-export const forceStrategy: Strategy<ForceStrategyOptions> = {
+/** The supports of the strategy of this module */
+const SUPPORTS: Supports = /* @__PURE__ */ forceSupports();
+
+/** This function makes the strategy `force` for the members of a registry. `forceStrategy` of the registry tells the strategy. */
+export const createForce = (registry: Registry): Strategy<ForceStrategyOptions> => ({
   id: "force",
   family: "force",
   catalog: ["overlap-spring", "overlap-prism"],
-  supports: forceSupports(),
+  supports: SUPPORTS,
   defaults: { iterations: 60, rounds: 10 },
   deterministic: true,
   pack(input: PackInput, options: ForceStrategyOptions, context: PackContext): PackOutput {
-    assertSupported(forceStrategy.supports, input);
-    const member = checked(options);
+    assertSupported(SUPPORTS, input);
+    const member = checked(registry, options);
     const iterations = options.iterations ?? 60;
     const rounds = options.rounds ?? 10;
-    const base = packWith(member.strategy, input, member.options, context.seed);
+    const base = registry.packWith(member.strategy, input, member.options, context.seed);
     const measures: Record<string, number> = { "move.force": 0, "force.gap": 0, "force.tries": 0, "force.overlaps": 0, "force.rounds": 0, "force.vpsc": 0, "force.fallback": 0, "force.capped": 0 };
-    const keep = (fallback: number, capped = 0): PackOutput => ({ ...base, trace: [...(base.trace ?? []), { id: FORCE_STAGE, measures: { ...measures, "force.fallback": fallback, "force.capped": capped } }] });
-    if (iterations === 0 || base.placements.length === 0) return keep(0);
+    const keep = (reason?: PackFallbackReason): PackOutput => {
+      const facts = { ...measures, "force.fallback": reason === undefined ? 0 : 1, "force.capped": reason === "cap" ? 1 : 0 };
+      const output: PackOutput = { ...base, trace: [...(base.trace ?? []), { id: FORCE_STAGE, measures: facts }] };
+      return reason === undefined ? output : asFallback("force", member.strategy, output, reason);
+    };
+    if (iterations === 0 || base.placements.length === 0) return keep();
     if (context.previous !== undefined) {
       const started = fromStart(input, base, context, iterations, rounds, { ...measures });
       if (started !== undefined) return started;
     }
     const start = framed(input, base);
     // Each cap bounds the work that it counts: the moving boxes, and the fixed boxes that each moving box examines
-    if (start.n > FORCE_MAX_BOXES || start.pos[0].length - start.n > FORCE_MAX_FIXED) return keep(1, 1);
-    if (start.n === 0 || !start.clean()) return keep(1);
+    if (start.n > FORCE_MAX_BOXES || start.pos[0].length - start.n > FORCE_MAX_FIXED) return keep("cap");
+    if (start.n === 0 || !start.clean()) return keep("start");
     const gap = targetGap(start);
     measures["force.gap"] = gap;
     // The tries: the full gap, then half of the gap, then the blocked steps. A blocked step makes no overlap.
@@ -396,13 +392,13 @@ export const forceStrategy: Strategy<ForceStrategyOptions> = {
         break;
       }
     }
-    if (boxes === undefined) return keep(1);
+    if (boxes === undefined) return keep("no-layout");
     const moved = boxes.output();
     const byId = new Map(moved.map((p) => [p.id, p]));
     const placements = base.placements.map((p) => byId.get(p.id) ?? p);
     measures["move.force"] = moved.filter((p, i) => Math.abs(p.x - boxes.placements[i]!.x) > TOUCH || Math.abs(p.y - boxes.placements[i]!.y) > TOUCH).length;
-    const output: PackOutput = { ...base, placements, trace: [...(base.trace ?? []), { id: FORCE_STAGE, measures }] };
-    if (hardSum(input, output) > hardSum(input, base)) return keep(1);
+    const output: PackOutput = { ...ownLayout(base), placements, trace: [...(base.trace ?? []), { id: FORCE_STAGE, measures }] };
+    if (hardSum(input, output) > hardSum(input, base)) return keep("hard-breaks");
     return output;
   },
-};
+});

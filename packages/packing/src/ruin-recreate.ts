@@ -7,7 +7,7 @@ import { guillotine, maxrects, rows, shelf, skyline } from "./adapters.ts";
 import { EPS, marginOf, turnItem, type Item, type Obstacle, type PackInput, type PackOutput, type Placement } from "./contract.ts";
 import { byRank, containerBounds, extentOf, type Bounds } from "./frame.ts";
 import { PORTFOLIO_LEVELS, type PortfolioEntry } from "./portfolio.ts";
-import { packWith, strategy } from "./registry.ts";
+import type { Registry } from "./registry-access.ts";
 import { measureKey } from "./select-key.ts";
 import { assertSupported, type PackContext, type Strategy, type Supports } from "./strategy.ts";
 
@@ -71,10 +71,10 @@ export function linksOfItems(input: PackInput, items: readonly Item[]): PackInpu
 }
 
 /** This function checks the options of `ruin-recreate`, and gives the member with its options. It throws a `RangeError` for a bad option. */
-function checked(options: RuinRecreateStrategyOptions): PortfolioEntry {
+function checked(registry: Registry, options: RuinRecreateStrategyOptions): PortfolioEntry {
   const given = options.member ?? DEFAULT_MEMBER;
   const member = typeof given === "string" ? { id: given, strategy: given } : given;
-  const defaults = strategy(member.strategy).defaults as Record<string, unknown>;
+  const defaults = registry.strategy(member.strategy).defaults as Record<string, unknown>;
   if (!("sortOrder" in defaults)) throw new RangeError(`The member of ruin-recreate is a strategy with the option sortOrder, not "${member.strategy}".`);
   const { iterations, ruin, strength, shrink } = options;
   if (iterations !== undefined && !(Number.isInteger(iterations) && iterations >= 0)) throw new RangeError(`The option iterations of ruin-recreate is a whole number of 0 or more, not ${String(iterations)}.`);
@@ -114,38 +114,27 @@ function shuffle<T>(list: T[], r: () => number, from = 0): void {
 /** This function removes the field `rank` of an item. The array order of the recreate input is its rank order. */
 const unranked = (item: Item): Item => (item.rank === undefined ? item : (({ rank: _rank, ...rest }) => rest)(item));
 
-/**
- * The strategy `ruin-recreate`: a goal-driven ruin and recreate around one member (catalog row `search-ruin-recreate`,
- * Gardeyn 2022 and Wei 2013). `docs/PACKER.md` tells the method and the choices of this project.
- *
- * - The start is the layout of the member. Each iteration removes some items, and packs them and the unplaced items again with the member.
- * - The member packs around the kept items: they are locked items of the input of the recreate. A ruin does not remove a locked item or an obstacle.
- * - A free container gets a goal box that is smaller than the best layout. The items out of the goal box are unplaced.
- * - The compare of two layouts is the pick of `restarts`: the hard breaks, then `PORTFOLIO_LEVELS`, with `selectBest` of the contract.
- * - A recreate that is not worse than the current layout replaces it. A better layout replaces the best layout.
- * - In a fixed container, the search stops when each item has a place.
- * - In a free container, the goal is met when each item is in the goal box. Then the goal box shrinks by `shrink`.
- * - Iteration `i` gets the random numbers `stepRandom(seed, "ruin-recreate:<i>")` of the contract. The budget is a count of iterations, not a time.
- * - The output gets the trace stage `ruin-recreate` with `move.ruinRecreate`, `ruin-recreate.iterations`, `.accepted`, `.goalSteps` and `.bestAt`.
- * - The strategy throws a `RangeError` for a member without the option `sortOrder` and for a bad option.
- */
-export const ruinRecreateStrategy: Strategy<RuinRecreateStrategyOptions> = {
+/** The supports of the strategy of this module */
+const SUPPORTS: Supports = /* @__PURE__ */ ruinSupports();
+
+/** This function makes the strategy `ruin-recreate` for the members of a registry. `ruinRecreateStrategy` of the registry tells the strategy. */
+export const createRuinRecreate = (registry: Registry): Strategy<RuinRecreateStrategyOptions> => ({
   id: "ruin-recreate",
   family: "ruin-recreate",
   catalog: ["search-ruin-recreate"],
-  supports: ruinSupports(),
+  supports: SUPPORTS,
   defaults: { iterations: 64, ruin: "mixed", strength: 0.3, shrink: 0.005 },
   deterministic: true,
   pack(input: PackInput, options: RuinRecreateStrategyOptions, context: PackContext): PackOutput {
-    assertSupported(ruinRecreateStrategy.supports, input);
-    const member = checked(options);
+    assertSupported(SUPPORTS, input);
+    const member = checked(registry, options);
     const iterations = options.iterations ?? 64;
     const ruin = options.ruin ?? "mixed";
     const strength = options.strength ?? 0.3;
     const shrink = options.shrink ?? 0.005;
     const seed = context.seed;
-    const base = packWith(member.strategy, input, member.options, seed);
-    const search = new Search(input, member, seed, base);
+    const base = registry.packWith(member.strategy, input, member.options, seed);
+    const search = new Search(registry, input, member, seed, base);
     const result = search.run(iterations, ruin, strength, shrink);
     const measures = {
       "move.ruinRecreate": result.improved,
@@ -158,7 +147,7 @@ export const ruinRecreateStrategy: Strategy<RuinRecreateStrategyOptions> = {
     if (result.output === undefined) return { ...base, trace: [...(base.trace ?? []), stage] };
     return { ...result.output, trace: [stage] };
   },
-};
+});
 
 /** The result of a search: the best output when it is not the member output, and the counts of the trace. */
 interface SearchResult {
@@ -172,6 +161,7 @@ interface SearchResult {
 
 /** The state of one search of `ruin-recreate` on one input. */
 class Search {
+  private readonly registry: Registry;
   private readonly input: PackInput;
   private readonly member: PortfolioEntry;
   private readonly seed: number;
@@ -192,7 +182,8 @@ class Search {
   /** The output of each layout that a compare read. */
   private readonly outputs = new WeakMap<Layout, PackOutput>();
 
-  constructor(input: PackInput, member: PortfolioEntry, seed: number, base: PackOutput) {
+  constructor(registry: Registry, input: PackInput, member: PortfolioEntry, seed: number, base: PackOutput) {
+    this.registry = registry;
     this.input = input;
     this.member = member;
     this.seed = seed;
@@ -398,7 +389,7 @@ class Search {
       const shuffled = r() < 0.5;
       if (shuffled) shuffle(insert, r);
       const options = { ...(this.member.options as object | undefined), ...(shuffled ? { sortOrder: "input" } : {}) };
-      const out = packWith(this.member.strategy, this.recreateInput(goal, kept, insert), options, this.seed);
+      const out = this.registry.packWith(this.member.strategy, this.recreateInput(goal, kept, insert), options, this.seed);
       const inserted = new Set(insert);
       const candidate = this.layoutOf([...kept, ...out.placements.filter((p) => inserted.has(p.id))]);
       result.ran++;

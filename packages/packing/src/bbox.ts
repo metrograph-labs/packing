@@ -5,7 +5,7 @@ import { boundsOf, EPS, type Rect, type ShapeKind } from "@mark1russell7/layout-
 import { maxrects, push, rows, shelf, skyline } from "./adapters.ts";
 import { marginOf, turnItem, type Item, type PackInput, type PackOutput, type Placement } from "./contract.ts";
 import type { PortfolioEntry } from "./portfolio.ts";
-import { packWith } from "./registry.ts";
+import type { Registry } from "./registry-access.ts";
 import type { PackContext, Strategy, Supports } from "./strategy.ts";
 
 /** The options of the strategy `bbox` */
@@ -78,17 +78,8 @@ function memberOf(options: BboxStrategyOptions): PortfolioEntry {
   return typeof given === "string" ? { id: given, strategy: given } : given;
 }
 
-/**
- * The strategy `bbox`: each shape by its bounding box (idea S2 of the survey, catalog row `bbox-shapes`).
- *
- * - The member packs one rectangle for each item: the bounding box of its shape, with the margin of the item. The other fields stay.
- * - The placement of an item is the place of its box minus the offset of the bounding box. Thus the shape is inside its box.
- * - A locked item keeps its position. Its box is at the position plus the offset.
- * - With `turn`, `bbox` turns each turnable item that is not locked, by the rule of the option. The member then gets no turnable item.
- * - Without `turn`, a turn of the member turns the shape. The placement then uses the bounding box of the turned shape.
- * - An input with no shape and without `turn` gives the output of the member.
- */
-export const bboxStrategy: Strategy<BboxStrategyOptions> = {
+/** This function makes the strategy `bbox` for the members of a registry. `bboxStrategy` of the registry tells the strategy. */
+export const createBbox = (registry: Registry): Strategy<BboxStrategyOptions> => ({
   id: "bbox",
   family: "bbox",
   catalog: ["bbox-shapes"],
@@ -98,7 +89,7 @@ export const bboxStrategy: Strategy<BboxStrategyOptions> = {
   pack(input: PackInput, options: BboxStrategyOptions, context: PackContext): PackOutput {
     const member = memberOf(options);
     const turn = options.turn === true;
-    const run = (x: PackInput): PackOutput => packWith(member.strategy, x, member.options, context.seed);
+    const run = (x: PackInput): PackOutput => registry.packWith(member.strategy, x, member.options, context.seed);
     if (!turn && input.items.every((i) => i.shape === undefined)) return run(input);
     const plans = new Map<string, Plan>();
     const items = input.items.map((item): Item => {
@@ -126,4 +117,4 @@ export const bboxStrategy: Strategy<BboxStrategyOptions> = {
     });
     return { ...out, placements };
   },
-};
+});
