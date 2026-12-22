@@ -289,14 +289,15 @@ jobs:
           # k121: timing gives the clock limits of the sample. pairs measures only those pairs, each one repeats times.
           chosen=()
           if [ -n "$PAIRS" ]; then chosen=(--pairs "$PAIRS" --repeats "$REPEATS"); fi
+          # The line of each pair goes to stderr, thus to the log of the job. The summary gets only the result.
           if [ "$SAMPLE" -gt 0 ]; then
             node packages/packing/bench/sample-space.ts --out "$out/sample" --n "$SAMPLE" --seed 1 --max-minutes "$minutes" --draw "$sample_draw" \
-              --timing "$TIMING" "${chosen[@]}" > "$RUNNER_TEMP/sample.txt" 2>&1 || status=$?
+              --timing "$TIMING" "${chosen[@]}" > "$RUNNER_TEMP/sample.txt" || status=$?
             if [ -f "$out/sample/records.jsonl" ]; then sample=(--sample "$out/sample"); fi
           fi
           if [ "$draw" = "active" ]; then
             node packages/packing/bench/active.ts --out "$out/active" --records "$out/records.jsonl" --corpus "$out/corpus.json" \
-              --n "$SAMPLE" --seed 1 --max-minutes 12 --features "$FEATURES" >> "$RUNNER_TEMP/sample.txt" 2>&1 || status=$?
+              --n "$SAMPLE" --seed 1 --max-minutes 12 --features "$FEATURES" >> "$RUNNER_TEMP/sample.txt" || status=$?
             if [ -f "$out/active/records.jsonl" ]; then active=(--active "$out/active"); fi
           fi
           node packages/packing/bench/coverage.ts --records "$out/records.jsonl" --corpus "$out/corpus.json" \

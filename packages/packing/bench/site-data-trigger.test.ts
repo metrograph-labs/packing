@@ -24,11 +24,19 @@ function triggersOf(text: string): string[] {
 describe("the condition of the site data job", () => {
   const condition = snapshotCondition(siteData);
 
-  it("takes a manual start, and each run of the weekly workflows on main that was not cancelled", () => {
+  it("takes a manual start, each weekly run on main that was not cancelled, and a cancelled run of the weekly coverage", () => {
     expect(condition).toBe(
       "github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || " +
-        "(github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.conclusion != 'cancelled'))",
+        "(github.event.workflow_run.head_branch == 'main' && " +
+        "(github.event.workflow_run.conclusion != 'cancelled' || github.event.workflow_run.name == 'Coverage nightly')))",
     );
+  });
+
+  it("takes a cancelled run only when the merge of its grid passed", () => {
+    // An arm at its time limit gives the run the end `cancelled`, and the grid of that run is whole. The point of run 42553495678 needed a manual start.
+    expect(siteData).toMatch(/if \[ "\$WEEKLY_END" = cancelled \]; then\n.*select\(\.conclusion == "success"\) \| \.name'\)"\n\s+if ! grep -qxF "grid \/ merge" <<<"\$jobs"; then/);
+    expect(workflow("coverage-nightly.yml")).toMatch(/\n {2}grid:\n(?: {4}.*\n)*? {4}uses: \.\/\.github\/workflows\/bench\.yml\n/);
+    expect(workflow("bench.yml")).toMatch(/\n {2}merge:\n(?! {4}name:)/);
   });
 
   it("does not filter on the event of the weekly run, so a dispatch gives its point", () => {

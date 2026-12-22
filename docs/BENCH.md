@@ -1320,11 +1320,14 @@ node bench/main.ts predicates --corpus smoke-v1 --strategies all --out bench-out
 
 The workflow `Predicates` (`.github/workflows/predicates.yml`) dumps a full corpus in CI, with one job for each entry. Its default corpus is `pack-select-v2`. The artifact `predicates-<corpus>` has `predicates.jsonl` and `summary.json`.
 
-A slow entry needs shards. `ruin-recreate-skyline-k64` on `pack-select-v2` needs more than the 240 minutes of one job.
+A slow entry needs shards. `ruin-recreate-skyline-k64` on `pack-select-v2` needs more than the 240 minutes of one job. So it has 8 shards by default (`SLOW_DUMP_SHARDS` of `bench/predicates.ts`).
 
-- The option `--shard <index>/<count>` packs one contiguous block of the inputs, from index 0. The file `run.json` records the shard.
-- The input `shards` of the workflow (1 to 32, default 1) gives each entry that count of jobs.
-- The job `merge` joins the parts in the order of a dump without shards. Thus the joined file is byte-equal to one dump.
+- The option `--shard <index>/<count>` packs each `count`-th input, from the index of the shard. The file `run.json` records the shard.
+- The corpus goes from small to large inputs, so each shard gets inputs of all sizes. Before, a shard was one block, and the last block had most of the work.
+- The input `shards` of the workflow (1 to 32) gives each entry that count of jobs. An empty input gives each entry its own default.
+- One dump can have 256 jobs at most, the matrix limit of GitHub Actions. The command `predicates-cells` refuses more jobs.
+- The job `merge` joins the parts with `predicates-join`, in the order of a dump without shards. Thus the joined file is byte-equal to one dump.
+- A missing part fails the job and names the part. The joined file keeps the other entries.
 - The job `merge` fails when a part is missing, and it keeps the artifact.
 
 The command packs each input one time with each entry, and then examines the output with `checkHard`. The probe of `src/probe.ts` sees these predicates in the pack and in the check:
@@ -1815,7 +1818,7 @@ The file `measured-entries.json` gives the count of the entries over the corpora
 The workflow `site-data.yml` starts these commands in CI from finished runs on `main`. Its input `runs` has the form `pack-free-v1=<id> pack-classes-v1=<id>`.
 A completed run of `coverage-nightly.yml` on `main` also starts this workflow, with its grid as the run of `pack-classes-v1`. So each Monday gives a point of the coverage trend with no dispatch.
 
-A run that a person starts gives a point too, because a point is a measure, but a cancelled run gives no point.
+A run that a person starts gives a point too, because a point is a measure. A cancelled run gives no point, with one exception. A job at its time limit gives the run of `Coverage nightly` the end `cancelled`. That run gives its point when the job `grid / merge` passed.
 Each point records the start of its run: `schedule`, `dispatch` or `push`. The trend shows it with the link of the run. The start does not change the line of a point.
 `bench/site-data-trigger.test.ts` holds the condition of the job. Before this change, a filter on the event lost the point of run 41993720877, which measured for 8 hours.
 
@@ -2054,7 +2057,7 @@ node bench/sample-space.ts merge --out <folder>/sample <folder>/s0 <folder>/s1 <
 ```
 
 - The option `--shard j/S` measures one contiguous block of the pairs 0 to `n - 1`. It does not go with `--pairs`.
-- The blocks come from `shardInputs` of `bench/shard.ts`, the same blocks as the shards of a predicate dump.
+- The blocks come from `shardInputs` of `bench/shard.ts`.
 - Each pair reads its own random stream. Thus the joined shards of a uniform draw are equal to the sample without shards.
 - A stratified draw closes a stratum after its misses, so its shards can differ from one sample.
 - The command `merge` fails on a missing shard, a shard that is present two times, a shard that the time limit stopped, or other options.
@@ -2382,8 +2385,11 @@ Run [41769257557](https://github.com/metrograph-labs/packing/actions/runs/417692
 - Thus the arm needs approximately 33.0 x 1.3 = 43 minutes on the slowest runners. The timeout is 60 minutes, a margin of 1.4 times. The job limit is 80 minutes.
 - In run [45102865389](https://github.com/metrograph-labs/packing/actions/runs/45102865389), with older code on an AMD EPYC 7763, the timeout stopped the same arm at 243 of 400 pairs. The cause of that slow run is not known. A run as slow as that run fails also with 60 minutes.
 - The records of that arm hold approximately 1.5 minutes of timed packs, and each pair packs 4 times. Thus most of the time of the arm is not in its timed packs.
-- The first pack of a slow candidate continues to its end, and then the clock sends the candidate back. One such pack can take many minutes. k227 stops that pack at its cap.
-- Each pair packs 4 times: the first pack, the determinism pack, the timed pack and the pack of the next seed.
+- A slow first pack stops at its cap. A worker thread makes that pack first, and the draw stops the worker at `--max-pair-seconds` (`bench/pack-guard.ts`). Before, the pack went to its end, and one pack could take many minutes.
+- The main thread then makes its own first pack, so the timed passes have the same warm code. Thus a guarded pair packs one time more.
+- The active draw also stops the worker at the end of `--max-minutes`, and it reads the clock in the scores of a round. Then `stopped` is `time`, and the arm keeps its records.
+- Each pair writes one line to the log: its time, its input, its config and its result. Thus a stopped job names its slow pairs.
+- Without the worker, each pair packs 4 times: the first pack, the determinism pack, the timed pack and the pack of the next seed.
 - In run [42553495678](https://github.com/metrograph-labs/packing/actions/runs/42553495678), the job limit of 60 minutes stopped 4 arms, and the arm `control` of seed 4 stopped at 390 of 400 pairs. Only 1 of 5 cells stayed.
 - The 2 finished arms that show the cause are `control` of seeds 2 and 4. In each, one `raster-nofit` config with 163 trials on 179 boxes had a first pack of 600 and 751 seconds. All the arms read the same pool, so each arm can meet that candidate. The stopped arms wrote no records.
 - Thus the active draw sends a candidate back as `slow` when its first pack takes more than 60 seconds (`--max-pair-seconds`). The next slowest first pack of that run was 22 seconds. A slow candidate costs 1 pack, and the reason count `slow` of `sample.json` shows it.

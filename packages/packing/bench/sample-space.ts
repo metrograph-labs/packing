@@ -54,6 +54,7 @@ import {
 } from "@mark1russell7/layout-contract";
 import { random, stablePick } from "@mark1russell7/rigor-generators";
 import { finite, hasClockLimit, pairValues, timeRuns, type BenchEnv } from "./run.ts";
+import { PackGuard } from "./pack-guard.ts";
 import { parseShard, shardInputs, type Shard } from "./shard.ts";
 
 /** The schema of the summary `sample.json` of a sample. */
@@ -741,6 +742,10 @@ export interface SampleOptions {
    * Without it, each pair gets all its passes.
    */
   readonly maxPairSeconds?: number;
+  /** The hard stop of the first pack at `maxPairSeconds`. Without it, a first pack goes to its end, and then the clock sends the pair back. */
+  readonly guard?: PackGuard;
+  /** This function gets the facts of each pair that ends, in the order of the pairs. The command line prints a line for each one. */
+  readonly onPair?: (end: PairEnd) => void;
   readonly prediction?: string;
   readonly env: BenchEnv;
   readonly commit?: string;
@@ -863,14 +868,45 @@ export function firstPack(input: PackInput, config: StrategyConfig, seed: number
   }
 }
 
+/** The end of a pair for `onPair`: its input and config, its wall time with each pass, and its result. */
+export interface PairEnd {
+  readonly pair: number;
+  readonly input: string;
+  readonly items: number;
+  readonly config: string;
+  /** The wall time of the pair, in milliseconds: the first pack, and each pass of a measured pair. */
+  readonly ms: number;
+  /** The word `measured`, the word `error`, or the reason that the config goes back. */
+  readonly result: string;
+}
+
+/** This function gives the line of a pair for the log of a run. A run that its time limit stops thus names each pair before the stop. */
+export function pairLine(end: PairEnd): string {
+  return `pair ${end.pair} | ${(end.ms / 1000).toFixed(1)} s | ${end.items} items | ${end.result} | ${end.input} | ${end.config}`;
+}
+
+/** This function writes the line of a pair to the error stream. Thus the output of a run keeps only its summary. */
+export function printPair(end: PairEnd): void {
+  process.stderr.write(`${pairLine(end)}\n`);
+}
+
 /** The reason of a pair whose first pack took more than `maxPairSeconds`. */
 export const SLOW_PAIR = "slow";
 
 /**
  * This function packs a pair one time, as `firstPack` does, and reads the clock around the pack.
  * A first pack longer than `maxPairSeconds` gives the reason `SLOW_PAIR`. Thus one slow config costs one pack, not each pass of the pair.
+ *
+ * With a `guard`, a worker packs the pair before this thread does, and the guard stops it at `maxPairSeconds`. Thus a pack with no end
+ * costs only the cap. The pack in this thread stays, so the timed passes after it have the same warm code as before.
  */
-export function firstPackWithin(input: PackInput, config: StrategyConfig, seed: number, clock: () => number, maxPairSeconds: number | undefined): PackOutput | string {
+export function firstPackWithin(input: PackInput, config: StrategyConfig, seed: number, clock: () => number, maxPairSeconds: number | undefined, guard?: PackGuard): PackOutput | string {
+  if (guard !== undefined && maxPairSeconds !== undefined) {
+    const end = guard.run({ input, config, seed }, maxPairSeconds * 1000);
+    if (end.kind === "stopped") return SLOW_PAIR;
+    if (end.answer.reason !== undefined) return end.answer.reason;
+    if (end.answer.error !== undefined) throw new Error(end.answer.error);
+  }
   const start = clock();
   const first = firstPack(input, config, seed);
   if (typeof first !== "string" && maxPairSeconds !== undefined && clock() - start > maxPairSeconds * 1000) return SLOW_PAIR;
@@ -1053,16 +1089,20 @@ export function sampleSpace(options: SampleOptions): { records: SampleRecord[]; 
         const canonical = capMoves(canonicalConfig(space, config), maxOverlapMoves);
         const id = configId(space, canonical);
         let first: PackOutput | string;
+        const at = clock();
+        const end = (result: string): void => options.onPair?.({ pair, input: file.id, items: input.items.length, config: id, ms: clock() - at, result });
         try {
-          first = firstPackWithin(input, canonical, file.seed, clock, options.maxPairSeconds);
+          first = firstPackWithin(input, canonical, file.seed, clock, options.maxPairSeconds, options.guard);
         } catch (error) {
           errors.push({ pair, input: file.id, config: id, message: error instanceof Error ? error.message : String(error) });
+          end("error");
           done = true;
           break;
         }
         if (typeof first === "string") {
           configsRejected++;
           bump(configReasons, first);
+          end(first);
           continue;
         }
         done = true;
@@ -1078,11 +1118,13 @@ export function sampleSpace(options: SampleOptions): { records: SampleRecord[]; 
             else nondeterministicPairs.push({ pair, input: file.id, config: id });
           }
           records.push(record);
+          end("measured");
           bump(composition, combineOf(canonical));
           if (draw === "stratified") bump(strataPairs, stratum!.timing === undefined ? stratumOf(space, canonical) : stratum!.id);
           bump(families, `${d.family}@${d.version}`);
         } catch (error) {
           errors.push({ pair, input: file.id, config: id, message: error instanceof Error ? error.message : String(error) });
+          end("error");
         }
       }
     }
@@ -1315,7 +1357,9 @@ export function sampleMain(argv: readonly string[]): number {
   if (out === undefined) throw new Error("Start the sampler with: node bench/sample-space.ts --out <dir> [--n 400]");
   const sha = commitOf(argv);
   const options = sampleOptions(argv, envOf());
-  const { records, summary } = sampleSpace({ ...options, ...(sha === undefined ? {} : { commit: sha }) });
+  const guard = options.maxPairSeconds === undefined ? undefined : new PackGuard();
+  const { records, summary } = sampleSpace({ ...options, onPair: printPair, ...(guard === undefined ? {} : { guard }), ...(sha === undefined ? {} : { commit: sha }) });
+  guard?.close();
   const dir = resolve(out);
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, "records.jsonl"), records.map((r) => `${JSON.stringify(r)}\n`).join(""));

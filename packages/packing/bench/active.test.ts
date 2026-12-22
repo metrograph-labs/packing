@@ -5,7 +5,8 @@ import { activeOptions, activeSample, candidatePool, controlOrder, DEFAULT_MAX_P
 import { activeCoverage, armHits, pairInput, type CoverageManifest, type CoverageRecord } from "./coverage.ts";
 import { pairedArms } from "./paired-arms.ts";
 import { inputFeatures } from "./input-features.ts";
-import { SLOW_PAIR, strataOf } from "./sample-space.ts";
+import { PackGuard } from "./pack-guard.ts";
+import { SLOW_PAIR, strataOf, type PairEnd } from "./sample-space.ts";
 
 // The active draw of roadmap item k116. The tests use a fake clock and a small grid, so they read no time of a run.
 
@@ -155,6 +156,31 @@ describe("the active draw", () => {
     expect(tight.records).toEqual([]);
     expect(tight.summary.errors).toEqual([]);
     expect(tight.summary.configs.reasons[SLOW_PAIR]).toBeGreaterThan(0);
+  });
+
+  it("tells each pair to onPair, and gives the same pairs with a guard", () => {
+    const g = grid();
+    const run = (extra: Partial<Parameters<typeof activeSample>[0]>) => activeSample({ ...base, ...g, coverage: { features: "input" }, ...extra });
+    const ends: PairEnd[] = [];
+    const plain = run({ onPair: (end) => ends.push(end) });
+    expect(ends.filter((e) => e.result === "measured").map((e) => [e.pair, e.input, e.config])).toEqual(plain.records.map((r) => [r.pair, r.input, r.strategy.replace("space:", "")]));
+    expect(ends.filter((e) => e.result !== "measured")).toHaveLength(plain.summary.active.perRound.reduce((sum, r) => sum + r.rejected, 0));
+    const guard = new PackGuard();
+    try {
+      expect(run({ guard, maxPairSeconds: 60 }).records.map((r) => r.outputHash)).toEqual(plain.records.map((r) => r.outputHash));
+    } finally {
+      guard.close();
+    }
+  });
+
+  it("stops a pack that has no end at the time limit of the sample, and keeps the summary", () => {
+    const guard = new PackGuard(new URL("./fixtures/endless-worker.ts", import.meta.url));
+    const ends: PairEnd[] = [];
+    const { records, summary } = activeSample({ ...base, ...grid(), coverage: { features: "input" }, guard, maxPairSeconds: 600, maxMinutes: 0.05, onPair: (end) => ends.push(end) });
+    guard.close();
+    expect(records).toEqual([]);
+    expect(summary.stopped).toBe("time");
+    expect(ends.at(-1)?.result).toBe("time limit");
   });
 
   it("reads the options of the command line", () => {
