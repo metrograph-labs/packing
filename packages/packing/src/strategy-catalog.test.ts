@@ -265,6 +265,7 @@ const SPACE_ONLY_REASONS: Readonly<Record<string, string>> = {
   "combine/threshold.limitWork": WORK_FLAG,
   "combine/vns.limitWork": WORK_FLAG,
   "local-search/none": STAGE_OFF,
+  "order-rule/keyed": "This stage of the space gives the option `sortOrder` of the placement its direction and its tie-break.",
   "order/area-desc": ORDER_VALUE,
   "order/area-bins": ORDER_VALUE,
   "order/diagonal-desc": ORDER_VALUE,

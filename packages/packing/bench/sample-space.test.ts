@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BEST_FIT_SIDES, BOTTOM_LEFT_RULES, corpusFamilies, generator, BIN_ORDERS, GRAPH_ORDERS, type GeneratedInput, GUILLOTINE_CHOICES, GUILLOTINE_SPLITS, HOLE_DEGREE_MAX_STEPS, MAXRECTS_RULES, packSpace, SHELF_FITS, SKYLINE_RULES, SORT_ORDERS, toPackInput } from "@mark1russell7/packing";
+import { BEST_FIT_SIDES, BOTTOM_LEFT_RULES, corpusFamilies, generator, BIN_ORDERS, GRAPH_ORDERS, type GeneratedInput, GUILLOTINE_CHOICES, GUILLOTINE_SPLITS, HOLE_DEGREE_MAX_STEPS, MAXRECTS_RULES, packSpace, SHELF_FITS, SKYLINE_RULES, ORDER_RULES, SORT_ORDERS, toPackInput } from "@mark1russell7/packing";
 import {
   checkConfig,
   checkSpace,
@@ -65,7 +65,8 @@ const ENV = { node: "v0", os: "test", arch: "x64", runner: "test", cpu: "test", 
 // The stage compact of k213 changed the draws. Before k213 the pins were 43a83b0a6231aa99, d3f7ab76483b81d6, 864f0e079017563a and 7c8b020a5b34166f.
 // The placement phi-nlp of k99 changed one draw. Before k99 the last pin was 7c8b020a5b34166f.
 // The placement learned-order of k89 changed the draws. Before k89 the pins were 8bbc1b0b34a1573f, 3b3c29eb6f287b93, efe8030a0219c307 and 2bba4e8ce4781dce.
-const DEFAULT_UNIFORM_IDS = ["8bbc1b0b34a1573f", "fa43cee61b70b3ff", "efe8030a0219c307", "2bba4e8ce4781dce"];
+// The stage order-rule of k210 changed the draws. Before it the pins were 8bbc1b0b34a1573f, fa43cee61b70b3ff, efe8030a0219c307 and 2bba4e8ce4781dce.
+const DEFAULT_UNIFORM_IDS = ["88c16d61d997aead", "e161c360350270b9", "b2a3f4fd2dccddae", "700f226dcd83ea86"];
 // The table pack of select (k135) gives 2 values of the param table, not 1. Before k135 the count was 28789137749597439775634398876.
 // The option relax-pull of k137 has no clock limit. Before k137 the count was 79943291102292057106200315504.
 // Roadmap item k94 adds the base configs of circle-quasi-physical to the members of the meta configs. Before k94 the counts were 91590358728953040752342089373 and 91590358728953039561241613290.
@@ -84,7 +85,8 @@ const DEFAULT_UNIFORM_IDS = ["8bbc1b0b34a1573f", "fa43cee61b70b3ff", "efe8030a02
 // The methods hilbert and moore of treemap (k27) add base configs to the members. Before them the counts were 13431069307810380210216202534890 and 13431069307810380206606111100810.
 // Roadmap item k89 adds the base configs of learned-order. Before k89 the counts were 15772153080973770242218540409960226 and 15772153080973770242195223351943890.
 // The walks with rounds of k212 and the move turn have no clock limit. Before them the count was 15951956076078620827574058185944866.
-const CLOCK_FREE_META = 15951956076078620827605738937060386n;
+// The stage order-rule of k210 adds 3 forms to the members with a sort order. Before it the counts were 15951956076078620827605738937060386 and 15951956076078620827550665053627090.
+const CLOCK_FREE_META = 5305761928957217735960492830571702370n;
 // Roadmap item k29 adds the base config of shelf-breaks to the members. Before k29 the counts were 97223615252208789169500820039 and 97223615252208787963100427090.
 // Roadmap item k30 adds the base configs of shelf-online to the members. Before k30 the counts were 97225989163093744903710893550 and 97225989163093743697304199810.
 // The base config of treemap-spiral (k29) adds to the members. Before treemap-spiral the counts were 97230737123976843015729743524 and 97230737123976841809310448190.
@@ -92,7 +94,7 @@ const CLOCK_FREE_META = 15951956076078620827605738937060386n;
 // The base configs of the pivots middle and size (k27) add to the members. Before them the count was 3021312812918614678544161949010.
 // Roadmap item k211 adds 4 shelf fits to the members. Before k211 the count was 97233111173976342865585317810.
 // The members of k213 get the 4 forms of the stage compact. Before k213 the count was 3021312812918614678544161949010.
-const CLOCK_CONFIGS = 15951956076078620827550665053627090n;
+const CLOCK_CONFIGS = 5305761928957217735960245238361331410n;
 
 /** A small space: the stage `a` with `x` (a param `b`) or `y`, and an optional meta option `m` with 1 or 2 ordered members. It has 3 base configs and 9 meta configs. */
 const SMALL: StrategySpace = {
@@ -192,7 +194,9 @@ describe("the counts of the configs", () => {
     const placements = 1 + SKYLINE_RULES.length * 4 + (1 + SHELF_FITS.length) + MAXRECTS_RULES.length * 4 + GUILLOTINE_CHOICES.length * GUILLOTINE_SPLITS.length * 4 + BOTTOM_LEFT_RULES.length + BEST_FIT_SIDES.length;
     // Roadmap item k213 adds the optional stage compact with 3 options. Each config but those of hole-degree and circle-quasi-physical has 4 forms. Before k213 the base count was that of one form.
     const circleOnly = BigInt(HOLE_DEGREE_MAX_STEPS + 1 + 2 * 1025);
-    expect(counts.base).toBe(4n * BigInt((SORT_ORDERS.length + GRAPH_ORDERS.length + BIN_ORDERS.length) * 181 * placements + SORT_ORDERS.length * 64 + 5 * 2716) + circleOnly);
+    // Roadmap item k210 adds the optional stage order-rule: each sort order but input and height-asc has 3 more forms. Before it the count was 2260947.
+    const ruled = (SORT_ORDERS.length - 2) * ORDER_RULES.length;
+    expect(counts.base).toBe(4n * BigInt((SORT_ORDERS.length + GRAPH_ORDERS.length + BIN_ORDERS.length + ruled) * 181 * placements + (SORT_ORDERS.length + ruled) * 64 + 5 * 2716) + circleOnly);
     expect(counts.meta.map((m) => m.option.id)).toEqual(["portfolio", "cell-portfolio", "select", "aspect-fit", "restarts", "bbox", "ruin-recreate", "overlap-min", "anneal", "genetic", "tabu", "climb", "threshold", "record", "late", "grasp", "ils", "vns", "relax", "relax-pull", "force", "side-anchors"]);
     expect(counts.meta.find((m) => m.option.id === "cell-portfolio")!.lists).toBe(1n);
   });
@@ -420,7 +424,8 @@ describe("the sample of pairs", () => {
     // The 4 shelf fits of k211 changed the pins. Before k211 they were eee8418b2d64c90d, 2ac8900a2f37bcb8, 835bcfc36a31e5f3 and d991ad41c88721cf.
     // The stage compact of k213 changed the pins. Before k213 they were 43a83b0a6231aa99, fb76b0734608e7f3, b9e84572ea5f358b and 25c954ee1b419628.
     // The placement learned-order of k89 changed the pins. Before k89 they were 63828770ae7c5284, 3b3c29eb6f287b93, 3e56414bb0650e43 and 1d70b88709a66f5b.
-    expect(a.records.map((r) => configId(packSpace, r.config))).toEqual(["8bbc1b0b34a1573f", "fa43cee61b70b3ff", "3e56414bb0650e43", "1d70b88709a66f5b"]);
+    // The stage order-rule of k210 changed the pins. Before it they were 8bbc1b0b34a1573f, fa43cee61b70b3ff, 3e56414bb0650e43 and 1d70b88709a66f5b.
+    expect(a.records.map((r) => configId(packSpace, r.config))).toEqual(["88c16d61d997aead", "e161c360350270b9", "72a2f943f09d3921", "b79a50b2b50be0ba"]);
     expect(a.summary.draw).toBe("uniform");
     expect(a.summary.timing).toBe("mixed");
     expect("strata" in a.summary).toBe(false);
@@ -639,7 +644,7 @@ describe("the strata of k115", () => {
     for (const [id, s] of Object.entries(a.summary.strata!)) expect([id, s.pairs, s.missed]).toEqual(without.includes(id) ? [id, 0, 1] : [id, 1, 0]);
     // Before L34 the count of rows:1 was 905. The 6 sort orders of k210 double it. Before k210 the count was 1086.
     // The 4 forms of the stage compact of k213 multiply it by 4. Before k213 the count was 2172.
-    expect(a.summary.strata!["rows:1"]!.configs).toBe("11584");
+    expect(a.summary.strata!["rows:1"]!.configs).toBe("37648");
     expect(a.records).toHaveLength(strata.length - without.length);
     // The sampler drew more than 256 moves for overlap-min:1, and the record has the config with 256 moves that it packed.
     const moves = a.records.filter((rec) => stratumOf(packSpace, rec.config) === "overlap-min:1").map((rec) => rec.config.stages["combine"]?.params?.["iterations"]);

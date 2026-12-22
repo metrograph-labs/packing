@@ -4,7 +4,7 @@ import { EPS, type PackInput, type PackOutput } from "./contract.ts";
 import { boundsOf, buildFrame, now, outerOf, readFrame, viaAxes, type Entry } from "./frame.ts";
 import { supportsOf } from "./layout-strategy.ts";
 import { MOVES } from "./moves.ts";
-import type { SortOrder } from "./order.ts";
+import type { RuledOrder, SortOrder } from "./order.ts";
 import { pushCascade } from "./push.ts";
 import type { Rect } from "./rect.ts";
 import { packSkyline } from "./skyline.ts";
@@ -13,7 +13,7 @@ import { assertSupported, type Strategy } from "./strategy.ts";
 /** The options of the strategy `push`. */
 export interface PushStrategyOptions {
   /** The order of the items that the cascade does not place. */
-  sortOrder: SortOrder;
+  sortOrder: SortOrder | RuledOrder;
   /** The most shoves for each item. The cascade stops at this limit. */
   maxShovesPerItem: number;
 }

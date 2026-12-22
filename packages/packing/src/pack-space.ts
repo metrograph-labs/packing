@@ -47,7 +47,7 @@ import type { RelaxStrategyOptions } from "./relax.ts";
 import { MAXRECTS_RULES } from "./maxrects.ts";
 import { SKYLINE_RULES } from "./skyline.ts";
 import { MEASURE_SPECS } from "./measures.ts";
-import { BIN_ORDERS, GRAPH_ORDERS, SORT_ORDERS } from "./order.ts";
+import { BIN_ORDERS, GRAPH_ORDERS, isGraphOrder, ORDER_RULES, orderParts, SORT_ORDERS, type ItemOrder } from "./order.ts";
 import type { PackLayoutOptions } from "./pack.ts";
 import type { PortfolioEntry } from "./portfolio.ts";
 import { PORTFOLIO_FRAME_MS } from "./portfolio-cell.ts";
@@ -261,6 +261,16 @@ const PASS_THROUGH: OptionSupports = OUTLINES;
 const choice = (option: string, params: Record<string, string | number | boolean> = {}): StageChoice =>
   Object.keys(params).length === 0 ? { option } : { option, params };
 
+/** The orders that have no rule of the stage `order-rule`. `height-asc` has none, because `height-desc` with `reverse` is that order. */
+const ORDERS_WITH_NO_RULE: readonly string[] = ["input", "height-asc", ...GRAPH_ORDERS, ...BIN_ORDERS];
+
+/** This function gives the stages `order` and `order-rule` of an order. An order without a rule has no stage `order-rule`. */
+function orderStages(order: ItemOrder): Record<string, StageChoice> {
+  if (isGraphOrder(order) || order === "area-bins") return { order: choice(order) };
+  const parts = orderParts(order);
+  return { order: choice(parts.order), ...(parts.rule === undefined ? {} : { "order-rule": choice("keyed", { rule: parts.rule }) }) };
+}
+
 /**
  * This function gives the base config of a single strategy of the registry with some options over its defaults.
  * It throws a `RangeError` for a composite strategy and for an option that the space does not have.
@@ -289,7 +299,7 @@ export function baseConfig(id: string, options: Readonly<Record<string, unknown>
   }
   const known = id === "push" ? ["sortOrder", "maxShovesPerItem"] : ["sortOrder", "samples", "fit", "rule", "rotate", "bandHeight", "wasteMap", "choice", "split", "merge", "side"];
   for (const key of Object.keys(o)) if (!known.includes(key) || (key === "fit" && id !== "shelf")) throw new RangeError(`The space packing has no option ${key} of the strategy ${id}.`);
-  const stages: Record<string, StageChoice | null> = { order: choice(String(o["sortOrder"])), "local-search": choice("none") };
+  const stages: Record<string, StageChoice | null> = { ...orderStages(String(o["sortOrder"]) as ItemOrder), "local-search": choice("none") };
   if (id === "push") {
     stages["size-search"] = choice("none");
     stages["placement"] = choice("push", { maxShovesPerItem: o["maxShovesPerItem"] as number });
@@ -336,6 +346,8 @@ const CIRCLE_ONLY_PLACEMENTS: readonly string[] = ["hole-degree", ...CIRCLE_SEAR
 /** The stages of `packSpace`, in the order of the pipeline. Each option has `supports` with only the shape kind `rect`. */
 const STAGES: readonly SpaceStage[] = [
   { name: "order", options: [...SORT_ORDERS, ...GRAPH_ORDERS, ...BIN_ORDERS].map((id) => (id === "input" ? { id, params: [], supports: PASS_THROUGH, identity: true } : { id, params: [], supports: RECT_ONLY })) },
+  // The stage of the directions and the tie-breaks of roadmap item k210. With `omitUnused`, a config that does not use it keeps its `configId`.
+  { name: "order-rule", optional: true, omitUnused: true, options: [{ id: "keyed", params: [{ name: "rule", kind: "enum", values: [...ORDER_RULES], default: "reverse" }], supports: RECT_ONLY }] },
   {
     name: "size-search",
     options: [
@@ -531,12 +543,13 @@ const SINGLE: Readonly<Record<string, StrategyConfig>> = {
 const single = (id: string): StrategyConfig => SINGLE[id]!;
 
 /**
- * The strategy space of `packing`, schema `strategy-space/1`. It has 6 stages: `order`, `size-search`, `placement`,
- * The strategy space of `packing`, schema `strategy-space/1`. It has 7 stages: `order`, `size-search`, `placement`,
+ * The strategy space of `packing`, schema `strategy-space/1`. It has 8 stages: `order`, `order-rule`, `size-search`, `placement`,
  * `local-search`, `combine`, `refine` and `compact`. Each entry of the benchmark and each id of the registry is a named config.
  *
  * - The order `graph-bfs` reads `input.links`. Without links it gives `area-desc`. The placement `push` does not read links, so it does not go with this order.
  * - The order `area-bins` puts the items into bins by area. The placement `push` takes only a sort order, so it does not go with this order.
+ * - The optional stage `order-rule` of roadmap item k210 changes the direction or the tie-break of a sort order. The orders `input`,
+ *   `height-asc`, `graph-bfs` and `area-bins` do not go with it. A config without it keeps its `configId`.
  * - `size-search` acts only on a container of free size. The option `none` goes with `push`, `hole-degree`, `circle-quasi-physical` and `circle-threshold` only.
  * - `hole-degree` of roadmap item k90 goes with the order `input` and the size search `none`. It does its own height search.
  * - `circle-quasi-physical` of roadmap item k94 goes with the order `input` and the size search `none`. It does its own radius search, in a circle container only.
@@ -579,6 +592,7 @@ export const packSpace: StrategySpace = Object.freeze({
     // The placement `push` does not read `input.links`, so a graph order has no effect on it.
     // Its option `sortOrder` takes only a sort order, so a bin order does not go with it.
     ...[...GRAPH_ORDERS, ...BIN_ORDERS].map((option) => ({ if: { stage: "placement", option: "push" }, then: { not: { stage: "order", option } } })),
+    ...ORDERS_WITH_NO_RULE.map((option) => ({ if: { stage: "order-rule", option: "keyed" }, then: { not: { stage: "order", option } } })),
     // The size search `none` goes only with the placements of `NO_SIZE_SEARCH`. Each other placement (rows to guillotine) needs `log-sweep`.
     ...placementIds.filter((option) => !NO_SIZE_SEARCH.includes(option)).map((option) => ({ if: { stage: "size-search", option: "none" }, then: { not: { stage: "placement", option } } })),
     // The stage `refine` goes with the standalone placements only.
@@ -646,7 +660,7 @@ export const packSpace: StrategySpace = Object.freeze({
 /**
  * The place of one option of a strategy in `packSpace`. The value `null` tells that the option is in `PACK_SPACE_LEFT_OUT`.
  *
- * - A stage name, for example `order`: the option of the stage is the value.
+ * - A stage name, for example `order`: the option of the stage is the value. The rule of an order goes to the stage `order-rule`.
  * - `<stage>.<option>.<param>`: a param of a stage option.
  * - `<stage>.<option>.members`: the members of a meta option.
  */
@@ -1106,7 +1120,8 @@ interface Run {
 /** This function gives the single strategy and the options of a canonical base config. */
 function runOf(config: StrategyConfig): Run {
   const s = config.stages;
-  const sortOrder = s["order"]!.option;
+  const rule = s["order-rule"]?.params?.["rule"];
+  const sortOrder = rule === undefined ? s["order"]!.option : `${s["order"]!.option}:${rule}`;
   const place = s["placement"]!;
   const p = place.params ?? {};
   if (place.option === "push") return { strategy: "push", options: { sortOrder, maxShovesPerItem: p["maxShovesPerItem"] } };
@@ -1194,6 +1209,7 @@ function placementOf(config: StrategyConfig): string | undefined {
  * - A walk with rounds (`grasp`, `ils` or `vns`) packs with `walk`, and the option of the stage is its option `restart`.
  * - The members of `cell-portfolio` are the entries of `PORTFOLIO_SETS`. Other members break the `pool` and cause a `RangeError`.
  * - The output of each named config is equal to the output of the strategy or the benchmark entry of that name.
+ * - The stage `order-rule` gives the option `sortOrder` a rule, for example `area-desc:reverse`.
  * - The stage `refine` gives the output of the other stages to `refineWith`. An input that the refiner does not take causes `UnsupportedCell`.
  * - The stage `compact` moves the boxes of the output of the other stages and of the refiner, with `compactUp`, `compactLeft` or both.
  * - A config with `compact` and an input with pair gaps or an item with a parent causes `UnsupportedCell`.

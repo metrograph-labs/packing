@@ -8,7 +8,7 @@ export { packShelf, SHELF_FITS, type ShelfFit, type ShelfOptions } from "./shelf
 export { packMaxRects, MAXRECTS_BANDS, MAXRECTS_RULES, type MaxRectsOptions, type MaxRectsRule, type MaxRectsScore } from "./maxrects.ts";
 export { packGuillotine, GUILLOTINE_CHOICES, GUILLOTINE_SPLITS, type GuillotineChoice, type GuillotineOptions, type GuillotineSplit } from "./guillotine.ts";
 export { packFree, aspectError, type FreeWidthOptions, type FreeWidthResult, type FreeWidthTry } from "./free.ts";
-export { areaBins, BIN_ORDERS, compareRects, GRAPH_ORDERS, graphOrder, isGraphOrder, orderIndexes, orderRects, SORT_ORDERS, sortKey, windowOrder, type BinOrder, type BoxSize, type GraphOrder, type ItemLink, type ItemOrder, type SortOrder } from "./order.ts";
+export { areaBins, BIN_ORDERS, compareRects, GRAPH_ORDERS, graphOrder, isGraphOrder, ORDER_RULES, orderIndexes, orderParts, orderRects, SORT_ORDERS, sortKey, windowOrder, type BinOrder, type BoxSize, type GraphOrder, type ItemLink, type ItemOrder, type KeyedOrder, type OrderParts, type OrderRule, type RuledOrder, type SortOrder } from "./order.ts";
 export { pushCascade, pushCascadeReport, type PushOptions, type PushReport } from "./push.ts";
 export { packingMetrics, type MetricsOptions, type PackingMetrics } from "./metrics.ts";
 export {

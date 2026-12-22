@@ -58,8 +58,8 @@ describe("packSpace", () => {
   // Roadmap item k29 adds treemap-spiral: 1 base config with each count of levels. Before treemap-spiral the counts were 3837 and 1141.
   // Roadmap item k211 adds 4 shelf fits: 4 fits by 18 orders and samples with 3 levels, and 4 by 6 with 1 level. Before the fits the counts were 3838 and 1142.
   // The methods hilbert and moore of treemap (k27) add 2 configs with 5 forms each. Before them the counts were 10356 and 3128.
-  it("has 7 stages and 42845 base configs with 3 levels", () => {
-    expect(packSpace.stages.map((s) => s.name)).toEqual(["order", "size-search", "placement", "local-search", "combine", "refine", "compact"]);
+  it("has 8 stages and 135725 base configs with 3 levels", () => {
+    expect(packSpace.stages.map((s) => s.name)).toEqual(["order", "order-rule", "size-search", "placement", "local-search", "combine", "refine", "compact"]);
     // Roadmap item k100 adds circle-threshold with its levels of iterations. Before it the counts were 10353 and 3127.
     // Roadmap item k213 adds the optional stage refine with 4 passes for the standalone placements. Before it the counts were 10173 and 3019.
     // Roadmap item k210 adds 6 sort orders, 12 of 6 rect orders before. Before k210 the counts were 3838 and 1142.
@@ -74,13 +74,14 @@ describe("packSpace", () => {
     // Roadmap item k99 adds phi-nlp: 3 base configs with 3 levels and 1 with 1 level. Before k99 the counts were 7641 and 2269.
     // Roadmap item k84 adds maxrects-evolved: 2 and 2 base configs. Before k84 the counts were 7665 and 2287.
     // Roadmap item k89 adds learned-order: 3 configs with 3 levels and 1 with 1 level, each with 5 forms of refine and 4 of compact. Before k89 the counts were 42785 and 13219.
-    expect(spaceSize(packSpace, { levels: 3 }).base).toBe(42845n);
-    expect(spaceSize(packSpace, { levels: 1 }).base).toBe(13239n);
+    // Roadmap item k210 adds the optional stage order-rule: 12 of the 16 orders have 4 forms. Before it the counts were 42845 and 13239.
+    expect(spaceSize(packSpace, { levels: 3 }).base).toBe(135725n);
+    expect(spaceSize(packSpace, { levels: 1 }).base).toBe(40743n);
   });
 
   // Roadmap item L39 of the contract: cell-portfolio has a pool with one entry, the configs of PORTFOLIO_SETS.
   // Roadmap item k137 adds relax-pull: 3 meta configs for each base config with 3 levels, and 1 with 1 level.
-  it("gives cell-portfolio one pool entry, and counts 1.73e26 meta configs with 3 levels", () => {
+  it("gives cell-portfolio one pool entry, and counts 5.53e28 meta configs with 3 levels", () => {
     const cell = packSpace.stages.find((s) => s.name === "combine")!.options.find((o) => o.id === "cell-portfolio")!;
     expect(cell.members!.pool).toHaveLength(1);
     const ids = (list: readonly StrategyConfig[]): string[] => list.map((c) => configId(packSpace, c)).sort();
@@ -130,19 +131,21 @@ describe("packSpace", () => {
     // and the rect counts 171826729592521213007916576 and 72523186459156609924252.
     // The move turn and the 3 walks with rounds of k212 give 1725 more param points for each base config with 3 levels, and 95 with 1 level.
     // Before them the counts were 173217095349315825028579680 and 73156539219843741434982, and the rect counts 173035234631298948927468456 and 73073677979235836761932.
+    // Roadmap item k210 adds the stage order-rule to the members. Before it the counts were 173217095349315825102487305 and 73156539219843742692687,
+    // and the rect counts 173035234631298949001360556 and 73073677979235838019352.
     expect(spaceSize(packSpace, { levels: 3, maxMeta: 10n ** 25n }).meta).toBe(null);
-    expect(spaceSize(packSpace, { levels: 3, maxMeta: 10n ** 27n }).meta).toBe(173217095349315825102487305n);
+    expect(spaceSize(packSpace, { levels: 3, maxMeta: 10n ** 30n }).meta).toBe(55265194031211176011974461625n);
     // Roadmap item k193 adds the side none to side-anchors. Before k193 the count with 1 level was 345359641400039281.
     // Roadmap item k210 puts the count with 1 level above the default maxMeta. Before k210 the count was 346878105010926668.
     expect(spaceSize(packSpace, { levels: 1 }).meta).toBe(null);
     expect(spaceSize(packSpace, { levels: 1, maxMeta: 10n ** 20n }).meta).toBe(null);
-    expect(spaceSize(packSpace, { levels: 1, maxMeta: 10n ** 23n }).meta).toBe(73156539219843742692687n);
+    expect(spaceSize(packSpace, { levels: 1, maxMeta: 10n ** 26n }).meta).toBe(20204196689351861915361183n);
     // Before the 3 packers of the corner places (k211) the rect counts were 10164, 130052865474756822929928, 3014 and 44636631300862304012.
     // Roadmap item k193 adds the side none to side-anchors. Before k193 the rect counts were 987919200607642297485 and 342338667185079123.
     // Before k210 the rect counts were 3832, 989209855826161117216, 1140 and 343846500125987340.
     // Before k27 added the pivots, the rect counts were 7630, 30994995919746699509020, 2262 and 10617118243992897228.
-    expect(spaceSize(packSpace, { levels: 3, shapes: ["rect"], maxMeta: 10n ** 27n })).toEqual({ base: 42836n, meta: 173035234631298949001360556n });
-    expect(spaceSize(packSpace, { levels: 1, shapes: ["rect"], maxMeta: 10n ** 23n })).toEqual({ base: 13236n, meta: 73073677979235838019352n });
+    expect(spaceSize(packSpace, { levels: 3, shapes: ["rect"], maxMeta: 10n ** 30n })).toEqual({ base: 135716n, meta: 55246872889879987336071623196n });
+    expect(spaceSize(packSpace, { levels: 1, shapes: ["rect"], maxMeta: 10n ** 26n })).toEqual({ base: 40740n, meta: 20196759050760023443956840n });
   });
 
   it("gives the entries of PORTFOLIO_SETS as named configs, and as the members of cell-portfolio", () => {
@@ -219,8 +222,8 @@ describe("packSpace and the shape kinds", () => {
     // Before k200 the polygon counts were 0 and 0.
     // Roadmap item k213: the bbox members get the 4 forms of the stage compact. Before k213 the meta counts were 15260 and 4524.
     for (const [kind, three, one] of [["polygon", 9n, 3n], ["free", 0n, 0n]] as const) {
-      expect(spaceSize(packSpace, { levels: 3, shapes: [kind] }), kind).toEqual({ base: three, meta: 85672n });
-      expect(spaceSize(packSpace, { levels: 1, shapes: [kind] }), kind).toEqual({ base: one, meta: 26472n });
+      expect(spaceSize(packSpace, { levels: 3, shapes: [kind] }), kind).toEqual({ base: three, meta: 271432n });
+      expect(spaceSize(packSpace, { levels: 1, shapes: [kind] }), kind).toEqual({ base: one, meta: 81480n });
     }
     // Roadmap item k25 adds 75 rect configs with 3 levels and 25 with 1 level. Before k25 the rect counts were 2970 and 890, and the bbox counts were 5940 and 1780.
     // Roadmap item k29 adds 1 rect config with each count of levels. Before k29 the rect counts were 3824 and 1136, and the shape counts 7648 and 2272.
@@ -234,8 +237,8 @@ describe("packSpace and the shape kinds", () => {
     // Roadmap item k210 adds 6 sort orders. Before k210 the rect counts were 3832 and 1140, and the shape counts 7664 and 2280.
     // Roadmap item k211 adds 72 rect configs with 3 levels and 24 with 1 level. Before the fits the rect counts were 3832 and 1140, and the shape counts 7664 and 2280.
     // Roadmap item k213 adds the optional stage compact with 3 options. Each config but those of hole-degree and circle-quasi-physical has 4 forms. Before k213 the rect counts were 7630 and 2262.
-    expect(spaceSize(packSpace, { levels: 3, shapes: ["circle"] })).toEqual({ base: 18n, meta: 85672n });
-    expect(spaceSize(packSpace, { levels: 1, shapes: ["circle"] })).toEqual({ base: 6n, meta: 26472n });
+    expect(spaceSize(packSpace, { levels: 3, shapes: ["circle"] })).toEqual({ base: 18n, meta: 271432n });
+    expect(spaceSize(packSpace, { levels: 1, shapes: ["circle"] })).toEqual({ base: 6n, meta: 81480n });
     // Roadmap item k27 adds 2 rect configs with each count of levels. Before them the rect counts were 7630 and 2262, and the shape meta counts 15260 and 4524.
     // Roadmap item k211 adds shelf-split-fit, shelf-floor-ceiling and shelf-knapsack: 1 base config each with each count of levels. Before k211 the rect counts were 7632 and 2264, and the shape meta counts 15264 and 4528.
     // Roadmap item k88 adds five-block: 3 base configs with each count of levels. Before k88 the rect counts were 7635 and 2267, and the shape meta counts 15270 and 4534.
@@ -244,7 +247,8 @@ describe("packSpace and the shape kinds", () => {
     // Roadmap item k99 adds phi-nlp: 3 base configs with 3 levels and 1 with 1 level. Before k99 the rect counts were 7635 and 2267, and the shape meta counts 15270 and 4534.
     // Roadmap item k84 adds maxrects-evolved: 2 base configs with 3 levels and 2 with 1 level. Before k84 the rect counts were 7659 and 2285, and the shape meta counts 15318 and 4570.
     // Roadmap item k89 adds learned-order: 60 rect configs with 3 levels and 20 with 1 level. Before k89 the rect counts were 42776 and 13216, and the shape meta counts 85552 and 26432.
-    expect([base3, base1]).toEqual([42836n, 13236n]);
+    // Roadmap item k210 adds the stage order-rule. Before it the rect counts were 42836 and 13236, and the shape meta counts 85672 and 26472.
+    expect([base3, base1]).toEqual([135716n, 40740n]);
     // A mix of rect and circle items gets only the configs that support both kinds: near-rects and raster-nofit. Before k200 the base count was 0.
     expect(spaceSize(packSpace, { levels: 3, shapes: ["rect", "circle"] })).toEqual({ base: 9n, meta: 2n * base3 });
     // Roadmap item k210 adds 3 orders with two keys and the order area-bins. Before them the counts were 7641 and 2269, and the meta counts

@@ -35,6 +35,7 @@ const OPERATORS: readonly Operator[] = [
   order("short-long-desc", { source: "mutation", parent: "short-side-desc", test: test("order"), summary: "The items go in the order of their shorter sides, the longest first. Equal shorter sides go in the order of their longer sides." }),
   order("area-bins", { source: "ours", test: test("order"), summary: "The items go into bins by their area, each bin with areas of 4 to 1. The bin of the largest areas comes first, and the tallest item comes first in a bin." }),
   order("graph-bfs", { source: "ours", test: test("order-links"), summary: "The order starts at the item with the largest sum of link weights and goes breadth-first along the links." }),
+  { id: "keyed", stage: "order-rule", source: "ours", test: [test("order-rule"), test("order")], summary: "The rule of the param turns the direction of the sort key, or puts the larger area first for equal keys, or does both." },
   { id: "log-sweep", stage: "size-search", source: "ours", test: test("adapters"), summary: "The search packs at widths on a log scale, then at the widths near the best width." },
   placement("rows", { source: "ours", test: test("all-strategies"), summary: "The items go in rows, and later items fill the space under each lower item and at the end of each row." }),
   placement("skyline", { source: "literature", cite: "Jylänki 2010", test: [test("skyline"), test("skyline-variants")], summary: "Each item goes on the skyline of the placed items, at the place of its rule." }),
