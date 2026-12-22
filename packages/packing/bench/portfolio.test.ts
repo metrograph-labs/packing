@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { PORTFOLIO_FRAME_MS, PORTFOLIO_SETS, portfolioMembers, rectGrid, toPackInput } from "@mark1russell7/packing";
-import { COMPOSITE_IDS } from "./entries.ts";
+import { COMPOSITE_IDS, FREE_FORM_ENTRIES } from "./entries.ts";
 import {
   ALL_CELL,
   cellPortfolioOf,
@@ -214,7 +214,7 @@ describe("the portfolio report: the composite entries", () => {
       "overlap-min-maxrects-bl-k8192", "overlap-min-skyline-k8192",
       "anneal-maxrects-bl-k16", "anneal-skyline-k16", "genetic-maxrects-bl-k16", "tabu-maxrects-bl-k16",
       "relax-rows", "relax-maxrects-bl", "relax-skyline-bl-waste",
-      "force-rows", "force-maxrects-bl", "force-skyline-bl-waste"]));
+      "force-rows", "force-maxrects-bl", "force-skyline-bl-waste", ...FREE_FORM_ENTRIES.map((e) => e.id)]));
     expect(cell.pool).toEqual(["A", "B"]);
     expect(Object.keys(cell.soleWins)).toEqual(["A", "B"]);
     expect(cell.losers).not.toContain("portfolio-k2");

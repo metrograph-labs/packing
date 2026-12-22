@@ -36,7 +36,7 @@ import { portfolioWith } from "../src/portfolio.ts";
 import { refusalRecord } from "../src/standalone-strategies.ts";
 import { assertClaim, declaredCounts, DECLARED_IDS } from "./claims.ts";
 import { benchEntry, benchPack, benchStrategy } from "./controls.ts";
-import { COMPOSITE_IDS, ENTRIES, type BenchEntry } from "./entries.ts";
+import { COMPOSITE_IDS, ENTRIES, FREE_FORM_ENTRIES, type BenchEntry } from "./entries.ts";
 import { gapToBound, GAP_TO_BOUND } from "./gap-to-bound.ts";
 import { compositeMembersOf, type CompositeMembers, type HeldOut, type PortfolioOptions } from "./portfolio.ts";
 import { moveCounts, OUTSIDE_EXACT, screenMarkdown, screenOf, shapesOf, type BenchScreen } from "./screen.ts";
@@ -396,15 +396,25 @@ export function parsePredictions(text: string): BenchPrediction[] {
   return out;
 }
 
-/** This function gives the ids of the entries of a list with commas. The value `all` or an empty list gives each entry. */
+/** The word of a list that names each entry of `FREE_FORM_ENTRIES`. */
+export const FREE_FORMS_WORD = "free-forms";
+
+/**
+ * This function gives the ids of the entries of a list with commas. The value `all` or an empty list gives each entry of `ENTRIES`.
+ * The word `free-forms` gives each free form by composition. A list can hold a word and ids: `rows,free-forms`.
+ */
 export function strategyIds(list: string | undefined): string[] {
   const ids = (list ?? "")
     .split(",")
     .map((s) => s.trim())
     .filter((s) => s !== "");
-  if (ids.length === 0 || (ids.length === 1 && ids[0] === "all")) return ENTRIES.map((e) => e.id);
-  for (const id of ids) benchEntry(id);
-  return [...new Set(ids)];
+  if (ids.length === 0) return ENTRIES.map((e) => e.id);
+  const out = ids.flatMap((id) => {
+    if (id === "all") return ENTRIES.map((e) => e.id);
+    if (id === FREE_FORMS_WORD) return FREE_FORM_ENTRIES.map((e) => e.id);
+    return [benchEntry(id).id];
+  });
+  return [...new Set(out)];
 }
 
 /** This function gives the median of a list. An empty list gives 0. */

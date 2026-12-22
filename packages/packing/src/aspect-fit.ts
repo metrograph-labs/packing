@@ -7,7 +7,7 @@ import { marginOf, turnItem, type PackInput, type PackOutput, type Region } from
 import { boundsOf, containerBounds, extentOf, viaAxes } from "./frame.ts";
 import { MEASURE_SPECS, measure } from "./measures.ts";
 import { measureKey } from "./select-key.ts";
-import { createContext, type PackContext, type Strategy } from "./strategy.ts";
+import { cellOf, createContext, unsupportedOf, UnsupportedCell, type PackContext, type Strategy, type Supports } from "./strategy.ts";
 
 /** The options of `aspectFit` */
 export interface AspectFitOptions {
@@ -58,17 +58,37 @@ function atWidth(input: PackInput, w: number): PackInput {
   return { ...input, container: { ...c, fixed: "width", w, ...(c.shape === undefined ? {} : { shape: stripOf(c.shape, w) }) } };
 }
 
+/** This function gives the width of the widest item with its margins. */
+function widestOf(input: PackInput): number {
+  let widest = 0;
+  for (const item of input.items) {
+    const m = marginOf(item);
+    widest = Math.max(widest, item.w + m.left + m.right);
+  }
+  return widest;
+}
+
+/**
+ * This function gives the first width for a strategy that packs no free size. It is the square root of the area of the items
+ * with their margins, times the target aspect. No item is wider.
+ */
+function firstWidthOf(input: PackInput, target: number): number {
+  const inset = input.container.inset ?? 0;
+  let area = 0;
+  for (const item of input.items) {
+    const m = marginOf(item);
+    area += Math.max(0, item.w + m.left + m.right) * Math.max(0, item.h + m.top + m.bottom);
+  }
+  return Math.max(1, Math.round(Math.sqrt(area * target) + 2 * inset), Math.ceil(widestOf(input) + 2 * inset));
+}
+
 /** This function gives the widths of `aspectFit` for an input and the first output. Each width is narrower than a fixed width. */
 function widthsOf(input: PackInput, first: PackOutput, target: number): number[] {
   const area = measure(input, first)["pack.area"];
   if (!(area > 0)) return [];
   const inset = input.container.inset ?? 0;
   const fixed = input.container.fixed === "width" ? containerBounds(input).w : Infinity;
-  let widest = 0;
-  for (const item of input.items) {
-    const m = marginOf(item);
-    widest = Math.max(widest, item.w + m.left + m.right);
-  }
+  const widest = widestOf(input);
   const ideal = Math.sqrt(area * target);
   const out: number[] = [];
   for (const f of ASPECT_FIT_FACTORS) {
@@ -78,12 +98,21 @@ function widthsOf(input: PackInput, first: PackOutput, target: number): number[]
   return out;
 }
 
+/** This function tells if a strategy packs the free size of an input. */
+function packsFree(supports: Supports, input: PackInput): boolean {
+  return (supports.containerSize as readonly string[]).includes(cellOf(input).containerSize!);
+}
+
+/** This function gives the supports of the wrapper. A strategy that packs a strip gets each free size, because the wrapper sets the width. */
+function wrappedSupports(supports: Supports): Supports {
+  if (!supports.containerSize.includes("freeHeight")) return supports;
+  const free = (["freeWidth", "freeAspect", "freeArea"] as const).filter((size) => !supports.containerSize.includes(size));
+  return free.length === 0 ? supports : { ...supports, containerSize: [...supports.containerSize, ...free] };
+}
+
 /** This function packs an input with a free height or a free size near the target aspect. */
 function fit<O>(input: PackInput, target: number, inner: Strategy<O>, options: O, context: PackContext): PackOutput {
   const fresh = (): PackContext => createContext(context.seed, { ...(context.budget === undefined ? {} : { budget: context.budget }), ...(context.previous === undefined ? {} : { previous: context.previous }) });
-  const first = inner.pack(input, options, fresh());
-  const widths = widthsOf(input, first, target);
-  if (widths.length === 0) return first;
   const origin = containerBounds(input);
   const inset = input.container.inset ?? 0;
   const free = input.container.fixed === "none";
@@ -92,6 +121,15 @@ function fit<O>(input: PackInput, target: number, inner: Strategy<O>, options: O
     const w = free ? extentOf(input, out.placements, out.moved, origin, inset, turnItem).right : origin.w;
     return { ...out, size: { w, h: out.size.h } };
   };
+  // A strategy that packs only a strip gives its first output at the width of the item area
+  const strip = free && !packsFree(inner.supports, input);
+  if (strip) {
+    const miss = unsupportedOf(inner.supports, { ...cellOf(input), containerSize: "freeHeight" });
+    if (miss !== undefined) throw new UnsupportedCell(miss.dimension, miss.value);
+  }
+  const first = strip ? sized(inner.pack(atWidth(input, firstWidthOf(input, target)), options, fresh())) : inner.pack(input, options, fresh());
+  const widths = widthsOf(input, first, target);
+  if (widths.length === 0) return first;
   const members: Member<PackInput, PackOutput>[] = [
     { id: inner.id, run: () => first },
     ...widths.map((w) => ({ id: `${inner.id}@${w}`, run: (x: PackInput): PackOutput => sized(inner.pack(atWidth(x, w), options, fresh())) })),
@@ -107,7 +145,8 @@ function fit<O>(input: PackInput, target: number, inner: Strategy<O>, options: O
  *
  * - The target is `targetAspect`, else `aspect` of the container, else 1.
  * - A container with the size `fixed` goes to the wrapped strategy without a change.
- * - The first member is the output of the wrapped strategy. Each other member packs at one fixed width of `ASPECT_FIT_FACTORS`.
+ * - The first member is the output of the wrapped strategy. A strategy that packs a strip and no free size gives it at one width:
+ *   the square root of the item area times the target. Then the wrapper supports each free size. Each other member packs at one fixed width of `ASPECT_FIT_FACTORS`.
  * - The key is `ASPECT_FIT_LEVELS`, then `outputHash`. The aspect error reads the target. `selectBest` of the contract picks the winner.
  * - A fixed height goes through the turn of the axes, with the target `1 / target`.
  * - The function throws a `RangeError` for a target that is not a number above 0.
@@ -119,7 +158,7 @@ export function aspectFit<O>(inner: Strategy<O>, options: AspectFitOptions = {})
     id: `aspect-fit(${inner.id})`,
     family: inner.family,
     catalog: [],
-    supports: inner.supports,
+    supports: wrappedSupports(inner.supports),
     defaults: inner.defaults,
     deterministic: inner.deterministic,
     pack(input: PackInput, o: O, context: PackContext): PackOutput {

@@ -101,6 +101,7 @@ An entry is a strategy of the registry with some options. `packages/packing/benc
 - A composite entry is not in the pool of the portfolio report: not in the oracle, the greedy sets, the sole wins and the losers. The ranking has it.
 - The 4 composite entries of roadmap item k62 are `ASPECT_FIT_ENTRIES`. An entry `aspect-fit-<entry>` wraps that entry with `aspectFit`. `docs/PACKER.md` ("The aspect fit") tells it.
 - On a container of fixed size, an entry `aspect-fit-<entry>` gives the output of its base. On a free size, its move is `move.aspectPick`.
+- `FREE_FORM_ENTRIES` has 20 more entries `aspect-fit-<entry>`, one for each entry that packs only a strip. "The free forms by composition" tells them.
 - The entry `portfolio-area-rows-bl` has the 2 members `rows` and `maxrects-bl`. Its key `AREA_KEY` puts `pack.area` before `pack.overflow.excessArea` and `pack.fill`. Its move is `move.pick`.
 - The entry `select-rows-bl` of roadmap item k66 is in `SELECT_ENTRIES`. It packs with one member, from the features of the input. Its move is `move.select`. `docs/PACKER.md` ("The feature select") tells it.
 - The entry `portfolio-fill-rows-bl` of roadmap item k127 is in `SELECT_ENTRIES`. It is the fill oracle of the members of `select`. Its key computes the fill alone. Its move is `move.pick`.
@@ -112,6 +113,26 @@ An entry is a strategy of the registry with some options. `packages/packing/benc
 - `docs/PACKER.md` ("The overlap minimization") tells the entries of k80.
 - The 4 entries of roadmap item k26 are `ORDER_SEARCH_ENTRIES`. Each one packs 16 orders with its member, and keeps the best output.
 - Their moves are `move.anneal`, `move.genetic` and `move.tabu`. `docs/PACKER.md` ("The searches over orders") tells them.
+
+## The free forms by composition
+
+20 entries pack only a strip, so they skip each input with a free area or a free aspect. `aspectFit` over an entry gives it these forms.
+
+- `bench/entries.ts` holds the compositions in `FREE_FORM_ENTRIES`. The id `aspect-fit-<entry>` shows the wrapper. Its figures do not merge with the figures of the base.
+- The value `all` of `--strategies` does not include them, because on each other cell the output is the output of the base.
+- The word `free-forms` names each one. This command packs them with a baseline: `--corpus pack-free-v1 --strategies rows,free-forms`.
+- The prediction `p-2026-12-22-free-forms` is for that run. No run has measured them yet.
+
+This table names each refusal before the first run. The counts come from one pack of each of the 360 inputs with 10 items.
+
+| Entries | Inputs with an output | The refusal that stays |
+| --- | --- | --- |
+| `aspect-fit-overlap-min-maxrects-bl-k8192`, `aspect-fit-overlap-min-skyline-k8192` | 360 of 360 | none |
+| `aspect-fit-exact-strip` | 0 of 360 | It takes 16 items or fewer, each with a whole width and height. The corpus has other sizes, and it has shapes. |
+| the 17 other entries | 60 of 360, each `rect` | `unsupported containerShape` for `convex`, `polygon`, `circle`, `ellipse` and `holes`. The base refuses these shapes also on a strip. |
+
+- Each of these outputs has 0 hard breaks and no overflow.
+- The inputs with 100 items have the same cells. `aspect-fit-beam` and `aspect-fit-raster-nofit` are slow there, so use a run with a budget.
 
 ## The controls of a measure
 
@@ -395,7 +416,7 @@ A strategy that refuses a cell leaves a skip record. A reader of the results nee
 | Word | Meaning |
 |---|---|
 | `not done` | A limit of the code of the entry. Small work on the entry lifts it, and the row names the item. |
-| `composition` | A named composition of the entry lifts it, for example `aspectFit` over the entry. The entry keeps its refusal, and the row names the item. |
+| `composition` | A named composition of the entry lifts it, for example `aspectFit` over the entry. The entry keeps its refusal, and the row names the composition. |
 | `other algorithm` | This form needs another algorithm. A person reads each row before it gets this word. |
 | `no meaning` | The input has no meaning for the strategy, for example an offline input for `push`. |
 | `not read` | Nobody has read the pair. A pair outside the table reads this word, and no pair gets another word by default. |

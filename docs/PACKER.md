@@ -255,8 +255,16 @@ For a free size, the function makes a portfolio of widths around the target. It 
 
 - The measures read the input with `aspect` set to the target. Thus `pack.aspectError` uses the target of the wrapper.
 - The output gets the trace stage `aspect-fit` (`ASPECT_FIT_STAGE`). Its measure `move.aspectPick` is 1 when the pick is not member 0.
-- The id of the result is `aspect-fit(<id>)`. It keeps the family, the supports, the defaults and `deterministic` of the wrapped strategy.
-- The composite strategy `aspect-fit` of the registry takes the options `strategy`, `options` and `targetAspect`.
+- The id of the result is `aspect-fit(<id>)`. It keeps the family, the defaults and `deterministic` of the wrapped strategy.
+- It keeps the supports of a strategy that takes a free size. It adds each free size to the supports of a strategy that packs only a strip.
+- The composite strategy `aspect-fit` takes the options `strategy`, `options` and `targetAspect`.
+
+A strategy that packs only a strip has no output of its own on a free area or a free aspect. Then member 0 is the strip at the first width.
+
+- The first width is `sqrt(S * target)`, where `S` is the sum of the item areas. It is not below the widest item.
+- `packWith("aspect-fit", input, { strategy: "sleator" })` also finds a standalone strategy. The exported object `aspectFitStrategy` finds only the registry.
+- Another limit of the wrapped strategy stays. For example, `beam` packs no circle, so the wrapper throws `UnsupportedCell` for the shape.
+- A wrapped strategy packs one time for each width. Thus a slow strategy needs up to 9 times its own time.
 
 ### The feature select
 
