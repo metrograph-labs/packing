@@ -127,6 +127,9 @@ const SEED = {
   ...none("derived", "Without a seed, the strategy uses the seed of the call."),
 } as const;
 
+/** The declaration of the option `settle` of a strategy that places shapes. */
+const SETTLE = { type: "boolean", describe: "This option moves each placed shape up and left to the real touch after the search.", default: false } as const;
+
 /** The declaration of the option `cell`. */
 const CELL = {
   type: "number",
@@ -323,6 +326,7 @@ const SCHEMAS: Readonly<Record<string, Readonly<Record<string, AnyOption>>>> = {
     rounds: { type: "integer", describe: "The count of the join rounds. A group has at most 2 to the power of this count shapes.", min: 0, max: 4, default: 2 },
     seed: SEED,
     keep: { type: "enum", describe: "The layout to give: the one after the last round, or the shortest one of each round and rule.", values: ["last", "best"], default: "last" },
+    settle: SETTLE,
   } satisfies OptionSchema<NearRectsOptions>,
   "learned-order": {
     samples: { type: "integer", describe: "The count of the orders that the decoder packs. The first one takes the best score at each step.", min: 1, max: 1024, scale: "log" },
@@ -336,6 +340,7 @@ const SCHEMAS: Readonly<Record<string, Readonly<Record<string, AnyOption>>>> = {
     cell: CELL,
     trials: { type: "integer", describe: "The count of the orders that the search decodes.", min: 1, max: 256, scale: "log", default: 64 },
     seed: SEED,
+    settle: SETTLE,
   } satisfies OptionSchema<RasterNofitOptions>,
   masonry: {
     method: { type: "enum", describe: "The rule that gives each box its column.", values: MASONRY_METHOD_IDS },

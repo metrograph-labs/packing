@@ -36,10 +36,28 @@ export interface PackLayoutOptions extends PackOptions {
   turnable?: ReadonlySet<unknown>;
   /** The rectangles that `maxrects`, `skyline` and `guillotine` turned. `MaxRectsOptions` tells it. */
   turned?: Set<unknown>;
+  /**
+   * The rectangles that are too large for the outer rectangle. Each call clears this set and fills it.
+   * With `fixedWidth`, it gets each rectangle that is wider than that width. With `fixedSize`, it gets each rectangle that is not packed and does not fit in the empty outer rectangle.
+   * A rectangle that is not packed and not in this set fits, but it found no free place. The set does not get a locked rectangle.
+   */
+  tooLarge?: Set<unknown>;
 }
 
 /** A packer of `packSized`: it places the rectangles in an outer rectangle that has its size. */
 export type Placer = <T>(rects: Rect<T>[], outer: Rect<T>, options: PackLayoutOptions) => void;
+
+/** This function fills `tooLarge` with the rectangles that no fixed side of the outer rectangle can hold. A packed rectangle counts in its final turn. The packers compare sizes with no tolerance, so this test has none. */
+function tellTooLarge<T>(rects: readonly Rect<T>[], outer: Rect<T>, tooLarge: Set<unknown>, turnable: ReadonlySet<unknown> | undefined): void {
+  tooLarge.clear();
+  const w = outer.fixedWidth || outer.fixedSize ? outer.size.x : Infinity;
+  const h = outer.fixedSize ? outer.size.y : Infinity;
+  for (const r of rects) {
+    if (r.locked || (outer.fixedSize && r.wasPacked)) continue;
+    const fits = (r.size.x <= w && r.size.y <= h) || (!r.wasPacked && turnable?.has(r) === true && r.size.y <= w && r.size.x <= h);
+    if (!fits) tooLarge.add(r);
+  }
+}
 
 /**
  * This function does the steps of `pack` with one packer. It sets the size of the outer rectangle, starts `place`, and
@@ -66,6 +84,7 @@ export function packSized<T>(rects: Rect<T>[], outer: Rect<T>, options: PackLayo
   // A fixed width stays, also when a rectangle is wider: that rectangle overflows
   if (!outer.fixedSize) outer.size.setTo(outer.fixedWidth ? new Vector(outer.size.x, ideal.y) : ideal);
   place(rects, outer, options);
+  if (options.tooLarge !== undefined) tellTooLarge(rects, outer, options.tooLarge, options.turnable);
 
   if (!outer.fixedSize) {
     const contentRight = Rect.maxRight(rects);

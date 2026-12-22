@@ -325,4 +325,4 @@ Each measure moves when the placement changes. The router measures (`route.*`) a
 | `no-overlap` | The insides of two boxes with their margins overlap by more than `tolerance.overlap`. Two boxes with a common edge do not overlap. A box and an obstacle overlap only when the box touches the true shape of the obstacle: a circle, an ellipse, or a polygon with its holes. |
 | `in-container` | A box goes out of a fixed container. |
 | `locked-kept` | A locked box moved. A locked box with no input position is a bad input, and the rules skip it. `checkInput` finds it. |
-| `complete` | A box that is not locked has no position and is not in `pack.overflow`. |
+| `complete` | A box that is not locked has no position and is not in `pack.overflow`. An id also breaks it when it has two placements, when it is in the two lists, or when no box has it. |

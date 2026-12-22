@@ -7,7 +7,7 @@ import { marginOf, type Item, type PackInput, type PackOutput } from "./contract
 import { byRank } from "./frame.ts";
 import { graphOrderOf, isGraphOrder, sortKey, type ItemLink, type ItemOrder } from "./order.ts";
 import { PORTFOLIO_LEVELS, type PortfolioEntry } from "./portfolio.ts";
-import { packWith, strategy } from "./registry.ts";
+import type { Registry } from "./registry-access.ts";
 import { measureKey, measureLevel } from "./select-key.ts";
 import type { PackContext, Strategy, Supports } from "./strategy.ts";
 import { checkBudgetWork, meterMembers, workMeasures, workMeter, workTrace } from "./work.ts";
@@ -138,10 +138,10 @@ export function rankSorted(output: PackOutput, index: ReadonlyMap<string, number
 }
 
 /** This function checks the options of `restarts`, and gives the member with its options. It throws a `RangeError` for a bad option. */
-function checked(options: RestartsStrategyOptions): { member: PortfolioEntry; sortOrder: ItemOrder } {
+function checked(registry: Registry, options: RestartsStrategyOptions): { member: PortfolioEntry; sortOrder: ItemOrder } {
   const given = options.member ?? DEFAULT_MEMBER;
   const member = typeof given === "string" ? { id: given, strategy: given } : given;
-  const defaults = strategy(member.strategy).defaults as Record<string, unknown>;
+  const defaults = registry.strategy(member.strategy).defaults as Record<string, unknown>;
   if (!("sortOrder" in defaults)) throw new RangeError(`The member of restarts is a strategy with the option sortOrder, not "${member.strategy}".`);
   const { iterations, perturb, strength, limitTime, budgetMs } = options;
   if (iterations !== undefined && !(Number.isInteger(iterations) && iterations >= 1)) throw new RangeError(`The option iterations of restarts is a whole number of 1 or more, not ${String(iterations)}.`);
@@ -153,18 +153,8 @@ function checked(options: RestartsStrategyOptions): { member: PortfolioEntry; so
   return { member, sortOrder };
 }
 
-/**
- * The strategy `restarts`: random restarts around one member (catalog row `search-random-restart`, Yang 2013).
- *
- * - Restart 0 is the member with its options. Each later restart packs the items in a changed order of the member, with the sort order `input`.
- * - The order of the member is the rank order, then a stable sort by its `sortOrder`. The changed copy of the input has no rank.
- * - Restart `i` gets the random numbers `stepRandom(seed, "restarts:<i>")` of the contract. The seed of the context goes to each restart.
- * - The key is the hard breaks, then `PORTFOLIO_LEVELS` or the option `key`, then `outputHash`. A tie keeps the earlier restart.
- * - The output gets the trace stage `restarts` with `move.restartPick`, `restarts.run` (the index of the pick) and `restarts.runs`.
- * - With `budgetWork`, the stage also has `work.spent`, `work.budget` and `work.stopped`. With `limitTime` too, the limit that ends first cuts.
- * - The strategy throws a `RangeError` for a member without the option `sortOrder` and for a bad option.
- */
-export const restartsStrategy: Strategy<RestartsStrategyOptions> = {
+/** This function makes the strategy `restarts` for the members of a registry. `restartsStrategy` of the registry tells the strategy. */
+export const createRestarts = (registry: Registry): Strategy<RestartsStrategyOptions> => ({
   id: "restarts",
   family: "restarts",
   catalog: ["search-random-restart"],
@@ -172,7 +162,7 @@ export const restartsStrategy: Strategy<RestartsStrategyOptions> = {
   defaults: { iterations: 16, perturb: "swap", strength: 0.1, limitTime: false },
   deterministic: true,
   pack(input: PackInput, options: RestartsStrategyOptions, context: PackContext): PackOutput {
-    const { member, sortOrder } = checked(options);
+    const { member, sortOrder } = checked(registry, options);
     const iterations = options.iterations ?? 16;
     const perturb = options.perturb ?? "swap";
     const strength = options.strength ?? 0.1;
@@ -182,9 +172,9 @@ export const restartsStrategy: Strategy<RestartsStrategyOptions> = {
     const runOf = (i: number): Member<PackInput, PackOutput> => ({
       id: i === 0 ? member.id : `${member.id}#${i}`,
       run: (x: PackInput): PackOutput => {
-        if (i === 0) return packWith(member.strategy, x, member.options, seed);
+        if (i === 0) return registry.packWith(member.strategy, x, member.options, seed);
         const order = perturbOrder(base, perturb, strength, stepRandom(seed, `restarts:${i}`));
-        return rankSorted(packWith(member.strategy, inOrder(x, order), { ...(member.options as object | undefined), sortOrder: "input" }, seed), index);
+        return rankSorted(registry.packWith(member.strategy, inOrder(x, order), { ...(member.options as object | undefined), sortOrder: "input" }, seed), index);
       },
     });
     const members = Array.from({ length: iterations }, (_, i) => runOf(i));
@@ -198,4 +188,4 @@ export const restartsStrategy: Strategy<RestartsStrategyOptions> = {
     const measures = { "move.restartPick": pickMoves(trace).pick, "restarts.run": trace.winnerIndex, "restarts.runs": runs, ...work };
     return { ...got.output, trace: [...(got.output.trace ?? []), { id: RESTARTS_STAGE, measures }] };
   },
-};
+});

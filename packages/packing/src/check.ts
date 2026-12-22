@@ -1,8 +1,16 @@
-import { boundsOf, circlesOutside as ringOutside, rectInRegion, regionHitsRect, shapesOverlap, translate, type ContainerTest, type LayoutBox, type LayoutContainer, type PackHard, type Rect, type Region } from "@mark1russell7/layout-contract";
+import { boundsOf, circlesOutside as ringOutside, rectInRegion, regionHitsRect, shapesOverlap, translate, type ContainerTest, type LayoutBox, type LayoutContainer, type PackHard as ContractHard, type Rect, type Region } from "@mark1russell7/layout-contract";
+import { anchorBreaks, itemAnchors } from "./anchors.ts";
 import { DEFAULT_TOLERANCE, marginOf, RECORD_EPS, turnItem, type Item, type PackInput, type PackOutput, type Placement, type Tolerance } from "./contract.ts";
+import { outputIds } from "./output-ids.ts";
 import { predicates } from "./probe.ts";
 
-export type { ContainerTest, PackHard } from "@mark1russell7/layout-contract";
+export type { ContainerTest } from "@mark1russell7/layout-contract";
+
+/** The counts of the hard rules: the `PackHard` of the contract, with the rule of the anchors. */
+export interface PackHard extends ContractHard {
+  /** The count of the items that do not keep their anchor. `checkHard` gives it only for an input with an anchor. */
+  readonly "anchor-kept"?: number;
+}
 
 /** A box with its margin: the left, top, right and bottom edges. */
 interface Box {
@@ -69,6 +77,10 @@ export function circleBoxes(input: PackInput, placements: readonly Placement[]):
  *   the container makes each fixed side smaller (decision 3 of `docs/PACKER.md`).
  * - `locked-kept`: each locked item that moved by more than `RECORD_EPS`, or that has no placement.
  * - `complete`: each item with no placement that is not in the overflow. A locked item breaks `locked-kept` in its place.
+ *   Each id that breaks the rule of `outputIds` also counts one time: two placements, an unknown id, or an item in the two lists.
+ *   The other rules read the first placement of an id, as `toRects` and `frameOfOutput` do.
+ * - `anchor-kept`: each item with an `anchor` that is not at its place on the side, or that has no placement.
+ *   Only an input with an anchor has this count. The rule reads the final size of the output.
  *
  * A locked item with no placement stays at its input position for `no-overlap` and `in-container`. A locked item with no
  * `x` or no `y` in the input is a bad input. The rules skip it, as `packHard` of the contract does. `checkInput` finds it.
@@ -92,11 +104,10 @@ export function checkHard(
   options: ContainerTest = {},
 ): PackHard {
   const tol = tolerance.overlap;
-  const placements = new Map<string, Placement>();
-  for (const p of output.placements) if (!placements.has(p.id)) placements.set(p.id, p);
+  const { placements, breaks } = outputIds(input.items.map((i) => i.id), output);
   const overflow = new Set(output.overflow);
   let lockedKept = 0;
-  let complete = 0;
+  let complete = breaks.length;
 
   const boxes: Box[] = [];
   const ids: string[] = [];
@@ -183,5 +194,7 @@ export function checkHard(
     else if (ring !== undefined && disc !== undefined) outside += ringOutside({ schema: "layout-input/1", id: "check", container: ring, boxes: [disc] }, tol);
     else if (exact !== undefined && !rectInRegion(exact, inner({ l: box.l - inset, t: box.t - inset, r: box.r + inset, b: box.b + inset }, tol))) outside += 1;
   }
-  return { "no-overlap": overlaps, "in-container": outside, "locked-kept": lockedKept, complete };
+  const anchors = itemAnchors(input);
+  const kept = anchors.length === 0 ? {} : { "anchor-kept": anchorBreaks(input, output, anchors) };
+  return { "no-overlap": overlaps, "in-container": outside, "locked-kept": lockedKept, complete, ...kept };
 }

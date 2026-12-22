@@ -7,6 +7,7 @@ import { marginOf, turnItem, type Item, type PackInput, type PackOutput, type Pl
 import type { MaxRectsRule } from "./maxrects.ts";
 import { cellOf, outlineOf, rasterCover, wallsOf } from "./raster-nofit.ts";
 import { packWith } from "./registry.ts";
+import { settleShapes } from "./settle.ts";
 
 /** The options of `packNearRects`. */
 export interface NearRectsOptions {
@@ -22,6 +23,8 @@ export interface NearRectsOptions {
    * Thus the layout of `best` is not longer than the layout of `last` or of `bbox`.
    */
   keep?: "last" | "best";
+  /** `true` moves each placed shape up and left to the real touch after the search, with the collision engine. The default is `false`. */
+  settle?: boolean;
 }
 
 /** The rules of `maxrects` that `keep: "best"` tries, in their order. A tie keeps the first one. */
@@ -269,6 +272,7 @@ function packGroups(input: PackInput, groups: readonly Group[], cell: number, ru
  * - The member of `bbox`, `maxrects` with the rule `bl`, packs one box for each group: the true extent of its shapes, not its cells.
  * - Thus the grid costs nothing for a shape that joins no group, and an input with no join gives the layout of `bbox`.
  * - Disjoint covers keep the shapes of a group apart, and a box holds its shapes. Thus the output has no overlap.
+ * - With `settle`, each shape of the result then moves up and left to the real touch, past the box of its group.
  *
  * With `keep: "best"`, the member packs the groups of each round with each rule, and the fewest overflow shapes win, then the lowest bottom.
  *
@@ -308,10 +312,13 @@ export function packNearRects(input: PackInput, options: NearRectsOptions = {}):
     }
   }
   const { at, overflow, bottom, boxArea, groups } = best!;
-  const placements = input.items.flatMap((_, index) => at.get(index) ?? []);
+  const grouped = input.items.flatMap((_, index) => at.get(index) ?? []);
+  const settled = options.settle === true ? settleShapes(input, grouped) : undefined;
+  const placements = settled?.placements ?? grouped;
   const shapeArea = input.items.reduce((sum, item, index) => sum + (at.has(index) ? regionArea(outlineOf(item)) : 0), 0);
   const measures: Record<string, number> = { "pack.overflow": overflow.length, "near.cell": cell, "near.groups": groups, "near.boxFill": boxArea > 0 ? shapeArea / boxArea : 1 };
   if (keep === "best") Object.assign(measures, { "near.packs": packs, "near.round": bestRound, "near.rule": bestRule });
-  const size = { w: walls.x1 - walls.x0, h: input.container.fixed === "size" ? input.container.h! : bottom };
+  Object.assign(measures, settled?.measures);
+  const size = { w: walls.x1 - walls.x0, h: input.container.fixed === "size" ? input.container.h! : settled?.bottom ?? bottom };
   return { placements, overflow: overflow.sort(), size, moved: [], trace: [{ id: NEAR_RECTS_STAGE, measures }] };
 }

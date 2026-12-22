@@ -10,6 +10,7 @@ import { LEARNED_ORDER_SAMPLES, packLearnedOrder, type LearnedOrderOptions } fro
 import { packNearRects, type NearRectsOptions } from "./near-rects.ts";
 import { packPhi, PHI_DEFAULT_STARTS, type PhiOptions } from "./phi-nlp.ts";
 import { packRasterNofit, type RasterNofitOptions } from "./raster-nofit.ts";
+import { itemAnchors } from "./anchors.ts";
 import { packSideAnchors, type SideAnchor, type SideAnchorOptions } from "./side-anchors.ts";
 import { shelfBreaks, shelfBreaksRefusal } from "./shelf-breaks.ts";
 import { shelfOnline, shelfOnlineRefusal, type ShelfOnlineOptions } from "./shelf-online.ts";
@@ -362,7 +363,7 @@ export const treemapStrategy: Strategy<TreemapStrategyOptions> = {
 
 /** The options of the strategy `side-anchors`. */
 export interface SideAnchorStrategyOptions extends Omit<SideAnchorOptions, "seed"> {
-  /** The anchors of named items. */
+  /** The anchors of named items. The default is the `anchor` field of each item. */
   readonly anchors?: readonly SideAnchor[];
   /** One anchor for the first item of the input. An entry of the bench uses it, because an entry cannot name the items of each input. */
   readonly first?: Omit<SideAnchor, "id">;
@@ -378,7 +379,7 @@ export const sideAnchorsStrategy: Strategy<SideAnchorStrategyOptions> = {
   deterministic: true,
   pack(input: PackInput, options: SideAnchorStrategyOptions, context: PackContext): PackOutput {
     assertSupported(sideAnchorsStrategy.supports, input);
-    const { anchors = [], first, ...rest } = options;
+    const { anchors = itemAnchors(input), first, ...rest } = options;
     const head = input.items[0];
     const all = first === undefined || head === undefined ? anchors : [...anchors, { ...first, id: head.id }];
     return refusing(() => packSideAnchors(input, all, { seed: context.seed, ...rest }).output);

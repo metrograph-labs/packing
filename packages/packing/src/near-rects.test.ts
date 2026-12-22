@@ -154,6 +154,19 @@ describe("packNearRects", () => {
     }
   });
 
+  it("settles the layout that keep best gives, and no layout gets longer", () => {
+    for (let seed = 0; seed < 6; seed++) {
+      const input = rasterFamily(seed, 14);
+      const best = packNearRects(input, { seed, keep: "best" });
+      const settled = packNearRects(input, { seed, keep: "best", settle: true });
+      expect(settled.size.h).toBeLessThanOrEqual(best.size.h);
+      expect(crossingPairs(input, settled)).toBe(0);
+      const measures = settled.trace![0]!.measures;
+      expect(measures).toMatchObject(best.trace![0]!.measures!);
+      expect(measures).toHaveProperty(["settle.moves"]);
+    }
+  });
+
   it("gives the default layout with keep last", () => {
     const input = rasterFamily(5, 24);
     expect(JSON.stringify(packNearRects(input, { keep: "last" }))).toBe(JSON.stringify(packNearRects(input)));

@@ -2315,6 +2315,11 @@
             "best"
           ],
           "default": "last"
+        },
+        "settle": {
+          "type": "boolean",
+          "describe": "This option moves each placed shape up and left to the real touch after the search.",
+          "default": false
         }
       }
     },
@@ -2541,7 +2546,7 @@
           }
         }
       ],
-      "fingerprint": "a28d44cc8b58642c",
+      "fingerprint": "59a51204555560e2",
       "options": {
         "starts": {
           "type": "integer",
@@ -3011,6 +3016,11 @@
             "reason": "derived",
             "describe": "Without a seed, the strategy uses the seed of the call."
           }
+        },
+        "settle": {
+          "type": "boolean",
+          "describe": "This option moves each placed shape up and left to the real touch after the search.",
+          "default": false
         }
       }
     },
