@@ -301,7 +301,8 @@ describe("the strategy catalog (k144)", () => {
     // Roadmap item k100 adds the strategy circle-threshold. Before k100 the count was 44.
     // Roadmap item k99 adds the strategy phi-nlp. Before k99 the count was 45.
     // Roadmap item k84 adds the strategy maxrects-evolved. Before k84 the count was 46.
-    expect(strategyCatalog.strategies).toHaveLength(47);
+    // Roadmap item k89 adds the strategy learned-order. Before k89 the count was 47.
+    expect(strategyCatalog.strategies).toHaveLength(48);
     for (const s of allStrategies) {
       const entry = entries.get(s.id)!;
       expect({ family: entry.family, kind: entry.kind, supports: entry.supports, deterministic: entry.deterministic }, s.id).toEqual({ family: s.family, kind: s.kind, supports: s.supports, deterministic: s.deterministic });
@@ -319,7 +320,7 @@ describe("the strategy catalog (k144)", () => {
   it("takes each limit that it states, and refuses past it", () => {
     const many = (n: number): Item[] => Array.from({ length: n }, (_, i) => ({ id: `i${i}`, w: 1, h: 1 }));
     const strip = (list: Item[]): PackInput => ({ container: { w: 8, fixed: "width" }, items: list });
-    for (const key of ["binary-height", "near-rects", "phi-nlp", "raster-nofit"]) {
+    for (const key of ["binary-height", "learned-order", "near-rects", "phi-nlp", "raster-nofit"]) {
       expect(() => packWith(key, strip(many(STANDALONE_MAX_ITEMS + 1))), key).toThrow(UnsupportedCell);
     }
     expect(() => packWith("width-reduction", { container: { fixed: "none" }, items: many(STANDALONE_MAX_ITEMS + 1) })).toThrow(UnsupportedCell);

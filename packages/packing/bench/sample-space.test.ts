@@ -178,17 +178,18 @@ describe("the counts of the configs", () => {
     // Roadmap item k27 adds the pivots middle and size of the standalone placement treemap: 2 configs. Before them the base count was 204783.
     // Roadmap item k211 adds the standalone placements shelf-split-fit, shelf-floor-ceiling and shelf-knapsack with 1 config each. Before k211 the count was 1411.
     // The 3 packers of the corner places (k211) have 1 config each. Before them the count was 1414.
-    // Roadmap item k213 adds the stage refine with 4 passes. Each of the 2460 standalone configs has 5 forms.
+    // Roadmap item k213 adds the stage refine with 4 passes. Each of the 2716 standalone configs has 5 forms.
     // Roadmap item k88 adds the standalone placement five-block with 3 configs. Before k88 the count was 1417.
     // Roadmap item k87 adds the standalone placement width-reduction with 768 configs. Before k87 the count was 1420.
     // Roadmap item k86 adds the standalone placement global-place with 12 configs. Before k86 the count was 2188.
     // Roadmap item k99 adds the standalone placement phi-nlp with 256 configs: the starts 1 to 256. Before k99 the count was 2200.
     // The methods hilbert and moore of treemap (k27) add 2 configs. Before them the count was 2456, with the 1417 configs above, five-block, width-reduction, global-place and phi-nlp.
     // Roadmap item k84 adds the standalone placement maxrects-evolved with 2 configs. Before k84 the count was 2458.
+    // Roadmap item k89 adds the standalone placement learned-order with 256 configs: the samples 1 to 256. Before k89 the count was 2460.
     const placements = 1 + SKYLINE_RULES.length * 4 + (1 + SHELF_FITS.length) + MAXRECTS_RULES.length * 4 + GUILLOTINE_CHOICES.length * GUILLOTINE_SPLITS.length * 4 + BOTTOM_LEFT_RULES.length + BEST_FIT_SIDES.length;
     // Roadmap item k213 adds the optional stage compact with 3 options. Each config but those of hole-degree and circle-quasi-physical has 4 forms. Before k213 the base count was that of one form.
     const circleOnly = BigInt(HOLE_DEGREE_MAX_STEPS + 1 + 2 * 1025);
-    expect(counts.base).toBe(4n * BigInt((SORT_ORDERS.length + GRAPH_ORDERS.length + BIN_ORDERS.length) * 181 * placements + SORT_ORDERS.length * 64 + 5 * 2460) + circleOnly);
+    expect(counts.base).toBe(4n * BigInt((SORT_ORDERS.length + GRAPH_ORDERS.length + BIN_ORDERS.length) * 181 * placements + SORT_ORDERS.length * 64 + 5 * 2716) + circleOnly);
     expect(counts.meta.map((m) => m.option.id)).toEqual(["portfolio", "cell-portfolio", "select", "aspect-fit", "restarts", "bbox", "ruin-recreate", "overlap-min", "anneal", "genetic", "tabu", "climb", "threshold", "record", "late", "relax", "relax-pull", "force", "side-anchors"]);
     expect(counts.meta.find((m) => m.option.id === "cell-portfolio")!.lists).toBe(1n);
   });
@@ -472,7 +473,7 @@ describe("the range of pack.gap on sampled pairs (k118)", () => {
 
 describe("the strata of k115", () => {
   // Roadmap item k212 adds the 4 strata of the walks.
-  it("gives 56 strata of packSpace, and their counts sum to the count of the space", () => {
+  it("gives 57 strata of packSpace, and their counts sum to the count of the space", () => {
     const counts = spaceCounts(packSpace);
     const strata = strataOf(packSpace, counts);
     expect(strata.map((s) => s.id)).toEqual([
@@ -506,6 +507,7 @@ describe("the strata of k115", () => {
       "near-rects:1",
       "phi-nlp:1",
       "raster-nofit:1",
+      "learned-order:1",
       "masonry:1",
       "treemap:1",
       "portfolio:2",
@@ -613,6 +615,7 @@ describe("the strata of k115", () => {
     // The stratum shelf-online:1 of k30 moves the draws of the seed. Before k30, exact-strip:1 got no pair and masonry:1 got 1 pair.
     // The 3 strata of k211 and the pivots of k27 move the draws of the seed again: exact-strip:1 gets no pair, and masonry:1 and treemap:1 get 1 pair each.
     // The stratum phi-nlp:1 of k99 moves the draws again: masonry:1 gets no pair too.
+    // The stratum learned-order:1 of k89 moves the draws again: masonry:1 gets 1 pair, and treemap:1 gets no pair.
     // The sample is small, and a miss tries only 10 inputs: the full test is slow on the CI runner.
     // The 3 strata of the corner places (k211) move the draws again. Before them, only exact-strip:1 of the rectangle strata got no pair.
     // The stage refine of k213 moves the draws again. Before it, corner-points:1, exact-strip:1 and binary-height:1 got no pair.
@@ -648,7 +651,7 @@ describe("the strata of k115", () => {
     const at = strata.indexOf("hole-degree:1");
     const tries = 60;
     // Roadmap item k142: a standalone stratum accepts few inputs, so it draws many. The stratum of circle-threshold (k100) accepts no input. This test counts only the draws of hole-degree:1.
-    const outside = new Set<string | null>(["circle-threshold", "sleator", "shelf-breaks", "shelf-online", "shelf-split-fit", "shelf-floor-ceiling", "shelf-knapsack", "corner-points", "extreme-points", "skyline-score", "five-block", "width-reduction", "global-place", "maxrects-evolved", "beam", "exact-strip", "binary-height", "near-rects", "phi-nlp", "raster-nofit", "masonry", "treemap"]);
+    const outside = new Set<string | null>(["circle-threshold", "sleator", "shelf-breaks", "shelf-online", "shelf-split-fit", "shelf-floor-ceiling", "shelf-knapsack", "corner-points", "extreme-points", "skyline-score", "five-block", "width-reduction", "global-place", "maxrects-evolved", "beam", "exact-strip", "binary-height", "near-rects", "phi-nlp", "raster-nofit", "learned-order", "masonry", "treemap"]);
     const space = {
       ...packSpace,
       stages: packSpace.stages.filter((s) => s.name !== "combine").map((s) => ({ ...s, options: s.options.filter((o) => !(s.name === "placement" && outside.has(o.id))) })),

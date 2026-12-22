@@ -116,6 +116,7 @@ describe("the word of a skip", () => {
     // Roadmap item k99 adds the entry phi-nlp. It has the same 2 skips, so 95 pairs become 97.
     // The entries treemap-hilbert and treemap-moore (k27) add 10 skips with the word "other algorithm", so 97 pairs become 107.
     // Roadmap item k84 adds the entry maxrects-evolved. It has 2 skips, each with the word "composition", so 107 pairs become 109.
-    expect(counts).toEqual({ pairs: 109, done: 8, composition: 54, other: 45, meaning: 2 });
+    // Roadmap item k89 adds the entry learned-order. It has 2 skips, each with the word "composition", so 109 pairs become 111.
+    expect(counts).toEqual({ pairs: 111, done: 8, composition: 56, other: 45, meaning: 2 });
   });
 });

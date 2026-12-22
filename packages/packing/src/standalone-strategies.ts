@@ -8,6 +8,7 @@ import { cornerPoints, extremePoints, skylineScore } from "./corner-places.ts";
 import { exactStrip, exactStripRefusal, type ExactStripOptions } from "./exact-strip.ts";
 import { FIVE_BLOCK_NODE_LIMIT, fiveBlockRefusal, packFiveBlock, type FiveBlockOptions } from "./five-block.ts";
 import { columnsLinearPartition, masonryLpt, masonryShortest, type MasonryOptions } from "./masonry.ts";
+import { LEARNED_ORDER_SAMPLES, packLearnedOrder, type LearnedOrderOptions } from "./learned-order.ts";
 import { packNearRects, type NearRectsOptions } from "./near-rects.ts";
 import { packPhi, PHI_DEFAULT_STARTS, type PhiOptions } from "./phi-nlp.ts";
 import { packRasterNofit, type RasterNofitOptions } from "./raster-nofit.ts";
@@ -35,7 +36,7 @@ import {
   type TreemapLayout,
 } from "./treemap.ts";
 
-/** The largest count of items that `binary-height`, `width-reduction`, `near-rects`, `phi-nlp` and `raster-nofit` take. Their search time grows fast with the count. */
+/** The largest count of items that `binary-height`, `width-reduction`, `learned-order`, `near-rects`, `phi-nlp` and `raster-nofit` take. Their search time grows fast with the count. */
 export const STANDALONE_MAX_ITEMS = 256;
 
 /** The node limit of the strategy `exact-strip`. The function `exactStrip` has a higher limit of its own. */
@@ -298,6 +299,21 @@ export const nearRectsStrategy: Strategy<NearRectsOptions> = {
   },
 };
 
+/** The strategy `learned-order`: `packLearnedOrder` of roadmap item k89. A trained network gives the orders of a bottom-left packer. */
+export const learnedOrderStrategy: Strategy<LearnedOrderOptions> = {
+  id: "learned-order",
+  family: "learned-order",
+  catalog: ["learn-order-pointer"],
+  supports: /* @__PURE__ */ cells({ containerSize: ["fixed", "freeHeight"] }),
+  defaults: { samples: LEARNED_ORDER_SAMPLES },
+  deterministic: true,
+  pack(input: PackInput, options: LearnedOrderOptions, context: PackContext): PackOutput {
+    assertSupported(learnedOrderStrategy.supports, input);
+    assertCount(input);
+    return refusing(() => packLearnedOrder(input, { seed: context.seed, ...options }));
+  },
+};
+
 /** The strategy `phi-nlp`: `packPhi` of roadmap item k99. It solves a nonlinear program on the phi-functions of the shapes. */
 export const phiNlpStrategy: Strategy<PhiOptions> = {
   id: "phi-nlp",
@@ -445,4 +461,4 @@ export const sideAnchorsStrategy: Strategy<SideAnchorStrategyOptions> = {
 /**
  * The single strategies that a bench entry reaches by id. Each corpus run skips the cells that a strategy does not support.
  */
-export const standaloneStrategies: readonly Strategy[] = /* @__PURE__ */ Object.freeze([sleatorStrategy, shelfBreaksStrategy, shelfOnlineStrategy, shelfSplitFitStrategy, shelfFloorCeilingStrategy, shelfKnapsackStrategy, cornerPointsStrategy, extremePointsStrategy, skylineScoreStrategy, fiveBlockStrategy, widthReductionStrategy, globalPlaceStrategy, maxRectsEvolvedStrategy, beamStrategy, exactStripStrategy, binaryHeightStrategy, nearRectsStrategy, phiNlpStrategy, rasterNofitStrategy, masonryStrategy, treemapStrategy] as Strategy[]);
+export const standaloneStrategies: readonly Strategy[] = /* @__PURE__ */ Object.freeze([sleatorStrategy, shelfBreaksStrategy, shelfOnlineStrategy, shelfSplitFitStrategy, shelfFloorCeilingStrategy, shelfKnapsackStrategy, cornerPointsStrategy, extremePointsStrategy, skylineScoreStrategy, fiveBlockStrategy, widthReductionStrategy, globalPlaceStrategy, maxRectsEvolvedStrategy, beamStrategy, exactStripStrategy, binaryHeightStrategy, learnedOrderStrategy, nearRectsStrategy, phiNlpStrategy, rasterNofitStrategy, masonryStrategy, treemapStrategy] as Strategy[]);

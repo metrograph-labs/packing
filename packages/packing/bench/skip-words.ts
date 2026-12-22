@@ -44,6 +44,7 @@ export const SKIP_ROWS: readonly SkipRow[] = [
       "extreme-points",
       "force-rows",
       "force-skyline-bl-waste",
+      "learned-order",
       "near-rects",
       "overlap-min-maxrects-bl-k8192",
       "overlap-min-skyline-k8192",

@@ -2,8 +2,8 @@
 // above 0 when they are apart, 0 when they touch and below 0 when they overlap (Chernov 2010, Stoyan 2015). The forms here are
 // normalized: a value of `g` or more also proves a distance of `g` or more. Each form comes from the convex pieces of the shapes.
 
-import { boundsOf, convexCorners } from "@mark1russell7/layout-contract";
 import type { Region } from "./contract.ts";
+import { convexParts } from "./convex.ts";
 
 /** A point of a ring. */
 type Spot = readonly [number, number];
@@ -23,82 +23,6 @@ export type PiecePhi = (dx: number, dy: number, out: PhiValue) => void;
 
 /** The half counts of the rational points on a quarter of a circle. Each point is exact to the rounding on each platform. */
 const QUARTER = 6;
-
-/** The share of the area of two pieces that their join can add. It is only for the rounding. */
-const JOIN = 1e-12;
-
-/** This function gives two times the signed area of a ring. */
-function doubleArea(ring: readonly Spot[]): number {
-  let sum = 0;
-  for (let i = 0; i < ring.length; i++) {
-    const [x, y] = ring[i]!;
-    const [nx, ny] = ring[(i + 1) % ring.length]!;
-    sum += x * ny - nx * y;
-  }
-  return sum;
-}
-
-/** This function gives the convex hull of some points, with no point inside a side. Its area is positive by the shoelace rule. */
-function hullOf(points: readonly Spot[]): Spot[] {
-  const sorted = points.toSorted((a, b) => a[0] - b[0] || a[1] - b[1]);
-  const half = (list: readonly Spot[]): Spot[] => {
-    const out: Spot[] = [];
-    for (const p of list) {
-      while (out.length > 1) {
-        const [ax, ay] = out.at(-2)!;
-        const [bx, by] = out.at(-1)!;
-        if ((bx - ax) * (p[1] - ay) - (by - ay) * (p[0] - ax) > 0) break;
-        out.pop();
-      }
-      out.push(p);
-    }
-    return out.slice(0, -1);
-  };
-  return [...half(sorted), ...half(sorted.toReversed())];
-}
-
-/** This function cuts a polygon with holes into trapezoids at the height of each corner, by the even-odd rule of the contract. */
-function trapezoids(rings: readonly (readonly Spot[])[]): Spot[][] {
-  const sides = rings.flatMap((ring) =>
-    ring.map((a, i) => {
-      const b = ring[(i + 1) % ring.length]!;
-      return a[1] <= b[1] ? { a, b } : { a: b, b: a };
-    }),
-  );
-  const xAt = ({ a, b }: { a: Spot; b: Spot }, y: number): number => (y === a[1] ? a[0] : y === b[1] ? b[0] : a[0] + ((y - a[1]) / (b[1] - a[1])) * (b[0] - a[0]));
-  const lines = [...new Set(rings.flatMap((ring) => ring.map((p) => p[1])))].sort((p, q) => p - q);
-  const out: Spot[][] = [];
-  for (let k = 0; k + 1 < lines.length; k++) {
-    const top = lines[k]!;
-    const bottom = lines[k + 1]!;
-    const across = sides
-      .filter(({ a, b }) => a[1] <= top && b[1] >= bottom)
-      .map((s) => [xAt(s, top), xAt(s, bottom)] as const)
-      .sort((p, q) => p[0] + p[1] - (q[0] + q[1]));
-    for (let i = 0; i + 1 < across.length; i += 2) {
-      const [l, r] = [across[i]!, across[i + 1]!];
-      const ring = hullOf([[l[0], top], [r[0], top], [r[1], bottom], [l[1], bottom]]);
-      if (ring.length > 2 && doubleArea(ring) > 0) out.push(ring);
-    }
-  }
-  return out;
-}
-
-/** This function joins rings while their hull has no more area than the two rings. Thus each joined ring is convex, and the union stays. */
-function joined(rings: readonly Spot[][]): Spot[][] {
-  const out = rings.slice();
-  for (let i = 0; i < out.length; i++) {
-    for (let j = i + 1; j < out.length; j++) {
-      const hull = hullOf([...out[i]!, ...out[j]!]);
-      const area = doubleArea(out[i]!) + doubleArea(out[j]!);
-      if (doubleArea(hull) > area * (1 + JOIN)) continue;
-      out[i] = hull;
-      out.splice(j, 1);
-      j = i;
-    }
-  }
-  return out;
-}
 
 /** This function gives a polygon around an ellipse. Each side touches the ellipse, and no step uses an angle, so each platform gives the same bytes. */
 function aroundEllipse(cx: number, cy: number, rx: number, ry: number): Spot[] {
@@ -120,17 +44,14 @@ function aroundEllipse(cx: number, cy: number, rx: number, ry: number): Spot[] {
  * This function gives the convex pieces of a region. Their union is the region, and an ellipse gets a polygon of 24 sides around it.
  *
  * - A circle gives a disc. A rectangle, an ellipse and a convex polygon give one ring.
- * - A concave polygon or a polygon with holes gives trapezoids, joined while the join is convex.
+ * - A concave polygon or a polygon with holes gives the parts of `convexParts`.
  * - A region with no area gives no piece.
  */
 export function phiPieces(region: Region): PhiPiece[] {
   if (region.kind === "circle") return region.r > 0 ? [{ kind: "disc", x: region.cx, y: region.cy, r: region.r }] : [];
-  const b = boundsOf(region);
-  if (!(b.w > 0 && b.h > 0)) return [];
-  if (region.kind === "ellipse") return [{ kind: "ring", points: aroundEllipse(region.cx, region.cy, region.rx, region.ry) }];
-  const convex = convexCorners(region);
-  const rings = convex !== undefined ? [hullOf(convex)] : region.kind === "polygon" ? joined(trapezoids([region.points, ...(region.holes ?? [])])) : [];
-  return rings.map((points): PhiPiece => ({ kind: "ring", points }));
+  // The ellipse of `convexParts` uses angles, so its last bits can differ between platforms.
+  if (region.kind === "ellipse") return region.rx > 0 && region.ry > 0 ? [{ kind: "ring", points: aroundEllipse(region.cx, region.cy, region.rx, region.ry) }] : [];
+  return convexParts(region).map((points): PhiPiece => ({ kind: "ring", points }));
 }
 
 /** This function gives the unit normals of a ring that go out, as `nx`, `ny` and the largest product of the ring with the normal. */

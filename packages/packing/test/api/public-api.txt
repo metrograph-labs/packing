@@ -664,6 +664,7 @@ packGlobalPlace: build/index.d.ts#packGlobalPlace
 packGroups: build/index.d.ts#packGroups
 packGroupsRefusal: build/index.d.ts#packGroupsRefusal
 packGuillotine: build/layout-strategy.d.ts#packGuillotine
+packLearnedOrder: build/index.d.ts#packLearnedOrder
 packMaxRects: build/layout-strategy.d.ts#packMaxRects
 packMaxRectsEvolved: build/index.d.ts#packMaxRectsEvolved
 packMovable: build/index.d.ts#packMovable
@@ -2093,6 +2094,7 @@ interface NearRectsOptions {
   cell?: number;
   rounds?: number;
   seed?: number;
+  keep?: "last" | "best";
   settle?: boolean;
   keep?: "last" | "best";
 }

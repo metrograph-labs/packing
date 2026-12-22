@@ -35,6 +35,7 @@ import { HOLE_DEGREE_MAX_STEPS, type HoleDegreeStrategyOptions } from "./hole-de
 import type { GuillotineStrategyOptions, LayoutStrategyOptions, MaxRectsStrategyOptions, SkylineStrategyOptions } from "./layout-strategy.ts";
 import { MAXRECTS_RULES } from "./maxrects.ts";
 import { OUTPUT_READ_VERSION, OUTPUT_SOURCE, STRATEGY_OUTPUT, type GridCount, type OutputRead } from "./strategy-output.ts";
+import type { LearnedOrderOptions } from "./learned-order.ts";
 import type { NearRectsOptions } from "./near-rects.ts";
 import { BIN_ORDERS, GRAPH_ORDERS, SORT_ORDERS } from "./order.ts";
 import type { AnnealStrategyOptions, GeneticStrategyOptions, TabuStrategyOptions, WalkStrategyOptions } from "./order-search.ts";
@@ -384,6 +385,10 @@ const SCHEMAS: Readonly<Record<string, Readonly<Record<string, AnyOption>>>> = {
     keep: { type: "enum", describe: "The layout to give: the one after the last round, or the shortest one of each round and rule.", values: ["last", "best"], default: "last" },
     settle: SETTLE,
   } satisfies OptionSchema<NearRectsOptions>,
+  "learned-order": {
+    samples: { type: "integer", describe: "The count of the orders that the decoder packs. The first one takes the best score at each step.", min: 1, max: 1024, scale: "log" },
+    seed: SEED,
+  } satisfies OptionSchema<LearnedOrderOptions>,
   "phi-nlp": {
     starts: { type: "integer", describe: "The count of the starts of the nonlinear program.", min: 1, max: 1024, scale: "log" },
     seed: SEED,
@@ -462,6 +467,7 @@ const DESCRIBES: Readonly<Record<string, string>> = {
   "exact-strip": "This strategy searches a small strip until it proves the smallest height.",
   "binary-height": "This strategy does a binary search of the height with a seeded search of orders.",
   "near-rects": "This strategy joins shapes into near rectangles, then it packs the groups.",
+  "learned-order": "This strategy packs the orders of a trained pointer network with a bottom-left packer.",
   "phi-nlp": "This strategy solves a nonlinear program on the phi-functions of the shapes from many starts.",
   "raster-nofit": "This strategy puts shapes on a grid, and it searches the orders of the items.",
   masonry: "This strategy puts each box in a column, for a layout of equal columns.",
@@ -483,6 +489,7 @@ const LIMITS: Readonly<Record<string, Readonly<Record<string, CatalogLimit>>>> =
   "binary-height": STANDALONE_LIMIT,
   "width-reduction": STANDALONE_LIMIT,
   "near-rects": STANDALONE_LIMIT,
+  "learned-order": STANDALONE_LIMIT,
   "phi-nlp": STANDALONE_LIMIT,
   "raster-nofit": STANDALONE_LIMIT,
 };

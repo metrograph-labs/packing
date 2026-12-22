@@ -36,6 +36,7 @@ import { WIDTH_REDUCTION_TRIALS, WIDTH_REDUCTION_WIDTHS, type WidthReductionOpti
 import { FIVE_BLOCK_NODE_LIMIT, type FiveBlockOptions } from "./five-block.ts";
 import { HOLE_DEGREE_MAX_STEPS, type HoleDegreeStrategyOptions } from "./hole-degree.ts";
 import type { NearRectsOptions } from "./near-rects.ts";
+import { LEARNED_ORDER_SAMPLES, type LearnedOrderOptions } from "./learned-order.ts";
 import { PHI_DEFAULT_STARTS, type PhiOptions } from "./phi-nlp.ts";
 import type { RasterNofitOptions } from "./raster-nofit.ts";
 import type { PackInput, PackOutput } from "./contract.ts";
@@ -196,7 +197,7 @@ function walkParams(accept: (typeof WALK_ACCEPTS)[number]): readonly SpaceParam[
  * The placements of the standalone strategies of roadmap item k142. Each one goes with the order `input` and the size search `none`, because it does its own search.
  * A composite finds only a member of the registry, so `packConfig` refuses a composite with one of these members.
  */
-const STANDALONE_PLACEMENTS: readonly string[] = ["sleator", "shelf-breaks", "shelf-online", "shelf-split-fit", "shelf-floor-ceiling", "shelf-knapsack", "corner-points", "extreme-points", "skyline-score", "five-block", "width-reduction", "global-place", "maxrects-evolved", "beam", "exact-strip", "binary-height", "near-rects", "phi-nlp", "raster-nofit", "masonry", "treemap"];
+const STANDALONE_PLACEMENTS: readonly string[] = ["sleator", "shelf-breaks", "shelf-online", "shelf-split-fit", "shelf-floor-ceiling", "shelf-knapsack", "corner-points", "extreme-points", "skyline-score", "five-block", "width-reduction", "global-place", "maxrects-evolved", "beam", "exact-strip", "binary-height", "near-rects", "phi-nlp", "raster-nofit", "learned-order", "masonry", "treemap"];
 
 /** The values of the param `widths` of `width-reduction`. The largest value is the default of the strategy. */
 const WIDTH_REDUCTION_COUNTS: readonly number[] = [24, 48, WIDTH_REDUCTION_WIDTHS];
@@ -394,6 +395,7 @@ const STAGES: readonly SpaceStage[] = [
       { id: "near-rects", params: [{ name: "rounds", kind: "int", min: 0, max: 4, default: 2 }], supports: OUTLINES },
       { id: "phi-nlp", params: [{ name: "starts", kind: "int", min: 1, max: 256, scale: "log", default: PHI_DEFAULT_STARTS }], supports: OUTLINES },
       { id: "raster-nofit", params: [{ name: "trials", kind: "int", min: 1, max: 256, scale: "log", default: 64 }], supports: OUTLINES },
+      { id: "learned-order", params: [{ name: "samples", kind: "int", min: 1, max: 256, scale: "log", default: LEARNED_ORDER_SAMPLES }], supports: RECT_ONLY },
       {
         id: "masonry",
         params: [
@@ -494,6 +496,7 @@ const SINGLE: Readonly<Record<string, StrategyConfig>> = {
   "exact-strip": baseConfig("exact-strip"),
   "binary-height": baseConfig("binary-height"),
   "near-rects": baseConfig("near-rects"),
+  "learned-order": baseConfig("learned-order"),
   "phi-nlp": baseConfig("phi-nlp"),
   "raster-nofit": baseConfig("raster-nofit"),
   masonry: baseConfig("masonry"),
@@ -781,6 +784,7 @@ export const PACK_SPACE_OPTIONS: Readonly<Record<string, Readonly<Record<string,
   "exact-strip": { nodeLimit: "placement.exact-strip.nodeLimit" } satisfies Places<ExactStripOptions>,
   "binary-height": { trials: "placement.binary-height.trials", seed: null, precision: null } satisfies Places<BinaryHeightOptions>,
   "near-rects": { rounds: "placement.near-rects.rounds", cell: null, seed: null, keep: null, settle: null } satisfies Places<NearRectsOptions>,
+  "learned-order": { samples: "placement.learned-order.samples", seed: null } satisfies Places<LearnedOrderOptions>,
   "phi-nlp": { starts: "placement.phi-nlp.starts", seed: null } satisfies Places<PhiOptions>,
   "raster-nofit": { trials: "placement.raster-nofit.trials", cell: null, seed: null, settle: null } satisfies Places<RasterNofitOptions>,
   masonry: { method: "placement.masonry.method", columns: "placement.masonry.columns", columnWidth: null } satisfies Places<MasonryStrategyOptions>,
@@ -828,6 +832,7 @@ export const PACK_SPACE_LEFT_OUT: Readonly<Record<string, string>> = Object.free
   "near-rects.cell": CELL_OF_INPUT,
   "near-rects.settle": SETTLE_LATER,
   "near-rects.keep": "It picks the shortest layout of other points. A param adds configs with the same kinds of layout.",
+  "learned-order.seed": SEED_ARGUMENT,
   "phi-nlp.seed": SEED_ARGUMENT,
   "raster-nofit.seed": SEED_ARGUMENT,
   "raster-nofit.cell": CELL_OF_INPUT,

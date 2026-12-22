@@ -2200,7 +2200,7 @@ A phi-function of two shapes reads the move of the second shape. It is above 0 w
 | Ring and ring | The largest separation over the normals of the two rings. |
 
 - `phiPieces` cuts a shape into convex pieces. A circle stays a disc, and a rectangle or a convex polygon stays one ring.
-- A concave polygon or a polygon with holes becomes trapezoids, and two trapezoids join when their hull adds no area.
+- A concave polygon or a polygon with holes gives the parts of `convexParts`, the cut that the collision engine also uses.
 - An ellipse becomes a polygon of 24 sides around it. The points are rational, so the code has no trigonometry.
 - The phi-function of two shapes is the least value over their pairs of pieces. It also gives the gradient.
 
@@ -2219,6 +2219,28 @@ A phi-function of two shapes reads the move of the second shape. It is above 0 w
 - The trace stage `phi-nlp` has the measures `phi.starts`, `phi.solved`, `phi.kept`, `phi.evals` and `pack.overflow`.
 
 `docs/BENCH.md`, "Phi-functions", has the measures.
+
+## The learned order
+
+Roadmap item `k89` (idea R20 of the survey, catalog row `learn-order-pointer`) adds `packLearnedOrder`. The strategy is `learned-order`. No default uses it.
+
+A pointer network gives the order of the items, and `maxrects` with the rule `bl` places them in that order (Vinyals 2015, Bello 2016, Hu 2017).
+
+1. Each item gives 6 numbers. They are its sides over the strip width, its sides and its area over the largest one, and its short side over its long side.
+2. The encoder has two layers. The second layer also reads the mean of all items.
+3. At each step, a query reads the last item, the mean of the items that wait, and the width that is free in the row.
+4. The score of each item that waits comes from the query and from the item. The first order takes the item with the largest score.
+5. Each next order draws the items by their scores. The lowest layout of the 16 orders wins.
+
+- `src/pointer-weights.ts` has the weights of width 16: 1,222 numbers, with one character for each. The file names the training.
+- The code uses the four operations and comparisons only. A draw gets its chances from repeated products, not from `Math.exp`. Thus the output has the same bytes on each computer.
+- `samples` is the count of the orders, and `seed` is the seed of the draws. No clock changes the output.
+- The network costs `O(n^2)` multiplications for each order. The trace stage `learned-order` has the counts `order.parameters`, `order.operations`, `order.packs`, `order.kept` and `pack.overflow`.
+- The training had strips of 200 items or fewer and no turns. The strategy refuses more than 256 items.
+- Use it for strips of 60 items or fewer. On larger strips, `restarts` and the best of the sort orders are lower.
+- In a container of fixed size, the network is a weak choice. It takes a high item first, and that item can leave no space for the others.
+
+`docs/BENCH.md`, "The learned order", has the training and the measures.
 
 ## Masonry and columns
 
@@ -2643,6 +2665,7 @@ The registry does not hold these strategies. `strategy`, `packWith` and `allStra
 | `near-rects` | `packNearRects` | `near-rects` | `single` | `fixed`, `freeHeight` | `rect`, `polygon`, `circle`, `mixed` |
 | `phi-nlp` | `packPhi` | `phi-nlp` | `single` | `fixed`, `freeHeight` | `rect`, `polygon`, `circle`, `mixed` |
 | `raster-nofit` | `packRasterNofit` | `raster-nofit` | `single` | `fixed`, `freeHeight` | `rect`, `polygon`, `circle`, `mixed` |
+| `learned-order` | `packLearnedOrder` | `learned-order` | `single` | `fixed`, `freeHeight` | `rect` |
 | `masonry` | `masonryShortest`, `masonryLpt`, `columnsLinearPartition` | `masonry` | `single` | `freeAspect`, `freeArea` | `rect` |
 | `treemap` | `treemapPack` | `treemap` | `single` | `freeAspect`, `freeArea` | `rect` |
 | `side-anchors` | `packSideAnchors` | `side-anchors` | `composite` | `fixed`, `freeHeight`, `freeWidth` | `rect` |
@@ -2650,7 +2673,7 @@ The registry does not hold these strategies. `strategy`, `packWith` and `allStra
 - The option `method` of `masonry` picks one of its three functions. The option `method` of `treemap` picks one of its seven layouts. The methods `hilbert` and `moore` put the items in the input order along a curve (Tak 2013).
 - `beam` has no catalog row. The first slice is neither the filtered search of Chen 2025 nor the parallel search of Wen 2025.
 - `exact-strip` has a limit of 100,000 nodes, and `binary-height` has 32 trials. The functions have higher defaults. These strategies take less time in a bench or on a page.
-- `binary-height`, `width-reduction`, `near-rects`, `phi-nlp` and `raster-nofit` refuse more than 256 items, because the time of their search grows fast with the count.
+- `binary-height`, `width-reduction`, `near-rects`, `phi-nlp`, `raster-nofit` and `learned-order` refuse more than 256 items, because the time of their search grows fast with the count.
 - A refusal of a function becomes an `UnsupportedCell` with the dimension `containerSize` and the value `refused`. The taxonomy has no dimension for the reason. The message tells it.
 - The option `first` of `side-anchors` anchors the first item. An entry of the bench uses it, because an entry cannot name the items of each input. With no anchor, the strategy gives the layout of its member.
 
@@ -2696,6 +2719,7 @@ Roadmap item k142 gives each strategy of this section a point in `packSpace`. Th
 | `near-rects` | `placement` | `rounds` | 0 to 4 | 2 |
 | `phi-nlp` | `placement` | `starts` | 1 to 256, log scale | 32 |
 | `raster-nofit` | `placement` | `trials` | 1 to 256, log scale | 64 |
+| `learned-order` | `placement` | `samples` | 1 to 256, log scale | 16 |
 | `masonry` | `placement` | `method`, `columns` | 3 methods, 1 to 16 | `shortest`, 4 |
 | `treemap` | `placement` | `method` | 7 methods | `squarified` |
 | `side-anchors` | `combine` | `side`, `at` | 4 sides and `none`, 0 to 1 | `left`, 0.5 |

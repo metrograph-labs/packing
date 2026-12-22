@@ -225,6 +225,7 @@ export const STANDALONE_ENTRIES: readonly BenchEntry[] = Object.freeze([
   { id: "exact-strip", strategy: "exact-strip", options: {} },
   { id: "binary-height", strategy: "binary-height", options: {} },
   { id: "near-rects", strategy: "near-rects", options: {} },
+  { id: "learned-order", strategy: "learned-order", options: {} },
   { id: "phi-nlp", strategy: "phi-nlp", options: {} },
   { id: "raster-nofit", strategy: "raster-nofit", options: {} },
   { id: "masonry-shortest", strategy: "masonry", options: { method: "shortest" } },

@@ -95,7 +95,7 @@ Status: done, done, waiting, next, done.
 | k86 | Global placement for large inputs (idea R16 of the survey) | strategies | done | k6, k7 |
 | k87 | Dynamic reduction of the width (idea R17 of the survey) | strategies | done | k33 |
 | k88 | Identical boxes in five blocks (idea R19 of the survey) | strategies | done | k6, k7 |
-| k89 | A learned order (idea R20 of the survey) | strategies | later | k6, k7 |
+| k89 | A learned order (idea R20 of the survey): `packLearnedOrder`, a pointer network with 1,222 parameters that gives the order to `maxrects` with the rule `bl`. On new strips to 60 items it is lower than the best of the 11 sort orders. Above 60 items it is higher, so no default uses it | strategies | done | k6, k7 |
 | k90 | Circles by the maximum hole degree (idea S1 of the survey) | strategies | done | k75 |
 | k91 | Shapes by their bounding boxes (idea S2 of the survey) | strategies | done | k75 |
 | k92 | A raster no-fit for free forms (idea S3 of the survey): `packRasterNofit` and the strategy `raster-nofit`. On the family `raster-k92` the median density is 75.2 % with cells of 1/32 of the mean box side | strategies | done | k75 |
@@ -105,7 +105,7 @@ Status: done, done, waiting, next, done.
 | k96 | Overlap minimization for polygons (idea S7 of the survey) | strategies | later | k75, k101 |
 | k97 | Groups of pieces as near rectangles (idea S8 of the survey): `packNearRects` with no learned model. `keep: "best"` packs each round and is never longer than `bbox`: +2.7 points of density on the family `raster-k92` | strategies | done | k75 |
 | k98 | The ESICUP nesting sets (idea S9 of the survey). `bench/nesting-sets.ts` imports each set file and compares 3 strategies with the table of Sparrow. The next step is a run of the workflow `Raster no-fit`, which fetches 12 of the 13 sets | measure | in progress | k75 |
-| k99 | Phi-functions (idea S10 of the survey): `phiFunction` for rectangles, polygons and circles, and `packPhi`, a nonlinear program from many starts. On the family `raster-k92` the density is 8.6 points over `bbox`. The turns are 0 and 90 degrees only | strategies | done | k75 |
+| k99 | Phi-functions (idea S10 of the survey): `phiFunction` for rectangles, polygons and circles, and `packPhi`, a nonlinear program from many starts. On the family `raster-k92` the density is 8.7 points over `bbox`. The turns are 0 and 90 degrees only | strategies | done | k75 |
 | k100 | The best search for circles (idea S11 of the survey): the strategy `circle-threshold`, with a threshold and a memory of layouts | strategies | done | k75 |
 | k101 | A collision engine (idea S12 of the survey): `CollisionEngine`, and the option `settle` of the two shape packs | core | done | k75 |
 | k102 | No-fit polygons by Minkowski sums (idea S13 of the survey): `noFit` and `insideNoFit` | core | done | k75 |

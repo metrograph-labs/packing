@@ -272,7 +272,7 @@ function packGroups(input: PackInput, groups: readonly Group[], cell: number, ru
  * - The member of `bbox`, `maxrects` with the rule `bl`, packs one box for each group: the true extent of its shapes, not its cells.
  * - Thus the grid costs nothing for a shape that joins no group, and an input with no join gives the layout of `bbox`.
  * - Disjoint covers keep the shapes of a group apart, and a box holds its shapes. Thus the output has no overlap.
- * - With `settle`, each shape then moves up and left to the real touch, past the box of its group.
+ * - With `settle`, each shape of the result then moves up and left to the real touch, past the box of its group.
  *
  * With `keep: "best"`, the member packs the groups of each round with each rule, and the fewest overflow shapes win, then the lowest bottom.
  *

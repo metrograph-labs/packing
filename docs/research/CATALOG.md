@@ -747,7 +747,7 @@ These methods learn a part of a packer from data: the order, the place, the choi
 
 | `id` | Name | Rule | Source | Goal | Cost | Guarantee | Status | Item |
 |---|---|---|---|---|---|---|---|---|
-| `learn-order-pointer` | Learned order with a pointer network | A pointer network, trained with reinforcement learning, gives the order of the boxes. A bottom-left decoder on `maxrects` places them and gives the reward. | Vinyals 2015, Bello 2016, Hu 2017, Fang 2023 | density | training, then `O(n^2)` | — | planned | new item |
+| `learn-order-pointer` | Learned order with a pointer network | A pointer network, trained with reinforcement learning, gives the order of the boxes. A bottom-left decoder on `maxrects` places them and gives the reward. | Vinyals 2015, Bello 2016, Hu 2017, Fang 2023 | density | training, then `O(n^2)` | — | implemented | k89 |
 | `learn-place-transformer` | Learned place among free rectangles | A transformer, trained with PPO, chooses the free rectangle of `maxrects` for each box that arrives. | Kaleta 2025, Kaleta 2026 | density, online | training, then `O(n^2)` | — | planned | new item |
 | `learn-config-tree` | Packing configuration tree | Keep a tree of the placed boxes and of the candidate places. A graph attention policy chooses a leaf, which is the place. | Zhao 2021, Zhao 2022 | density, online | training, then `O(n)` leaves for each box | — | planned | new item |
 | `learn-super-patch` | Learned groups as near rectangles | A learned policy joins irregular pieces into groups that are almost rectangles. Pack the groups as rectangles, then improve the layout. This package joins the groups with a greedy search on a raster, with no policy. | Yang 2023 | density | training, then near `O(n)` | — | implemented | k97 |

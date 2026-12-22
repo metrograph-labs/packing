@@ -37,6 +37,7 @@ const WRAPPED: Readonly<Record<string, string>> = {
   masonryShortest: "masonry",
   packBinaryHeight: "binary-height",
   packGuillotine: "guillotine",
+  packLearnedOrder: "learned-order",
   packMaxRects: "maxrects",
   packNearRects: "near-rects",
   packPhi: "phi-nlp",
