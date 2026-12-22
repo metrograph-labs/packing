@@ -1,3 +1,4 @@
+import { mean } from "@mark1russell7/rigor-statistics";
 import { describe, expect, it } from "vitest";
 import { checkHard, LEARNED_ORDER_STAGE, packLearnedOrder, packWith, type PackInput } from "./index.ts";
 import { LEARNED_MODEL, packModelOrder } from "./learned-order.ts";
@@ -7,7 +8,6 @@ import { freshInputs, heldOutSpecs, ratioOf } from "../bench/gp-score.ts";
 
 const inputs = freshInputs(heldOutSpecs(), 700_000_000, 44, 40);
 const measuresOf = (output: ReturnType<typeof packLearnedOrder>): Record<string, number> => output.trace![0]!.measures as Record<string, number>;
-const mean = (list: readonly number[]): number => list.reduce((a, b) => a + b, 0) / list.length;
 
 describe("packLearnedOrder", () => {
   it("places each item with no hard break, in the rank order of the input", () => {
