@@ -72,13 +72,14 @@ describe("packSpace", () => {
     // Roadmap item k86 adds global-place: 12 and 12 base configs. Before k86 the counts were 7653 and 2275.
     // Roadmap item k213 adds the optional stage compact with 3 options. Each config but those of hole-degree and circle-quasi-physical has 4 forms. Before k213 the counts were 7636 and 2264.
     // Roadmap item k99 adds phi-nlp: 3 base configs with 3 levels and 1 with 1 level. Before k99 the counts were 7641 and 2269.
+    // Roadmap item k84 adds maxrects-evolved: 2 and 2 base configs. Before k84 the counts were 7665 and 2287.
     expect(spaceSize(packSpace, { levels: 3 }).base).toBe(10353n);
     expect(spaceSize(packSpace, { levels: 1 }).base).toBe(3127n);
   });
 
   // Roadmap item L39 of the contract: cell-portfolio has a pool with one entry, the configs of PORTFOLIO_SETS.
   // Roadmap item k137 adds relax-pull: 3 meta configs for each base config with 3 levels, and 1 with 1 level.
-  it("gives cell-portfolio one pool entry, and counts 3.17e22 meta configs with 3 levels", () => {
+  it("gives cell-portfolio one pool entry, and counts 3.18e22 meta configs with 3 levels", () => {
     const cell = packSpace.stages.find((s) => s.name === "combine")!.options.find((o) => o.id === "cell-portfolio")!;
     expect(cell.members!.pool).toHaveLength(1);
     const ids = (list: readonly StrategyConfig[]): string[] => list.map((c) => configId(packSpace, c)).sort();
@@ -236,6 +237,7 @@ describe("packSpace and the shape kinds", () => {
     // Roadmap item k87 adds width-reduction: 9 base configs with 3 levels and 3 with 1 level. Before k87 the rect counts were 7638 and 2270, and the shape meta counts 15276 and 4540.
     // Roadmap item k86 adds global-place: 12 base configs with 3 levels and 12 with 1 level. Before k86 the rect counts were 7647 and 2273, and the shape meta counts 15294 and 4546.
     // Roadmap item k99 adds phi-nlp: 3 base configs with 3 levels and 1 with 1 level. Before k99 the rect counts were 7635 and 2267, and the shape meta counts 15270 and 4534.
+    // Roadmap item k84 adds maxrects-evolved: 2 base configs with 3 levels and 2 with 1 level. Before k84 the rect counts were 7659 and 2285, and the shape meta counts 15318 and 4570.
     expect([base3, base1]).toEqual([10347n, 3125n]);
     // A mix of rect and circle items gets only the configs that support both kinds: near-rects and raster-nofit. Before k200 the base count was 0.
     expect(spaceSize(packSpace, { levels: 3, shapes: ["rect", "circle"] })).toEqual({ base: 9n, meta: 2n * base3 });
@@ -610,7 +612,7 @@ describe("configOfStrategy (k135)", () => {
   it("keeps the configId of each named config of main", () => {
     // The list of main before k135, with no named config pack and no named config of the rule wire of k136, of k137, of k25, of k94, of k142, of k212 or of k213. A change of a config or of canonicalConfig changes the hash.
     const walkNames = ["walk", "climb-maxrects-bl-k16", "threshold-maxrects-bl-k16", "record-maxrects-bl-k16", "late-maxrects-bl-k16"];
-    const standaloneNames = ["sleator", "shelf-breaks", "shelf-online", "shelf-split-fit", "shelf-floor-ceiling", "shelf-knapsack", "corner-points", "extreme-points", "skyline-score", "five-block", "width-reduction", "global-place", "beam", "exact-strip", "binary-height", "near-rects", "raster-nofit", "phi-nlp", "masonry", "masonry-shortest", "masonry-lpt", "columns-linear-partition", "treemap", "treemap-squarified", "treemap-slice-dice", "treemap-strip", "treemap-pivot-split", "treemap-pivot-middle", "treemap-pivot-size", "treemap-spiral", "side-anchors-first-left"];
+    const standaloneNames = ["sleator", "shelf-breaks", "shelf-online", "shelf-split-fit", "shelf-floor-ceiling", "shelf-knapsack", "corner-points", "extreme-points", "skyline-score", "five-block", "width-reduction", "global-place", "maxrects-evolved", "beam", "exact-strip", "binary-height", "near-rects", "raster-nofit", "phi-nlp", "masonry", "masonry-shortest", "masonry-lpt", "columns-linear-partition", "treemap", "treemap-squarified", "treemap-slice-dice", "treemap-strip", "treemap-pivot-split", "treemap-pivot-middle", "treemap-pivot-size", "treemap-spiral", "treemap-hilbert", "treemap-moore", "side-anchors-first-left"];
     const added = ["pack", "maxrects-wire", "relax-pull-rows", "relax-pull-maxrects-bl", "bottom-left", "bottom-left-liu-teng", "best-fit", "best-fit-tall", "best-fit-short", "circle-quasi-physical", "circle-threshold", "compact", "compact-maxrects-bl", ...walkNames, ...standaloneNames];
     const list = Object.entries(named).filter(([name]) => !added.includes(name)).map(([name, config]) => `${name}=${configId(packSpace, config)}`);
     expect(createHash("sha256").update(list.sort().join("\n")).digest("hex")).toBe("d83549fe8a13e3f8c5fe8af9fc08dc17ec13b0087dc55f81bc9f948316a67a46");

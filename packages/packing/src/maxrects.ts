@@ -61,7 +61,7 @@ export interface MaxRectsOptions {
   rule?: MaxRectsRule;
   /**
    * A score that replaces the rule at each place. A tie goes to the box with the lowest bottom edge. The default is no
-   * score. The bench of roadmap item k83 reads this option. No strategy gives it.
+   * score. `evolvedProgramScore` and `evolvedTreeScore` are two scores that a search found.
    */
   score?: MaxRectsScore;
   /**

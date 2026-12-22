@@ -1,4 +1,5 @@
 // The dynamic reduction of the width. Each input is made up.
+import { mean } from "@mark1russell7/rigor-statistics";
 import { describe, expect, it } from "vitest";
 import { aspectError, checkHard, mulberry32, packWidthReduction, packWith, WIDTH_REDUCTION_STAGE, widthReductionRefusal, type PackInput, type PackOutput } from "@mark1russell7/packing";
 import { heightLimit } from "./width-reduction.ts";
@@ -12,7 +13,6 @@ function drawn(seed: number, count: number, aspectWeight: number, turnable = fal
 
 const hardBreaks = (input: PackInput, output: PackOutput): number => Object.values(checkHard(input, output)).reduce((sum, v) => sum + v, 0);
 const areaOf = (input: PackInput): number => input.items.reduce((sum, b) => sum + b.w * b.h, 0);
-const mean = (values: readonly number[]): number => values.reduce((a, b) => a + b, 0) / values.length;
 
 describe("heightLimit", () => {
   it("gives the last height with a better objective, against a scan of the heights", () => {

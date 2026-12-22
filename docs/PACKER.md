@@ -2065,6 +2065,17 @@ The function `packGlobalPlace` packs a strip with many linked boxes, as a progra
 
 With 10,000 linked boxes, a link is 13 times shorter than with `maxrects` and the rule `wire`, and the strip is 11 to 12 % higher. `docs/BENCH.md`, "The global placement", has the table.
 
+## The evolved scores
+
+The option `score` of `packMaxRects` replaces the rule at each place. Two searches found a score for strips. Each one is plain code, and no search and no model starts at run time.
+
+- `evolvedTreeScore` comes from genetic programming. It is `min(bw, 6 * lw)`: the free width next to the box, up to one sixth of the width of the box. All places above that width have the same score, and the tie goes to the lowest bottom edge.
+- `evolvedProgramScore` comes from programs that a language model wrote. A place that keeps the height of the layout comes first, and there the smallest free width wins. The other places go by their top edge plus a cost for a lost gap next to the box.
+
+The function `packMaxRectsEvolved` packs a strip with one of them, and the option `score` is `program` or `tree`. The strategy `maxrects-evolved` wraps it, and no default uses it.
+
+The gain is small. On 1,000 made-up strips that no search read, the mean height is 0.29 % lower with `program` and 0.21 % lower with `tree` than with `bl`, the best fixed rule. `docs/BENCH.md`, "The evolved place score" and "The score that a language model writes", have the method and the numbers.
+
 ## Side anchors
 
 An anchor fixes an item to one side of the container, at a fraction of the side or at an offset from its start. It is the field `anchor` of an item:
@@ -2627,6 +2638,7 @@ The registry does not hold these strategies. `strategy`, `packWith` and `allStra
 | `five-block` | `packFiveBlock` | `five-block` | `single` | `fixed`, `freeHeight` | `rect`, boxes of one size |
 | `width-reduction` | `packWidthReduction` | `width-reduction` | `single` | `freeAspect`, `freeArea` | `rect` |
 | `global-place` | `packGlobalPlace` | `global-place` | `single` | `freeHeight` | `rect` |
+| `maxrects-evolved` | `packMaxRectsEvolved` | `maxrects` | `single` | `freeHeight` | `rect` |
 | `beam` | `beamStrip` | `beam` | `single` | `freeHeight` | `rect` |
 | `near-rects` | `packNearRects` | `near-rects` | `single` | `fixed`, `freeHeight` | `rect`, `polygon`, `circle`, `mixed` |
 | `phi-nlp` | `packPhi` | `phi-nlp` | `single` | `fixed`, `freeHeight` | `rect`, `polygon`, `circle`, `mixed` |
@@ -2677,6 +2689,7 @@ Roadmap item k142 gives each strategy of this section a point in `packSpace`. Th
 | `global-place` | `placement` | `rounds` | 125, 500 | 500 |
 | `global-place` | `placement` | `window` | 8, 32 | 32 |
 | `global-place` | `placement` | `depth` | 2, 8, 32 | 8 |
+| `maxrects-evolved` | `placement` | `score` | `program`, `tree` | `program` |
 | `beam` | `placement` | `width` | 1 to 64, log scale | 16 |
 | `exact-strip` | `placement` | `nodeLimit` | 1,000, 10,000, 100,000 | 100,000 |
 | `binary-height` | `placement` | `trials` | 1 to 1,024, log scale | 32 |

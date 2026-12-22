@@ -58,6 +58,7 @@ export const POOL_OUT: Readonly<Record<string, string>> = Object.freeze({
   "global-place": "It came to the benchmark after the search of version 3. The next version of the search adds it to its pool.",
   "treemap-hilbert": "It came to the benchmark after the read of the stored rows. Item k189 adds it to the pool of the next version.",
   "treemap-moore": "It came to the benchmark after the read of the stored rows. Item k189 adds it to the pool of the next version.",
+  "maxrects-evolved": "It came to the benchmark after the read of the stored rows. Item k189 adds it to the pool of the next version.",
 });
 
 /**

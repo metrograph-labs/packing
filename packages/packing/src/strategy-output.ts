@@ -107,6 +107,9 @@ export const STRATEGY_OUTPUT: OutputTable = {
     {"optionSet":"maxrects-bssf","inputs":240,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
     {"optionSet":"maxrects-cp","inputs":240,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
   ],
+  "maxrects-evolved": [
+    {"optionSet":"default","inputs":48,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
+  ],
   "near-rects": [
     {"optionSet":"default","inputs":12,"position":{"fractional":0,"nearWhole":0},"size":{"fractional":0,"nearWhole":0}},
   ],

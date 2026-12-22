@@ -110,6 +110,7 @@ const STRATEGY_LABELS: Record<string, string> = {
   "five-block": "Five blocks",
   "width-reduction": "Width reduction",
   "global-place": "Global placement",
+  "maxrects-evolved": "MaxRects, evolved score",
   "corner-points": "Corner points",
   "extreme-points": "Extreme points",
   "skyline-score": "Skyline with a fit score",

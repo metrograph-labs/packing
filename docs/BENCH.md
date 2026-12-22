@@ -3014,7 +3014,44 @@ The workflow `GP score` (`.github/workflows/gp-score.yml`, roadmap item k83) sea
 
 The report gives the mean height over the objective bound, the gain over the best fixed rule, and a two-sided sign test. The numbers are in the artifact `gp-score`.
 
-The score tree stays in `bench/gp-score.ts`, and `packMaxRects` reads only a function. No strategy gives the option `score`, and no default uses it.
+The score tree stays in `bench/gp-score.ts`, and `packMaxRects` reads only a function. The strategy `maxrects-evolved` gives the best tree as plain code, and no default uses it.
+
+Two local searches gave these numbers. Each search had 200 trees and 60 generations. A gain is the mean height against `bl`, the best fixed rule on these strips.
+
+| Training strips | Validation strips | Runs | Best tree | Gain on `pack-strip-v1` | Sign test |
+| --- | --- | --- | --- | --- | --- |
+| 40 | 60 | 8 | 31 nodes | -0.10 % | 67 wins, 81 losses, p = 0.29 |
+| 160 | 600 | 4 | `min(bw, 6 * lw)` | 0.10 % | 67 wins, 56 losses, p = 0.37 |
+
+- With few strips, the search learned the strips, and its tree is not better than `bl`. The defaults of the bench are thus 160 and 600 strips.
+- The program read `pack-strip-v1` one time for each of the two trees. The next section has a second comparison on 1,000 strips with fresh seeds.
+
+## The score that a language model writes
+
+`bench/llm-score.ts` is a loop where a language model writes the place score of `maxrects`, after the idea of Romera-Paredes 2024. It has no gate.
+
+```
+node bench/llm-score.ts --replies bench/fixtures/llm-score.json --out report.json --held-out --fresh 1000
+```
+
+1. The archive starts with four fixed rules as programs.
+2. Each round shows the four best programs to the model, with their mean ratio of the height to the bound. The model replies with up to 16 new programs.
+3. The bench scores each new program on 600 training strips. The archive keeps each program one time.
+4. The 8 best programs of the search go to 600 validation strips, and the best one there wins.
+
+- A program is text in a small language: numbers, the seven values of a place, four operations, `min`, `max`, names and one form of choice. The parser makes a tree with at most 200 nodes. No text runs as code, and there is no loop, so each program ends.
+- The bench calls no model. The file `bench/fixtures/llm-score.json` has the recorded replies, and the bench plays them back with the same result each time. With `--ask prompt.txt`, it writes the prompt of the next round for a new reply.
+- The recorded loop has 8 rounds and 110 programs. The published loops have many thousands, so this loop is a small one.
+
+The table compares the two evolved scores with `bl`. The strips of the second and the third row have seeds that no search and no choice read.
+
+| Score | Strips | Gain | Sign test |
+| --- | --- | --- | --- |
+| `program` | 264 of `pack-strip-v1` | 0.26 % | 86 wins, 61 losses, p = 0.047 |
+| `program` | 1,000 fresh | 0.29 % | 295 wins, 265 losses, p = 0.22 |
+| `tree` | 1,000 fresh | 0.21 % | 283 wins, 178 losses, p below 0.001 |
+
+The score `program` has the lower mean height, and its wins are larger than its losses. The score `tree` wins more often against `bl`, with a smaller gain.
 
 ## The binary search on the height
 

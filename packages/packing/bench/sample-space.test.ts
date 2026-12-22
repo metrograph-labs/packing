@@ -185,6 +185,7 @@ describe("the counts of the configs", () => {
     // Roadmap item k99 adds the standalone placement phi-nlp with 256 configs: the starts 1 to 256. Before k99 the count was 1414.
     // The methods hilbert and moore of treemap (k27) add 2 configs. Before them the count was 1417.
     // Roadmap item k213 adds the stage refine with 4 passes. Each of the 1419 standalone configs has 5 forms.
+    // Roadmap item k84 adds the standalone placement maxrects-evolved with 2 configs. Before k84 the count was 2197.
     const placements = 1 + SKYLINE_RULES.length * 4 + (1 + SHELF_FITS.length) + MAXRECTS_RULES.length * 4 + GUILLOTINE_CHOICES.length * GUILLOTINE_SPLITS.length * 4 + BOTTOM_LEFT_RULES.length + BEST_FIT_SIDES.length;
     // Roadmap item k213 adds the optional stage compact with 3 options. Each config but those of hole-degree and circle-quasi-physical has 4 forms. Before k213 the base count was that of one form.
     const circleOnly = BigInt(HOLE_DEGREE_MAX_STEPS + 1 + 2 * 1025);
@@ -499,6 +500,7 @@ describe("the strata of k115", () => {
       "five-block:1",
       "width-reduction:1",
       "global-place:1",
+      "maxrects-evolved:1",
       "beam:1",
       "exact-strip:1",
       "binary-height:1",
@@ -621,6 +623,7 @@ describe("the strata of k115", () => {
     // The stratum global-place:1 moves the draws again: treemap:1 gets a pair, and exact-strip:1 and binary-height:1 gets no pair.
     // The stage compact of k213 moves the draws of the seed. Before k213 masonry:1 got no pair, and sleator:1, shelf-breaks:1 and exact-strip:1 got 1 pair each.
     // The stratum circle-threshold:1 of k100 moves the draws again. Before it, shelf-breaks:1, shelf-floor-ceiling:1 and shelf-knapsack:1 got no pair.
+    // The stratum maxrects-evolved:1 moves the draws again: exact-strip:1 and binary-height:1 gets a pair.
     const without = Object.entries(a.summary.strata!).filter(([, s]) => s.pairs === 0).map(([id]) => id);
     expect(without).toEqual(["hole-degree:1", "circle-quasi-physical:1", "circle-threshold:1", "sleator:1", "shelf-split-fit:1", "shelf-floor-ceiling:1"]);
     for (const [id, s] of Object.entries(a.summary.strata!)) expect([id, s.pairs, s.missed]).toEqual(without.includes(id) ? [id, 0, 1] : [id, 1, 0]);
@@ -645,7 +648,7 @@ describe("the strata of k115", () => {
     const at = strata.indexOf("hole-degree:1");
     const tries = 60;
     // Roadmap item k142: a standalone stratum accepts few inputs, so it draws many. The stratum of circle-threshold (k100) accepts no input. This test counts only the draws of hole-degree:1.
-    const outside = new Set<string | null>(["circle-threshold", "sleator", "shelf-breaks", "shelf-online", "shelf-split-fit", "shelf-floor-ceiling", "shelf-knapsack", "corner-points", "extreme-points", "skyline-score", "five-block", "width-reduction", "global-place", "beam", "exact-strip", "binary-height", "near-rects", "phi-nlp", "raster-nofit", "masonry", "treemap"]);
+    const outside = new Set<string | null>(["circle-threshold", "sleator", "shelf-breaks", "shelf-online", "shelf-split-fit", "shelf-floor-ceiling", "shelf-knapsack", "corner-points", "extreme-points", "skyline-score", "five-block", "width-reduction", "global-place", "maxrects-evolved", "beam", "exact-strip", "binary-height", "near-rects", "phi-nlp", "raster-nofit", "masonry", "treemap"]);
     const space = {
       ...packSpace,
       stages: packSpace.stages.filter((s) => s.name !== "combine").map((s) => ({ ...s, options: s.options.filter((o) => !(s.name === "placement" && outside.has(o.id))) })),

@@ -284,7 +284,7 @@ export function heldOutSpecs(): StripSpec[] {
 }
 
 /** This function gives the ratios of each fixed rule on a set of inputs. */
-function ruleRatios(inputs: readonly PackInput[]): Map<MaxRectsRule, number[]> {
+export function ruleRatios(inputs: readonly PackInput[]): Map<MaxRectsRule, number[]> {
   const rules = MAXRECTS_RULES.filter((rule) => rule !== "wire");
   return new Map(rules.map((rule) => [rule, inputs.map((input) => ratioOf(input, packWith("maxrects", input, { rule })))]));
 }
@@ -299,12 +299,15 @@ export function gainOf(chosen: number, rule: number): number {
   return (100 * (rule - chosen)) / rule;
 }
 
-/** This function gives the report of a tree on the held-out inputs, against the fixed rules on the same inputs. */
-function heldOutReport(specs: readonly StripSpec[], tree: Tree): object {
-  const inputs = specs.flatMap((spec) => spec.seeds.map((seed) => inputOf(spec, seed)));
+/** This function gives the held-out inputs: each seed of each spec of the corpus. */
+export function heldOutInputs(specs: readonly StripSpec[]): PackInput[] {
+  return specs.flatMap((spec) => spec.seeds.map((seed) => inputOf(spec, seed)));
+}
+
+/** This function gives the report of a score on some inputs, against the fixed rules on the same inputs. */
+export function reportOn(inputs: readonly PackInput[], score: MaxRectsScore): object {
   const rules = ruleRatios(inputs);
   const rule = bestRule(rules);
-  const score = scoreOf(tree);
   const chosen = inputs.map((input) => ratioOf(input, packScored(input, score)));
   const rivals = rules.get(rule.method as MaxRectsRule)!;
   const wins = chosen.filter((r, i) => r < rivals[i]!).length;
@@ -329,8 +332,8 @@ function main(): number {
       population: { type: "string", default: "400" },
       generations: { type: "string", default: "100" },
       runs: { type: "string", default: "10" },
-      train: { type: "string", default: "40" },
-      validation: { type: "string", default: "60" },
+      train: { type: "string", default: "160" },
+      validation: { type: "string", default: "600" },
       "max-items": { type: "string", default: "200" },
       "skip-held-out": { type: "boolean", default: false },
     },
@@ -356,7 +359,7 @@ function main(): number {
     runs,
     chosen: { seed: chosen.seed, tree: chosen.tree, nodes: chosen.nodes },
     validation: { chosen: chosen.validation, rule: validationRules, gain: gainOf(chosen.validation, validationRules.mean) },
-    heldOut: values["skip-held-out"] ? null : heldOutReport(specs, chosen.tree),
+    heldOut: values["skip-held-out"] ? null : reportOn(heldOutInputs(specs), scoreOf(chosen.tree)),
   };
   mkdirSync(dirname(values.out), { recursive: true });
   writeFileSync(values.out, `${JSON.stringify(report, null, 2)}

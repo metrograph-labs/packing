@@ -30,6 +30,7 @@ import { BEST_FIT_SIDES } from "./best-fit.ts";
 import { BOTTOM_LEFT_RULES } from "./bottom-left.ts";
 import { COMPACT_DIRECTIONS, compactWith, type CompactDirection } from "./compact.ts";
 import type { ExactStripOptions } from "./exact-strip.ts";
+import { EVOLVED_SCORE_IDS, type MaxRectsEvolvedOptions } from "./maxrects-evolved.ts";
 import { GLOBAL_PLACE_DEPTH, GLOBAL_PLACE_ROUNDS, GLOBAL_PLACE_WINDOW, type GlobalPlaceOptions } from "./global-place.ts";
 import { WIDTH_REDUCTION_TRIALS, WIDTH_REDUCTION_WIDTHS, type WidthReductionOptions } from "./width-reduction.ts";
 import { FIVE_BLOCK_NODE_LIMIT, type FiveBlockOptions } from "./five-block.ts";
@@ -195,7 +196,7 @@ function walkParams(accept: (typeof WALK_ACCEPTS)[number]): readonly SpaceParam[
  * The placements of the standalone strategies of roadmap item k142. Each one goes with the order `input` and the size search `none`, because it does its own search.
  * A composite finds only a member of the registry, so `packConfig` refuses a composite with one of these members.
  */
-const STANDALONE_PLACEMENTS: readonly string[] = ["sleator", "shelf-breaks", "shelf-online", "shelf-split-fit", "shelf-floor-ceiling", "shelf-knapsack", "corner-points", "extreme-points", "skyline-score", "five-block", "width-reduction", "global-place", "beam", "exact-strip", "binary-height", "near-rects", "phi-nlp", "raster-nofit", "masonry", "treemap"];
+const STANDALONE_PLACEMENTS: readonly string[] = ["sleator", "shelf-breaks", "shelf-online", "shelf-split-fit", "shelf-floor-ceiling", "shelf-knapsack", "corner-points", "extreme-points", "skyline-score", "five-block", "width-reduction", "global-place", "maxrects-evolved", "beam", "exact-strip", "binary-height", "near-rects", "phi-nlp", "raster-nofit", "masonry", "treemap"];
 
 /** The values of the param `widths` of `width-reduction`. The largest value is the default of the strategy. */
 const WIDTH_REDUCTION_COUNTS: readonly number[] = [24, 48, WIDTH_REDUCTION_WIDTHS];
@@ -386,6 +387,7 @@ const STAGES: readonly SpaceStage[] = [
       { id: "five-block", params: [{ name: "nodeLimit", kind: "enum", values: [...FIVE_BLOCK_NODE_LIMITS], default: FIVE_BLOCK_NODE_LIMIT }], supports: RECT_ONLY },
       { id: "width-reduction", params: [{ name: "widths", kind: "enum", values: [...WIDTH_REDUCTION_COUNTS], default: WIDTH_REDUCTION_WIDTHS }, { name: "trials", kind: "int", min: 1, max: 256, scale: "log", default: WIDTH_REDUCTION_TRIALS }], supports: RECT_ONLY },
       { id: "global-place", params: [{ name: "rounds", kind: "enum", values: [125, GLOBAL_PLACE_ROUNDS], default: GLOBAL_PLACE_ROUNDS }, { name: "window", kind: "enum", values: [8, GLOBAL_PLACE_WINDOW], default: GLOBAL_PLACE_WINDOW }, { name: "depth", kind: "enum", values: [2, GLOBAL_PLACE_DEPTH, 32], default: GLOBAL_PLACE_DEPTH }], supports: RECT_ONLY },
+      { id: "maxrects-evolved", params: [{ name: "score", kind: "enum", values: [...EVOLVED_SCORE_IDS], default: "program" }], supports: RECT_ONLY },
       { id: "beam", params: [{ name: "width", kind: "int", min: 1, max: 64, scale: "log", default: BEAM_WIDTH }], supports: RECT_ONLY },
       { id: "exact-strip", params: [{ name: "nodeLimit", kind: "enum", values: [...EXACT_NODE_LIMITS], default: EXACT_STRATEGY_NODE_LIMIT }], supports: RECT_ONLY },
       { id: "binary-height", params: [{ name: "trials", kind: "int", min: 1, max: 1024, scale: "log", default: BINARY_HEIGHT_TRIALS }], supports: RECT_ONLY },
@@ -487,6 +489,7 @@ const SINGLE: Readonly<Record<string, StrategyConfig>> = {
   "five-block": baseConfig("five-block"),
   "width-reduction": baseConfig("width-reduction"),
   "global-place": baseConfig("global-place"),
+  "maxrects-evolved": baseConfig("maxrects-evolved"),
   beam: baseConfig("beam"),
   "exact-strip": baseConfig("exact-strip"),
   "binary-height": baseConfig("binary-height"),
@@ -773,6 +776,7 @@ export const PACK_SPACE_OPTIONS: Readonly<Record<string, Readonly<Record<string,
   "five-block": { nodeLimit: "placement.five-block.nodeLimit" } satisfies Places<FiveBlockOptions>,
   "width-reduction": { widths: "placement.width-reduction.widths", trials: "placement.width-reduction.trials", seed: null } satisfies Places<WidthReductionOptions>,
   "global-place": { rounds: "placement.global-place.rounds", window: "placement.global-place.window", depth: "placement.global-place.depth", seed: null } satisfies Places<GlobalPlaceOptions>,
+  "maxrects-evolved": { score: "placement.maxrects-evolved.score" } satisfies Places<MaxRectsEvolvedOptions>,
   beam: { width: "placement.beam.width" } satisfies Places<BeamOptions>,
   "exact-strip": { nodeLimit: "placement.exact-strip.nodeLimit" } satisfies Places<ExactStripOptions>,
   "binary-height": { trials: "placement.binary-height.trials", seed: null, precision: null } satisfies Places<BinaryHeightOptions>,

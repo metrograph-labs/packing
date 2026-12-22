@@ -172,6 +172,11 @@ export const STRATEGY_STAGES: Readonly<Record<string, StageInfo>> = {
     rule: "Let the links pull all boxes together while a field pushes them apart. Then put each box low on the skyline, close to its target.",
     cost: "at most 500 rounds, and 32 boxes for each place",
   },
+  "maxrects-evolved": {
+    stage: "placement",
+    rule: "Keep the list of the free rectangles. Take the place with the lowest value of a score that a search found.",
+    cost: "the time of maxrects",
+  },
   beam: {
     stage: "placement",
     rule: "Keep the `width` best partial layouts. Give each state one more box in its lowest valley, and rank the children by a greedy completion.",
