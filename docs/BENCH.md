@@ -444,7 +444,7 @@ A chain corpus goes with `--budget`. The rules for an input with a `base` are th
 - A strategy that does not read `previous` keeps its pack at such a step, and it has no stability value at that step.
 - The job deadline ends a chain run as it ends each other run: the finished records stay, and each other pair has the reason `not run: job budget`.
 
-`--interleave` and `--anchor` do not go with `--budget`.
+`--interleave` and `--anchor` do not go with `--budget`. The passes of `--heap` count in the budget of the pair.
 
 The estimate of the first run comes from a power law over the times of workflows `41897623562` and `41942254149`. Each has at most 100 items, so the estimate is not a measurement:
 
@@ -1621,13 +1621,20 @@ The main results:
 
 ### The memory
 
-The records of `bench.yml` have no memory field. A report of mode `fresh` has `peakRss`, the highest memory peak of a child.
+The flag `--heap` of `run` gives `allocBytes` to each measured record: the bytes that one pass allocates on the heap. It goes with `--budget`. Without the flag, the records do not change.
+
+- `bench/heap.ts` reads the counter `total_allocated_bytes` of `node:v8` around a window of passes, after the timed passes. So a time does not change.
+- A window starts with 1 pass. The count doubles until the window has 8 MiB, 64 passes or 500 ms of passes. A pass over 500 ms gets 1 pass.
+- The value counts each allocated byte, also a byte that the garbage collector takes back. It is not the peak of the live heap.
+- `bench/scaling.ts --records` fits the growth of `allocBytes` with the count of the items when the records have it. No CI run has the flag yet, so this document has no table of it.
+
+A report of mode `fresh` has `peakRss`, the highest memory peak of a child.
 
 - A peak holds the memory of Node.js. In run 41716853739 (`pack-select-v2`, arm `rows`), the median peak is 110.4 MB at n = 10 and 118.5 MB at n = 1000.
 - Thus the fit takes the excess over the median peak of the smallest rung. A rung stays only when its median excess is above the spread of the smallest rung.
 - No paired run has the ladder yet, so this document has no memory table. Give `paired-time.yml` the inputs `corpus=pack-worst-v1` and `only=ladder.count.` to make one.
 
-A peak of a process is a coarse measure of a small heap. A better measure is the heap of one pass in each record. That needs a change to `bench/run.ts`, which is the next part of k13.
+A peak of a process is a coarse measure of a small heap. So read `allocBytes` for a small input.
 
 ## The gap to a proved optimum
 

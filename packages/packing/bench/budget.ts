@@ -88,6 +88,7 @@ interface JobFile {
   env: BenchEnv;
   commit?: string;
   slowPackMs: number;
+  heap?: true;
   entryOptions?: BenchOptions["entryOptions"];
   progress: string;
   results: string;
@@ -103,6 +104,7 @@ function benchOptions(job: Omit<JobFile, "progress" | "results">, strategies?: r
     ...(job.repeats === undefined ? {} : { repeats: job.repeats }),
     ...(job.warmup === undefined ? {} : { warmup: job.warmup }),
     ...(job.commit === undefined ? {} : { commit: job.commit }),
+    ...(job.heap === undefined ? {} : { heap: job.heap }),
     ...(job.entryOptions === undefined ? {} : { entryOptions: job.entryOptions }),
     ...(strategies === undefined ? {} : { strategies }),
   };
@@ -179,6 +181,8 @@ export interface BudgetedOptions {
   commit?: string;
   /** The time limit of the pairs of the job, in minutes. The pairs that did not start get the reason `NOT_RUN_JOB`. */
   deadlineMinutes?: number;
+  /** The value `true` gives `allocBytes` to each measured record, as the option `heap` of `runBench` does. */
+  heap?: true;
   /** The options over the options of an entry. A test uses it. */
   entryOptions?: BenchOptions["entryOptions"];
   /** This function starts a child. The default is a process of `main.ts`. A test gives its own. */
@@ -214,6 +218,7 @@ export async function runBudgeted(o: BudgetedOptions): Promise<BenchResult> {
     ...(o.repeats === undefined ? {} : { repeats: o.repeats }),
     ...(o.warmup === undefined ? {} : { warmup: o.warmup }),
     ...(o.commit === undefined ? {} : { commit: o.commit }),
+    ...(o.heap === undefined ? {} : { heap: o.heap }),
     ...(o.entryOptions === undefined ? {} : { entryOptions: o.entryOptions }),
   };
   const options = benchOptions(shared, o.strategies);

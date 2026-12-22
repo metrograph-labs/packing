@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { random } from "@mark1russell7/rigor-generators";
 import { describe, expect, it } from "vitest";
 import type { PairedReport } from "./paired-time.ts";
-import { countOf, fitScaling, growthExponents, MIN_RUNGS, pairedMemoryRows, pairedTimeRows, readingOf, recordRows, reportsOf, scalingMarkdown, scalingReport, type ScalingRow } from "./scaling.ts";
+import { countOf, fitScaling, growthExponents, MIN_RUNGS, pairedMemoryRows, pairedTimeRows, readingOf, recordMemoryRows, recordRows, reportsOf, scalingMarkdown, scalingReport, type ScalingRow } from "./scaling.ts";
 
 const LADDER = [10, 20, 40, 80, 160, 320, 640, 1280, 2560];
 const RUNS = 400;
@@ -35,6 +35,17 @@ describe("recordRows", () => {
       { strategy: "rows", input: "c/ladder.ratio.r1.n100/s1", ms: 3 },
     ];
     expect(recordRows(`${lines.map((l) => JSON.stringify(l)).join("\n")}\n`)).toEqual([{ arm: "rows", n: 20, value: 2 }]);
+  });
+});
+
+describe("recordMemoryRows", () => {
+  it("reads the allocated bytes of the ladder, and no row of a record without them", () => {
+    const lines = [
+      { strategy: "rows", input: "c/ladder.count.r1/s1", ms: 2, allocBytes: 5000 },
+      { strategy: "rows", input: "c/ladder.count.r2/s1", ms: 2 },
+      { strategy: "rows", input: "c/ladder.ratio.r1.n100/s1", ms: 3, allocBytes: 7000 },
+    ];
+    expect(recordMemoryRows(`${lines.map((l) => JSON.stringify(l)).join("\n")}\n`)).toEqual([{ arm: "rows", n: 20, value: 5000 }]);
   });
 });
 
@@ -209,6 +220,8 @@ describe("reportsOf", () => {
       writeFileSync(records, `${JSON.stringify({ strategy: "rows", input: "c/ladder.count.r1/s1", ms: 2 })}\n`);
       writeFileSync(paired, JSON.stringify({ inputs: [{ id: "c/ladder.count.r1/s1", median: { a: 1 }, peakRss: { a: 9 } }] }));
       expect(reportsOf(["--run", "1", "--records", records]).map((r) => r.measure)).toEqual(["Time in ms, in order"]);
+      writeFileSync(records, `${JSON.stringify({ strategy: "rows", input: "c/ladder.count.r1/s1", ms: 2, allocBytes: 9 })}\n`);
+      expect(reportsOf(["--run", "1", "--records", records]).map((r) => r.measure)).toEqual(["Time in ms, in order", "Bytes that one pass allocates"]);
       expect(reportsOf(["--run", "2", "--paired", paired]).map((r) => r.measure)).toEqual(["Time in ms, paired", "Peak memory over the smallest rung, in bytes"]);
     } finally {
       rmSync(dir, { recursive: true, force: true });

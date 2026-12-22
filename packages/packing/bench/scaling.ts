@@ -1,5 +1,6 @@
 // The scaling report of roadmap item k13: the growth of the time and of the memory of each entry with the box count.
 // It reads the records of finished CI runs. It has no timing loop, so it is safe on a local computer.
+// The records of a run with `--heap` also give the memory: the bytes that one pass allocates.
 //
 //   node bench/scaling.ts --records <records.jsonl> --run <id> --out <dir>      from the artifact `bench-pack-worst-v1`
 //   node bench/scaling.ts --paired <paired-time.json> --run <id> --out <dir>    from a paired run of mode `fresh`
@@ -108,6 +109,18 @@ export function recordRows(text: string): ScalingRow[] {
     const record = JSON.parse(line) as { strategy: string; input: string; ms?: number; skipped?: string };
     const n = countOf(record.input);
     if (n !== undefined && record.ms !== undefined && record.skipped === undefined) rows.push({ arm: record.strategy, n, value: record.ms });
+  }
+  return rows;
+}
+
+/** This function gives the memory rows of the lines of a `records.jsonl`: `allocBytes` of each record of a run with `--heap`. */
+export function recordMemoryRows(text: string): ScalingRow[] {
+  const rows: ScalingRow[] = [];
+  for (const line of text.split("\n")) {
+    if (line.trim() === "") continue;
+    const record = JSON.parse(line) as { strategy: string; input: string; allocBytes?: number };
+    const n = countOf(record.input);
+    if (n !== undefined && record.allocBytes !== undefined) rows.push({ arm: record.strategy, n, value: record.allocBytes });
   }
   return rows;
 }
@@ -248,7 +261,12 @@ export function reportsOf(argv: readonly string[]): ScalingReport[] {
   const run = optionOf(argv, "--run");
   if (run === undefined) throw new Error("The report needs --run <id>: each number names its CI run.");
   const records = optionOf(argv, "--records");
-  if (records !== undefined) return [scalingReport(run, "Time in ms, in order", recordRows(readFileSync(records, "utf8")))];
+  if (records !== undefined) {
+    const text = readFileSync(records, "utf8");
+    const memory = recordMemoryRows(text);
+    // A run without --heap has no memory, so it gives only the time report
+    return [scalingReport(run, "Time in ms, in order", recordRows(text)), ...(memory.length === 0 ? [] : [scalingReport(run, "Bytes that one pass allocates", memory)])];
+  }
   const paired = optionOf(argv, "--paired");
   if (paired === undefined) throw new Error("The report needs --records <file> or --paired <file>.");
   const report = JSON.parse(readFileSync(paired, "utf8")) as PairedReport;

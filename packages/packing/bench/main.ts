@@ -1,6 +1,6 @@
 // The command line of the benchmark runner (`docs/BENCH.md`). The workflows `bench.yml` and `bench-smoke.yml` start it in CI.
 //
-//   node bench/main.ts run --corpus <name> --prediction <id> [--strategies a,b|all] [--repeats 5] [--warmup 2] [--interleave] [--anchor] [--out dir] [--commit sha]
+//   node bench/main.ts run --corpus <name> --prediction <id> [--strategies a,b|all] [--repeats 5] [--warmup 2] [--interleave] [--anchor] [--heap] [--out dir] [--commit sha]
 //   node bench/main.ts list [--strategies a,b|all]
 //   node bench/main.ts paired --corpus <name> --prediction <id> --arms base,a,b [--mode fresh|process] [--repeats 5] [--warmup 1] [--passes 1] [--events] [--no-aa] [--only text] [--out dir]
 //   node bench/main.ts paired-child --corpus <name> --index <file> --arm <id> --input <id> --warmup <n> [--passes <n>] [--events]
@@ -384,6 +384,7 @@ function main(): number | Promise<number> {
           strategies: strategyIds(opt("--strategies")),
           repeats: count("--repeats", DEFAULT_REPEATS),
           warmup: count("--warmup", DEFAULT_WARMUP),
+          ...(rest.includes("--heap") ? { heap: true as const } : {}),
           env: env(),
           ...(sha !== undefined ? { commit: sha } : {}),
           ...(deadline !== undefined ? { deadlineMinutes: count("--deadline-minutes", 0) } : {}),
@@ -399,6 +400,8 @@ function main(): number | Promise<number> {
         interleave: rest.includes("--interleave"),
         // The flag --anchor adds the measures pack.anchor.* of roadmap item k111 to each input with a locked item
         ...(rest.includes("--anchor") ? { anchor: true } : {}),
+        // The flag --heap adds allocBytes, the bytes that one pass allocates (roadmap item k13), to each measured record
+        ...(rest.includes("--heap") ? { heap: true } : {}),
         env: env(),
         ...(sha !== undefined ? { commit: sha } : {}),
       }));

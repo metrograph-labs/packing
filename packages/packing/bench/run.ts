@@ -38,6 +38,7 @@ import { assertClaim, declaredCounts, DECLARED_IDS } from "./claims.ts";
 import { benchEntry, benchPack, benchStrategy } from "./controls.ts";
 import { COMPOSITE_IDS, ENTRIES, type BenchEntry } from "./entries.ts";
 import { gapToBound, GAP_TO_BOUND } from "./gap-to-bound.ts";
+import { allocatedBytes, allocOfPass } from "./heap.ts";
 import { compositeMembersOf, type CompositeMembers, type HeldOut, type PortfolioOptions } from "./portfolio.ts";
 import { moveCounts, OUTSIDE_EXACT, screenMarkdown, screenOf, shapesOf, type BenchScreen } from "./screen.ts";
 
@@ -121,6 +122,8 @@ export interface MeasuredRecord extends BenchRecordHead {
    * The time of the record is thus one time, and the time gate does not read it.
    */
   oneRun?: true;
+  /** The bytes that one pass allocates on the heap (`allocOfPass`). Only a run with the option `heap` has it. */
+  allocBytes?: number;
   /** A measured record has no budget of a stopped pair. Only a skipped record has it. */
   budgetMs?: never;
   /** A measured record has no lower bound of a stopped pair. Only a skipped record has it. */
@@ -301,6 +304,11 @@ export interface BenchOptions {
    * measures `pack.anchor.*` of `anchorMeasures`. They need more packs. The default is `false`, so the records do not change.
    */
   anchor?: boolean | AnchorStabilityOptions;
+  /**
+   * The memory of one pass (roadmap item k13). With `true` or a counter of allocated bytes, each measured record gets `allocBytes`.
+   * It needs more passes after the timed passes. The default is `false`, so the records do not change.
+   */
+  heap?: boolean | (() => number);
   /**
    * The options over the options of an entry, by the id of the entry. The default is none. A test uses it to make a slow entry fast.
    * The records keep the id of the entry, so a run with this field is not a run of the benchmark.
@@ -832,6 +840,10 @@ function pairPacker(options: BenchOptions, ids: readonly string[], manifest: Cor
       }
       const { msRuns, searchMs } = times;
 
+      // k13: the passes of the memory come after the timed passes, so they do not change a time
+      const heap = options.heap === undefined || options.heap === false ? undefined : options.heap === true ? allocatedBytes : options.heap;
+      const allocBytes = heap === undefined ? undefined : allocOfPass(() => benchPack(e.strategy, input, given, file.seed, previous), median(msRuns), heap);
+
       const values = pairValues(input, first, searchMs, file.known);
       // k123: the move between the outputs of two seeds, after the best alignment. A strategy that does not read the seed gives 0.
       Object.assign(values, measureSeed(input, first, benchPack(e.strategy, input, given, file.seed + 1, previous)));
@@ -856,6 +868,7 @@ function pairPacker(options: BenchOptions, ids: readonly string[], manifest: Cor
         ms: round3(median(msRuns)),
         msRuns: msRuns.map(round3),
         ...(oneRun ? { oneRun } : {}),
+        ...(allocBytes === undefined ? {} : { allocBytes }),
         outputHash: outputHash(first),
         env: options.env,
       };
@@ -923,6 +936,7 @@ function finishRun(options: BenchOptions, ids: readonly string[], manifest: Corp
  * - With `interleave`, the timed passes of each input alternate between the entries. The records and their order do not change.
  * - An input with a `base` in the corpus gets the stability measures of `measureChange` against the run on its base.
  * - With `anchor`, an input with a locked item gets the measures `pack.anchor.*` of `anchorMeasures`.
+ * - With `heap`, each measured record gets `allocBytes`, the bytes that one pass allocates.
  * - An error other than `UnsupportedCell` goes into `errors`, and the runner goes on.
  */
 export function runBench(options: BenchOptions): BenchResult {
