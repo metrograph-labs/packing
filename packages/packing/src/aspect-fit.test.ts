@@ -159,7 +159,8 @@ describe("aspectFit of a strategy that packs only a strip", () => {
       expect(output.size.w / output.size.h, `${id} ${containerSize}`).toBeGreaterThan(0.5);
       expect(output.size.w / output.size.h, `${id} ${containerSize}`).toBeLessThan(2);
     }
-  });
+    // The proofs of exact-strip take 5 s on a CI runner
+  }, 30_000);
 
   it("gives the same output for the same input, and keeps the target aspect", () => {
     const input = grid(5, { containerSize: "freeAspect", containerShape: "rect", sizes: "uniform", count: 40 });

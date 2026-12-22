@@ -280,7 +280,8 @@ describe("the screen on smoke-v1", () => {
       ...Object.fromEntries(COMPACT_ENTRIES.map((e) => [e.id, e.base])),
       ...Object.fromEntries(SKYLINE_VARIANTS.map((e) => [e.id, e.base])),
     });
-  });
+    // The test packs each entry one time. The free forms of the slow entries (phi-nlp, exact-strip, overlap-min, beam) need most of the time: 8 s on a CI runner
+  }, 60_000);
 
   it("gives each measured record its move count and 0 boxes out of the true outline", () => {
     for (const r of full.records.filter(isMeasured)) {

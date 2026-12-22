@@ -167,7 +167,8 @@ describe("identical boxes in a free curved or polygon container (k63)", () => {
             expect(readHard(input, packWith(s.id, input, undefined, n)), `${s.id} ${n}`).toEqual(NO_BREAKS);
           }
         }
-      });
+        // The test packs each strategy, so its time grows with the list: 4.6 s on a CI runner
+      }, 30_000);
     }
   }
 
