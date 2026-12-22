@@ -2,7 +2,9 @@
 //
 //   node bench/main.ts run --corpus <name> --prediction <id> [--strategies a,b|all] [--repeats 5] [--warmup 2] [--interleave] [--anchor] [--heap] [--baseline <dir>] [--out dir] [--commit sha]
 //   node bench/main.ts list [--strategies a,b|all]
-//   node bench/main.ts paired --corpus <name> --prediction <id> --arms base,a,b [--mode fresh|process] [--repeats 5] [--warmup 1] [--passes 1] [--events] [--no-aa] [--only text] [--out dir]
+//   node bench/main.ts paired --corpus <name> --prediction <id> --arms base,a,b [--mode fresh|process] [--repeats 5] [--warmup 1] [--passes 1] [--events] [--no-aa] [--only text] [--shard i/n] [--out dir]
+//   node bench/main.ts paired-cells --corpus <name> --arms base,a,b [--repeats 5] [--no-aa] [--only text] [--runs 1] [--shards n]
+//   node bench/main.ts paired-join --corpus <name> --arms base,a,b [--only text] --run <n> --shards <n> --parts <dir> --out <dir>
 //   node bench/main.ts paired-child --corpus <name> --index <file> --arm <id> --input <id> --warmup <n> [--passes <n>] [--events]
 //   node bench/main.ts paired-gate --gate <file> --dir <paired out dir>
 //   node bench/main.ts paired-budget --dir <folder of paired runs> --arm <id>
@@ -48,9 +50,11 @@ import { baselineOfJob, runBudgeted, runCases } from "./budget.ts";
 import { controlRead, controlReadText } from "./control-read.ts";
 import { fillWidthsJson, fillWidthsOfRuns, fillWidthsText } from "./fill-widths.ts";
 import { measureIsolated, pairedMarkdown, type Arm, type PairedReport } from "./paired-time.ts";
+import { armCount, joinPaired, pairedCells, pairedShardCount, partName } from "./paired-shards.ts";
 import { dumpCells, dumpPredicates, joinDumps, NEAR, parseShard } from "./predicates.ts";
 import { corpusRunCost, runCostMarkdown } from "./run-cost.ts";
 import { deriveSizeGate, measureSizes, parseSizeGate, publishedExports, sizeCoverage, sizeMarkdown, sizeVerdict, type PublishedPackage, type SizeBundler } from "./size-gate.ts";
+import { spreadInputs } from "./shard.ts";
 import { parseRecords, smokeCheck, smokeMarkdown } from "./smoke-check.ts";
 import { BUDGET_POLICY, budgetMarkdown, timeBudget, type BudgetInput } from "./time-budget.ts";
 import { checkTimeGate, deriveTimeGate, gateMarkdown, parseTimeGate, type TimeGate } from "./time-gate.ts";
@@ -136,6 +140,17 @@ function corpusOpt(): { name: string; corpus: ReturnType<typeof parseCorpus> } {
   return { name, corpus: parseCorpus(readFileSync(join(here, "corpora", `${name}.json`), "utf8"), name) };
 }
 
+/** This function gives the arms of `--arms`, their packers, and the inputs that each arm supports. With `--only <text>`, an input has that text in its id. */
+function pairedSetup(corpus: ReturnType<typeof parseCorpus>) {
+  const ids = (opt("--arms") ?? "").split(",").map((id) => id.trim()).filter((id) => id !== "");
+  if (ids.length === 0) throw new Error("A paired time test needs its arms: --arms base,a,b.");
+  const all = pairedInputs(corpus);
+  const packs = new Map(ids.map((id) => [id, new Map(all.map((at) => [at.id, pairedPack(id, at)]))]));
+  const only = opt("--only");
+  const inputs = all.filter((at) => (only === undefined || at.id.includes(only)) && ids.every((id) => packs.get(id)!.get(at.id) !== undefined)).map((at) => ({ id: at.id, group: String(at.seed), value: at }));
+  return { ids, packs, only, all, inputs };
+}
+
 /**
  * This function packs the paired time test of k127: the strategies of `--arms` in one job, with the helper of `paired-time.ts`.
  *
@@ -144,19 +159,18 @@ function corpusOpt(): { name: string; corpus: ReturnType<typeof parseCorpus> } {
  * - Mode `fresh` (the default) starts a child `paired-child` for each arm, each input and each round.
  * - With `--passes <n>`, each child times n passes and gives their median and the warm check (k130).
  * - With `--events`, each child counts its GC events and its deopts in each half of its passes (k130). It needs mode `fresh` and 2 passes or more.
+ * - With `--shard <index>/<count>`, the test uses each `count`-th input from the index. The command `paired-join` joins the shards.
  */
 async function paired(): Promise<number> {
   const { name, corpus } = corpusOpt();
   const prediction = opt("--prediction");
   if (prediction === undefined || prediction.trim() === "") throw new Error("Each run names its prediction: --prediction <id>.");
-  const ids = (opt("--arms") ?? "").split(",").map((id) => id.trim()).filter((id) => id !== "");
-  if (ids.length === 0) throw new Error("A paired time test needs its arms: --arms base,a,b.");
   const mode = opt("--mode") ?? "fresh";
   if (mode !== "fresh" && mode !== "process") throw new Error(`The mode is fresh or process, not "${mode}".`);
-  const all = pairedInputs(corpus);
-  const packs = new Map(ids.map((id) => [id, new Map(all.map((at) => [at.id, pairedPack(id, at)]))]));
-  const only = opt("--only");
-  const inputs = all.filter((at) => (only === undefined || at.id.includes(only)) && ids.every((id) => packs.get(id)!.get(at.id) !== undefined)).map((at) => ({ id: at.id, group: String(at.seed), value: at }));
+  const { ids, packs, only, all, inputs: whole } = pairedSetup(corpus);
+  const shardText = opt("--shard");
+  const shard = shardText === undefined ? undefined : parseShard(shardText);
+  const inputs = shard === undefined ? whole : spreadInputs(whole, shard);
   if (inputs.length === 0) return empty(`the corpus ${name} for the arms ${ids.join(", ")}`);
   const out = resolve(opt("--out") ?? join("bench-out", `${name}-paired`));
   mkdirSync(out, { recursive: true });
@@ -173,12 +187,59 @@ async function paired(): Promise<number> {
   const options = { arms, inputs, repeats, warmup, ...(mode === "fresh" ? { passes } : {}), aa: !rest.includes("--no-aa") };
   const report: PairedReport = mode === "process" ? measureIsolated({ ...options, mode }) : await measureIsolated({ ...options, mode });
   const sha = commit();
-  const run = { schema: "packing-paired-run/1", corpus: name, prediction, ...(sha !== undefined ? { commit: sha } : {}), mode, repeats, warmup, ...(mode === "fresh" ? { passes } : {}), ...(events ? { events } : {}), arms: ids, ...(only !== undefined ? { only } : {}), inputs: inputs.length, skipped: all.length - inputs.length };
+  const run = { schema: "packing-paired-run/1", corpus: name, prediction, ...(sha !== undefined ? { commit: sha } : {}), mode, repeats, warmup, ...(mode === "fresh" ? { passes } : {}), ...(events ? { events } : {}), arms: ids, ...(only !== undefined ? { only } : {}), inputs: inputs.length, skipped: all.length - whole.length, ...(shard !== undefined ? { shard } : {}) };
   writeFileSync(join(out, "run.json"), `${JSON.stringify(run, null, 2)}\n`);
   writeFileSync(join(out, "paired-time.json"), `${JSON.stringify(report, null, 2)}\n`);
   writeFileSync(join(out, "paired-time.md"), pairedMarkdown(report, `A paired time test of ${ids.join(", ")} on ${name}`));
-  process.stdout.write(`${inputs.length} inputs, ${all.length - inputs.length} skipped, ${report.arms.length} arms in mode ${mode} in ${out}\n`);
+  process.stdout.write(`${inputs.length} inputs, ${all.length - whole.length} skipped, ${report.arms.length} arms in mode ${mode} in ${out}\n`);
   return 0;
+}
+
+/**
+ * This function writes the jobs of a paired time test as one line of JSON, for the matrix of `paired-time.yml`.
+ * Without `--shards`, the count of the children of a run gives the count of its shards.
+ */
+function pairedCellsLine(): number {
+  const { corpus } = corpusOpt();
+  const { ids, inputs } = pairedSetup(corpus);
+  const text = opt("--shards");
+  const shards = text === undefined ? pairedShardCount({ inputs: inputs.length, arms: armCount(ids, !rest.includes("--no-aa")), repeats: count("--repeats", DEFAULT_REPEATS) }) : count("--shards", 1);
+  if (shards > Math.max(1, inputs.length)) throw new RangeError(`The test has ${inputs.length} inputs, so it cannot have ${shards} shards.`);
+  process.stdout.write(`${JSON.stringify(pairedCells(count("--runs", 1), shards))}\n`);
+  return 0;
+}
+
+/**
+ * This function joins the shards of one run: `paired-join --corpus <name> --arms <ids> --run <n> --shards <n> --parts <dir> --out <dir>`.
+ *
+ * - `--parts` has one folder for each shard, with the name that `paired-cells` gives after an optional prefix `--prefix`.
+ * - With all shards, it writes the files of a run without shards: `run.json`, `paired-time.json` and `paired-time.md`.
+ * - A shard without a report did not finish. Then the report goes to `paired-time.partial.json`, `run.json` names each input with no result, and the exit code is 1.
+ */
+function pairedJoin(): number {
+  const { name, corpus } = corpusOpt();
+  const parts = opt("--parts");
+  if (parts === undefined) throw new Error("The command paired-join needs --parts <dir>.");
+  const { ids, inputs } = pairedSetup(corpus);
+  const n = count("--run", 1);
+  const shards = count("--shards", 1);
+  const out = resolve(opt("--out") ?? join("bench-out", `${name}-paired`));
+  const folders = Array.from({ length: shards }, (_, i) => join(resolve(parts), `${opt("--prefix") ?? ""}${partName(n, i, shards)}`));
+  const present = (dir: string): boolean => existsSync(join(dir, "paired-time.json"));
+  const joined = joinPaired(inputs.map((x) => x.id), folders.map((dir) => (present(dir) ? (JSON.parse(readFileSync(join(dir, "paired-time.json"), "utf8")) as PairedReport) : null)));
+  mkdirSync(out, { recursive: true });
+  const first = folders.find(present);
+  const { shard: _, ...run } = first === undefined ? { corpus: name, arms: ids } : (JSON.parse(readFileSync(join(first, "run.json"), "utf8")) as { shard?: unknown });
+  const lost = joined.missing.length > 0;
+  writeFileSync(join(out, "run.json"), `${JSON.stringify({ ...run, inputs: inputs.length - joined.missing.length, shards, ...(lost ? { missing: joined.missing } : {}) }, null, 2)}\n`);
+  if (joined.report !== null) {
+    writeFileSync(join(out, lost ? "paired-time.partial.json" : "paired-time.json"), `${JSON.stringify(joined.report, null, 2)}\n`);
+    writeFileSync(join(out, "paired-time.md"), pairedMarkdown(joined.report, `A paired time test of ${ids.join(", ")} on ${name}${lost ? ` (${joined.missing.length} of ${inputs.length} inputs did not finish)` : ""}`));
+  }
+  process.stdout.write(`${inputs.length - joined.missing.length} of ${inputs.length} inputs from ${folders.filter(present).length} of ${shards} shards in ${out}\n`);
+  if (!lost) return 0;
+  process.stdout.write(`::error::${folders.filter((dir) => !present(dir)).length} of ${shards} shards of the run ${n} gave no report, so ${joined.missing.length} inputs have no result. run.json names them.\n`);
+  return 1;
 }
 
 /**
@@ -385,6 +446,10 @@ function main(): number | Promise<number> {
   switch (command) {
     case "paired":
       return paired();
+    case "paired-cells":
+      return pairedCellsLine();
+    case "paired-join":
+      return pairedJoin();
     case "paired-child":
       return pairedChild();
     case "paired-gate":

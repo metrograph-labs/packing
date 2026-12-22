@@ -1742,7 +1742,8 @@ gh workflow run paired-time.yml -f arms=select-rows-bl,portfolio-fill-rows-bl -f
 | `only` | empty | The test uses only the inputs with this text in their id, for example `.fixed.`. |
 | `gate` | empty | The name of a time gate in `bench/gates/`, for example `k66-time`. The job fails when the gate fails. |
 | `budget` | empty | The id of a candidate arm for the time budget of a promotion (k128). It needs `runs` 5 and mode `fresh`. |
-| `runs` | `1` | The count of the same test, from 1 to 9. Each run is a job, at most 3 at one time. |
+| `runs` | `1` | The count of the same test, from 1 to 9. |
+| `shards` | empty | The jobs of each run, from 1 to 32. At most 3 jobs work at one time. An empty value gives each job at most 8,000 children. |
 
 The job starts `node bench/main.ts paired`. The helper `bench/paired-time.ts` writes the report of the shared interface `paired-time/4`. The harness is `@mark1russell7/rigor-bench` (R13). The two modes are:
 
@@ -1757,6 +1758,18 @@ The test uses only the inputs that each arm supports. The ratio of an input is t
 The artifact `paired-time-<corpus>-<mode>-run<n>` of each run has `run.json`, `paired-time.json` and `paired-time.md`. For each arm, the report gives the median, p10 and p90 of the ratios. It also gives the median of each group, and the mean and SD of the groups. The noise floor is the median, p10 and p90 of the A/A ratios. The value `moved` of an arm is the share of its inputs with a ratio outside [p10, p90] of the A/A arm.
 
 A claim gives the median, p10, p90 and `moved` of each arm, and the noise floor. A difference inside the noise floor is not a result.
+
+### The shards of a paired time test
+
+A job that stops at its time limit gives no report. The run 41547217059 has 30,375 children, and 2 of its 5 jobs stopped at 120 minutes. So a large test has shards (`bench/paired-shards.ts`).
+
+- `paired-cells` gives the jobs. A run gets the smallest count of shards with at most 8,000 children in a job. A child is one arm on one input in one round.
+- `paired --shard <index>/<count>` packs each `count`-th input. All arms and all rounds of an input run in one job, so each ratio has one computer.
+- `paired-join` puts the inputs back in their order, and calculates the ratios, the noise floor and the warm check again from all the inputs.
+- The report names each CPU model in `env.cpu`. The field `shards` has the computer, the count of inputs and the time of each shard.
+- When a shard gives no report, the job `join` fails. The field `missing` of `run.json` names each input with no result, and `paired-time.partial.json` has the results of the other shards.
+
+The time gates of `time-gate.yml` run in one job, as their limits do. No shard changes them.
 
 Schema `paired-time/4` is `paired-time/3` with the turn by the input (R13). Each input keeps the order of the arms of each round in `orders`. A pair reader reads the first arm of a pair from `orders`. A stored report of schema 3 has no turn, so a reader uses `armOrder` of its arms for it.
 
