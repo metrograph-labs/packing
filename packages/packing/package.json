@@ -121,6 +121,7 @@
   "scripts": {
     "bench": "node bench/main.ts",
     "build": "tsdown",
+    "prepack": "tsx bench/write-catalog.ts",
     "test": "vitest run",
     "test:watch": "vitest",
     "version": "node --no-warnings bench/whole-positions.ts --write && node --no-warnings bench/fingerprints.ts --write && node --no-warnings bench/write-catalog.ts",
