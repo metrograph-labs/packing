@@ -2196,7 +2196,39 @@ insideNoFit(nofit, 3, 4);
 - The tests compare the outlines and `insideNoFit` with the overlap test of the collision engine. They read 90000 places on stars, on stars with whole corners and on blocks.
 - A circle and an ellipse are polygons with 32 sides around the curve. Thus a place outside the no-fit polygon is free for the true curve too.
 - The cost is about the square of the count of the sums. Make the result one time for each pair of outlines.
-- No strategy uses it yet.
+- No strategy uses it. The exact search of the next section does.
+
+## The exact nest
+
+The function `exactNest` gives the least height of a strip for few polygons, on a grid of dots (roadmap item k104, idea S15 of the survey). The bench uses this height as a baseline for the shape packs. The function is not a strategy, and no default uses it.
+
+```ts
+const result = exactNest({ container: { fixed: "width", w: 10 }, items }, { dot: 0.5 });
+if (result.status === "optimal") result.height; // no layout of these items on the dots is lower
+```
+
+The model is the dotted-board model of Toledo 2013. The origin of each item goes to a dot, a whole multiple of `dot` on each axis. There is one binary for each kind of item, turn and dot. Two dots conflict when the second one is inside the no-fit polygon of the two shapes.
+
+1. The first layout comes from `packRasterNofit` on the same dots. The first bound is the larger of two values: the area over the width, and the tallest item.
+2. A height of a layout is the bottom of an item on a row of dots. Thus the search has a finite list of heights. Each pass looks for a layout up to a target of the list, and the targets halve the range.
+3. A node takes the kind with the fewest free dots, and it tries each of these dots. It then closes the dots of the other kinds that conflict.
+4. A kind with fewer free dots than items ends the branch. Equal items are one kind, and a dot that failed stays closed for them.
+
+| `status` | `proof` | The claim |
+|---|---|---|
+| `optimal` | `bound` | The height meets the first bound. |
+| `optimal` | `exhausted` | The search looked at each lower height on the dots and found no layout. |
+| `limit` | `null` | The node limit stopped the search. The optimum on the dots is in the range from `lowerBound` to `height`. |
+
+- **The claim is for the dots only.** A layout off the dots can be lower. Half the distance keeps each dot, so its optimum is not higher.
+- The default `dot` is the width of the strip over 16. A strip has at most `EXACT_NEST_MAX_COLUMNS` columns of dots.
+- The default node limit is `EXACT_NEST_NODE_LIMIT`. The search has no clock, so `nodes` is the same on each machine.
+- A turnable item also turns by 90 degrees. Other angles are not in the model.
+- `exactNestRefusal` gives the reason for each input that the function refuses: a curve, an inset, an obstacle, a gap, a margin, a lock or more than `EXACT_NEST_MAX_ITEMS` items.
+- The trace stage `exact-nest` has the measures `nest.dot`, `nest.nodes`, `nest.optimal` and `nest.lowerBound`.
+- A test compares 60 made-up inputs with a search that tries each dot, with the overlap test of the collision engine and no bound.
+
+Rodrigues 2017 makes the integer model tighter with cliques for a general solver. This search has no solver, and it uses no cliques.
 
 ## Groups as near rectangles
 

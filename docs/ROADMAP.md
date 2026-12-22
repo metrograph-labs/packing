@@ -110,7 +110,7 @@ Status: done, done, waiting, next, done.
 | k101 | A collision engine (idea S12 of the survey): `CollisionEngine`, and the option `settle` of the two shape packs | core | done | k75 |
 | k102 | No-fit polygons by Minkowski sums (idea S13 of the survey): `noFit` and `insideNoFit` | core | done | k75 |
 | k103 | Packomania as a reference (idea S14 of the survey). `bench/circles.ts` compares the circle packs with the radii of the published records, and `circles.yml` runs it | measure | done | k75 |
-| k104 | Exact models for few polygons (idea S15 of the survey) | strategies | later | k75, k10 |
+| k104 | Exact models for few polygons (idea S15 of the survey): `exactNest` puts each origin on a grid of dots, and a branch and bound proves the least height on the dots. With 16 dots in the width it proves 20 of 20 made-up inputs of 6 polygons, and 19 of 20 of 8. `bench/exact-nest.ts` gives the gap of each shape pack | strategies | done | k75, k10 |
 | k105 | Space coverage: the share of the space of strategies, options and input dimensions with a fitted model per measure and a held-out error | measure | done | k68, k75 |
 | k106 | Input families from the literature: the 2D strip packing and bin packing benchmark sets, each with dimensions and ranges | corpus | done | k73 |
 | k107 | Input families for the worst case: adversarial inputs and scaling ladders | corpus | done | k73 |

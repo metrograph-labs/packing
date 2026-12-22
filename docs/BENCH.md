@@ -1647,6 +1647,41 @@ The family gives these densities with 30 seeds, 30 items and 64 trials. No row h
 - A coarse cell costs density, because each shape blocks each cell that it touches.
 - The rows of the 12 instances come only from the workflow, because it fetches the files.
 
+## The gap to an exact nest
+
+`bench/exact-nest.ts` compares the shape packs with the proved optimum of `exactNest` (roadmap item k104, `docs/PACKER.md`, "The exact nest").
+
+```sh
+node bench/exact-nest.ts --sizes 4,6,8 --seeds 20 --columns 16
+```
+
+- Each input is a made-up strip of triangles, trapezoids, L shapes and darts. Each item is turnable with a chance of one half.
+- The gap is `height / optimum - 1`, as the mean over the inputs with a proved optimum. The range is the bootstrap interval of 95 %.
+- `raster-nofit` uses the same dots as the exact search, so its gap is the cost of its cells and of its order search.
+- The other packs can use places between the dots. Thus `phi-nlp` goes under the optimum on the dots for 13 of 20 inputs.
+- The report has no time, so it is the same on each computer. `bench/exact-nest.test.ts` fails when `raster-nofit` goes under the optimum on its dots.
+
+| Polygons | Pack | Mean gap to the optimum on the dots | At or under the optimum |
+| --- | --- | --- | --- |
+| 4 | `bbox` | 38.4 % (28.0 % to 49.8 %) | 1 of 20 |
+| 4 | `near-rects` | 27.6 % (20.9 % to 34.6 %) | 1 of 20 |
+| 4 | `raster-nofit` | 14.6 % (9.9 % to 20.4 %) | 1 of 20 |
+| 4 | `phi-nlp` | -2.9 % (-5.8 % to 0.2 %) | 13 of 20 |
+| 6 | `bbox` | 45.7 % (38.0 % to 54.1 %) | 0 of 20 |
+| 6 | `near-rects` | 31.3 % (25.5 % to 37.0 %) | 0 of 20 |
+| 6 | `raster-nofit` | 18.7 % (16.6 % to 21.2 %) | 0 of 20 |
+| 6 | `phi-nlp` | -2.8 % (-6.4 % to 0.7 %) | 13 of 20 |
+| 8 | `bbox` | 45.5 % (40.4 % to 51.3 %) | 0 of 19 |
+| 8 | `near-rects` | 36.1 % (30.2 % to 41.4 %) | 0 of 19 |
+| 8 | `raster-nofit` | 25.9 % (23.3 % to 28.4 %) | 0 of 19 |
+| 8 | `phi-nlp` | 3.3 % (0.2 % to 6.4 %) | 7 of 19 |
+
+| Polygons | Proved inputs | Median nodes | Most nodes |
+| --- | --- | --- | --- |
+| 4 | 20 of 20 | 328 | 2494 |
+| 6 | 20 of 20 | 5922 | 18187 |
+| 8 | 19 of 20 | 25436 | 200000 |
+
 ## The nesting sets
 
 `bench/nesting-sets.ts` imports the published nesting sets of ESICUP (CC0): polygon pieces in a strip of a fixed width. The reference is the table of Sparrow in `docs/research/SURVEY.md`.

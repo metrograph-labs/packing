@@ -115,6 +115,10 @@ type DynamicResult: build/index.d.ts#DynamicResult
 type DynamicState: build/index.d.ts#DynamicState
 EPS: @mark1russell7/layout-contract#EPS (external)
 EVOLVED_SCORE_IDS: build/index.d.ts#EVOLVED_SCORE_IDS
+EXACT_NEST_MAX_COLUMNS: build/index.d.ts#EXACT_NEST_MAX_COLUMNS
+EXACT_NEST_MAX_ITEMS: build/index.d.ts#EXACT_NEST_MAX_ITEMS
+EXACT_NEST_NODE_LIMIT: build/index.d.ts#EXACT_NEST_NODE_LIMIT
+EXACT_NEST_STAGE: build/index.d.ts#EXACT_NEST_STAGE
 EXACT_STRATEGY_NODE_LIMIT: build/index.d.ts#EXACT_STRATEGY_NODE_LIMIT
 EXACT_STRIP_MAX_ITEMS: build/index.d.ts#EXACT_STRIP_MAX_ITEMS
 EXACT_STRIP_MAX_SIDE: build/index.d.ts#EXACT_STRIP_MAX_SIDE
@@ -122,6 +126,8 @@ EXACT_STRIP_NODE_LIMIT: build/index.d.ts#EXACT_STRIP_NODE_LIMIT
 type EdgeCase: build/index.d.ts#EdgeCase
 type EdgeCaseParams: build/index.d.ts#EdgeCaseParams
 type EvolvedScoreId: build/index.d.ts#EvolvedScoreId
+type ExactNestOptions: build/index.d.ts#ExactNestOptions
+type ExactNestResult: build/index.d.ts#ExactNestResult
 type ExactStripOptions: build/index.d.ts#ExactStripOptions
 type ExactStripResult: build/index.d.ts#ExactStripResult
 FIVE_BLOCK_NODE_LIMIT: build/index.d.ts#FIVE_BLOCK_NODE_LIMIT
@@ -573,6 +579,8 @@ edgeCases: build/index.d.ts#edgeCases
 edgeCasesFamily: build/index.d.ts#edgeCasesFamily
 evolvedProgramScore: build/index.d.ts#evolvedProgramScore
 evolvedTreeScore: build/index.d.ts#evolvedTreeScore
+exactNest: build/index.d.ts#exactNest
+exactNestRefusal: build/index.d.ts#exactNestRefusal
 exactStrip: build/index.d.ts#exactStrip
 exactStripRefusal: build/index.d.ts#exactStripRefusal
 exactStripTwoStep: build/index.d.ts#exactStripTwoStep
@@ -1509,6 +1517,18 @@ interface DynamicState {
 ### build/index.d.ts#EVOLVED_SCORE_IDS
 export declare const EVOLVED_SCORE_IDS: readonly ["program", "tree"];
 
+### build/index.d.ts#EXACT_NEST_MAX_COLUMNS
+export declare const EXACT_NEST_MAX_COLUMNS = 128;
+
+### build/index.d.ts#EXACT_NEST_MAX_ITEMS
+export declare const EXACT_NEST_MAX_ITEMS = 12;
+
+### build/index.d.ts#EXACT_NEST_NODE_LIMIT
+export declare const EXACT_NEST_NODE_LIMIT = 2e5;
+
+### build/index.d.ts#EXACT_NEST_STAGE
+export declare const EXACT_NEST_STAGE = "exact-nest";
+
 ### build/index.d.ts#EXACT_STRATEGY_NODE_LIMIT
 export declare const EXACT_STRATEGY_NODE_LIMIT = 1e5;
 
@@ -1532,6 +1552,23 @@ type EdgeCaseParams = {
 
 ### build/index.d.ts#EvolvedScoreId
 type EvolvedScoreId = (typeof EVOLVED_SCORE_IDS)[number];
+
+### build/index.d.ts#ExactNestOptions
+interface ExactNestOptions {
+  readonly dot?: number;
+  readonly nodeLimit?: number;
+}
+
+### build/index.d.ts#ExactNestResult
+interface ExactNestResult {
+  readonly status: "optimal" | "limit";
+  readonly proof: "bound" | "exhausted" | null;
+  readonly height: number;
+  readonly lowerBound: number;
+  readonly output: PackOutput;
+  readonly dot: number;
+  readonly nodes: number;
+}
 
 ### build/index.d.ts#ExactStripOptions
 interface ExactStripOptions {
@@ -3364,6 +3401,12 @@ export declare const evolvedProgramScore: MaxRectsScore;
 
 ### build/index.d.ts#evolvedTreeScore
 export declare const evolvedTreeScore: MaxRectsScore;
+
+### build/index.d.ts#exactNest
+export declare function exactNest(input: PackInput, options?: ExactNestOptions): ExactNestResult;
+
+### build/index.d.ts#exactNestRefusal
+export declare function exactNestRefusal(input: PackInput): string | null;
 
 ### build/index.d.ts#exactStrip
 export declare function exactStrip(input: PackInput, options?: ExactStripOptions): ExactStripResult;

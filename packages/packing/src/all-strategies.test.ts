@@ -71,6 +71,7 @@ const NOT_STRATEGIES: Readonly<Record<string, string>> = {
   dynamicPack: "It is a standalone function, and no strategy of the registry uses it.",
   flexWrap: "It is a standalone function, and no strategy of the registry uses it.",
   flexWrapGrow: "It is a standalone function, and no strategy of the registry uses it.",
+  exactNest: "It is an exact search for few polygons on a grid of dots. It is the baseline of the shape packs in the bench.",
   exactStripTwoStep: "It is the second exact search. It checks the proofs of exactStrip in the bench.",
   forceOutput: "It is the inner pass of the strategy force, and the package does not export it.",
   gridTemplateLayout: "It is a standalone function, and no strategy of the registry uses it.",

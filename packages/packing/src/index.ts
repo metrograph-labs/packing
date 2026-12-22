@@ -274,6 +274,7 @@ export { GLOBAL_PLACE_DEPTH, GLOBAL_PLACE_ROUNDS, GLOBAL_PLACE_STAGE, GLOBAL_PLA
 export { BEAM_WIDTH, beamStrip, type BeamOptions, type BeamResult } from "./beam.ts";
 export { EXACT_STRIP_MAX_ITEMS, EXACT_STRIP_MAX_SIDE, EXACT_STRIP_NODE_LIMIT, exactStrip, exactStripRefusal, type ExactStripOptions, type ExactStripResult } from "./exact-strip.ts";
 export { exactStripTwoStep } from "./exact-two-step.ts";
+export { EXACT_NEST_MAX_COLUMNS, EXACT_NEST_MAX_ITEMS, EXACT_NEST_NODE_LIMIT, EXACT_NEST_STAGE, exactNest, exactNestRefusal, type ExactNestOptions, type ExactNestResult } from "./exact-nest.ts";
 export { FLEX_GROW_STAGE, flexWrapGrow, flexWrapGrowRefusal, type FlexGrowShare, type FlexWrapGrowOptions, type FlexWrapGrowResult } from "./flex-grow.ts";
 export { RAGGED_BREAKS_STAGE, raggedBreaks, raggedBreaksRefusal, type RaggedBreaksResult } from "./ragged-breaks.ts";
 export { SPATIAL_SHELF_STAGE, spatialShelf, spatialShelfRefusal, type WantedPlace } from "./spatial-shelf.ts";
