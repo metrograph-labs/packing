@@ -34,7 +34,7 @@ Since 0.2.0, `packing` imports the data types from `@mark1russell7/layout-contra
 | `Placement` | `Placement` | An `id`, `x`, `y` and an optional `turn` of 0 or 90. |
 | `PackOutput` | `PackOutput` | The `placements`, the `overflow`, the `size`, the `moved` obstacles, and the optional `trace`, `fallback` and `overflowReasons`. |
 | `StageTrace` | `StageTrace` | An `id`, and an optional `ms` and `measures`. Each strategy of `packing` writes both. |
-| `PackHard` | `PackHard` | The count of each hard rule: `no-overlap`, `in-container`, `locked-kept` and `complete`. |
+| `PackHard` | `PackHard` | The count of each hard rule: `no-overlap`, `in-container`, `locked-kept` and `complete`. An input with an anchor also has `anchor-kept`. |
 | `LayoutInput`, `LayoutEdge` | `LayoutInput`, `LayoutEdge` | The file `layout-input/1` and its edges. |
 
 `GeneratedInput` is a `LayoutInput` with each field that a generator of `packing` writes. The generators and `corpus` give it.
@@ -1744,7 +1744,14 @@ The test `src/shelf-levels.test.ts` has hand cases for each function and three o
 
 ## Side anchors
 
-`packSideAnchors` is the first slice of roadmap item `k110`. An anchor fixes an item to one side of the container, at a fraction of the side or at an offset from its start.
+An anchor fixes an item to one side of the container, at a fraction of the side or at an offset from its start. It is the field `anchor` of an item:
+
+```ts
+const items: AnchoredItem[] = [{ id: "legend", w: 20, h: 10, anchor: { side: "bottom", at: 1 } }];
+const { output, good } = packSideAnchors({ container: { w: 100, fixed: "width" }, items });
+```
+
+A list of anchors in the second argument takes the place of the fields. The strategy `side-anchors` reads the fields too.
 
 On a free height, the place of a bottom anchor needs the final height, and the final height needs the place of the anchor. Thus the function searches on the free length:
 
@@ -1754,7 +1761,9 @@ On a free height, the place of a bottom anchor needs the final height, and the f
 
 A pack is not monotone in the length. Thus the result is a good layout, not a proved least length.
 
-`checkSideAnchors` is the rule `anchor-kept`. It reads the final size of the output, so a larger layout has the same rule. The rule is not in `PACK_HARD_RULES`, and the anchor is not a field of an item. Both belong to `@mark1russell7/layout-contract`, so a later slice moves them there.
+The hard rule is `anchor-kept`. `checkHard` gives its count for an input with an anchor, and `checkSideAnchors` gives it for a list of anchors. The rule reads the final size of the output, so a larger layout has the same rule. An item with no placement breaks it.
+
+No other strategy reads the anchors. For such a strategy, `anchor-kept` counts each anchored item that is not at its place. `packing` has the field and the rule until its next range of `@mark1russell7/layout-contract` has them.
 
 The function has no use in a default. It refuses a shaped container, a container with no fixed side, and an anchor on a locked item, a shaped item or an item with a margin.
 
@@ -2313,6 +2322,7 @@ The test pins each difference that stays, with its reason:
 - `MeasureSpec` of `packing` has a necessary `family`. Each measure of the packer has a family of `docs/MEASURES.md`.
 - `checkHard` reads a packer input, and `packHard` reads a file (gap 12).
 - `PackOutput` of `packing` adds the optional `fallback` and `overflowReasons`. An output fits in both directions. The fields move to the contract with its next release.
+- `AnchoredItem` adds the optional `anchor` to `Item`, and `PackHard` of `packing` adds the optional `anchor-kept`. Each fits in both directions. They move to the contract with the same release.
 
 0. The install. `packing`: the specifier `github:metrograph-labs/layout-contract#d15b240` installs the root of the repository. The contract: the package is in `packages/layout-contract`. Thus `packing` adds `&path:packages/layout-contract`. No decision applies. The npm release closes this gap.
    - **Closed in `packing` 0.2.0:** the dependency is `^0.2.1` from npm, at run time.

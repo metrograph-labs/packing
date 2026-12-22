@@ -1,7 +1,7 @@
 // The data types of the Packer contract (docs/PACKER.md). They are plain data, with no class and no method.
 // Since 0.2.0, the types and the shared values come from `@mark1russell7/layout-contract`. This file adds the packer names.
 
-import { marginSides, turnBox, type Item, type PackOutput as ContractOutput, type Sides } from "@mark1russell7/layout-contract";
+import { marginSides, turnBox, type Item, type PackOutput as ContractOutput, type Side, type Sides } from "@mark1russell7/layout-contract";
 
 export {
   DEFAULT_TOLERANCE,
@@ -25,6 +25,27 @@ export {
   type StageTrace,
   type Tolerance,
 } from "@mark1russell7/layout-contract";
+
+/**
+ * The anchor of an item: the side of the container that the item touches, and its place along that side.
+ * Give `at` or `offset`, not both. The start of `left` and `right` is the top end. The start of `top` and `bottom` is the left end.
+ */
+export interface ItemAnchor {
+  /** The side that the item touches. */
+  readonly side: Side;
+  /** The place along the side, as a share of the free length: 0 is the start, 1 is the end. */
+  readonly at?: number;
+  /** The place along the side, as a distance from its start. It is 0 or more. */
+  readonly offset?: number;
+}
+
+/**
+ * An item with an anchor. A `PackInput` can hold it, because an `AnchoredItem` is an `Item`.
+ * The field has the name and the type of the next release of the contract. Then each `Item` has it.
+ */
+export interface AnchoredItem extends Item {
+  readonly anchor?: ItemAnchor;
+}
 
 /**
  * The reason of a fallback.

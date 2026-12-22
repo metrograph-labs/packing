@@ -19,6 +19,7 @@ type AnchorStability: build/index.d.ts#AnchorStability
 type AnchorStabilityOptions: build/index.d.ts#AnchorStabilityOptions
 type AnchorStep: build/index.d.ts#AnchorStep
 type AnchorStrategy: build/index.d.ts#AnchorStrategy
+type AnchoredItem: build/strategy.d.ts#AnchoredItem
 type AnnealStrategyOptions: build/index.d.ts#AnnealStrategyOptions
 type AspectFitOptions: build/index.d.ts#AspectFitOptions
 type AspectFitStrategyOptions: build/index.d.ts#AspectFitStrategyOptions
@@ -131,6 +132,7 @@ type HopperTurtonCategory: build/index.d.ts#HopperTurtonCategory
 type HopperTurtonParams: build/index.d.ts#HopperTurtonParams
 type HopperTurtonRule: build/index.d.ts#HopperTurtonRule
 type Item: @mark1russell7/layout-contract#Item (external)
+type ItemAnchor: build/strategy.d.ts#ItemAnchor
 type ItemLink: build/order.d.ts#ItemLink
 type ItemOrder: build/order.d.ts#ItemOrder
 type KnownBest: build/index.d.ts#KnownBest
@@ -192,7 +194,7 @@ type PackBalanceId: build/index.d.ts#PackBalanceId
 type PackContext: build/strategy.d.ts#PackContext
 type PackFallback: build/strategy.d.ts#PackFallback
 type PackFallbackReason: build/strategy.d.ts#PackFallbackReason
-type PackHard: @mark1russell7/layout-contract#PackHard (external)
+type PackHard: build/index.d.ts#PackHard
 type PackInput: @mark1russell7/layout-contract#PackInput (external)
 type PackLayoutOptions: build/layout-strategy.d.ts#PackLayoutOptions
 type PackOptions: build/layout-strategy.d.ts#PackOptions
@@ -1496,6 +1498,11 @@ export declare const PORTFOLIO_STAGE = "portfolio";
 ### build/index.d.ts#PackBalanceId
 type PackBalanceId = `pack.${BalanceMeasureSuffix}`;
 
+### build/index.d.ts#PackHard
+interface PackHard extends PackHard$1 {
+  readonly "anchor-kept"?: number;
+}
+
 ### build/index.d.ts#PackPortfolioOptions
 interface PackPortfolioOptions {
   id?: string;
@@ -2138,13 +2145,13 @@ export declare const changeGenerators: readonly CorpusGenerator[];
 export declare const changeWalk: CorpusGenerator<ChangeWalkParams>;
 
 ### build/index.d.ts#checkHard
-export declare function checkHard(input: PackInput, output: PackOutput, tolerance?: Pick<Tolerance, "overlap">, options?: ContainerTest$1): PackHard$1;
+export declare function checkHard(input: PackInput, output: PackOutput, tolerance?: Pick<Tolerance, "overlap">, options?: ContainerTest$1): PackHard;
 
 ### build/index.d.ts#checkSelectTable
 export declare function checkSelectTable(table: SelectNode, members: number): void;
 
 ### build/index.d.ts#checkSideAnchors
-export declare function checkSideAnchors(input: PackInput, output: PackOutput, anchors: readonly SideAnchor[]): number;
+export declare function checkSideAnchors(input: PackInput, output: PackOutput, anchors?: readonly SideAnchor[]): number;
 
 ### build/index.d.ts#classGenerators
 export declare const classGenerators: readonly CorpusGenerator[];
@@ -2418,7 +2425,7 @@ export declare function packPortfolio(members: readonly (string | PortfolioEntry
 export declare function packRasterNofit(input: PackInput, options?: RasterNofitOptions): PackOutput;
 
 ### build/index.d.ts#packSideAnchors
-export declare function packSideAnchors(input: PackInput, anchors: readonly SideAnchor[], options?: SideAnchorOptions): SideAnchorResult;
+export declare function packSideAnchors(input: PackInput, anchors?: readonly SideAnchor[], options?: SideAnchorOptions): SideAnchorResult;
 
 ### build/index.d.ts#packSpace
 export declare const packSpace: StrategySpace$1;
@@ -2954,6 +2961,11 @@ declare const shelf: Strategy<LayoutStrategyOptions>;
 ### build/skyline-strategy.d.ts#skyline
 declare const skyline: Strategy<SkylineStrategyOptions>;
 
+### build/strategy.d.ts#AnchoredItem
+interface AnchoredItem extends Item {
+  readonly anchor?: ItemAnchor;
+}
+
 ### build/strategy.d.ts#Cell
 interface Cell {
   containerSize: DimensionValue<"containerSize">;
@@ -2970,6 +2982,13 @@ type Dimension = keyof Supports;
 
 ### build/strategy.d.ts#DimensionValue
 type DimensionValue<D extends Dimension = Dimension> = Supports[D][number];
+
+### build/strategy.d.ts#ItemAnchor
+interface ItemAnchor {
+  readonly side: Side;
+  readonly at?: number;
+  readonly offset?: number;
+}
 
 ### build/strategy.d.ts#OverflowItem
 interface OverflowItem {

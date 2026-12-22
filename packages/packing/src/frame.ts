@@ -4,6 +4,7 @@
 // An item of `pairGaps` also grows by its pad on each side (`pairPads`). Thus each pair is apart by its pair gap or more.
 
 import { boundsOf } from "@mark1russell7/layout-contract";
+import { anchorOf } from "./anchors.ts";
 import { EPS, marginOf, turnItem, type Item, type Obstacle, type PackInput, type PackOutput, type Placement, type Region, type StageTrace } from "./contract.ts";
 import type { ItemLink } from "./order.ts";
 import { Rect } from "./rect.ts";
@@ -293,13 +294,18 @@ export function transposeRegion(region: Region): Region {
   }
 }
 
+/** The side of the container that takes the place of each side when the axes change. */
+const TRANSPOSED_SIDE = { top: "left", left: "top", bottom: "right", right: "bottom" } as const;
+
 /** This function gives an item with the axes changed. The ports go, because the adapters of 0.1 do not read them. */
 function transposeItem(item: Item): Item {
   const { ports: _ports, x, y, shape, margin, ...rest } = item;
+  const anchor = anchorOf(item);
   return {
     ...rest,
     w: item.h,
     h: item.w,
+    ...(anchor === undefined ? {} : { anchor: { ...anchor, side: TRANSPOSED_SIDE[anchor.side] } }),
     ...(y === undefined ? {} : { x: y }),
     ...(x === undefined ? {} : { y: x }),
     ...(shape === undefined ? {} : { shape: transposeRegion(shape) }),

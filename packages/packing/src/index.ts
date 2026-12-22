@@ -49,6 +49,8 @@ export {
   type LayoutContainer,
   type Margin,
   type Obstacle,
+  type AnchoredItem,
+  type ItemAnchor,
   type OverflowItem,
   type OverflowReason,
   type PackFallback,
