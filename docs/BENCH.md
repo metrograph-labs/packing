@@ -285,6 +285,7 @@ A gate that has not gone red on a known fault is not known to work. `packages/pa
 | Smoke check | One copy for each kind of failure of `smokeCheck`. The output must name that kind. |
 | `Promotion OK` | Fixed pairs on fixed records give their stated verdicts, by `--expect`. The records of that pair have 2 CPU models, so `maxrects-bl` over `rows` gives `no-read` at each floor, and `rows` over `maxrects-bl` gives a fail on its gain. |
 | Equality of the runs of `skyline` | A break rule with no breaks of the limit, a break rule with no falling breaks, and a search that takes the last of equal windows. See "The width of `skyline`". |
+| Slope of `skyline` | The search reads each cell of the width again. The output does not change. Each cell of the read must go over its limit. |
 | Output rows | Half a position in each output of a strategy with whole rows, and half a size. The output must name the property. The table does not change. |
 | Data files of the site | The old `gaps-pack-known-v1.json` of the branch `site-data` must fail, name that file and `atMargin`, and print the order of a new field. A file with no reader must fail with its name. A clean copy must pass. |
 | Tie moves | A move of 100 on each change of a strategy. The output must name the arm. The table does not change. |
@@ -361,7 +362,16 @@ The control is the arm `coarse-cells`. It packs in a fixed count of cells, with 
 
 The sweep of `packFreeWith` (`src/free-width.ts`) has its own read: the column of the tried widths, at each scale. The sweep costs up to approximately 73 packs, and a change of scale can change the count of distinct widths. The time of the sweep is not part of the claim on the engine.
 
-The workflow reports. A gate on the slope waits for 5 CI runs of the read, with a flip test that restores the O(width) path.
+### The gate on the slope
+
+`bench/gates/skyline-width.json` has a limit for the median slope of the arm `skyline` in each of the 12 cells of the read. The job `read` fails when a slope is over its limit, or when a cell has no line to scale 64. `bench/skyline-gate.ts` applies the gate.
+
+- The limits come from 14 CI runs from 2026-12-06 to 2026-12-20, and the record has their addresses and their values. The engine did not change between these runs.
+- The limit of a cell is the worst slope of its runs plus their spread, plus 0.01 for the two decimals of the values. A flat time has the slope 0, so a worst slope below 0 counts as 0. The limits go from 0.05 to 0.43.
+- A test computes each limit again from its values, so a limit cannot rise by hand. A new limit needs new runs in the record.
+- The arm `skyline-mw` reads each cell of the width. Its lowest slope over the same runs is 0.54, so each limit is below the slope of the old path.
+- The flip test `gate-flip.ts width` restores the search over each cell of the width, with the same outputs. At 100 items, the 4 cells must go over their limits. The read with no fault must pass.
+- With other values in the input `counts`, the gate reads only its own counts. A read with none of them fails.
 
 ## The runner
 

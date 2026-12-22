@@ -10,6 +10,7 @@
 // - `portfolio --records <folder> --run <id> --committed <file> --out <folder>`
 // - `smoke --dir <folder of a merged run> --out <folder>`
 // - `skyline --out <folder>`
+// - `width --gate <file> --out <folder>`
 // - `promotion --records <folder> --candidate <id> --default <id> --win <measure> --guards <set> --out <folder>`
 // - `output --strategy <id> --out <folder>`, with a strategy that has whole rows
 // - `tie --strategy <id> --out <folder>`
@@ -415,6 +416,20 @@ function flipSkyline(argv: readonly string[]): FlipRow[] {
   return [runCase("no fault", 0, check, out), ...Object.keys(SKYLINE_FAULTS).map((fault) => runCase(fault, 1, [...check, "--fault", fault], out))];
 }
 
+/** The count of items of the flip test of the width gate. It has a slope far over its limit in each cell, in a short time. */
+const WIDTH_FLIP_COUNT = "100";
+
+/** This function is the flip test of the gate on the slope of `skyline`. The runs pass, and a search over each cell of the width fails in each cell. */
+function flipWidth(argv: readonly string[]): FlipRow[] {
+  const out = resolve(optionOf(argv, "--out"));
+  mkdirSync(out, { recursive: true });
+  const read = (name: string, ...more: readonly string[]): string[] => [process.execPath, "--no-warnings", join(here, "skyline-width.ts"), "--gate", resolve(optionOf(argv, "--gate")), "--arms", "skyline", "--counts", WIDTH_FLIP_COUNT, "--out", join(out, name), ...more];
+  return [
+    runCase("no fault", 0, read("no-fault.json"), out, "0 of 4 cells are over their limit"),
+    runCase("a search over each cell of the width", 1, read("cells.json", "--fault", "cells"), out, "4 of 4 cells are over their limit"),
+  ];
+}
+
 /** This function gives the rows of the flip test of the output rows. The fault is on the function that packs, and the table stays the same. */
 function flipOutput(argv: readonly string[]): FlipRow[] {
   const out = optionOf(argv, "--out");
@@ -471,8 +486,8 @@ export function flipMain(argv: readonly string[]): number {
   const gate = argv[0];
   const rest = argv.slice(1);
   const rows =
-    gate === "size" ? flipSize(rest) : gate === "time" ? flipTime(rest) : gate === "portfolio" ? flipPortfolio(rest) : gate === "smoke" ? flipSmoke(rest) : gate === "skyline" ? flipSkyline(rest) : gate === "promotion" ? flipPromotion(rest) : gate === "output" ? flipOutput(rest) : gate === "data" ? flipData(rest) : gate === "tie" ? flipTie(rest) : undefined;
-  if (rows === undefined) throw new Error("A flip test needs the gate size, time, portfolio, smoke, skyline, promotion, output, data or tie.");
+    gate === "size" ? flipSize(rest) : gate === "time" ? flipTime(rest) : gate === "portfolio" ? flipPortfolio(rest) : gate === "smoke" ? flipSmoke(rest) : gate === "skyline" ? flipSkyline(rest) : gate === "promotion" ? flipPromotion(rest) : gate === "output" ? flipOutput(rest) : gate === "data" ? flipData(rest) : gate === "tie" ? flipTie(rest) : gate === "width" ? flipWidth(rest) : undefined;
+  if (rows === undefined) throw new Error("A flip test needs the gate size, time, portfolio, smoke, skyline, promotion, output, data, tie or width.");
   const text = flipMarkdown(gate!, rows);
   process.stdout.write(text);
   const summary = process.env["GITHUB_STEP_SUMMARY"];
