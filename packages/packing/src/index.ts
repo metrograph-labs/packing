@@ -162,6 +162,7 @@ export {
   type AnchorStrategy,
 } from "./anchor.ts";
 export { CIRCLE_QUASI_PHYSICAL_MAX_ITERATIONS, CIRCLE_QUASI_PHYSICAL_STAGE, circleQuasiPhysical, circlesOutside, type CircleQuasiPhysicalOptions } from "./circle-quasi-physical.ts";
+export { CIRCLE_THRESHOLD_MAX_ITERATIONS, CIRCLE_THRESHOLD_STAGE, circleThreshold, type CircleThresholdOptions } from "./circle-threshold.ts";
 export { circleOverlaps, HOLE_DEGREE_MAX_STEPS, HOLE_DEGREE_STAGE, holeDegree, type HoleDegreeStrategyOptions } from "./hole-degree.ts";
 export { ASPECT_FIT_FACTORS, ASPECT_FIT_LEVELS, ASPECT_FIT_STAGE, aspectFit, type AspectFitOptions } from "./aspect-fit.ts";
 export { packPortfolio } from "./pack-portfolio.ts";

@@ -241,6 +241,9 @@ const SCHEMAS: Readonly<Record<string, Readonly<Record<string, AnyOption>>>> = {
   "circle-quasi-physical": {
     iterations: { type: "integer", describe: "The count of the moves after the first layout. The value 0 keeps the first local minimum.", min: 0, max: 1024 },
   },
+  "circle-threshold": {
+    iterations: { type: "integer", describe: "The count of the moves after the first layout. The value 0 keeps the first local minimum.", min: 0, max: 1024 },
+  },
   portfolio: {
     k: {
       type: "integer",
@@ -417,6 +420,7 @@ const DESCRIBES: Readonly<Record<string, string>> = {
   "best-fit": "This strategy gives the lowest gap the item that fits it best.",
   "hole-degree": "This strategy packs circles, each one at the corner place that touches the most neighbors.",
   "circle-quasi-physical": "This strategy packs circles with a local search that lets them push each other.",
+  "circle-threshold": "This strategy packs circles with a search that takes some worse layouts and skips the layouts that it saw.",
   portfolio: "This strategy packs with each member, and it keeps the best layout.",
   "aspect-fit": "This strategy searches the size that gives the inner strategy the target aspect.",
   compact: "This strategy packs with the inner strategy, then it moves each free box up or left until it touches a box or a wall.",

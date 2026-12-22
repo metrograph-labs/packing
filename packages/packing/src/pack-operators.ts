@@ -46,6 +46,7 @@ const OPERATORS: readonly Operator[] = [
   placement("best-fit", { source: "literature", cite: "Burke 2004", test: test("best-fit"), summary: "The packer fills the lowest gap with the item that fits it best." }),
   placement("hole-degree", { source: "literature", cite: "Huang, Li, Akeb and Li 2005", test: test("hole-degree"), summary: "The circles go into a rectangle one at a time, by the greedy rule A1.0 of the largest hole degree." }),
   placement("circle-quasi-physical", { source: "literature", cite: "Wang 2002, Huang 2011b", test: test("circle-quasi-physical"), summary: "The circles move under the forces of their overlaps until no overlap is left." }),
+  placement("circle-threshold", { source: "literature", cite: "Lai 2022, Zhou 2025", test: test("circle-threshold"), summary: "The circles move as in the placement `circle-quasi-physical`, and the search also takes some worse layouts and skips a layout that it saw." }),
   placement("sleator", { source: "literature", cite: "Sleator 1980", test: test("sleator"), summary: "The wide items go in a stack, then the other items go on two halves of the strip." }),
   placement("shelf-breaks", { source: "ours", test: test("shelf-breaks"), summary: "The items go in rows in the reading order, with the breaks of the rows that give the least height." }),
   placement("shelf-online", { source: "literature", cite: "Baker 1983", test: test("shelf-online"), summary: "Each item takes a shelf of its class of height when it comes, and it does not move later." }),

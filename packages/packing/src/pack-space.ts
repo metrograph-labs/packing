@@ -25,6 +25,7 @@ import { BEAM_WIDTH, type BeamOptions } from "./beam.ts";
 import type { ShelfOnlineOptions } from "./shelf-online.ts";
 import type { BinaryHeightOptions } from "./binary-height.ts";
 import type { CircleQuasiPhysicalOptions } from "./circle-quasi-physical.ts";
+import type { CircleThresholdOptions } from "./circle-threshold.ts";
 import { BEST_FIT_SIDES } from "./best-fit.ts";
 import { BOTTOM_LEFT_RULES } from "./bottom-left.ts";
 import { COMPACT_DIRECTIONS, compactWith, type CompactDirection } from "./compact.ts";
@@ -219,13 +220,16 @@ const RECT_ONLY: OptionSupports = Object.freeze({ shape: Object.freeze(["rect"] 
 /** The inputs of the option `bbox` of roadmap item k91: each shape kind. Its members have `view: "bounds"`, so they get only `rect` items. */
 const BBOX_ONLY: OptionSupports = Object.freeze({ shape: BBOX_SHAPES });
 
+/** The placements that search the layouts of circles in a circle. Each one has the option `iterations`. */
+const CIRCLE_SEARCHES: readonly string[] = ["circle-quasi-physical", "circle-threshold"];
+
 /**
- * The largest count of the moves of a `circle-quasi-physical` config. The strategy takes more, but each value is one base config.
+ * The largest count of the moves of a `circle-quasi-physical` or `circle-threshold` config. The strategy takes more, but each value is one base config.
  * Without this limit, the 65537 configs are 29 % of the base configs. A draw takes them as members, and a rect input refuses them.
  */
 const CIRCLE_SPACE_MAX_ITERATIONS = 1024;
 
-/** The inputs of the options `hole-degree` of roadmap item k90 and `circle-quasi-physical` of roadmap item k94: only the shape kind `circle`. */
+/** The inputs of the options `hole-degree` of roadmap item k90, `circle-quasi-physical` of k94 and `circle-threshold` of k100: only the shape kind `circle`. */
 const CIRCLE_ONLY: OptionSupports = Object.freeze({ shape: Object.freeze(["circle"] as const) });
 
 /**
@@ -262,9 +266,9 @@ export function baseConfig(id: string, options: Readonly<Record<string, unknown>
     const placement = choice("hole-degree", { steps: o["steps"] as number });
     return { space: ENGINE, stages: { order: choice("input"), "size-search": choice("none"), placement, "local-search": choice("none") } };
   }
-  if (id === "circle-quasi-physical") {
+  if (CIRCLE_SEARCHES.includes(id)) {
     for (const key of Object.keys(o)) if (key !== "iterations") throw new RangeError(`The space packing has no option ${key} of the strategy ${id}.`);
-    const placement = choice("circle-quasi-physical", { iterations: o["iterations"] as number });
+    const placement = choice(id, { iterations: o["iterations"] as number });
     return { space: ENGINE, stages: { order: choice("input"), "size-search": choice("none"), placement, "local-search": choice("none") } };
   }
   const known = id === "push" ? ["sortOrder", "maxShovesPerItem"] : ["sortOrder", "samples", "fit", "rule", "rotate", "bandHeight", "wasteMap", "choice", "split", "merge", "side"];
@@ -306,12 +310,12 @@ const pool: readonly StrategyConfig[] = Object.values(POOL);
 
 /**
  * The placements that do not go with the stage `refine` (roadmap item k213). The composites `relax`, `relax-pull`,
- * `force` and `overlap-min` take a member with one of these placements, so the stage gives no new layout there. The last two placements support only circles.
+ * `force` and `overlap-min` take a member with one of these placements, so the stage gives no new layout there. The last three placements support only circles.
  */
-const NOT_REFINED: readonly string[] = ["rows", "skyline", "shelf", "maxrects", "guillotine", "push", "bottom-left", "best-fit", "hole-degree", "circle-quasi-physical"];
+const NOT_REFINED: readonly string[] = ["rows", "skyline", "shelf", "maxrects", "guillotine", "push", "bottom-left", "best-fit", "hole-degree", ...CIRCLE_SEARCHES];
 
 /** The placements that support only circles. The bounding boxes of their circles can overlap, so the stage `compact` does not go with them. */
-const CIRCLE_ONLY_PLACEMENTS: readonly string[] = ["hole-degree", "circle-quasi-physical"];
+const CIRCLE_ONLY_PLACEMENTS: readonly string[] = ["hole-degree", ...CIRCLE_SEARCHES];
 
 /** The stages of `packSpace`, in the order of the pipeline. Each option has `supports` with only the shape kind `rect`. */
 const STAGES: readonly SpaceStage[] = [
@@ -361,7 +365,7 @@ const STAGES: readonly SpaceStage[] = [
       { id: "bottom-left", params: [{ name: "rule", kind: "enum", values: [...BOTTOM_LEFT_RULES], default: "baker" }], supports: RECT_ONLY },
       { id: "best-fit", params: [{ name: "side", kind: "enum", values: [...BEST_FIT_SIDES], default: "left" }], supports: RECT_ONLY },
       { id: "hole-degree", params: [{ name: "steps", kind: "int", min: 0, max: HOLE_DEGREE_MAX_STEPS, default: 8 }], supports: CIRCLE_ONLY },
-      { id: "circle-quasi-physical", params: [{ name: "iterations", kind: "int", min: 0, max: CIRCLE_SPACE_MAX_ITERATIONS, default: 256 }], supports: CIRCLE_ONLY },
+      ...CIRCLE_SEARCHES.map((id) => ({ id, params: [{ name: "iterations", kind: "int" as const, min: 0, max: CIRCLE_SPACE_MAX_ITERATIONS, default: 256 }], supports: CIRCLE_ONLY })),
       { id: "sleator", params: [], supports: RECT_ONLY },
       { id: "shelf-breaks", params: [], supports: RECT_ONLY },
       {
@@ -438,7 +442,7 @@ const STAGES: readonly SpaceStage[] = [
 ];
 
 /** The placements that do their own size search, or none: only they go with the size search `none`. */
-const NO_SIZE_SEARCH: readonly string[] = ["push", "hole-degree", "circle-quasi-physical", ...STANDALONE_PLACEMENTS];
+const NO_SIZE_SEARCH: readonly string[] = ["push", "hole-degree", ...CIRCLE_SEARCHES, ...STANDALONE_PLACEMENTS];
 
 /** The id of each option of the stage `placement`. */
 const placementIds: readonly string[] = STAGES.find((s) => s.name === "placement")!.options.map((o) => o.id);
@@ -468,6 +472,7 @@ const SINGLE: Readonly<Record<string, StrategyConfig>> = {
   "best-fit-tall": baseConfig("best-fit", { side: "tall" }),
   "best-fit-short": baseConfig("best-fit", { side: "short" }),
   "circle-quasi-physical": baseConfig("circle-quasi-physical"),
+  "circle-threshold": baseConfig("circle-threshold"),
   sleator: baseConfig("sleator"),
   "shelf-breaks": baseConfig("shelf-breaks"),
   "shelf-online": baseConfig("shelf-online"),
@@ -508,9 +513,10 @@ const single = (id: string): StrategyConfig => SINGLE[id]!;
  *
  * - The order `graph-bfs` reads `input.links`. Without links it gives `area-desc`. The placement `push` does not read links, so it does not go with this order.
  * - The order `area-bins` puts the items into bins by area. The placement `push` takes only a sort order, so it does not go with this order.
- * - `size-search` acts only on a container of free size. The option `none` goes with `push`, `hole-degree` and `circle-quasi-physical` only.
+ * - `size-search` acts only on a container of free size. The option `none` goes with `push`, `hole-degree`, `circle-quasi-physical` and `circle-threshold` only.
  * - `hole-degree` of roadmap item k90 goes with the order `input` and the size search `none`. It does its own height search.
  * - `circle-quasi-physical` of roadmap item k94 goes with the order `input` and the size search `none`. It does its own radius search, in a circle container only.
+ * - `circle-threshold` of roadmap item k100 has the same rules as `circle-quasi-physical`.
  * - The placements of `STANDALONE_PLACEMENTS` of roadmap item k142 go with the order `input` and the size search `none`. Each one does its own search.
  * - A composite finds only a member of the registry. Thus `packConfig` refuses a composite with a member of `STANDALONE_PLACEMENTS`, and a draw goes back.
  * - `combine` has the meta options `portfolio`, `cell-portfolio`, `select`, `aspect-fit`, `restarts`, `bbox`, `ruin-recreate`, `overlap-min`, `anneal`, `genetic`, `tabu`, the walks, `relax`, `relax-pull`, `force` and `side-anchors`.
@@ -521,15 +527,15 @@ const single = (id: string): StrategyConfig => SINGLE[id]!;
  * - The `pool` of `cell-portfolio` has one entry, the configs of `PORTFOLIO_SETS`. Thus `spaceSize` counts one member list for it.
  * - The param `aspectFit` of a portfolio puts `aspect-fit` around it. Thus `aspect-fit-portfolio-k2` keeps the depth 1.
  * - The named config `aspect-fit` wraps `maxrects`, because the registry strategy needs an inner strategy.
- * - Each option supports the shape kind `rect`, but `hole-degree` and `circle-quasi-physical` support only `circle`. `bbox` supports each kind.
- * - The order `input` and the options `none` support `rect` and `circle`. Thus a config of these two placements supports `circle`.
+ * - Each option supports the shape kind `rect`, but `hole-degree`, `circle-quasi-physical` and `circle-threshold` support only `circle`. `bbox` supports each kind.
+ * - The order `input` and the options `none` support `rect` and `circle`. Thus a config of these three placements supports `circle`.
  * - The members of `bbox` have `view: "bounds"`, so the checks give them the kind `rect`.
- * - Thus `spaceSize` with `polygon` or `free` counts only the configs with `bbox`. With `circle` it also counts the base configs of these two placements.
+ * - Thus `spaceSize` with `polygon` or `free` counts only the configs with `bbox`. With `circle` it also counts the base configs of these three placements.
  * - Each option of each strategy is a param, a stage or the members of a meta option. `PACK_SPACE_OPTIONS` tells the place.
  * - The optional stage `refine` of roadmap item k213 moves the boxes of the output of a standalone placement. For each other placement, the composite of the same id does that.
  * - A config with a composite has no stage `refine`: a meta option replaces the other stages. The function `refineWith` refines its output.
  * - The optional stage `compact` of roadmap item k213 moves the boxes of the output of the other stages. It does not go with
- *   `hole-degree` and `circle-quasi-physical`. A config without it keeps its `configId`.
+ *   `hole-degree`, `circle-quasi-physical` and `circle-threshold`. A config without it keeps its `configId`.
  * - A member with `compact` packs with the strategy `compact` of the registry around the strategy of the member.
  */
 export const packSpace: StrategySpace = Object.freeze({
@@ -541,9 +547,7 @@ export const packSpace: StrategySpace = Object.freeze({
     { if: { stage: "placement", option: "push" }, then: { stage: "size-search", option: "none" } },
     { if: { stage: "placement", option: "hole-degree" }, then: { stage: "size-search", option: "none" } },
     { if: { stage: "placement", option: "hole-degree" }, then: { stage: "order", option: "input" } },
-    { if: { stage: "placement", option: "circle-quasi-physical" }, then: { stage: "size-search", option: "none" } },
-    { if: { stage: "placement", option: "circle-quasi-physical" }, then: { stage: "order", option: "input" } },
-    ...STANDALONE_PLACEMENTS.flatMap((option) => [
+    ...[...CIRCLE_SEARCHES, ...STANDALONE_PLACEMENTS].flatMap((option) => [
       { if: { stage: "placement", option }, then: { stage: "size-search", option: "none" } },
       { if: { stage: "placement", option }, then: { stage: "order", option: "input" } },
     ]),
@@ -669,6 +673,7 @@ export const PACK_SPACE_OPTIONS: Readonly<Record<string, Readonly<Record<string,
   "bottom-left": { sortOrder: "order", samples: "size-search.log-sweep.samples", rule: "placement.bottom-left.rule" } satisfies Places<BottomLeftStrategyOptions>,
   "best-fit": { sortOrder: "order", samples: "size-search.log-sweep.samples", side: "placement.best-fit.side" } satisfies Places<BestFitStrategyOptions>,
   "circle-quasi-physical": { iterations: "placement.circle-quasi-physical.iterations" } satisfies Places<CircleQuasiPhysicalOptions>,
+  "circle-threshold": { iterations: "placement.circle-threshold.iterations" } satisfies Places<CircleThresholdOptions>,
   portfolio: PORTFOLIO_PLACES,
   "aspect-fit": {
     strategy: "combine.aspect-fit.members",
@@ -830,7 +835,7 @@ export const NAMED_VALUES: Readonly<Record<string, Readonly<Record<string, unkno
 });
 
 /** The single strategies of the registry. `baseConfig` gives their configs. */
-const SINGLE_STRATEGIES: readonly string[] = ["rows", "skyline", "shelf", "maxrects", "guillotine", "push", "hole-degree", "bottom-left", "best-fit", "circle-quasi-physical", ...STANDALONE_PLACEMENTS];
+const SINGLE_STRATEGIES: readonly string[] = ["rows", "skyline", "shelf", "maxrects", "guillotine", "push", "hole-degree", "bottom-left", "best-fit", ...CIRCLE_SEARCHES, ...STANDALONE_PLACEMENTS];
 
 /** This function tells if a value is an object and not a list. */
 const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> => typeof value === "object" && value !== null && !Array.isArray(value);
@@ -1034,7 +1039,7 @@ const CIRCLE_CHECK: ShapeCheck = Object.freeze({ level: "safe" });
  * Two outlines that nest have bounding boxes that overlap, and the measures of `MEASURE_SPECS` read only `rect` items.
  * Thus these placements get only the hard rules, at the level `safe`.
  */
-const CIRCLE_PLACEMENTS: readonly string[] = ["hole-degree", "circle-quasi-physical", "near-rects", "raster-nofit"];
+const CIRCLE_PLACEMENTS: readonly string[] = ["hole-degree", ...CIRCLE_SEARCHES, "near-rects", "raster-nofit"];
 
 /** The id of the input in the breaks of `checkShapes`. A `PackInput` has no id. */
 const SHAPE_INPUT_ID = "pack-input";
@@ -1066,7 +1071,7 @@ function runOf(config: StrategyConfig): Run {
   const p = place.params ?? {};
   if (place.option === "push") return { strategy: "push", options: { sortOrder, maxShovesPerItem: p["maxShovesPerItem"] } };
   if (place.option === "hole-degree") return { strategy: "hole-degree", options: { steps: p["steps"] } };
-  if (place.option === "circle-quasi-physical") return { strategy: "circle-quasi-physical", options: { iterations: p["iterations"] } };
+  if (CIRCLE_SEARCHES.includes(place.option)) return { strategy: place.option, options: { iterations: p["iterations"] } };
   if (STANDALONE_PLACEMENTS.includes(place.option)) return { strategy: place.option, options: { ...p } };
   const options: Record<string, unknown> = { sortOrder, samples: s["size-search"]!.params?.["samples"] };
   if (place.option === "shelf" && p["fit"] !== "none") options["fit"] = p["fit"];
@@ -1137,7 +1142,7 @@ function placementOf(config: StrategyConfig): string | undefined {
  * - The function checks the shape kinds of the items with `checkShapes` and `checkConfig`. A break causes `UnsupportedShape`.
  * - A `bbox` config supports each shape kind. The function checks only the hard rules on it, with `checkShapes` at the level `safe`.
  * - The caller checks the measures of a `bbox` output with `checkShapes`.
- * - A `hole-degree` or `circle-quasi-physical` config supports only circles. The function checks only the hard rules on it, at the level `safe`.
+ * - A `hole-degree`, `circle-quasi-physical` or `circle-threshold` config supports only circles. The function checks only the hard rules on it, at the level `safe`.
  * - The params `limitMembers` and `limitTime` of a portfolio give the options `maxMembers` and `budgetMs`.
  * - The param `limitTime` of `restarts` gives the options `limitTime` and `budgetMs` of the strategy `restarts`.
  * - The param `limitWork` of a portfolio and of `restarts` gives the option `budgetWork` (roadmap item k117).

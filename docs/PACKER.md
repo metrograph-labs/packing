@@ -483,7 +483,7 @@ const lower = packWith("bbox", input, { member: "skyline", turn: true });
 - Thus the hull, `pack.fill`, `pack.whitespace`, the overflow measures and `pack.shapeFill` use the same boxes. Each share stays from 0 to 1.
 - In `packSpace`, the option `combine.bbox` supports each shape kind. Its members have `view: "bounds"`, so `checkConfig` checks them with the kind `rect`.
 - Thus `spaceSize` with a shape kind counts the `bbox` configs: 5940 meta configs with 3 levels, and 1780 with 1 level.
-- With `polygon` or `free` it counts 0 base configs. With `circle` it counts the base configs of `hole-degree` (roadmap item k90) and `circle-quasi-physical` (roadmap item k94).
+- With `polygon` or `free` it counts 0 base configs. With `circle` it counts the base configs of `hole-degree` (roadmap item k90), `circle-quasi-physical` (roadmap item k94) and `circle-threshold` (roadmap item k100).
 
 ### A raster no-fit
 
@@ -593,7 +593,7 @@ The order `input` and the options `none` support `rect` and `circle`. The count 
 | Base and meta configs for `rect`, 3 levels | 2970 and 36862574914409402550 | the same |
 
 The meta counts with 3 levels are more than the default `maxMeta` of 1e18. Thus `spaceSize` gives them only with a larger `maxMeta`, for example `10n ** 20n`. Since k117, the count needs `10n ** 21n` ("The work budget").
-The size search `none` goes only with `push`, `hole-degree` and `circle-quasi-physical` (roadmap item k94). Each other placement, `guillotine` too, needs `log-sweep`, as before k90.
+The size search `none` goes only with `push`, `hole-degree`, `circle-quasi-physical` (roadmap item k94) and `circle-threshold` (roadmap item k100). Each other placement, `guillotine` too, needs `log-sweep`, as before k90.
 
 The limits:
 
@@ -663,6 +663,30 @@ The meta configs take base configs as members, so their count grows. The sampler
 The site lists the strategy in its cards. Its demo and its compare page have only rectangle containers, so they do not offer it.
 
 `docs/BENCH.md`, "Circles in a circle against the literature", compares the radii with the best-known radii.
+
+### Circles by a threshold search
+
+Roadmap item k100 adds the single strategy `circle-threshold` (catalog rows `circle-threshold` and `circle-solution-hashing`, idea S11 of the survey). It is opt-in. No default uses it, and `pack()` does not choose it.
+
+```ts
+const output = packWith("circle-threshold", input, { iterations: 2000 }, seed);
+```
+
+It takes the inputs of `circle-quasi-physical`, and the two strategies share the energy, the solve, the moves and the exact last step (`src/circle-energy.ts`). Only the search differs:
+
+1. **Threshold.** The search also accepts a worse layout, when its energy is above the current energy by less than a share (Lai 2022). The share starts at 5 %. It grows after each refused layout, to 15 % at most, and it falls after each worse layout that the search accepts.
+2. **Memory.** A hash of each layout finds a layout that the walk saw before, and the walk does not accept it again (Zhou 2025). The hash comes from the graph of the contacts and from the radii. Thus a turn, a mirror image and a swap of two equal circles have one hash.
+3. **Kicks.** After `3 n` moves with no lower energy, a kick moves a share of the circles. The shares are 10 %, 20 %, 40 % and 80 %, one after the other.
+4. **Radius.** A new lowest energy gets a radius solve. A smaller radius gives a lower target, and the memory starts empty.
+
+- The catalog summaries and the abstracts of the two papers gave the ideas. The full papers were not read, so this strategy is not a copy of their algorithms. It has no Voronoi diagram for the empty places.
+- Two different layouts can have one hash. The cost is one skipped move, and a layout does not break.
+- The trace stage `circle-threshold` has the measures of `circle-quasi-physical` and also `circles.repeats`, the count of the moves to a layout that the walk saw.
+- The option `iterations`, its limits, the refused inputs and the overflow are the same as for `circle-quasi-physical`.
+- For 10 to 16 circles with unequal radii, the mean radius is 0.2 % to 1.1 % smaller at the same work. For 20 circles and for equal circles there is no gain. `docs/BENCH.md` has the table.
+- The memory is a part of the gain. Without it, the mean radius of 10 unequal circles over 8 seeds is larger, and a test of the strategy fails.
+
+In `packSpace`, the option `placement.circle-threshold` has the param `iterations`, from 0 to 1024. Its constraints are the same as for `circle-quasi-physical`. Each named config of before keeps its id.
 
 ### The goal-driven ruin and recreate
 
@@ -1356,7 +1380,7 @@ The counts of `packSpace`:
 
 ```ts
 const strategies: Strategy[]; // each single strategy of the package
-const shapeStrategies: Strategy[]; // each single strategy of a shape kind that is not rect: "hole-degree" since k90, then "circle-quasi-physical"
+const shapeStrategies: Strategy[]; // each single strategy of a shape kind that is not rect: "hole-degree" since k90, then "circle-quasi-physical", then "circle-threshold"
 const composites: Strategy[]; // each composite strategy: "portfolio" since 0.2.7, then "aspect-fit", "select", "restarts", "bbox", "ruin-recreate", "overlap-min", "anneal", "genetic", "tabu" and "walk"
 const standaloneStrategies: readonly Strategy[]; // each single strategy that wraps a standalone function: since k141
 const sideAnchorsStrategy: Strategy; // the composite strategy of packSideAnchors: since k141

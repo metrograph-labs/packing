@@ -57,6 +57,7 @@ describe("packSpace", () => {
   // Roadmap item k211 adds 4 shelf fits: 4 fits by 18 orders and samples with 3 levels, and 4 by 6 with 1 level. Before the fits the counts were 3838 and 1142.
   it("has 7 stages and 10354 base configs with 3 levels", () => {
     expect(packSpace.stages.map((s) => s.name)).toEqual(["order", "size-search", "placement", "local-search", "combine", "refine", "compact"]);
+    // Roadmap item k100 adds circle-threshold with its levels of iterations. Before it the counts were 10353 and 3127.
     // Roadmap item k213 adds the optional stage refine with 4 passes for the standalone placements. Before it the counts were 10173 and 3019.
     // Roadmap item k210 adds 6 sort orders, 12 of 6 rect orders before. Before k210 the counts were 3838 and 1142.
     // Roadmap item k27 adds the pivots middle and size of pivot-split: 2 base configs with each count of levels. Before them the counts were 7636 and 2264.
@@ -189,7 +190,7 @@ describe("packSpace and the shape kinds", () => {
       for (const o of s.options) {
         const at = `${s.name}.${o.id}`;
         if (o.id === "bbox") continue;
-        const want = at === "placement.hole-degree" || at === "placement.circle-quasi-physical" ? ["circle"] : outlines.includes(at) ? ["rect", "polygon", "circle"] : ["rect"];
+        const want = at === "placement.hole-degree" || at === "placement.circle-quasi-physical" || at === "placement.circle-threshold" ? ["circle"] : outlines.includes(at) ? ["rect", "polygon", "circle"] : ["rect"];
         expect(o.supports, at).toEqual({ shape: want });
       }
     // Roadmap item k91: the option bbox supports each kind, and its members get the bounding boxes (view bounds of contract 0.2.16)
@@ -217,6 +218,7 @@ describe("packSpace and the shape kinds", () => {
     // Roadmap item k211 adds 3 rect configs with each count of levels. Before k211 the rect counts were 3832 and 1140, and the shape counts 7664 and 2280.
     // Roadmap items k90 and k94: a circle input also gets the base configs of hole-degree and circle-quasi-physical, 1 for each level. Before k94 the counts were 3 and 1.
     // Roadmap item k200 adds the 6 and 2 base configs of near-rects and raster-nofit. Before k200 the circle counts were 6 and 2.
+    // Roadmap item k100 adds the 3 and 1 base configs of circle-threshold. Before k100 the circle counts were 12 and 4.
     // Roadmap item k210 adds 6 sort orders. Before k210 the rect counts were 3832 and 1140, and the shape counts 7664 and 2280.
     // Roadmap item k211 adds 72 rect configs with 3 levels and 24 with 1 level. Before the fits the rect counts were 3832 and 1140, and the shape counts 7664 and 2280.
     // Roadmap item k213 adds the optional stage compact with 3 options. Each config but those of hole-degree and circle-quasi-physical has 4 forms. Before k213 the rect counts were 7630 and 2262.
@@ -232,7 +234,7 @@ describe("packSpace and the shape kinds", () => {
     expect(spaceSize(packSpace, { levels: 3, shapes: ["rect", "circle"] })).toEqual({ base: 6n, meta: 2n * base3 });
     // Roadmap item k210 adds 3 orders with two keys and the order area-bins. Before them the counts were 7641 and 2269, and the meta counts
     // 31219118043639197512896 and 10782549660066796742.
-    expect(spaceSize(packSpace, { levels: 3 }).base).toBe(base3 + 6n);
+    expect(spaceSize(packSpace, { levels: 3 }).base).toBe(base3 + 9n);
   });
 
   it("accepts each bbox config on a shape in checkConfig, and refuses a config without bbox", () => {
@@ -602,7 +604,7 @@ describe("configOfStrategy (k135)", () => {
     // The list of main before k135, with no named config pack and no named config of the rule wire of k136, of k137, of k25, of k94, of k142, of k212 or of k213. A change of a config or of canonicalConfig changes the hash.
     const walkNames = ["walk", "climb-maxrects-bl-k16", "threshold-maxrects-bl-k16", "record-maxrects-bl-k16", "late-maxrects-bl-k16"];
     const standaloneNames = ["sleator", "shelf-breaks", "shelf-online", "shelf-split-fit", "shelf-floor-ceiling", "shelf-knapsack", "corner-points", "extreme-points", "skyline-score", "five-block", "width-reduction", "global-place", "beam", "exact-strip", "binary-height", "near-rects", "raster-nofit", "masonry", "masonry-shortest", "masonry-lpt", "columns-linear-partition", "treemap", "treemap-squarified", "treemap-slice-dice", "treemap-strip", "treemap-pivot-split", "treemap-pivot-middle", "treemap-pivot-size", "treemap-spiral", "side-anchors-first-left"];
-    const added = ["pack", "maxrects-wire", "relax-pull-rows", "relax-pull-maxrects-bl", "bottom-left", "bottom-left-liu-teng", "best-fit", "best-fit-tall", "best-fit-short", "circle-quasi-physical", "compact", "compact-maxrects-bl", ...walkNames, ...standaloneNames];
+    const added = ["pack", "maxrects-wire", "relax-pull-rows", "relax-pull-maxrects-bl", "bottom-left", "bottom-left-liu-teng", "best-fit", "best-fit-tall", "best-fit-short", "circle-quasi-physical", "circle-threshold", "compact", "compact-maxrects-bl", ...walkNames, ...standaloneNames];
     const list = Object.entries(named).filter(([name]) => !added.includes(name)).map(([name, config]) => `${name}=${configId(packSpace, config)}`);
     expect(createHash("sha256").update(list.sort().join("\n")).digest("hex")).toBe("d83549fe8a13e3f8c5fe8af9fc08dc17ec13b0087dc55f81bc9f948316a67a46");
   });

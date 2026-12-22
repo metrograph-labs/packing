@@ -1,4 +1,4 @@
-// Roadmap item k94: the comparison of `circle-quasi-physical` with the literature (`docs/BENCH.md`, "Circles in a circle against the literature").
+// Roadmap items k94 and k100: the comparison of `circle-quasi-physical` and `circle-threshold` with the literature (`docs/BENCH.md`, "Circles in a circle against the literature").
 // The script packs the two families of the Packomania tables, and it compares each radius with the best-known radius of the table.
 // The tables are not in the repository: the workflow `circles.yml` fetches them and gives their paths. The script is not a command of `bench/main.ts`.
 
@@ -6,10 +6,16 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { median } from "@mark1russell7/rigor-statistics";
-import { circleOverlaps, circleQuasiPhysical, circlesOutside, createContext, packWith, type Item, type PackInput, type PackOutput } from "../src/index.ts";
+import { circleOverlaps, circlesOutside, createContext, packWith, strategy, type Item, type PackInput, type PackOutput } from "../src/index.ts";
 
 /** The two families: `equal` has `r_i = 1`, and `unit` has `r_i = i`. */
 export type CircleFamily = "equal" | "unit";
+
+/** The strategies of the comparison. Each case goes through both, with the same seed and the same count of moves. */
+export const CIRCLE_STRATEGIES = ["circle-quasi-physical", "circle-threshold"] as const;
+
+/** One strategy of the comparison. */
+export type CircleStrategy = (typeof CIRCLE_STRATEGIES)[number];
 
 /** The tolerance of the exact checks of a layout. */
 export const EXACT_TOLERANCE = 1e-9;
@@ -17,8 +23,9 @@ export const EXACT_TOLERANCE = 1e-9;
 /** The count of the halvings of the smallest square of the baseline. */
 const SQUARE_STEPS = 14;
 
-/** One packing of the strategy against the table. */
+/** One packing of a strategy against the table. */
 export interface CircleRecord {
+  strategy: CircleStrategy;
   family: CircleFamily;
   n: number;
   seed: number;
@@ -39,6 +46,8 @@ export interface CircleRecord {
   kept: number;
   /** The count of the energy evaluations. */
   evals: number;
+  /** The count of the moves to a layout that the search saw before. It is 0 for a strategy with no memory. */
+  repeats: number;
   /** The smallest clear distance of the pairs, by the geometry of the input. */
   clearance: number;
   /** The count of `circleOverlaps` at `EXACT_TOLERANCE`. */
@@ -61,8 +70,9 @@ export interface BaselineRecord {
   ms: number;
 }
 
-/** One line of the summary: a family and a count of circles. */
+/** One line of the summary: a strategy, a family and a count of circles. */
 export interface CircleLine {
+  strategy: CircleStrategy;
   family: CircleFamily;
   n: number;
   reference: number | null;
@@ -71,6 +81,8 @@ export interface CircleLine {
   worstGap: number | null;
   bestDensity: number;
   baselineDensity: number | null;
+  /** The median of the energy evaluations of the seeds. */
+  evals: number;
   /** The largest time of one move in milliseconds. */
   msPerMove: number;
 }
@@ -115,16 +127,18 @@ export function leastClearance(input: PackInput, output: PackOutput): number {
 }
 
 /** This function packs one case two times, and it gives its record. */
-export function packCase(family: CircleFamily, n: number, seed: number, iterations: number, table: ReadonlyMap<number, number>, now: () => number): CircleRecord {
+export function packCase(id: CircleStrategy, family: CircleFamily, n: number, seed: number, iterations: number, table: ReadonlyMap<number, number>, now: () => number): CircleRecord {
   const input = circleInput(family, n);
   const start = now();
-  const output = circleQuasiPhysical.pack(input, { iterations }, createContext(seed));
+  const packer = strategy(id);
+  const output = packer.pack(input, { iterations }, createContext(seed));
   const ms = now() - start;
-  const again = circleQuasiPhysical.pack(input, { iterations }, createContext(seed));
+  const again = packer.pack(input, { iterations }, createContext(seed));
   const measures = output.trace?.[0]?.measures ?? {};
   const radius = output.size.w / 2;
   const reference = table.get(n) ?? null;
   return {
+    strategy: id,
     family,
     n,
     seed,
@@ -137,6 +151,7 @@ export function packCase(family: CircleFamily, n: number, seed: number, iteratio
     msPerMove: iterations === 0 ? 0 : ms / iterations,
     kept: measures["circles.kept"] ?? 0,
     evals: measures["circles.evals"] ?? 0,
+    repeats: measures["circles.repeats"] ?? 0,
     clearance: leastClearance(input, output),
     overlaps: circleOverlaps(input, output, EXACT_TOLERANCE),
     outside: circlesOutside(input, output, EXACT_TOLERANCE),
@@ -167,12 +182,13 @@ export function smallestSquare(family: CircleFamily, n: number, now: () => numbe
 /** This function gives the lines of the summary, with the density of the baseline as a share of the area of its container. */
 export function summarize(records: readonly CircleRecord[], baselines: readonly BaselineRecord[]): CircleLine[] {
   const lines: CircleLine[] = [];
-  const keys = [...new Set(records.map((r) => `${r.family}:${r.n}`))];
+  const keys = [...new Set(records.map((r) => `${r.strategy}:${r.family}:${r.n}`))];
   for (const key of keys) {
-    const own = records.filter((r) => `${r.family}:${r.n}` === key);
-    const { family, n, reference } = own[0]!;
+    const own = records.filter((r) => `${r.strategy}:${r.family}:${r.n}` === key);
+    const { strategy: id, family, n, reference } = own[0]!;
     const gaps = own.flatMap((r) => (r.gapPercent === null ? [] : [r.gapPercent]));
     lines.push({
+      strategy: id,
       family,
       n,
       reference,
@@ -181,6 +197,7 @@ export function summarize(records: readonly CircleRecord[], baselines: readonly 
       worstGap: gaps.length === 0 ? null : Math.max(...gaps),
       bestDensity: Math.max(...own.map((r) => r.density)),
       baselineDensity: baselines.find((b) => b.family === family && b.n === n)?.density ?? null,
+      evals: median(own.map((r) => r.evals)),
       msPerMove: Math.max(...own.map((r) => r.msPerMove)),
     });
   }
@@ -191,7 +208,7 @@ export function summarize(records: readonly CircleRecord[], baselines: readonly 
 export function breaksOf(records: readonly CircleRecord[]): string[] {
   const breaks: string[] = [];
   for (const r of records) {
-    const id = `${r.family} n=${r.n} seed=${r.seed}`;
+    const id = `${r.strategy} ${r.family} n=${r.n} seed=${r.seed}`;
     if (r.overlaps > 0 || r.clearance < -EXACT_TOLERANCE) breaks.push(`${id}: an overlap of ${r.overlaps} pairs, clearance ${r.clearance}`);
     if (r.outside > 0) breaks.push(`${id}: ${r.outside} circles outside`);
     if (!r.sameBytes) breaks.push(`${id}: two outputs with different bytes`);
@@ -207,9 +224,9 @@ export function summaryText(lines: readonly CircleLine[], moves: number, seeds: 
   const head = `Best of ${seeds} seeds, ${moves} moves. Gap: the radius over the best-known radius of the table. Density: the area of the circles over the area of the container. The baseline is \`hole-degree\` in its smallest square.`;
   const rows = lines.map((l) => {
     const gain = l.baselineDensity === null ? "-" : String(l.bestDensity > l.baselineDensity);
-    return `| ${l.family} | ${l.n} | ${cell(l.reference, 7)} | ${cell(l.bestGap, 4)} | ${cell(l.medianGap, 4)} | ${cell(l.worstGap, 4)} | ${l.bestDensity.toFixed(4)} | ${cell(l.baselineDensity, 4)} | ${gain} | ${l.msPerMove.toFixed(2)} |`;
+    return `| ${l.strategy} | ${l.family} | ${l.n} | ${cell(l.reference, 7)} | ${cell(l.bestGap, 4)} | ${cell(l.medianGap, 4)} | ${cell(l.worstGap, 4)} | ${l.bestDensity.toFixed(4)} | ${cell(l.baselineDensity, 4)} | ${gain} | ${Math.round(l.evals)} | ${l.msPerMove.toFixed(2)} |`;
   });
-  return [head, "", "| family | n | best known | best gap % | median gap % | worst gap % | density | baseline density | above baseline | ms per move |", "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |", ...rows, ""].join("\n");
+  return [head, "", "| strategy | family | n | best known | best gap % | median gap % | worst gap % | density | baseline density | above baseline | median evals | ms per move |", "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |", ...rows, ""].join("\n");
 }
 
 /** The options of `main`. */
@@ -250,7 +267,7 @@ function main(o: CirclesOptions): number {
   const now = (): number => performance.now();
   for (const family of ["equal", "unit"] as const)
     for (const n of o.sizes) {
-      for (let seed = 1; seed <= o.seeds; seed++) records.push(packCase(family, n, seed, o.iterations, tables[family], now));
+      for (const id of CIRCLE_STRATEGIES) for (let seed = 1; seed <= o.seeds; seed++) records.push(packCase(id, family, n, seed, o.iterations, tables[family], now));
       if (o.baseline.includes(n)) baselines.push(smallestSquare(family, n, now));
       console.log(`${family} n=${n} done`);
     }

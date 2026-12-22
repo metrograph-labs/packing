@@ -106,7 +106,7 @@ Status: done, done, waiting, next, done.
 | k97 | Groups of pieces as near rectangles (idea S8 of the survey): `packNearRects`, first slice, with no learned model | strategies | later | k75 |
 | k98 | The ESICUP nesting sets (idea S9 of the survey). `bench/nesting-sets.ts` imports each set file and compares 3 strategies with the table of Sparrow. The next step is a run of the workflow `Raster no-fit`, which fetches 12 of the 13 sets | measure | in progress | k75 |
 | k99 | Phi-functions (idea S10 of the survey) | strategies | later | k75 |
-| k100 | The best search for circles (idea S11 of the survey) | strategies | later | k75 |
+| k100 | The best search for circles (idea S11 of the survey): the strategy `circle-threshold`, with a threshold and a memory of layouts | strategies | done | k75 |
 | k101 | A collision engine (idea S12 of the survey): `CollisionEngine`, and the option `settle` of the two shape packs | core | done | k75 |
 | k102 | No-fit polygons by Minkowski sums (idea S13 of the survey): `noFit` and `insideNoFit` | core | done | k75 |
 | k103 | Packomania as a reference (idea S14 of the survey). `bench/circles.ts` compares the circle packs with the radii of the published records, and `circles.yml` runs it | measure | done | k75 |

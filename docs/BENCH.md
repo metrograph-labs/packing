@@ -2378,7 +2378,7 @@ The test `bench/shuffle.test.ts` packs each bench entry and 24 sampled configs o
 A uniform draw gives almost only portfolios with 5 members. Thus its share tells little about the other families (k115).
 A stratum is a strategy family with one size. `strataOf` and `stratumOf` of `bench/sample-space.ts` make the strata from the config.
 
-- A base config has the family of its option of the stage `placement`, and the size 1. The 10 base families are `rows`, `skyline`, `shelf`, `maxrects`, `guillotine`, `push`, `bottom-left`, `best-fit`, `hole-degree` and `circle-quasi-physical`.
+- A base config has the family of its option of the stage `placement`, and the size 1. The 11 base families of the registry are `rows`, `skyline`, `shelf`, `maxrects`, `guillotine`, `push`, `bottom-left`, `best-fit`, `hole-degree`, `circle-quasi-physical` and `circle-threshold`.
 - A meta option of the stage `combine` is its own family. Its size is its count of members.
 - `portfolio` has 2 to 5 members. Each count is one stratum, from `portfolio:2` to `portfolio:5`.
 - `cell-portfolio` has a pool. Each value of its param `k` is one stratum: `cell-portfolio:cell`, `cell-portfolio:2` and `cell-portfolio:3`.
@@ -2401,7 +2401,7 @@ The stratified draw:
 6. One miss closes the stratum (`MAX_STRATUM_MISSES` is 1). The later pairs of a closed stratum draw nothing and count as missed.
 
 The cap keeps the cost of a stratum that no sampled input accepts to 200 inputs and 4000 configs.
-For example, `hole-degree` and `circle-quasi-physical` pack only circles, and no corpus family gives circles. Thus `hole-degree:1` and `circle-quasi-physical:1` get no pairs.
+For example, `hole-degree`, `circle-quasi-physical` and `circle-threshold` pack only circles, and no corpus family gives circles. Thus `hole-degree:1`, `circle-quasi-physical:1` and `circle-threshold:1` get no pairs.
 A stratum that some inputs accept gets a miss only when 200 inputs in a sequence refuse it.
 
 `sample.json` of a stratified sample has `draw: "stratified"` and the field `strata`.
@@ -2965,7 +2965,7 @@ The inputs are `seeds` and `trials`. The numbers are in the artifact `binary-hei
 
 ## Circles in a circle against the literature
 
-Roadmap item k94 compares the strategy `circle-quasi-physical` with the best-known packings. The comparison has its own script and its own workflow, because the corpora of the benchmark have only rectangles.
+Roadmap item k94 compares the strategy `circle-quasi-physical` with the best-known packings, and roadmap item k100 adds `circle-threshold`. The tables of Packomania are the reference (roadmap item k103). The comparison has its own script and its own workflow, because the corpora of the benchmark have only rectangles.
 
 ```sh
 gh workflow run circles.yml -R metrograph-labs/packing --ref main -f sizes=10,20,30,50,100 -f seeds=5 -f iterations=2000
@@ -2974,7 +2974,7 @@ gh workflow run circles.yml -R metrograph-labs/packing --ref main -f sizes=10,20
 The workflow `circles.yml` does these steps:
 
 1. It fetches the two tables of Packomania. The repository and the package do not keep them, because the site states no license.
-2. It starts `bench/circles.ts`, which packs each case with seeds 1 to `seeds`, two times for each seed.
+2. It starts `bench/circles.ts`, which packs each case with both strategies and with seeds 1 to `seeds`, two times for each seed.
 3. It writes the table of the gaps and the hash of each table to the job summary.
 4. It keeps `records.json` and `summary.md` as the artifact `circles-<sha>`.
 
@@ -2983,7 +2983,7 @@ The workflow `circles.yml` does these steps:
 | `equal` | `r_i = 1` | <https://www.packomania.com/cci/txt/ratio.txt> |
 | `unit` | `r_i = i` | <https://www.packomania.com/ccin/txt/ratio.txt> |
 
-A record has the radius, the gap to the table in percent, the density, the time, the counts of the moves and the exact checks. The checks read the geometry of the input at the tolerance `1e-9`.
+A record has the strategy, the radius, the gap to the table in percent, the density and the time. It also has the counts of the moves, the energy evaluations and the repeats, and the exact checks. The checks read the geometry of the input at the tolerance `1e-9`.
 The job fails only on an exact break: an overlap, a circle outside or two different outputs of one seed. A gap does not fail the job.
 
 The values of the tables on 2026-11-03, for the default cases, are:
@@ -3000,8 +3000,27 @@ The values of the tables on 2026-11-03, for the default cases, are:
 - The table of Grosso 2010 is not here. The paper is behind a paywall, so its values are not verified. The table of Packomania has the later records.
 - The baseline is `hole-degree` in its smallest square, from a search by halving. Its container is a square and the other one is a circle, so only the density compares them.
 - The front chain of Wang 2006 (roadmap item k93) is not built. Thus the comparison has no row for it.
+- The two strategies get the same count of moves. One move of `circle-threshold` does fewer energy evaluations, and the summary gives the median of the evaluations.
 - The constants of the moves came from short local packs of the same two families, seeds 1 to 3. Thus a gap of these families is not a held-out measure.
+- The constants of `circle-threshold` came from the same two families, seeds 101 to 124. The job starts at seed 1, so its seeds are new, and its families are not.
 - The time of a move is a CI measure. A local time is not a record.
+
+This table compares the mean radius of the two strategies, with no table of the literature. A local run gives it, because a radius is not a time.
+Each `circle-threshold` pack has 800 moves for `unit` and 300 for `equal`. The other strategy gets moves until it has at least as many energy evaluations.
+
+| Family | `n` | Seeds | Mean radius, change | `circle-threshold` smaller | `circle-threshold` larger |
+|---|---|---|---|---|---|
+| `unit` | 10 | 1 to 20 | -1.13 % | 13 | 0 |
+| `unit` | 12 | 1 to 20 | -0.21 % | 11 | 4 |
+| `unit` | 14 | 21 to 50 | -0.25 % | 19 | 6 |
+| `unit` | 16 | 1 to 20 | -0.24 % | 14 | 3 |
+| `unit` | 20 | 1 to 20 | +0.05 % | 7 | 12 |
+| `unit` | 20 | 21 to 50 | +0.03 % | 14 | 16 |
+| `unit` | 30 | 21 to 50 | -0.13 % | 21 | 9 |
+| `equal` | 20, 31, 50, 61 | 1 to 12 | 0.00 % | 1 | 2 |
+
+- The gain is clear for 10 to 16 circles with unequal radii. At 20 circles there is no gain, and at 30 it is small.
+- For equal circles, the two strategies give the same radius.
 
 ## The standalone strategies
 
