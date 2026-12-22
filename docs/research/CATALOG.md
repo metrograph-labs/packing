@@ -50,6 +50,9 @@ The boxes of this project do not turn. A method from the literature with an opti
 | [Analytical placement and legalization](#analytical-placement-and-legalization) | new item | 4 |
 | [Irregular shapes: nesting](#irregular-shapes-nesting) | k39, new item | 22 |
 | [Circles](#circles) | k39, new item | 14 |
+| [Containers of other shapes](#containers-of-other-shapes) | k37, new item | 12 |
+| [Obstacles, holes and defects](#obstacles-holes-and-defects) | k41, k92, new item | 11 |
+| [Enclosing rectangles for shapes](#enclosing-rectangles-for-shapes) | new item | 6 |
 | [Learned and hybrid methods](#learned-and-hybrid-methods) | new item | 12 |
 | [New ideas](#new-ideas) | k31 | 13 |
 
@@ -623,6 +626,109 @@ Notes:
 - Packomania gives the best known packings of equal and unequal circles. It states no license. Fetch its data in CI, and do not ship it in the package.
 - The records of Novikov 2025 maximize the sum of the radii in a square or a rectangle. That objective is not the classic objective of the largest equal radius.
 
+## Containers of other shapes
+
+These methods pack a container that is not a rectangle: a convex region, a polygon, a circle or an irregular sheet. Roadmap item k37 names the container shapes, and item k36 added this family. The item of the pack can be a rectangle, a polygon or a circle.
+
+| `id` | Name | Rule | Source | Goal | Cost | Guarantee | Status | Item |
+|---|---|---|---|---|---|---|---|---|
+| `container-bands` | Free ranges of bands | For each horizontal band of the container, compute the x ranges that are in the outline and out of the holes. A row, a skyline or a free rectangle then uses only these ranges. | this repository | density | `O(e)` for each band, with `e` edges | each box is in the container | implemented: `rows`, `shelf`, `skyline`, `maxrects`, `guillotine` | k37 |
+| `container-inner-rect` | Largest inner rectangle | Find the largest rectangle with sides parallel to the axes in the polygon. Give it to a rectangle packer, then do the same in the rest. | Daniels 1997 for the rectangle, this project for the use | speed | `O(e (log e)^2)` for one rectangle, also with holes | exact for one rectangle | planned | new item |
+| `container-sentinels` | Method of sentinels | Put a small set of points in each box, so that two boxes overlap only when a point of one is in the other. Solve the smooth system from many starts. The container is any convex region. | Birgin 2006 | count of boxes | starts x nonlinear solves | — | planned | new item |
+| `container-mbh-rects` | Basin hopping for equal boxes | Move the boxes of a layout, solve again, and keep the result when it is not worse. The container is a convex region, and a box can turn by 90 degrees. | Cassioli 2011 | count of boxes | budget | — | planned | new item |
+| `container-fss-rects` | Formulation space search in a circle | Change between two forms of the constraints, so that a stop point of one form is not a stop point of the other. The boxes have different sizes, and the container is a circle. | López 2018 | value or count in a fixed circle | budget | — | planned | new item |
+| `container-containment` | Polygon containment | Decide if a few pieces fit in a polygon, with rotation. Cut the space of the placements until each part fits or is empty. | Milenkovic 1999 | proof of a fit | exponential in the count of the pieces | exact up to a precision | planned | new item |
+| `container-leather` | Leather nesting | Select an empty region of the hide. Then choose a piece and a place for it by the fit to the border. | Heistermann 1995 | density in an irregular sheet | one pass | — | planned | new item |
+| `container-sheets-qlm` | Quick location and movement | Approximate each piece by a polygon. Then place the pieces one by one on a set of irregular sheets. | Lee 2008 | density in irregular sheets | one pass | — | planned | new item |
+| `container-anneal-fixed` | Annealing in a fixed container | Anneal the order, the places and the angles of the pieces in a container of a fixed shape. The no-fit polygons give the free region of each piece. | Martins 2010 | used area | budget | — | planned | new item |
+| `container-circles-fss` | Circles in many containers | Formulation space search for circles in a square, a rectangle, a triangle, a circle and parts of a circle. | López 2011 | largest equal radius | budget | — | planned | new item |
+| `container-circles-regular` | Circles in a regular polygon | Scatter points that push each other apart as charges, with a border that pushes too. Then refine the best layouts. | Amore 2023 | largest equal radius | budget | — | planned | new item |
+| `container-circles-convex` | Circles in a convex container | Solve an elastic energy from a start layout. Then disturb it at different scales, from one circle to a part of the layout. | Lai 2025 | largest equal radius | budget | — | planned | new item |
+
+Notes:
+
+- A container with a hole is the same problem as a container with an obstacle. [The next section](#obstacles-holes-and-defects) has the methods for it.
+- `packing` shrinks no container of another shape, except `circle-quasi-physical` for circles in a circle. A fixed container gives the used area and the count of the items as the goal.
+
+## Obstacles, holes and defects
+
+An obstacle, a hole of the container and a defect of a sheet take the same place from the packer. The literature on cutting calls them defects, the literature on chips calls them preplaced modules, and the literature on circles calls them prohibited areas. Item k36 added this family.
+
+| `id` | Name | Rule | Source | Goal | Cost | Guarantee | Status | Item |
+|---|---|---|---|---|---|---|---|---|
+| `obstacle-cuts` | Cuts at the obstacle edges | Cut the free space at the top edge and the bottom edge of each obstacle. Pack each free span as a strip. | this repository | order, speed | one pack for each part | each box is out of the obstacles | implemented: the split `obstacle-cuts` of `packParts` | k41 |
+| `obstacle-fixed-piece` | An obstacle as a fixed piece | Give the obstacle to the no-fit test as a piece that is already in the layout. A hole and a defect work in the same way. | this repository | density | as the packer | each piece is out of the obstacles | implemented: `raster-nofit` | k92 |
+| `obstacle-sequence-pair` | Sequence pair with preplaced modules | Search the sequence pairs. A procedure changes each pair into one that the preplaced modules permit. | Murata 1998 | area | budget | — | planned | new item |
+| `obstacle-hole-place` | Bottom-left place in a layout with holes | Find the places of one box in a layout that does not have the bottom-left property. A layout with obstacles is such a layout. | Healy 1999 | speed | `O(n log n)` for each box (unverified) | exact for one box | planned | new item |
+| `defect-patterns` | Patterns around defects | Choose the guillotine cuts of a stock sheet, so that no piece has a defect in it. | Aboudi 1998, Twisselmann 1999 | value | exponential | — | planned | new item |
+| `defect-dp` | Dynamic programming with defects | Compute the value of each part of the sheet with its defects, over a reduced set of the cut positions. | Afsharian 2014 | value | pseudo-polynomial (unverified) | — | planned | new item |
+| `defect-benders` | Integer program and decomposition with defects | Solve the guillotine cuts with a limit on the copies of each piece: an integer program, a Benders decomposition and a constraint program. | Martin 2020 | value | exponential | exact: `OPT` | planned | new item |
+| `defect-nesting` | Nesting with defects | Some pieces can take a defect in some areas, and other pieces must not. A constructive heuristic places the pieces, and prices from a subgradient method guide it. | Baldacci 2014 | value | budget | — | planned | new item |
+| `defect-vision` | Defects from an image | Read the sheet, the pieces and the defects from an image. Then place each piece by the match of its border. | Bouganis 2007 | density | one pass | — | planned | new item |
+| `obstacle-circles-directions` | Circles with prohibited areas, fixed radius | Search the largest count of equal circles with a method of feasible directions. The prohibited areas are unions of circles. | Stoyan 2012 | count of circles | budget | — | planned | new item |
+| `obstacle-circles-fss` | Circles with prohibited areas, fixed count | Formulation space search for the largest radius of a fixed count of circles, with circular prohibited areas. | López 2019 | largest equal radius | budget | — | planned | new item |
+
+Notes:
+
+- `maxrects-locked` of [MaxRects and free spaces](#maxrects-and-free-spaces) starts with the free rectangles that the obstacles leave. The strategy `maxrects` does so.
+- The papers on defects use guillotine cuts, because a saw makes them. This project has no saw, so a method without that limit can give more.
+- An obstacle that moves at a cost is roadmap item k38. The papers of this section keep each obstacle at its place.
+
+## Enclosing rectangles for shapes
+
+These methods choose the two sides of a rectangle for polygons or circles. The section [Free width](#free-width-the-smallest-enclosing-rectangle) has the methods for rectangles, and `circle-enclose` gives the smallest circle of a set of circles. Item k36 added this family.
+
+| `id` | Name | Rule | Source | Goal | Cost | Guarantee | Status | Item |
+|---|---|---|---|---|---|---|---|---|
+| `enclose-calipers` | Smallest rectangle of one polygon | The best rectangle has a side on an edge of the convex hull. Turn four lines around the hull, and read the area at each edge. | Freeman 1975, Toussaint 1983 | area at any angle | `O(n)` after the hull | exact for one piece | planned | new item |
+| `enclose-containment` | Smallest enclosure of a few pieces | Search the size of the container, and answer each size with `container-containment`. | Milenkovic 1999 | area | exponential in the count of the pieces | exact up to a precision | planned | new item |
+| `enclose-convex-approx` | Constant factor for convex polygons | Sort the pieces into classes by height, and pack each class into rows. The pieces only translate. | Alt 2015 | area | polynomial | a constant factor of the smallest area | planned | new item |
+| `enclose-circles-perimeter` | Equal circles, least perimeter | Compare the hexagonal, the square and the mixed patterns for each count of circles, and refine them by a simulation. | Lubachevsky 2009 | perimeter | a formula for each pattern | — | planned | new item |
+| `enclose-circles-aspect` | Equal circles, free aspect | Describe a pattern by five numbers. Then search the patterns, also with empty places. | Specht 2013 | density | a formula for each pattern | — | planned | new item |
+| `enclose-width-shapes` | Width sweep over a shape packer | Do `width-sweep` with a packer that reads the shapes. Each width is one strip of the same pieces. | this project, after Korf 2003 | area, aspect | widths x packs | — | planned | new item |
+
+Notes:
+
+- We found no paper that gives a nonlinear model for the smallest rectangle of many irregular pieces. `nest-phi` can take the width as one more variable.
+- `enclose-width-shapes` needs no new packer: `raster-nofit`, `near-rects` and `phi-nlp` each pack a strip of a fixed width.
+
+## The map of the cells
+
+A cell is one value for each dimension of [`TAXONOMY.md`](TAXONOMY.md). This map takes the dimensions of the shapes: the items, the container, its size and the obstacles. For each cell, it gives the strategies of the package and the methods of the literature. It is the result of roadmap item k36.
+
+The test `src/catalog-cells.test.ts` compares the column "Strategies" with the `supports` of each strategy.
+
+| Items | Container | Size | Obstacles | Strategies | Methods of the literature | What is open |
+|---|---|---|---|---|---|---|
+| `rect` | `polygon` | `fixed` | `none` | `rows`, `skyline`, `shelf`, `maxrects`, `guillotine`, `portfolio`, `aspect-fit`, `select`, `restarts`, `bbox`, `ruin-recreate`, `anneal`, `genetic`, `tabu` | `container-inner-rect`, `container-sentinels`, `container-mbh-rects` | No strategy turns the boxes to follow an edge that is not parallel to an axis. |
+| `rect` | `circle` | `fixed` | `none` | `rows`, `skyline`, `shelf`, `maxrects`, `guillotine`, `portfolio`, `aspect-fit`, `select`, `restarts`, `bbox`, `ruin-recreate`, `anneal`, `genetic`, `tabu` | `container-fss-rects`, `container-sentinels` | The strategies fill a circle in bands. No search moves the boxes as a whole. |
+| `rect` | `holes` | `fixed` | `none` | `rows`, `skyline`, `shelf`, `maxrects`, `guillotine`, `portfolio`, `aspect-fit`, `select`, `restarts`, `bbox`, `ruin-recreate`, `anneal`, `genetic`, `tabu` | `obstacle-hole-place`, `container-inner-rect` | The exact place of `obstacle-hole-place`. |
+| `rect` | `rect` | `freeHeight` | `fixed` | `rows`, `skyline`, `shelf`, `push`, `maxrects`, `guillotine`, `bottom-left`, `portfolio`, `aspect-fit`, `select`, `restarts`, `bbox`, `ruin-recreate`, `overlap-min`, `anneal`, `genetic`, `tabu`, `relax`, `force`, `raster-nofit` | `maxrects-locked`, `obstacle-cuts`, `obstacle-sequence-pair`, `defect-dp`, `defect-benders` | An exact method with obstacles for small inputs. |
+| `rect` | `rect` | `freeHeight` | `free` | `push`, `aspect-fit`, `restarts`, `bbox`, `anneal`, `genetic`, `tabu` | — | k38: an obstacle that moves at a cost. |
+| `polygon` | `rect` | `freeHeight` | `none` | `bbox`, `near-rects`, `phi-nlp`, `raster-nofit` | The section [Irregular shapes: nesting](#irregular-shapes-nesting) | The search of `nest-sparrow` over the overlap. |
+| `polygon` | `rect` | `freeArea` | `none` | `bbox` | `enclose-calipers`, `enclose-containment`, `enclose-convex-approx`, `enclose-width-shapes` | Only bounding boxes. `enclose-width-shapes` is the first step. |
+| `polygon` | `polygon` | `fixed` | `none` | `bbox` | `container-leather`, `container-sheets-qlm`, `container-anneal-fixed`, `container-containment` | Only bounding boxes. The raster of `raster-nofit` can mark the cells out of the container as full. |
+| `polygon` | `holes` | `fixed` | `none` | `bbox` | `defect-nesting`, `defect-vision` | Only bounding boxes. The same raster rule closes this cell. |
+| `polygon` | `rect` | `freeHeight` | `fixed` | `bbox`, `raster-nofit` | `obstacle-fixed-piece`, `defect-nesting`, `defect-vision` | A piece that can take a defect in a part of its area. |
+| `circle` | `rect` | `freeHeight` | `none` | `hole-degree`, `bbox`, `near-rects`, `phi-nlp`, `raster-nofit` | The section [Circles](#circles) | `circle-its-strip` and `circle-strip-nlp`. |
+| `circle` | `rect` | `freeArea` | `none` | `bbox` | `enclose-circles-perimeter`, `enclose-circles-aspect` | Only bounding boxes. |
+| `circle` | `circle` | `freeArea` | `none` | `circle-quasi-physical`, `bbox` | `circle-quasi-physical`, `circle-mbh`, `circle-pbh`, `circle-its-vnd`, `circle-threshold` | `circle-pbh` for large counts. |
+| `circle` | `polygon` | `fixed` | `none` | `bbox` | `container-circles-fss`, `container-circles-regular`, `container-circles-convex` | Only bounding boxes. The energy of `circle-quasi-physical` can read the distance to each edge. |
+| `circle` | `holes` | `fixed` | `none` | `bbox` | `obstacle-circles-directions`, `obstacle-circles-fss` | Only bounding boxes. A prohibited area is a fixed circle in the same energy. |
+| `circle` | `rect` | `freeHeight` | `fixed` | `bbox`, `raster-nofit` | `obstacle-fixed-piece`, `obstacle-circles-directions` | The places of `hole-degree` against an obstacle. |
+
+Read the map:
+
+- Each cell has a strategy, because `bbox` packs the bounding boxes of any shape in any container. A cell with only `bbox` has no strategy that reads the shapes of the items.
+- The value `polygon` of the container also stands for `convex`, and `circle` stands for `ellipse`. The strategies of the package support the two values together.
+- Items of the shape `rect` in a rectangle with no obstacle are not in the map. The sections from [Shelf and level](#shelf-and-level) to [Free width](#free-width-the-smallest-enclosing-rectangle) are about that cell.
+
+The next steps, in the order of the gain for the least work:
+
+1. `enclose-width-shapes` gives a free width to the three shape packers.
+2. The raster of `raster-nofit` marks the cells outside a container shape as full. That gives polygons and circles in a polygon, in a circle and around holes.
+3. The energy of the circles gets the edges of a convex polygon and fixed circles as prohibited areas.
+
 ## Learned and hybrid methods
 
 These methods learn a part of a packer from data: the order, the place, the choice of a heuristic or the code of a rule. Most of them keep a classic decoder, `maxrects` or bottom-left, for the geometry. The survey of k76 added this family.
@@ -701,18 +807,23 @@ Each entry gives the key of the tables, the authors, the title, the place of pub
 
 ### Papers and books
 
+- **Aboudi 1998.** R. Aboudi, P. Barcia. "Determining cutting stock patterns when defects are present". Annals of Operations Research 82:343-354. <https://doi.org/10.1023/A:1018975006313>
 - **Addis 2008a.** Bernardetta Addis, Marco Locatelli, Fabio Schoen. "Efficiently packing unequal disks in a circle". Operations Research Letters 36(1):37-42. <https://doi.org/10.1016/j.orl.2007.03.001>
 - **Addis 2008b.** B. Addis, M. Locatelli, F. Schoen. "Disk Packing in a Square: A New Global Optimization Approach". INFORMS Journal on Computing 20(4):516-524. <https://doi.org/10.1287/ijoc.1080.0263>
+- **Afsharian 2014.** M. Afsharian, A. Niknejad, G. Wäscher. "A heuristic, dynamic programming-based approach for a two-dimensional cutting problem with defects". OR Spectrum. <https://doi.org/10.1007/s00291-014-0363-x>
 - **Agarwal 2002.** Pankaj K. Agarwal, Eyal Flato, Dan Halperin. "Polygon decomposition for efficient construction of Minkowski sums". Computational Geometry 21(1-2):39-61. <https://doi.org/10.1016/S0925-7721(01)00041-4>
 - **Albano 1980.** Antonio Albano, Giuseppe Sapuppo. "Optimal Allocation of Two-Dimensional Irregular Shapes Using Heuristic Search Methods". IEEE Transactions on Systems, Man, and Cybernetics 10(5):242-248. <https://doi.org/10.1109/TSMC.1980.4308483>
+- **Alt 2015.** Helmut Alt, Mark de Berg, Christian Knauer. "Approximating minimum-area rectangular and convex containers for packing convex polygons". Algorithms - ESA 2015, Lecture Notes in Computer Science 9294. <https://doi.org/10.1007/978-3-662-48350-3_3>
 - **Alvarez-Valdes 2007.** R. Alvarez-Valdes, F. Parreño, J.M. Tamarit. "A tabu search algorithm for a two-dimensional non-guillotine cutting problem". European Journal of Operational Research 183(3):1167-1182. <https://doi.org/10.1016/j.ejor.2005.11.068>
 - **Alvarez-Valdes 2008.** R. Alvarez-Valdes, F. Parreño, J. M. Tamarit. "Reactive GRASP for the strip-packing problem". Computers and Operations Research 35(4):1065-1083. <https://doi.org/10.1016/j.cor.2006.07.004>
 - **Alvarez-Valdes 2009.** R. Alvarez-Valdes, F. Parreño, J. M. Tamarit. "A branch and bound algorithm for the strip packing problem". OR Spectrum 31(2):431-459. <https://doi.org/10.1007/s00291-008-0128-5>
 - **Alvarez-Valdes 2013.** R. Alvarez-Valdes, A. Martinez, J.M. Tamarit. "A branch and bound algorithm for cutting and packing irregularly shaped pieces". International Journal of Production Economics 145(2):463-477. <https://doi.org/10.1016/j.ijpe.2013.04.007>
+- **Amore 2023.** Paolo Amore. "Circle packing in regular polygons". Physics of Fluids 35(2). arXiv:2212.12287. <https://arxiv.org/abs/2212.12287>
 - **Arahori 2012.** Yohei Arahori, Takashi Imamichi, Hiroshi Nagamochi. "An exact strip packing algorithm based on canonical forms". Computers and Operations Research 39(12):2991-3011. <https://doi.org/10.1016/j.cor.2012.03.003>
 - **Aşık 2009.** Önder Barış Aşık, Ender Özcan. "Bidirectional best-fit heuristic for orthogonal rectangular strip packing". Annals of Operations Research 172(1):405-427. <https://doi.org/10.1007/s10479-009-0642-0>
 - **Baker 1980.** Brenda S. Baker, E. G. Coffman Jr., Ronald L. Rivest. "Orthogonal packings in two dimensions". "SIAM Journal on Computing" 9(4):846-855. <https://doi.org/10.1137/0209064>
 - **Baker 1983.** Brenda S. Baker, Jerald S. Schwarz. "Shelf algorithms for two-dimensional packing problems". "SIAM Journal on Computing" 12(3):508-525. <https://doi.org/10.1137/0212033>
+- **Baldacci 2014.** Roberto Baldacci, Marco A. Boschetti, Maurizio Ganovelli, Vittorio Maniezzo. "Algorithms for nesting with defects". Discrete Applied Mathematics 163:17-33. <https://doi.org/10.1016/j.dam.2012.03.026>
 - **Balzer 2005.** Michael Balzer, Oliver Deussen. "Voronoi treemaps". IEEE Symposium on Information Visualization (InfoVis 2005), pages 49-56. The DOI is unverified: two records give different values.
 - **Beasley 1985a.** J. E. Beasley. "An exact two-dimensional non-guillotine cutting tree search procedure". Operations Research 33(1):49-64. <https://doi.org/10.1287/opre.33.1.49>
 - **Beasley 1985b.** J. E. Beasley. "Algorithms for unconstrained two-dimensional guillotine cutting". Journal of the Operational Research Society 36(4):297-306. <https://doi.org/10.1057/jors.1985.51>
@@ -727,11 +838,13 @@ Each entry gives the key of the tables, the authors, the title, the place of pub
 - **Bennell 2008b.** Julia A Bennell, Xiang Song. "A comprehensive and robust procedure for obtaining the nofit polygon using Minkowski sums". Computers and Operations Research 35(1):267-281. <https://doi.org/10.1016/j.cor.2006.02.026>
 - **Bennell 2009.** J A Bennell, J F Oliveira. "A tutorial in irregular shape packing problems". Journal of the Operational Research Society 60(sup1):S93-S105. <https://doi.org/10.1057/jors.2008.169>
 - **Berkey 1987.** J. O. Berkey, P. Y. Wang. "Two-dimensional finite bin-packing algorithms". Journal of the Operational Research Society 38(5):423-429. <https://doi.org/10.1057/jors.1987.70>
+- **Birgin 2006.** E. G. Birgin, J. M. Martínez, F. H. Nishihara, D. P. Ronconi. "Orthogonal packing of rectangular items within arbitrary convex regions by nonlinear optimization". Computers and Operations Research 33(12):3535-3548. <https://doi.org/10.1016/j.cor.2005.03.031>
 - **Birgin 2010.** E G Birgin, R D Lobato, R Morabito. "An effective recursive partitioning approach for the packing of identical rectangles in a rectangle". Journal of the Operational Research Society 61(2):306-320. <https://doi.org/10.1057/jors.2008.141>
 - **Bortfeldt 2006.** Andreas Bortfeldt. "A genetic algorithm for the two-dimensional strip packing problem with rectangular pieces". European Journal of Operational Research 172(3):814-837. <https://doi.org/10.1016/j.ejor.2004.11.016>
 - **Bortfeldt 2006b.** A. Bortfeldt, H. Gehring. "New Large Benchmark Instances for the Two-Dimensional Strip Packing Problem with Rectangular Pieces". Proceedings of the 39th Annual Hawaii International Conference on System Sciences (HICSS'06), pages 30b-30b. <https://doi.org/10.1109/hicss.2006.360>
 - **Bortfeldt 2013.** Andreas Bortfeldt. "A reduction approach for solving the rectangle packing area minimization problem". European Journal of Operational Research 224(3):486-496. <https://doi.org/10.1016/j.ejor.2012.08.006>
 - **Boschetti 2010.** Marco Antonio Boschetti, Lorenza Montaletti. "An exact algorithm for the two-dimensional strip-packing problem". Operations Research 58(6):1774-1791. <https://doi.org/10.1287/opre.1100.0833>
+- **Bouganis 2007.** Alexandros Bouganis, Murray Shanahan. "A Vision-Based Intelligent System for Packing 2-D Irregular Shapes". IEEE Transactions on Automation Science and Engineering. <https://doi.org/10.1109/TASE.2006.887158>
 - **Brown 1982.** Donna J. Brown, Brenda S. Baker, Howard P. Katseff. "Lower bounds for on-line two-dimensional packing algorithms". Acta Informatica 18(2):207-225. <https://doi.org/10.1007/BF00264439> The pages are unverified.
 - **Bruls 2000.** Mark Bruls, Kees Huizing, Jarke J. van Wijk. "Squarified treemaps". Data Visualization 2000 (VisSym 2000), Springer, pages 33-42. <https://doi.org/10.2312/VisSym/VisSym00/033-042>
 - **Burke 2004.** E. K. Burke, G. Kendall, G. Whitwell. "A new placement heuristic for the orthogonal stock-cutting problem". Operations Research 52(4):655-671. <https://doi.org/10.1287/opre.1040.0109>
@@ -742,6 +855,7 @@ Each entry gives the key of the tables, the authors, the title, the place of pub
 - **Burke 2013.** Edmund K Burke, Michel Gendreau, Matthew Hyde, Graham Kendall, Gabriela Ochoa, Ender Özcan, Rong Qu. "Hyper-heuristics: a survey of the state of the art". Journal of the Operational Research Society 64(12):1695-1724. <https://doi.org/10.1057/jors.2013.71>
 - **Caprara 2004.** Alberto Caprara, Michele Monaci. "On the two-dimensional Knapsack Problem". Operations Research Letters 32(1):5-14. <https://doi.org/10.1016/S0167-6377(03)00057-9>
 - **Carlier 2007.** Jacques Carlier, François Clautiaux, Aziz Moukrim. "New reduction procedures and lower bounds for the two-dimensional bin packing problem with fixed orientation". Computers and Operations Research 34(8):2223-2250. <https://doi.org/10.1016/j.cor.2005.08.012>
+- **Cassioli 2011.** Andrea Cassioli, Marco Locatelli. "A heuristic approach for packing identical rectangles in convex regions". Computers and Operations Research 38:1342-1350. <https://doi.org/10.1016/j.cor.2010.12.001>
 - **Castillo 2008.** Ignacio Castillo, Frank J. Kampas, János D. Pintér. "Solving circle packing problems by global optimization: Numerical results and industrial applications". European Journal of Operational Research 191(3):786-802. <https://doi.org/10.1016/j.ejor.2007.01.054>
 - **Chang 2000.** Yun-Chih Chang, Yao-Wen Chang, Guang-Ming Wu, Shu-Wei Wu. "B*-trees: a new representation for non-slicing floorplans". DAC 2000, pages 458-463. <https://doi.org/10.1145/337292.337541>
 - **Charalambous 2011.** Christoforos Charalambous, Krzysztof Fleszar. "A constructive bin-oriented heuristic for the two-dimensional bin packing problem with guillotine cuts". Computers and Operations Research 38(10):1443-1451. <https://doi.org/10.1016/j.cor.2010.12.013>
@@ -765,6 +879,7 @@ Each entry gives the key of the tables, the authors, the title, the place of pub
 - **Côté 2021.** Jean-François Côté, Mohamed Haouari, Manuel Iori. "Combinatorial Benders Decomposition for the Two-Dimensional Bin Packing Problem". INFORMS Journal on Computing 33(3):963-978. <https://doi.org/10.1287/ijoc.2020.1014>
 - **Crainic 2008.** Teodor Gabriel Crainic, Guido Perboli, Roberto Tadei. "Extreme point-based heuristics for three-dimensional bin packing". "INFORMS Journal on Computing" 20(3):368-384. <https://doi.org/10.1287/ijoc.1070.0250>
 - **Csirik 1997.** János Csirik, Gerhard J. Woeginger. "Shelf algorithms for on-line strip packing". Information Processing Letters 63(4):171-175. <https://doi.org/10.1016/S0020-0190(97)00120-8>
+- **Daniels 1997.** Karen Daniels, Victor Milenkovic, Dan Roth. "Finding the largest area axis-parallel rectangle in a polygon". Computational Geometry 7:125-148. <https://doi.org/10.1016/0925-7721(95)00041-0>
 - **Dayama 2020.** Niraj Dayama, Kashyap Todi, Taru Saarelainen, Antti Oulasvirta. "GRIDS: interactive layout design with integer programming". CHI 2020. <https://doi.org/10.1145/3313831.3376553>
 - **de Berg 2011.** Mark de Berg, Bettina Speckmann, Vincent van der Weele. "Treemaps with bounded aspect ratio". ISAAC 2011, LNCS. <https://doi.org/10.1007/978-3-642-25591-5_28> A journal version of 2014 is unverified.
 - **Delorme 2017.** Maxence Delorme, Manuel Iori, Silvano Martello. "Logic based Benders' decomposition for orthogonal stock cutting problems". Computers and Operations Research 78:290-298. <https://doi.org/10.1016/j.cor.2016.09.009>
@@ -782,6 +897,7 @@ Each entry gives the key of the tables, the authors, the title, the place of pub
 - **Fischetti 2009.** Matteo Fischetti, Ivan Luzzi. "Mixed-integer programming models for nesting problems". Journal of Heuristics 15(3):201-226. <https://doi.org/10.1007/s10732-008-9088-9> Crossref gives the year 2008 of the online version.
 - **Fleszar 2013.** Krzysztof Fleszar. "Three insertion heuristics and a justification improvement heuristic for two-dimensional bin packing with guillotine cuts". Computers and Operations Research 40(1):463-474. <https://doi.org/10.1016/j.cor.2012.07.016>
 - **Formann 1991.** M. Formann, F. Wagner. "A packing problem with applications to lettering of maps". SoCG 1991, pages 281-288. The DOI is unverified.
+- **Freeman 1975.** H. Freeman, R. Shapira. "Determining the minimum-area encasing rectangle for an arbitrary closed curve". Communications of the ACM 18(7):409-413. <https://doi.org/10.1145/360881.360919>
 - **Freivalds 2002.** Karlis Freivalds, Ugur Dogrusoz, Paulis Kikusts. "Disconnected graph layout and the polyomino packing approach". "Graph Drawing" 2001, LNCS 2265, pages 378-391. <https://doi.org/10.1007/3-540-45848-4_30>
 - **Fu 2013.** Zhanghua Fu, Wenqi Huang, Zhipeng Lü. "Iterated tabu search for the circular open dimension problem". European Journal of Operational Research 225(2):236-243. <https://doi.org/10.1016/j.ejor.2012.10.022>
 - **Gansner 2010.** Emden R. Gansner, Yifan Hu. "Efficient, proximity-preserving node overlap removal". Journal of Graph Algorithms and Applications 14(1):53-74. <https://doi.org/10.7155/jgaa.00198>
@@ -802,7 +918,9 @@ Each entry gives the key of the tables, the authors, the title, the place of pub
 - **Harren 2014.** Rolf Harren, Klaus Jansen, Lars Prädel, Rob van Stee. "A (5/3 + ε)-approximation for strip packing". Computational Geometry 47(2):248-267. <https://doi.org/10.1016/j.comgeo.2013.08.008>
 - **Hayashi 1998.** K. Hayashi, M. Inoue, T. Masuzawa, H. Fujiwara. "A layout adjustment problem for disjoint rectangles preserving orthogonal order". "Graph Drawing" 1998, LNCS 1547, pages 183-197. The first names are unverified.
 - **He 2015.** Kun He, Pengli Ji, Chumin Li. "Dynamic reduction heuristics for the rectangle packing area minimization problem". European Journal of Operational Research 241(3):674-685. <https://doi.org/10.1016/j.ejor.2014.09.042>
+- **Healy 1999.** Patrick Healy, Marcus Creavin, Ago Kuusik. "An optimal algorithm for rectangle placement". Operations Research Letters 24(1-2):73-80. <https://doi.org/10.1016/S0167-6377(98)00048-0>
 - **Heer 2007.** Jeffrey Heer, George G. Robertson. "Animated transitions in statistical data graphics". IEEE TVCG 13(6):1240-1247. <https://doi.org/10.1109/TVCG.2007.70539>
+- **Heistermann 1995.** J. Heistermann, T. Lengauer. "The nesting problem in the leather manufacturing industry". Annals of Operations Research 57(1):147-173. <https://doi.org/10.1007/BF02099695>
 - **Herrmann 2025.** Julien Herrmann, Guillaume Pallez. "An In-depth Study of LLM Contributions to the Bin Packing Problem". ACM Transactions on Evolutionary Learning and Optimization, pages 3821574. <https://doi.org/10.1145/3821574> The preprint is arXiv 2510.27353.
 - **Herz 1972.** J. C. Herz. "Recursive computational procedure for two-dimensional stock cutting". IBM Journal of Research and Development 16(5):462-469. We took this entry from the bibliography of Iori 2021 on 2026-11-03.
 - **Hifi 2001.** Mhand Hifi. "Exact Algorithms for Large-Scale Unconstrained Two and Three Staged Cutting Problems". Computational Optimization and Applications 18(1):63-88. <https://doi.org/10.1023/A:1008743711658>
@@ -852,6 +970,7 @@ Each entry gives the key of the tables, the authors, the title, the place of pub
 - **Lange 2025.** Robert Tjarko Lange, Yuki Imajuku, Edoardo Cetin. "ShinkaEvolve: Towards Open-Ended And Sample-Efficient Program Evolution". arXiv:2509.19349. <https://arxiv.org/abs/2509.19349> The size and the value of its circle packing are unverified.
 - **Lastra-Díaz 2024.** Juan J. Lastra-Díaz, M. Teresa Ortuño. "Mixed-integer programming models for irregular strip packing based on vertical slices and feasibility cuts". European Journal of Operational Research 313(1):69-91. <https://doi.org/10.1016/j.ejor.2023.08.009>
 - **Leao 2020.** Aline A.S. Leao, Franklina M.B. Toledo, José Fernando Oliveira, Maria Antónia Carravilla, Ramón Alvarez-Valdés. "Irregular packing problems: A review of mathematical models". European Journal of Operational Research 282(3):803-822. <https://doi.org/10.1016/j.ejor.2019.04.045>
+- **Lee 2008.** Lee, Ma, Cheng (the first names are unverified). "A heuristic for nesting problems of irregular shapes". Computer-Aided Design 40(5):625-633. <https://doi.org/10.1016/j.cad.2008.02.008>
 - **Lehuger 2026.** Auguste Lehuger, Guillaume Henon-Just. "Geometry-Aware Reinforcement Learning for 2D Irregular Nesting". arXiv:2606.10611. <https://arxiv.org/abs/2606.10611>
 - **Lengauer 1990.** Thomas Lengauer. "Combinatorial algorithms for integrated circuit layout". Wiley and Teubner, a book. <https://doi.org/10.1007/978-3-322-92106-2>
 - **Leung 2011.** Stephen C. H. Leung, Defu Zhang, Kwang Mong Sim. "A two-stage intelligent search algorithm for the two-dimensional strip packing problem". European Journal of Operational Research 215(1):57-69. <https://doi.org/10.1016/j.ejor.2011.06.002>
@@ -870,19 +989,26 @@ Each entry gives the key of the tables, the authors, the title, the place of pub
 - **Lodi 2003.** Andrea Lodi, Michele Monaci. "Integer linear programming models for 2-staged two-dimensional Knapsack problems". Mathematical Programming 94(2-3):257-278. <https://doi.org/10.1007/s10107-002-0319-9>
 - **López 2011.** C.O. López, J.E. Beasley. "A heuristic for the circle packing problem with a variety of containers". European Journal of Operational Research 214(3):512-525. <https://doi.org/10.1016/j.ejor.2011.04.024>
 - **López 2013.** C.O. López, J.E. Beasley. "Packing unequal circles using formulation space search". Computers and Operations Research 40(5):1276-1288. <https://doi.org/10.1016/j.cor.2012.11.022>
+- **López 2018.** C.O. López, J.E. Beasley. "Packing unequal rectangles and squares in a fixed size circular container using formulation space search". Computers and Operations Research 94:106-117. <https://doi.org/10.1016/j.cor.2018.02.012>
+- **López 2019.** C.O. López, J.E. Beasley. "Packing a fixed number of identical circles in a circular container with circular prohibited areas". Optimization Letters 13:1449-1468. <https://doi.org/10.1007/s11590-018-1351-x>
 - **López-Camacho 2014.** Eunice López-Camacho, Hugo Terashima-Marin, Peter Ross, Gabriela Ochoa. "A unified hyper-heuristic framework for solving bin packing problems". Expert Systems with Applications 41(15):6876-6889. <https://doi.org/10.1016/j.eswa.2014.04.043>
 - **Lu 2015.** Jingwei Lu, Pengwen Chen, Chin-Chih Chang, Lu Sha, Dennis Jen-Hsin Huang, Chin-Chi Teng, Chung-Kuan Cheng. "ePlace". ACM Transactions on Design Automation of Electronic Systems 20(2):1-34. <https://doi.org/10.1145/2699873>
+- **Lubachevsky 2009.** Boris D. Lubachevsky, Ronald Graham. "Minimum perimeter rectangles that enclose congruent non-overlapping circles". Discrete Mathematics 309:1947-1962. <https://doi.org/10.1016/j.disc.2008.03.017>
 - **Macedo 2010.** Rita Macedo, Cláudio Alves, J.M. Valério de Carvalho. "Arc-flow model for the two-dimensional guillotine cutting stock problem". Computers and Operations Research 37(6):991-1001. <https://doi.org/10.1016/j.cor.2009.08.005>
 - **Marriott 2003.** Kim Marriott, Peter Stuckey, Vincent Tam, `Weiqing He`. "Removing node overlapping in graph layout using constrained optimization". Constraints 8(2):143-171. <https://doi.org/10.1023/A:1022371615202>
 - **Martello 1998.** Silvano Martello, Daniele Vigo. "Exact solution of the two-dimensional finite bin packing problem". Management Science 44(3):388-399. <https://doi.org/10.1287/mnsc.44.3.388>
 - **Martello 2000.** Silvano Martello, David Pisinger, Daniele Vigo. "The three-dimensional bin packing problem". Operations Research 48(2):256-267. <https://doi.org/10.1287/opre.48.2.256.12386>
 - **Martello 2003.** Silvano Martello, Michele Monaci, Daniele Vigo. "An exact approach to the strip-packing problem". "INFORMS Journal on Computing" 15(3):310-319. <https://doi.org/10.1287/ijoc.15.3.310.16082>
+- **Martin 2020.** Mateus Martin, Pedro Hokama, Reinaldo Morabito, Pedro Munari. "The constrained two-dimensional guillotine cutting problem with defects: an ILP formulation, a Benders decomposition and a CP-based algorithm". International Journal of Production Research 58(9):2712-2729. <https://doi.org/10.1080/00207543.2019.1630773> The first names are unverified.
+- **Martins 2010.** T. C. Martins, M. S. G. Tsuzuki. "Simulated annealing applied to the irregular rotational placement of shapes over containers with fixed dimensions". Expert Systems with Applications 37:1955-1972. <https://doi.org/10.1016/j.eswa.2009.06.081>
 - **Matoušek 1996.** J. Matousek, M. Sharir, E. Welzl. "A Subexponential Bound for Linear Programming". Algorithmica 16(4-5):498-516. <https://doi.org/10.1007/s004539900062>
+- **Milenkovic 1999.** Victor J. Milenkovic. "Rotational polygon containment and minimum enclosure using only robust 2D constructions". Computational Geometry 13(1):3-19. <https://doi.org/10.1016/S0925-7721(99)00006-1>
 - **Misue 1995.** Kazuo Misue, Peter Eades, Wei Lai, Kozo Sugiyama. "Layout adjustment and the mental map". Journal of Visual Languages and Computing 6(2):183-210. The DOI is unverified.
 - **Moffitt 2006.** Michael D. Moffitt, Martha E. Pollack. "Optimal rectangle packing: a meta-CSP approach". ICAPS 2006. Unverified: only reference lists name it.
 - **Monaci 2006.** Michele Monaci, Paolo Toth. "A Set-Covering-Based Heuristic Approach for Bin-Packing Problems". INFORMS Journal on Computing 18(1):71-85. <https://doi.org/10.1287/ijoc.1040.0089>
 - **Mundim 2017.** Leandro R. Mundim, Marina Andretta, Thiago Alves de Queiroz. "A biased random key genetic algorithm for open dimension nesting problems using no-fit raster". Expert Systems with Applications 81:358-371. <https://doi.org/10.1016/j.eswa.2017.03.059>
 - **Murata 1996.** H. Murata, K. Fujiyoshi, S. Nakatake, Y. Kajitani. "VLSI module placement based on rectangle-packing by the sequence-pair". IEEE Transactions on CAD 15(12):1518-1524. <https://doi.org/10.1109/43.552084>
+- **Murata 1998.** H. Murata, K. Fujiyoshi, M. Kaneko. "VLSI/PCB placement with obstacles based on sequence pair". IEEE Transactions on Computer-Aided Design of Integrated Circuits and Systems 17(1):60-68. <https://doi.org/10.1109/43.673633>
 - **Nachmanson 2016.** Lev Nachmanson, Arlind Nocaj, Sergey Bereg, Leishi Zhang, Alexander Holroyd. "Node overlap removal by growing a tree". "Graph Drawing" 2016, LNCS 9801, pages 33-43. <https://doi.org/10.1007/978-3-319-50106-2_3>
 - **Nakatake 1996.** S. Nakatake, K. Fujiyoshi, H. Murata, Y. Kajitani. "Module placement on BSG-structure and IC layout applications". ICCAD 1996, pages 484-491. <https://doi.org/10.1109/ICCAD.1996.569870>
 - **Neuenfeldt 2023.** Alvaro Neuenfeldt Júnior, Julio Siluk, Matheus Francescatto, Gabriel Stieler, David Disconzi. "A framework to select heuristics for the rectangular two-dimensional strip packing problem". Expert Systems with Applications 213:119202. <https://doi.org/10.1016/j.eswa.2022.119202>
@@ -913,16 +1039,20 @@ Each entry gives the key of the tables, the authors, the title, the place of pub
 - **Smith-Miles 2023.** Kate Smith-Miles, Mario Andrés Muñoz. "Instance Space Analysis for Algorithm Testing: Methodology and Software Tools". ACM Computing Surveys 55(12):1-31. <https://doi.org/10.1145/3572895>
 - **Soh 2010.** Takehide Soh, Katsumi Inoue, Naoyuki Tamura, Mutsunori Banbara, Hidetomo Nabeshima. "A SAT-based method for solving the two-dimensional strip packing problem". Fundamenta Informaticae 102(3-4):467-487. <https://doi.org/10.3233/FI-2010-314>
 - **Sondag 2018.** Max Sondag, Bettina Speckmann, Kevin Verbeek. "Stable treemaps via local moves". IEEE TVCG 24(1):729-738. <https://doi.org/10.1109/TVCG.2017.2745140>
+- **Specht 2013.** E. Specht. "High density packings of equal circles in rectangles with variable aspect ratio". Computers and Operations Research 40(1). <https://doi.org/10.1016/j.cor.2012.05.011>
 - **Spindler 2008.** Peter Spindler, Ulf Schlichtmann, Frank M. Johannes. "Abacus". Proceedings of the 2008 international symposium on Physical design, pages 47-53. <https://doi.org/10.1145/1353629.1353640>
 - **Steinberg 1997.** A. Steinberg. "A strip-packing algorithm with absolute performance bound 2". "SIAM Journal on Computing" 26(2):401-409. <https://doi.org/10.1137/S0097539793255801>
 - **Stoyan 2004.** Yu.G Stoyan, G Yas'kov. "A mathematical model and a solution method for the problem of placing various-sized circles into a strip". European Journal of Operational Research 156(3):590-600. <https://doi.org/10.1016/S0377-2217(03)00137-1>
+- **Stoyan 2012.** Y. Stoyan, G. Yaskov. "Packing equal circles into a circle with circular prohibited areas". International Journal of Computer Mathematics 89(10):1355-1369. <https://doi.org/10.1080/00207160.2012.685468>
 - **Stoyan 2015.** Yuriy Stoyan, Tatiana Romanova, Alexander Pankratov, Andrey Chugay. "Optimized Object Packings Using Quasi-Phi-Functions". Springer Optimization and Its Applications, pages 265-293. <https://doi.org/10.1007/978-3-319-18899-7_13> The volume of the series is unverified.
 - **Stoyan 2016.** Yuriy Stoyan, Alexander Pankratov, Tatiana Romanova. "Cutting and packing problems for irregular objects with continuous rotations: mathematical modelling and non-linear optimization". Journal of the Operational Research Society 67(5):786-800. <https://doi.org/10.1057/jors.2015.94>
 - **Tak 2013.** Susanne Tak, Andy Cockburn. "Enhanced spatial stability with Hilbert and Moore treemaps". IEEE TVCG 19(1):141-148. <https://doi.org/10.1109/TVCG.2012.108>
 - **Terashima-Marín 2010.** H. Terashima-Marín, P. Ross, C. J. Farías-Zárate, E. López-Camacho, M. Valenzuela-Rendón. "Generalized hyper-heuristics for solving 2D Regular and Irregular Packing Problems". Annals of Operations Research 179(1):369-392. <https://doi.org/10.1007/s10479-008-0475-2>
 - **Toledo 2013.** Franklina M.B. Toledo, Maria Antónia Carravilla, Cristina Ribeiro, José F. Oliveira, A. Miguel Gomes. "The Dotted-Board Model: A new MIP model for nesting irregular shapes". International Journal of Production Economics 145(2):478-487. <https://doi.org/10.1016/j.ijpe.2013.04.009>
+- **Toussaint 1983.** Godfried Toussaint. "Solving geometric problems with the rotating calipers". Proceedings of IEEE MELECON '83. <https://web.cs.swarthmore.edu/~adanner/cs97/s08/pdf/calipers.pdf>
 - **Treitz 2013.** Johannes Treitz. "The algorithm for a perfectly balanced photo gallery". A blog post. Unverified: the page is gone, and only other projects cite it.
 - **Tu 2007.** Ying Tu, Han-Wei Shen. "Visualizing changes of hierarchical data using treemaps". IEEE TVCG 13(6):1286-1293. The DOI is unverified.
+- **Twisselmann 1999.** U. Twisselmann. "Cutting rectangles avoiding rectangular defects". Applied Mathematics Letters 12:135-138. We found no DOI.
 - **Umetani 2009.** Shunji Umetani, Mutsunori Yagiura, Shinji Imahori, Takashi Imamichi, Koji Nonobe, Toshihide Ibaraki. "Solving the irregular strip packing problem via guided local search for overlap minimization". International Transactions in Operational Research 16(6):661-683. <https://doi.org/10.1111/j.1475-3995.2009.00707.x>
 - **Vernier 2018.** Eduardo Faccin Vernier, João Luiz Dihl Comba, Alexandru C. Telea. "A stable greedy insertion treemap algorithm for software evolution visualization". SIBGRAPI 2018, pages 158-165. <https://webspace.science.uu.nl/~telea001/uploads/PAPERS/SIBGRAPI18/paper3.pdf>
 - **Vernier 2020.** Eduardo Faccin Vernier, Max Sondag, João Luiz Dihl Comba, Bettina Speckmann, Alexandru Telea, Kevin Verbeek. "Quantitative comparison of time-dependent treemaps". Computer Graphics Forum 39(3):393-404. <https://doi.org/10.1111/cgf.13989>

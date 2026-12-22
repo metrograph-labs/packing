@@ -155,19 +155,20 @@ The function `cellOf(input)` of the corpus gives the cell of an input from its f
 | `pushCascade` | `fixed`, `freeHeight` | `rect` | each layout, `free` | `rect` | `none` | `free` | `incremental` |
 | `packFree` | `freeAspect`, `freeArea` | `rect` | as its inner strategy | `rect` | `none` | as its inner strategy | `offline` |
 
-Each strategy of today supports only the cell `rect` for `containerShape` and `itemShape`. The items k37, k38 and k39 of the roadmap add the other cells.
+The table has the first strategies only. The `supports` of each strategy in the package has its cells, and `allStrategies` gives them all.
+
+Since then, item k37 added the other container shapes, and item k39 added the other item shapes. [The map of the cells](CATALOG.md#the-map-of-the-cells) of the catalog gives the strategies and the methods for each cell of the shapes, the obstacles and the holes.
 
 ## The cells with no method of today
 
 | Cell | The roadmap item |
 |---|---|
-| Containers of each shape other than `rect` | k37 |
 | `obstacleMove` set to `costly` | k38 |
-| Items of each shape other than `rect` | k39 |
-| `freeWidth` (a fixed height) | k7: the interface turns the axes, so each strategy gets it |
 | `mode` set to `online` | k30 |
 | `groups` set to `nested` | `new-group-recursive` of the catalog |
 | `objective` set to `edges` | `new-port-aware` of the catalog |
+
+In some cells, only `bbox` packs a polygon or a circle, by its bounding box. The map of the catalog names these cells and the next step for each one.
 
 ## The published typologies
 
