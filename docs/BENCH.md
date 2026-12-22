@@ -608,6 +608,30 @@ The first estimate of the job minutes for `all` came from a power law, before th
 
 The first estimate had fewer entries than the count of the pairs. Thus do not divide one column by the other. Before the next run of `all`, get a new cost with the command from the records of the last run.
 
+### The screen by halving
+
+`bench/halving.ts` screens 1,008 configs of `packSpace` with 1 of 5 of the packs of a full screen. Successive halving gives few inputs to each config first, and more inputs only to the better configs.
+
+```
+node bench/halving.ts plan --out <dir> [--corpus pack-classes-free-v1] [--configs 1008] [--seed 1] [--max-shards 24] [--target-minutes 20]
+node bench/halving.ts run --plan <plan.json> --shard 0/24 --out <dir>
+node bench/halving.ts join --plan <plan.json> --out <dir> <shard dir>...
+```
+
+- The configs come from the grid of the grammar at 2 levels of each number param. The placement options take turns, so each option is in the screen. The grid has no `combine` option and no clock limit.
+- The screen has 24 groups of 42 configs. Each group halves alone on 4, 8, 16, 32 and 64 inputs, and it keeps 21, 11, 6 and 3 configs.
+- One matrix thus holds the whole screen, because no group waits for another group. The plan sets the groups, so the count of the jobs does not change the result.
+- The cost of this rule is one error: a group with many good configs can drop a config that another group keeps.
+- The loss of a pair is `pack.gapToBound` plus `pack.overflow.excessArea`, at most 1. A refusal, a pack of more than 5 seconds, an error and a broken hard rule have the loss 1.
+- Thus the screen finds general configs. An option that takes only a few inputs, for example `exact-strip`, drops at the first rung.
+- A config with the same outputs as a better config goes after the configs with their own outputs. The field `sameAs` names the better config.
+- The specs of the corpus take turns in a seeded order, so the first inputs come from different specs.
+- `plan` packs a pilot of 5 configs of each placement option. `runCost` of `@mark1russell7/rigor-bench` gives the minutes of each group from it, and the minutes give the count of the jobs.
+- `run` writes `cells.jsonl` and `shard.json`. `join` writes `screen.json` and `screen.md`. It stops on a missing group, and its exit code is 1 when a config has an error or breaks a hard rule.
+- The mean loss of a finalist is too low, because the same inputs selected the finalist. Measure the finalists with `bench.yml` on another corpus before a claim.
+
+The workflow `halving.yml` has the jobs `plan`, `screen` and `join`. A person starts it. `notes/workflows.patch` holds the file until it is on `main`.
+
 ## The baseline arm
 
 The times of two runs compare only on the same kind of computer, and a shared runner drifts in one job too. The flag `--baseline <dir>` of `run` names a checkout of another commit, with its dependencies. The runner loads the packer of that folder in the same process.
