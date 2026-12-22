@@ -43,15 +43,13 @@ import {
   type TabuStrategyOptions,
   type WalkStrategyOptions,
 } from "@mark1russell7/packing";
-import { CORPUS_LABELS, MEASURE_LABELS, type Label, type StrategySnapshot } from "./data.ts";
+import { passes, STAGES, type Stage } from "./cards-filter.ts";
+import { type Label, type StrategySnapshot } from "./data.ts";
+import { CORPUS_LABELS, MEASURE_LABELS } from "./labels.ts";
 
 // ---- The stages ----
 
-/** The 5 stages of the pipeline of a packing, in order */
-export const STAGES = ["order", "size-search", "placement", "local-search", "combine"] as const;
-
-/** A stage of the pipeline */
-export type Stage = (typeof STAGES)[number];
+export { passes, STAGES, type Stage };
 
 /** The name and the note of each stage */
 export const STAGE_LABELS: Readonly<Record<Stage, { label: string; note: string }>> = {
@@ -707,9 +705,4 @@ export function byFamily(cards: readonly StrategyCard[]): [string, StrategyCard[
     else list.push(c);
   }
   return [...groups];
-}
-
-/** This function tells if a card passes the filters. The value `all` passes each card. */
-export function passes(card: StrategyCard, family: string, stage: Stage | "all"): boolean {
-  return (family === "all" || card.family === family) && (stage === "all" || card.stage === stage);
 }
