@@ -170,7 +170,7 @@ export const OVERLAP_MIN_ENTRIES: readonly BenchEntry[] = Object.freeze([
 
 /**
  * The composite entries of roadmap items k26 and k212: the searches over orders. They are not in the pool of the oracle. Each one has 16 packs of its member.
- * The base is that member. The moves are `move.anneal`, `move.genetic`, `move.tabu` and `move.walk`. Each walk entry has one acceptance rule.
+ * The base is that member. The moves are `move.anneal`, `move.genetic`, `move.tabu` and `move.walk`. Each walk entry has one acceptance rule or one restart rule.
  */
 export const ORDER_SEARCH_ENTRIES: readonly BenchEntry[] = Object.freeze([
   { id: "anneal-maxrects-bl-k16", strategy: "anneal", options: { member: { id: "maxrects-bl", strategy: "maxrects", options: { rule: "bl" } }, iterations: 16 }, base: "maxrects-bl" },
@@ -181,6 +181,9 @@ export const ORDER_SEARCH_ENTRIES: readonly BenchEntry[] = Object.freeze([
   { id: "threshold-maxrects-bl-k16", strategy: "walk", options: { member: { id: "maxrects-bl", strategy: "maxrects", options: { rule: "bl" } }, iterations: 16, accept: "threshold" }, base: "maxrects-bl" },
   { id: "record-maxrects-bl-k16", strategy: "walk", options: { member: { id: "maxrects-bl", strategy: "maxrects", options: { rule: "bl" } }, iterations: 16, accept: "record" }, base: "maxrects-bl" },
   { id: "late-maxrects-bl-k16", strategy: "walk", options: { member: { id: "maxrects-bl", strategy: "maxrects", options: { rule: "bl" } }, iterations: 16, accept: "late" }, base: "maxrects-bl" },
+  { id: "grasp-maxrects-bl-k16", strategy: "walk", options: { member: { id: "maxrects-bl", strategy: "maxrects", options: { rule: "bl" } }, iterations: 16, restart: "grasp", patience: 4 }, base: "maxrects-bl" },
+  { id: "ils-maxrects-bl-k16", strategy: "walk", options: { member: { id: "maxrects-bl", strategy: "maxrects", options: { rule: "bl" } }, iterations: 16, restart: "ils", patience: 4 }, base: "maxrects-bl" },
+  { id: "vns-maxrects-bl-k16", strategy: "walk", options: { member: { id: "maxrects-bl", strategy: "maxrects", options: { rule: "bl" } }, iterations: 16, restart: "vns", patience: 4 }, base: "maxrects-bl" },
 ]);
 
 /**

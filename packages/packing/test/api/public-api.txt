@@ -466,6 +466,7 @@ Vector: build/order.d.ts#Vector
 type VoronoiCell: build/index.d.ts#VoronoiCell
 WALK_ACCEPTS: build/index.d.ts#WALK_ACCEPTS
 WALK_MOVES: build/index.d.ts#WALK_MOVES
+WALK_RESTARTS: build/index.d.ts#WALK_RESTARTS
 WALK_STAGE: build/index.d.ts#WALK_STAGE
 WALL_LOCKS_MAX: build/index.d.ts#WALL_LOCKS_MAX
 WALL_LOCK_WALLS: build/index.d.ts#WALL_LOCK_WALLS
@@ -480,6 +481,7 @@ WORST_COUNTS: build/index.d.ts#WORST_COUNTS
 WORST_WIDTH: build/index.d.ts#WORST_WIDTH
 type WalkAccept: build/index.d.ts#WalkAccept
 type WalkMove: build/index.d.ts#WalkMove
+type WalkRestart: build/index.d.ts#WalkRestart
 type WalkStrategyOptions: build/index.d.ts#WalkStrategyOptions
 type WallLocksParams: build/index.d.ts#WallLocksParams
 type WantedPlace: build/index.d.ts#WantedPlace
@@ -3028,6 +3030,9 @@ export declare const WALK_ACCEPTS: readonly WalkAccept[];
 ### build/index.d.ts#WALK_MOVES
 export declare const WALK_MOVES: readonly WalkMove[];
 
+### build/index.d.ts#WALK_RESTARTS
+export declare const WALK_RESTARTS: readonly WalkRestart[];
+
 ### build/index.d.ts#WALK_STAGE
 export declare const WALK_STAGE = "walk";
 
@@ -3068,7 +3073,10 @@ export declare const WORST_WIDTH = 100;
 type WalkAccept = "climb" | "threshold" | "record" | "late";
 
 ### build/index.d.ts#WalkMove
-type WalkMove = "swap" | "insert" | "reverse" | "mixed";
+type WalkMove = "swap" | "insert" | "reverse" | "mixed" | "turn";
+
+### build/index.d.ts#WalkRestart
+type WalkRestart = "none" | "grasp" | "ils" | "vns";
 
 ### build/index.d.ts#WalkStrategyOptions
 interface WalkStrategyOptions {
@@ -3079,6 +3087,10 @@ interface WalkStrategyOptions {
   move?: WalkMove;
   band?: number;
   history?: number;
+  restart?: WalkRestart;
+  patience?: number;
+  alpha?: number;
+  kicks?: number;
 }
 
 ### build/index.d.ts#WallLocksParams

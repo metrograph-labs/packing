@@ -228,6 +228,8 @@ const ORDER_VALUE = "This value of the stage is a value of the option `sortOrder
 const STAGE_OFF = "This value turns the stage off.";
 /** The walks of roadmap item k212. Each option of the space is the strategy `walk` with one value of its option `accept`. */
 const WALKS: readonly string[] = ["climb", "late", "record", "threshold"];
+/** The walks with rounds of roadmap item k212. Each option of the space is the strategy `walk` with one value of its option `restart`. */
+const ROUNDS: readonly string[] = ["grasp", "ils", "vns"];
 
 /** The params of the space that hold another form of an option value, with the function that gives the value. */
 const VALUE_ROUTES: Readonly<Record<string, ParamRoute>> = {
@@ -246,6 +248,8 @@ const SPACE_ONLY_REASONS: Readonly<Record<string, string>> = {
   "combine/cell-portfolio": "This option of the space is a `portfolio` with the members of one portfolio set.",
   "combine/climb.limitWork": WORK_FLAG,
   "combine/genetic.limitWork": WORK_FLAG,
+  "combine/grasp.limitWork": WORK_FLAG,
+  "combine/ils.limitWork": WORK_FLAG,
   "combine/late.limitWork": WORK_FLAG,
   "combine/portfolio.aspectFit": "This flag of the space puts the strategy `aspect-fit` around the portfolio.",
   "combine/portfolio.fixedTarget": TARGET_FLAG,
@@ -259,6 +263,7 @@ const SPACE_ONLY_REASONS: Readonly<Record<string, string>> = {
   "combine/restarts.limitWork": WORK_FLAG,
   "combine/tabu.limitWork": WORK_FLAG,
   "combine/threshold.limitWork": WORK_FLAG,
+  "combine/vns.limitWork": WORK_FLAG,
   "local-search/none": STAGE_OFF,
   "order/area-desc": ORDER_VALUE,
   "order/area-bins": ORDER_VALUE,
@@ -285,6 +290,7 @@ const SPACE_ONLY_REASONS: Readonly<Record<string, string>> = {
 const paramRoutes: Readonly<Record<string, ParamRoute>> = {
   ...VALUE_ROUTES,
   ...Object.fromEntries(WALKS.map((accept) => [`combine/${accept}`, { strategy: "walk", fixed: { accept } }])),
+  ...Object.fromEntries(ROUNDS.map((restart) => [`combine/${restart}`, { strategy: "walk", fixed: { restart } }])),
   "combine/relax-pull": { strategy: "relax", fixed: { strength: 0 } },
   // Each option of the stage compact (k213) is the strategy `compact` with one value of its option `direction`.
   ...Object.fromEntries(COMPACT_DIRECTIONS.map((direction) => [`compact/${direction}`, { strategy: "compact", fixed: { direction } }])),

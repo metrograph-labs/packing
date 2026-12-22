@@ -191,12 +191,14 @@ export {
   TABU_STAGE,
   WALK_ACCEPTS,
   WALK_MOVES,
+  WALK_RESTARTS,
   WALK_STAGE,
   type AnnealStrategyOptions,
   type GeneticStrategyOptions,
   type TabuStrategyOptions,
   type WalkAccept,
   type WalkMove,
+  type WalkRestart,
   type WalkStrategyOptions,
 } from "./order-search.ts";
 export { RELAX_MAX_CONSTRAINTS, RELAX_PULL_MAX_BOXES, RELAX_STAGE, type RelaxStrategyOptions } from "./relax.ts";

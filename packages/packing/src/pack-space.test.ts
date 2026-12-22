@@ -128,19 +128,21 @@ describe("packSpace", () => {
     // and the rect counts 31096709479945903596540 and 10735074603227186918.
     // Roadmap item k89 adds the base configs of learned-order. Before k89 the counts were 172007573590605180589529640 and 72605547999009970777462,
     // and the rect counts 171826729592521213007916576 and 72523186459156609924252.
+    // The move turn and the 3 walks with rounds of k212 give 1725 more param points for each base config with 3 levels, and 95 with 1 level.
+    // Before them the counts were 173217095349315825028579680 and 73156539219843741434982, and the rect counts 173035234631298948927468456 and 73073677979235836761932.
     expect(spaceSize(packSpace, { levels: 3, maxMeta: 10n ** 25n }).meta).toBe(null);
-    expect(spaceSize(packSpace, { levels: 3, maxMeta: 10n ** 27n }).meta).toBe(173217095349315825028579680n);
+    expect(spaceSize(packSpace, { levels: 3, maxMeta: 10n ** 27n }).meta).toBe(173217095349315825102487305n);
     // Roadmap item k193 adds the side none to side-anchors. Before k193 the count with 1 level was 345359641400039281.
     // Roadmap item k210 puts the count with 1 level above the default maxMeta. Before k210 the count was 346878105010926668.
     expect(spaceSize(packSpace, { levels: 1 }).meta).toBe(null);
     expect(spaceSize(packSpace, { levels: 1, maxMeta: 10n ** 20n }).meta).toBe(null);
-    expect(spaceSize(packSpace, { levels: 1, maxMeta: 10n ** 23n }).meta).toBe(73156539219843741434982n);
+    expect(spaceSize(packSpace, { levels: 1, maxMeta: 10n ** 23n }).meta).toBe(73156539219843742692687n);
     // Before the 3 packers of the corner places (k211) the rect counts were 10164, 130052865474756822929928, 3014 and 44636631300862304012.
     // Roadmap item k193 adds the side none to side-anchors. Before k193 the rect counts were 987919200607642297485 and 342338667185079123.
     // Before k210 the rect counts were 3832, 989209855826161117216, 1140 and 343846500125987340.
     // Before k27 added the pivots, the rect counts were 7630, 30994995919746699509020, 2262 and 10617118243992897228.
-    expect(spaceSize(packSpace, { levels: 3, shapes: ["rect"], maxMeta: 10n ** 27n })).toEqual({ base: 42836n, meta: 173035234631298948927468456n });
-    expect(spaceSize(packSpace, { levels: 1, shapes: ["rect"], maxMeta: 10n ** 23n })).toEqual({ base: 13236n, meta: 73073677979235836761932n });
+    expect(spaceSize(packSpace, { levels: 3, shapes: ["rect"], maxMeta: 10n ** 27n })).toEqual({ base: 42836n, meta: 173035234631298949001360556n });
+    expect(spaceSize(packSpace, { levels: 1, shapes: ["rect"], maxMeta: 10n ** 23n })).toEqual({ base: 13236n, meta: 73073677979235838019352n });
   });
 
   it("gives the entries of PORTFOLIO_SETS as named configs, and as the members of cell-portfolio", () => {
@@ -615,7 +617,7 @@ describe("configOfStrategy (k135)", () => {
 
   it("keeps the configId of each named config of main", () => {
     // The list of main before k135, with no named config pack and no named config of the rule wire of k136, of k137, of k25, of k94, of k142, of k212 or of k213. A change of a config or of canonicalConfig changes the hash.
-    const walkNames = ["walk", "climb-maxrects-bl-k16", "threshold-maxrects-bl-k16", "record-maxrects-bl-k16", "late-maxrects-bl-k16"];
+    const walkNames = ["walk", "climb-maxrects-bl-k16", "threshold-maxrects-bl-k16", "record-maxrects-bl-k16", "late-maxrects-bl-k16", "grasp-maxrects-bl-k16", "ils-maxrects-bl-k16", "vns-maxrects-bl-k16"];
     const standaloneNames = ["sleator", "shelf-breaks", "shelf-online", "shelf-split-fit", "shelf-floor-ceiling", "shelf-knapsack", "corner-points", "extreme-points", "skyline-score", "five-block", "width-reduction", "global-place", "maxrects-evolved", "beam", "exact-strip", "binary-height", "near-rects", "raster-nofit", "phi-nlp", "learned-order", "masonry", "masonry-shortest", "masonry-lpt", "columns-linear-partition", "treemap", "treemap-squarified", "treemap-slice-dice", "treemap-strip", "treemap-pivot-split", "treemap-pivot-middle", "treemap-pivot-size", "treemap-spiral", "treemap-hilbert", "treemap-moore", "side-anchors-first-left"];
     const added = ["pack", "maxrects-wire", "relax-pull-rows", "relax-pull-maxrects-bl", "bottom-left", "bottom-left-liu-teng", "best-fit", "best-fit-tall", "best-fit-short", "circle-quasi-physical", "circle-threshold", "compact", "compact-maxrects-bl", ...walkNames, ...standaloneNames];
     const list = Object.entries(named).filter(([name]) => !added.includes(name)).map(([name, config]) => `${name}=${configId(packSpace, config)}`);

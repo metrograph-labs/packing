@@ -5937,7 +5937,7 @@
       "id": "walk",
       "family": "order-search",
       "kind": "composite",
-      "describe": "This strategy walks over the orders of the items with one move and one acceptance rule.",
+      "describe": "This strategy walks over the orders of the items with one move, one acceptance rule and one restart rule.",
       "supports": {
         "containerSize": [
           "fixed",
@@ -6037,6 +6037,54 @@
             "fractionalInputs": 0,
             "nearWholeInputs": 0,
             "source": "whole-positions/1",
+            "optionSet": "grasp-maxrects-bl-k16",
+            "catalogVersion": "0.20.0"
+          }
+        },
+        {
+          "property": "size-grid",
+          "class": "whole",
+          "evidence": {
+            "inputs": 240,
+            "fractionalInputs": 0,
+            "nearWholeInputs": 0,
+            "source": "whole-positions/1",
+            "optionSet": "grasp-maxrects-bl-k16",
+            "catalogVersion": "0.20.0"
+          }
+        },
+        {
+          "property": "position-grid",
+          "class": "whole",
+          "evidence": {
+            "inputs": 240,
+            "fractionalInputs": 0,
+            "nearWholeInputs": 0,
+            "source": "whole-positions/1",
+            "optionSet": "ils-maxrects-bl-k16",
+            "catalogVersion": "0.20.0"
+          }
+        },
+        {
+          "property": "size-grid",
+          "class": "whole",
+          "evidence": {
+            "inputs": 240,
+            "fractionalInputs": 0,
+            "nearWholeInputs": 0,
+            "source": "whole-positions/1",
+            "optionSet": "ils-maxrects-bl-k16",
+            "catalogVersion": "0.20.0"
+          }
+        },
+        {
+          "property": "position-grid",
+          "class": "whole",
+          "evidence": {
+            "inputs": 240,
+            "fractionalInputs": 0,
+            "nearWholeInputs": 0,
+            "source": "whole-positions/1",
             "optionSet": "late-maxrects-bl-k16",
             "catalogVersion": "0.20.0"
           }
@@ -6098,6 +6146,30 @@
             "nearWholeInputs": 0,
             "source": "whole-positions/1",
             "optionSet": "threshold-maxrects-bl-k16",
+            "catalogVersion": "0.20.0"
+          }
+        },
+        {
+          "property": "position-grid",
+          "class": "whole",
+          "evidence": {
+            "inputs": 240,
+            "fractionalInputs": 0,
+            "nearWholeInputs": 0,
+            "source": "whole-positions/1",
+            "optionSet": "vns-maxrects-bl-k16",
+            "catalogVersion": "0.20.0"
+          }
+        },
+        {
+          "property": "size-grid",
+          "class": "whole",
+          "evidence": {
+            "inputs": 240,
+            "fractionalInputs": 0,
+            "nearWholeInputs": 0,
+            "source": "whole-positions/1",
+            "optionSet": "vns-maxrects-bl-k16",
             "catalogVersion": "0.20.0"
           }
         }
@@ -6163,7 +6235,8 @@
             "swap",
             "insert",
             "reverse",
-            "mixed"
+            "mixed",
+            "turn"
           ],
           "default": "mixed"
         },
@@ -6182,6 +6255,40 @@
           "max": 64,
           "scale": "log",
           "default": 8
+        },
+        "restart": {
+          "type": "enum",
+          "describe": "The rule that gives the order that starts the next round. With none, the walk has one round.",
+          "values": [
+            "none",
+            "grasp",
+            "ils",
+            "vns"
+          ],
+          "default": "none"
+        },
+        "patience": {
+          "type": "integer",
+          "describe": "The count of the steps with no better order that end a round.",
+          "min": 1,
+          "max": 64,
+          "scale": "log",
+          "default": 8
+        },
+        "alpha": {
+          "type": "number",
+          "describe": "The share of the items that remain from which the rule grasp picks the next item.",
+          "min": 0.05,
+          "max": 1,
+          "default": 0.3
+        },
+        "kicks": {
+          "type": "integer",
+          "describe": "The count of the random swaps of the rule ils.",
+          "min": 1,
+          "max": 32,
+          "scale": "log",
+          "default": 3
         }
       }
     },

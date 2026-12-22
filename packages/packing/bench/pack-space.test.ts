@@ -59,7 +59,8 @@ describe("packSpace and the entries of the benchmark", () => {
     // Roadmap item k25 adds 5 entries. Before k25 the count was 45. Roadmap item k212 adds the 4 entries of the walks.
     expect(STANDALONE_IDS.size).toBe(STANDALONE_ENTRIES.length);
     // Roadmap item k213 adds the entry compact-maxrects-bl. Before k213 the count was 54 and the standalone entries.
-    expect(ENTRIES).toHaveLength(55 + STANDALONE_ENTRIES.length);
+    // Roadmap item k212 adds the 3 entries of the walks with rounds. Before them the count was 55 and the standalone entries.
+    expect(ENTRIES).toHaveLength(58 + STANDALONE_ENTRIES.length);
     // The strategies of shapeStrategies (k90) have a named config too. `src/hole-degree.test.ts` packs it on circles.
     // The named config `pack` of k135 is the choice of `pack` without a strategy. It is not an entry and not an id of the registry.
     // The named config `maxrects-wire` of k136 is the rule wire of `maxrects`. It is not an entry, because the screen has no links.

@@ -41,7 +41,7 @@ import { PHI_DEFAULT_STARTS, type PhiOptions } from "./phi-nlp.ts";
 import type { RasterNofitOptions } from "./raster-nofit.ts";
 import type { PackInput, PackOutput } from "./contract.ts";
 import { GUILLOTINE_CHOICES, GUILLOTINE_SPLITS } from "./guillotine.ts";
-import { WALK_ACCEPTS, WALK_MOVES, type AnnealStrategyOptions, type GeneticStrategyOptions, type TabuStrategyOptions, type WalkStrategyOptions } from "./order-search.ts";
+import { WALK_ACCEPTS, WALK_MOVES, WALK_RESTARTS, type AnnealStrategyOptions, type GeneticStrategyOptions, type TabuStrategyOptions, type WalkAccept, type WalkRestart, type WalkStrategyOptions } from "./order-search.ts";
 import type { ForceStrategyOptions } from "./force.ts";
 import type { RelaxStrategyOptions } from "./relax.ts";
 import { MAXRECTS_RULES } from "./maxrects.ts";
@@ -182,14 +182,27 @@ const TABU_PARAMS: readonly SpaceParam[] = [
 /** The param `move` of the walks of roadmap item k212: the change of the order at each step. */
 const WALK_MOVE: SpaceParam = { name: "move", kind: "enum", values: [...WALK_MOVES], default: "mixed" };
 
+/** One walk of the stage `combine`: an acceptance rule with one round, or a restart rule with the acceptance rule `climb`. */
+type WalkOption = WalkAccept | Exclude<WalkRestart, "none">;
+
+/** The restart rules that are options of the stage `combine` */
+const WALK_ROUNDS: readonly Exclude<WalkRestart, "none">[] = WALK_RESTARTS.filter((r) => r !== "none");
+
+/** The walks of the stage `combine` in their order */
+const WALK_OPTIONS: readonly WalkOption[] = [...WALK_ACCEPTS, ...WALK_ROUNDS];
+
 /**
  * This function gives the params of one walk of roadmap item k212. They are the count of the packs, the move, the param of the
  * acceptance rule and the work limit. `threshold` and `record` have the band, and `late` has the length of its history.
+ * A walk with a restart rule has the patience of a round, and `grasp` and `ils` have a param of their own.
  */
-function walkParams(accept: (typeof WALK_ACCEPTS)[number]): readonly SpaceParam[] {
+function walkParams(accept: WalkOption): readonly SpaceParam[] {
   const band: SpaceParam = { name: "band", kind: "real", min: 0.0001, max: 1, scale: "log", default: 0.01 };
   const history: SpaceParam = { name: "history", kind: "int", min: 1, max: 64, scale: "log", default: 8 };
-  const own = accept === "threshold" || accept === "record" ? [band] : accept === "late" ? [history] : [];
+  const patience: SpaceParam = { name: "patience", kind: "int", min: 1, max: 64, scale: "log", default: 8 };
+  const alpha: SpaceParam = { name: "alpha", kind: "real", min: 0.05, max: 1, default: 0.3 };
+  const kicks: SpaceParam = { name: "kicks", kind: "int", min: 1, max: 32, scale: "log", default: 3 };
+  const own = { climb: [], threshold: [band], record: [band], late: [history], grasp: [patience, alpha], ils: [patience, kicks], vns: [patience] }[accept];
   return [SEARCH_ITERATIONS, WALK_MOVE, ...own, ...WORK_PARAMS];
 }
 
@@ -435,7 +448,7 @@ const STAGES: readonly SpaceStage[] = [
       { id: "anneal", params: ANNEAL_PARAMS, members: { min: 1, max: 1, ordered: true }, supports: RECT_ONLY },
       { id: "genetic", params: GENETIC_PARAMS, members: { min: 1, max: 1, ordered: true }, supports: RECT_ONLY },
       { id: "tabu", params: TABU_PARAMS, members: { min: 1, max: 1, ordered: true }, supports: RECT_ONLY },
-      ...WALK_ACCEPTS.map((id) => ({ id, params: walkParams(id), members: { min: 1, max: 1, ordered: true }, supports: RECT_ONLY })),
+      ...WALK_OPTIONS.map((id) => ({ id, params: walkParams(id), members: { min: 1, max: 1, ordered: true }, supports: RECT_ONLY })),
       { id: "relax", params: RELAX_PARAMS, members: { min: 1, max: 1, ordered: true }, supports: RECT_ONLY },
       { id: "relax-pull", params: RELAX_PULL_PARAMS, members: { min: 1, max: 1, ordered: true }, supports: RECT_ONLY },
       { id: "force", params: FORCE_PARAMS, members: { min: 1, max: 1, ordered: true }, supports: RECT_ONLY },
@@ -533,6 +546,7 @@ const single = (id: string): StrategyConfig => SINGLE[id]!;
  * - `combine` has the meta options `portfolio`, `cell-portfolio`, `select`, `aspect-fit`, `restarts`, `bbox`, `ruin-recreate`, `overlap-min`, `anneal`, `genetic`, `tabu`, the walks, `relax`, `relax-pull`, `force` and `side-anchors`.
  * - `restarts`, `bbox`, `ruin-recreate`, `overlap-min`, `anneal`, `genetic`, `tabu`, the walks, `relax`, `relax-pull`, `force` and `side-anchors` have 1 member.
  * - The walks of roadmap item k212 are `climb`, `threshold`, `record` and `late`: one option for each acceptance rule of the strategy `walk`.
+ * - The walks `grasp`, `ils` and `vns` are one option for each restart rule of the strategy `walk`, with the acceptance rule `climb`.
  * - `relax-pull` is the strategy `relax` with the strength 0 and the option `pull`.
  * - The members of `cell-portfolio` are the entries of `PORTFOLIO_SETS`. The table of the input picks the members that run.
  * - The `pool` of `cell-portfolio` has one entry, the configs of `PORTFOLIO_SETS`. Thus `spaceSize` counts one member list for it.
@@ -612,6 +626,7 @@ export const packSpace: StrategySpace = Object.freeze({
     "threshold-maxrects-bl-k16": metaConfig("threshold", [single("maxrects-bl")], { iterations: 16 }),
     "record-maxrects-bl-k16": metaConfig("record", [single("maxrects-bl")], { iterations: 16 }),
     "late-maxrects-bl-k16": metaConfig("late", [single("maxrects-bl")], { iterations: 16 }),
+    ...Object.fromEntries(WALK_ROUNDS.map((rule) => [`${rule}-maxrects-bl-k16`, metaConfig(rule, [single("maxrects-bl")], { iterations: 16, patience: 4 })])),
     genetic: metaConfig("genetic", [single("maxrects-bl")]),
     tabu: metaConfig("tabu", [single("maxrects-bl")]),
     "relax-rows": metaConfig("relax", [single("rows")]),
@@ -738,7 +753,7 @@ export const PACK_SPACE_OPTIONS: Readonly<Record<string, Readonly<Record<string,
     tenure: "combine.tabu.tenure",
     neighbors: "combine.tabu.neighbors",
   } satisfies Places<TabuStrategyOptions>,
-  // The option accept of walk is the option of the stage combine. Each other option names its place in the option climb, or in the option that reads it.
+  // The options accept and restart of walk are the option of the stage combine. Each other option names its place in the option climb, or in the option that reads it.
   walk: {
     member: "combine.climb.members",
     iterations: "combine.climb.iterations",
@@ -747,6 +762,10 @@ export const PACK_SPACE_OPTIONS: Readonly<Record<string, Readonly<Record<string,
     move: "combine.climb.move",
     band: "combine.threshold.band",
     history: "combine.late.history",
+    restart: "combine",
+    patience: "combine.grasp.patience",
+    alpha: "combine.grasp.alpha",
+    kicks: "combine.ils.kicks",
   } satisfies Places<WalkStrategyOptions>,
   relax: { member: "combine.relax.members", strength: "combine.relax.strength", pull: "combine.relax-pull.pull" } satisfies Places<RelaxStrategyOptions>,
   force: { member: "combine.force.members", iterations: "combine.force.iterations", rounds: "combine.force.rounds" } satisfies Places<ForceStrategyOptions>,
@@ -913,12 +932,16 @@ function sideAnchorsPoint(options: Readonly<Record<string, unknown>>): StrategyP
 
 /**
  * This function gives the point of `walk`. The option `accept` gives the option of the stage `combine`, and the other options give its params.
+ * A restart rule takes the place of `accept`. `packSpace` holds a restart rule only with the acceptance rule `climb`.
  * The params that the acceptance rule does not read go out, because they do not change the output.
  */
 function walkPoint(options: Readonly<Record<string, unknown>>): StrategyPoint {
   const accept = options["accept"] ?? "climb";
   if (!(WALK_ACCEPTS as readonly unknown[]).includes(accept)) return { ok: false, reason: `The option walk.accept is one of ${WALK_ACCEPTS.join(", ")}, not ${String(accept)}.` };
-  const option = accept as (typeof WALK_ACCEPTS)[number];
+  const restart = options["restart"] ?? "none";
+  if (!(WALK_RESTARTS as readonly unknown[]).includes(restart)) return { ok: false, reason: `The option walk.restart is one of ${WALK_RESTARTS.join(", ")}, not ${String(restart)}.` };
+  if (restart !== "none" && accept !== "climb") return { ok: false, reason: "packSpace holds the option walk.restart only with the option accept climb." };
+  const option = (restart === "none" ? accept : restart) as WalkOption;
   const given = memberOf(options["member"] ?? { strategy: "maxrects", options: { rule: "bl" } });
   if (given === undefined) return { ok: false, reason: "The option walk.member is not a strategy id or an entry with strategy and options." };
   if (STANDALONE_PLACEMENTS.includes(given.strategy)) return { ok: false, reason: notMember(given.strategy) };
@@ -926,7 +949,7 @@ function walkPoint(options: Readonly<Record<string, unknown>>): StrategyPoint {
   if (!member.ok) return { ok: false, reason: `The member ${given.strategy} of the option walk.member has no point. ${member.reason}` };
   const reads = new Set(walkParams(option).map((p) => p.name));
   const params: Record<string, string | number | boolean> = {};
-  for (const name of ["iterations", "move", "band", "history"]) {
+  for (const name of ["iterations", "move", "band", "history", "patience", "alpha", "kicks"]) {
     const value = options[name];
     if (value === undefined || !reads.has(name)) continue;
     const v = paramValue(name, value);
@@ -1168,6 +1191,7 @@ function placementOf(config: StrategyConfig): string | undefined {
  * - A composite with a member of `STANDALONE_PLACEMENTS` causes `UnsupportedCell`, because a composite finds only a member of the registry.
  * - A meta config packs with `portfolio`, `select`, `aspect-fit`, `restarts`, `bbox`, `ruin-recreate`, `overlap-min`, `anneal`, `genetic` or `tabu`.
  * - A walk (`climb`, `threshold`, `record` or `late`) packs with `walk`, and the option of the stage is its option `accept`.
+ * - A walk with rounds (`grasp`, `ils` or `vns`) packs with `walk`, and the option of the stage is its option `restart`.
  * - The members of `cell-portfolio` are the entries of `PORTFOLIO_SETS`. Other members break the `pool` and cause a `RangeError`.
  * - The output of each named config is equal to the output of the strategy or the benchmark entry of that name.
  * - The stage `refine` gives the output of the other stages to `refineWith`. An input that the refiner does not take causes `UnsupportedCell`.
@@ -1252,9 +1276,13 @@ function packStages(input: PackInput, c: StrategyConfig, seed: number): PackOutp
     case "climb":
     case "threshold":
     case "record":
-    case "late": {
-      const own = { ...(params["band"] === undefined ? {} : { band: params["band"] }), ...(params["history"] === undefined ? {} : { history: params["history"] }) };
-      return packWith("walk", input, { member: entryOf(members[0]!), accept: combine.option, iterations: params["iterations"], move: params["move"], ...own, ...work }, seed);
+    case "late":
+    case "grasp":
+    case "ils":
+    case "vns": {
+      const own = Object.fromEntries(["band", "history", "patience", "alpha", "kicks"].flatMap((name) => (params[name] === undefined ? [] : [[name, params[name]]])));
+      const rule = (WALK_ROUNDS as readonly string[]).includes(combine.option) ? { restart: combine.option } : { accept: combine.option };
+      return packWith("walk", input, { member: entryOf(members[0]!), ...rule, iterations: params["iterations"], move: params["move"], ...own, ...work }, seed);
     }
     case "relax":
       return packWith("relax", input, { member: entryOf(members[0]!), strength: params["strength"] }, seed);

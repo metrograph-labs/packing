@@ -1323,7 +1323,7 @@ The counts of `packSpace`:
 
 ### The walks over orders
 
-Roadmap item k212 adds the composite strategy `walk`. It is one walk over the orders of the items, with a move and an acceptance rule. It is opt-in. No default uses it.
+Roadmap item k212 adds the composite strategy `walk`. It is one walk over the orders of the items, with a move, an acceptance rule and a restart rule. It is opt-in. No default uses it.
 
 ```ts
 const out = packWith("walk", input, { member: "maxrects", accept: "late", move: "insert", history: 8, iterations: 64 }, 1);
@@ -1333,9 +1333,13 @@ const out = packWith("walk", input, { member: "maxrects", accept: "late", move: 
 |---|---|---|
 | `member`, `iterations`, `budgetWork` | `maxrects-bl`, 64, none | The same as the options of `anneal`, `genetic` and `tabu`. |
 | `accept` | `climb` | The acceptance rule: `climb`, `threshold`, `record` or `late`. |
-| `move` | `mixed` | The change of the order at each step: `swap`, `insert`, `reverse` or `mixed`. `mixed` is a swap or an insert, each with the chance one half. |
+| `move` | `mixed` | The change at each step: `swap`, `insert`, `reverse`, `mixed` or `turn`. `mixed` is a swap or an insert, each with the chance one half. `turn` changes the turn of one item and keeps the order. |
 | `band` | 0.01 | `threshold` and `record` only. The largest loss that the rule takes, in the units of the key levels. A number above 0 and to 1. |
 | `history` | 8 | `late` only. The count of the steps back that the rule compares with. A whole number from 1 to 1024. |
+| `restart` | `none` | The restart rule: `none`, `grasp`, `ils` or `vns`. |
+| `patience` | 8 | The count of the steps with no better order that end a round. A whole number from 1 to 1024. |
+| `alpha` | 0.3 | `grasp` only. The share of the items that remain from which the rule picks the next item. A number above 0 and to 1. |
+| `kicks` | 3 | `ils` only. The count of the random swaps. A whole number from 1 to 1024. |
 
 The acceptance rules (the catalog rows are in `docs/research/CATALOG.md`):
 
@@ -1345,6 +1349,20 @@ The acceptance rules (the catalog rows are in `docs/research/CATALOG.md`):
 | `threshold` | `search-threshold-order` | Dueck 1990 | Each order with a loss of at most the band. The band falls linearly from `band` to 0 over the packs. |
 | `record` | `search-record-order` | Dueck 1993 | Each order with a loss to the best order of at most `band`. |
 | `late` | `search-late-order` | Burke 2017 | Each order that is not worse than the current order of `history` steps before. |
+
+The restart rules. A round ends after `patience` steps with no better order. Then the rule gives the order that starts the next round:
+
+| Rule | Catalog row | Source | The start of the next round |
+|---|---|---|---|
+| `none` | — | — | The walk has one round. |
+| `grasp` | `search-grasp-order` | Feo 1995 | A random greedy order. Each next item comes at random from the first `alpha` share of the items that remain in the member order. |
+| `ils` | `search-ils-order` | Lourenço 2003 | The best order after `kicks` random swaps. |
+| `vns` | `search-vns-order` | Mladenović 1997 | The best order after one move of the next neighborhood: `swap`, `insert`, `reverse`, then `turn` when the member turns items. A round with a better best order goes back to `swap`. |
+
+- Round `k` starts with the random numbers `stepRandom(seed, "walk:restart:<k>")`. The pack of the new start counts in `iterations`.
+- The first round starts from the member output, also with `grasp`. Thus each rule is not worse than the member by the key.
+- With a restart rule, the trace also has `walk.restarts`. Without one, the output and the trace are the same as before the restart rules.
+- With a `patience` that no round reaches, each rule gives the walk with one round. A test holds this identity.
 
 - The start is the member output. Each step changes the current order with the move, or turns an item when the member turns items.
 - The compare is the key of `restarts`, with `selectBest`. The loss is the difference on the first level that is worse.
@@ -1357,6 +1375,8 @@ The acceptance rules (the catalog rows are in `docs/research/CATALOG.md`):
 The choices of this project:
 
 - Each rule is its own option of the stage `combine`, with 1 member, as `anneal`, `genetic` and `tabu`. Thus each rule is one operator of `packOperators`.
+- Each restart rule is an option of `combine` too, with the acceptance rule `climb`. `packSpace` holds no restart rule with another acceptance rule. The strategy takes each pair.
+- `grasp` does not learn `alpha` from the results, as the reactive GRASP of Alvarez-Valdes 2008 does. That row of the catalog stays planned.
 - A stage `local-search` with each rule and each move as options multiplies the base configs by approximately 600. Then the sampler draws mostly walks. Thus the walks go in `combine`, and the stage `local-search` keeps the option `none` only.
 - The move of `anneal`, `genetic` and `tabu` into the same stage waits for a weight design of the sampler (roadmap item k214).
 - The space has a smaller range than the engine for `history`: 1 to 64.
@@ -1376,6 +1396,21 @@ The counts of `packSpace`:
 
 - The base configs stay 3838 and 3832 for `rect`.
 - The strata of `strataOf`: 40 before, 44 after.
+
+The counts of the move `turn` and of the options `grasp`, `ils` and `vns`:
+
+- With 3 levels, each base config gives 1725 more meta configs: 675 for `grasp`, 675 for `ils`, 225 for `vns` and 150 for the move `turn` of the 4 other walks. With 1 level, each base config gives 95 more.
+- The named configs are `grasp-maxrects-bl-k16`, `ils-maxrects-bl-k16` and `vns-maxrects-bl-k16`, with `iterations` 16 and `patience` 4. They are entries of `ORDER_SEARCH_ENTRIES` too.
+
+| `spaceSize` | Before the restart rules | Since the restart rules |
+|---|---|---|
+| 3 levels, `maxMeta: 10n ** 27n` | 173217095349315825028579680 | 173217095349315825102487305 |
+| 1 level, `maxMeta: 10n ** 23n` | 73156539219843741434982 | 73156539219843742692687 |
+| 3 levels, `shapes: ["rect"]` | 173035234631298948927468456 | 173035234631298949001360556 |
+| 1 level, `shapes: ["rect"]` | 73073677979235836761932 | 73073677979235838019352 |
+
+- The base configs stay 42845 and 42836 for `rect`.
+- The strata of `strataOf`: 57 before, 60 after.
 
 ## The registry
 
