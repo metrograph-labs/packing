@@ -445,14 +445,14 @@ These methods keep the reading order of the input, or keep the layout when the i
 | `id` | Name | Rule | Source | Goal | Cost | Guarantee | Status | Item |
 |---|---|---|---|---|---|---|---|---|
 | `order-shelf-input` | Shelf in the input order | `shelf-nf` around locked boxes. | this repository | order | `O(n)` | — | implemented: `packShelf` with `sortOrder: "input"` | k29 |
-| `order-ordered-treemaps` | Ordered treemaps | `treemap-pivot-*`, `treemap-strip`, `treemap-split`, `treemap-spiral` and the curves keep the order. | Shneiderman 2001, Bederson 2002 | order | refer to [Treemaps](#treemaps) | — | planned | k29 |
+| `order-ordered-treemaps` | Ordered treemaps | `treemap-pivot-*`, `treemap-strip`, `treemap-split`, `treemap-spiral` and the curves keep the order. | Shneiderman 2001, Bederson 2002 | order | refer to [Treemaps](#treemaps) | — | done | the functions of `src/treemap.ts`, k29 |
 | `order-orthogonal` | Keep the orthogonal order | Move the boxes, but keep each pair "left of" or "above" as it was. | Misue 1995, Hayashi 1998 | stability | `O(n^2)` here | — | implemented: `keepOrthogonal` | k29 |
-| `order-mental-map` | Keep the mental map | Keep the orthogonal order, the near neighbors and the topology of a layout when it changes. | Misue 1995, Eades 1991 | stability | depends on the method | — | planned | k29 |
+| `order-mental-map` | Keep the mental map | Keep the orthogonal order, the near neighbors and the topology of a layout when it changes. | Misue 1995, Eades 1991 | stability | depends on the method | — | done | `mentalMap` reads the three parts. `keepOrthogonal` keeps the order, k29 |
 | `stable-pin-unchanged` | Pin the boxes that do not change | Lock each box that did not change. Pack only the new or changed boxes around them. | this repository | stability | one pack | — | implemented: `pinUnchanged` | k29 |
-| `stable-local-moves` | Local moves | `treemap-local-moves` for packers: search the moves of a layout for the best mix of a measure and the movement. | Sondag 2018 | stability | moves x measure | — | planned | k29 |
+| `stable-local-moves` | Local moves | `treemap-local-moves` for packers: search the moves of a layout for the best mix of a measure and the movement. | Sondag 2018 | stability | moves x measure | not worse than the fresh pack or the old order, for the mixed score | done | `stableMoves`, k29 |
 | `stable-voronoi` | Old sites as the start | `treemap-voronoi-stable`. | Hahn 2014 | stability | refer to [Treemaps](#treemaps) | — | planned | k29 |
-| `stable-animated` | Animated change | Move each box from the old place to the new place in steps. This changes no measure, but it helps a person follow the change. | Heer 2007 | perceived stability | `O(n)` for each frame | — | planned | k29 |
-| `order-spatial` | Near the given place | `treemap-spatial` and `treemap-nmap` for boxes with a given place. | Wood 2008, Duarte 2014 | order | `O(n log n)` | — | planned | k29 |
+| `stable-animated` | Animated change | Move each box from the old place to the new place in steps. This changes no measure, but it helps a person follow the change. | Heer 2007 | perceived stability | `O(n)` for each frame | — | done | `changeFrames`, k29 |
+| `order-spatial` | Near the given place | `treemap-spatial` and `treemap-nmap` for boxes with a given place. | Wood 2008, Duarte 2014 | order | `O(n log n)` | the wanted order of `y` between the rows, and of `x` in a row | done | `spatialShelf`, k29 |
 
 Notes:
 
@@ -515,7 +515,7 @@ These methods come from the layout of text and of user interfaces. They are pack
 |---|---|---|---|---|---|---|---|---|
 | `flex-wrap` | Flexbox wrap | `shelf-nf` in the input order, with a rule for the space that is left in each row (start, center, end or between). | W3C flexbox | order | `O(n)` | — | planned | k28 |
 | `flex-wrap-grow` | Flexbox wrap with grow | Do `flex-wrap`, then give the space left in each row to the boxes that can grow. | W3C flexbox | order, raggedness | `O(n)` | the free width of a row is 0, or each box of the row is at its largest width | done | `flexWrapGrow`, k28 |
-| `line-break-knuth-plass` | Line breaking of boxes | Choose all the row breaks of the input order at once. The cost of a row is the square of its free width. The last row has no cost. | Knuth 1981 | order, raggedness | `O(n w)` | the best breaks for its cost (Knuth 1981) | planned | k29 |
+| `line-break-knuth-plass` | Line breaking of boxes | Choose all the row breaks of the input order at once. The cost of a row is the square of its free width. The last row has no cost. | Knuth 1981 | order, raggedness | `O(n w)` | the best breaks for its cost (Knuth 1981) | done | `raggedBreaks`, k29 |
 | `line-break-height` | Row breaks of the least height | Choose all the row breaks of the input order at once. The cost of a row is the height of its tallest box. | Knuth 1981, with the height as the cost | order, density | `O(n k)` for rows of at most `k` boxes | the least height of all rows in the input order, and at most the height of `shelf-nf` in the same order | done | `shelfBreaks`, k29 |
 | `label-greedy` | Greedy label placement | For each point, choose one of four places for its label. Take the place with the fewest overlaps. | Christensen 1995 | overlap | `O(n log n)` | — | planned | new item |
 | `label-annealing` | Label placement by annealing | Do `label-greedy`, then anneal over the choices. | Christensen 1995 | overlap | steps x `O(log n)` | — | planned | new item |

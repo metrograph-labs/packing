@@ -1676,6 +1676,26 @@ The greedy shelf in the same order fills each row until the next item does not f
 
 The method is the line breaking of Knuth 1981 with a different cost: the cost of a row is its height, not its free width. The read `bench/breaks.ts` compares the two heights on a corpus. Refer to "The shelf with the best breaks" in `docs/BENCH.md`.
 
+## The breaks with the least raggedness
+
+The function `raggedBreaks` packs a strip into rows that keep the reading order, with the most even right edge (roadmap item k29). It is the line breaking of Knuth 1981 for boxes of one fixed size. No default uses it.
+
+1. A row is a run of the order of `byRank` that fits the width.
+2. The cost of a row is the square of its free width. The last row has no cost.
+3. A dynamic program examines each run that fits, so no other way to break the order has a smaller sum of the costs.
+
+The cost does not read the heights, so the height can be more than the height of the greedy shelf. `shelfBreaks` gives the least height, and `raggedBreaks` gives the least raggedness. The test compares each result with an enumeration of all the breaks.
+
+## Rows near the given places
+
+The function `spatialShelf(input, places)` packs a strip into rows that follow a given place of each item (roadmap item k29). The idea comes from the spatially ordered treemaps of Wood 2008 and from Nmap of Duarte 2014. Here, the boxes keep their sizes. No default uses it.
+
+1. The items with a place take the order of the `y` of their wanted centers. The items without a place come after them.
+2. A row takes the next item while the item fits the width.
+3. In a row, the items take the order of the `x` of their wanted centers.
+
+Thus the wanted order of `y` stays between the rows, and the wanted order of `x` stays in each row. Give the old placements as `places` to get a layout near an old one. On each of 100 made-up inputs, the mean distance to the wanted places is less than the one of the shelf in the input order.
+
 ## The online shelf
 
 The function `shelfOnline` packs a strip online, with the shelf algorithms of Baker 1983 (roadmap item k30). The strategy `shelf-online` wraps it. No default uses it.
@@ -1861,6 +1881,38 @@ The difference from `pinUnchanged` is the resized box. `pinUnchanged` leaves a r
 - The time is the square of the count of the boxes.
 
 Use this function only when the order is a hard need. On the dense strips of `bench/orthogonal.ts`, `pinUnchanged` with `compactUp` moves fewer boxes and gives a lower height. `docs/BENCH.md`, "The orthogonal order", has the numbers.
+
+## The local moves
+
+The function `stableMoves(baseInput, baseOutput, changeInput, pack, options)` searches the orders of a changed input for the best mix of the area and the movement (roadmap item k29). The idea comes from the stable treemaps of Sondag 2018. The argument `pack` is a packer that keeps the order of the ranks. No default uses it.
+
+1. The score is the area over the area of the fresh pack, plus `weight` times `pack.stability.mean`.
+2. The search starts at the better one of two orders: the order of the changed input, and the reading order of the old layout.
+3. Each step moves one box to another position of the order and packs. The search keeps the order when the score is not higher.
+
+A layout with fewer boxes in the overflow wins before the score. Thus the result is not worse than the two starts. Each step costs one pack, and the default has 200 steps. The trace has the stage `stable-moves`.
+
+## The frames of a change
+
+The function `changeFrames(baseInput, baseOutput, changeInput, changeOutput, options)` gives the frames of a change, for a viewer that plays them (roadmap item k29). Heer 2007 shows that a person follows a change better in stages.
+
+1. The boxes that are only in the old layout leave.
+2. The boxes of the two layouts go on straight lines to their new places.
+3. The boxes that are only in the new layout enter.
+
+A stage with no work has no frames. The first frame is the old layout, and the last frame is the new layout. The frames are `layout-frame/1` of the contract, and `frameAt` of the contract gives each one. The function changes no layout and no measure.
+
+## The mental map
+
+The function `mentalMap(baseInput, baseOutput, changeInput, changeOutput)` tells how much of the picture of an old layout a new layout keeps (roadmap item k29). The three parts come from Misue 1995 and Eades 1991. Each value goes from 0 to 1, and 1 is best.
+
+| Value | What it counts |
+|---|---|
+| `order` | The share of the pairs of boxes that keep their order on the two axes |
+| `neighbors` | The mean share of the 4 nearest boxes of a box that stay its nearest boxes |
+| `touching` | The share of the touching pairs of the old layout that still touch |
+
+Only the boxes in the two layouts count. The function is a read, and it is not a measure id of `measureChange`. A measure id needs its noise and its smallest effect from a corpus first.
 
 ## The vertical compaction
 

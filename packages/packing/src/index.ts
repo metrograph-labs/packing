@@ -223,6 +223,11 @@ export { BINARY_HEIGHT_STAGE, packBinaryHeight, type BinaryHeightOptions, type B
 export { BEAM_WIDTH, beamStrip, type BeamOptions, type BeamResult } from "./beam.ts";
 export { EXACT_STRIP_MAX_ITEMS, EXACT_STRIP_MAX_SIDE, EXACT_STRIP_NODE_LIMIT, exactStrip, exactStripRefusal, type ExactStripOptions, type ExactStripResult } from "./exact-strip.ts";
 export { FLEX_GROW_STAGE, flexWrapGrow, flexWrapGrowRefusal, type FlexGrowShare, type FlexWrapGrowOptions, type FlexWrapGrowResult } from "./flex-grow.ts";
+export { RAGGED_BREAKS_STAGE, raggedBreaks, raggedBreaksRefusal, type RaggedBreaksResult } from "./ragged-breaks.ts";
+export { SPATIAL_SHELF_STAGE, spatialShelf, spatialShelfRefusal, type WantedPlace } from "./spatial-shelf.ts";
+export { STABLE_MOVES_STAGE, stableMoves, type StableMovesOptions, type StableMovesResult } from "./stable-moves.ts";
+export { changeFrames, type ChangeFramesOptions } from "./change-frames.ts";
+export { mentalMap, type MentalMap, type MentalMapOptions } from "./mental-map.ts";
 export {
   columnBalance,
   columnReading,
