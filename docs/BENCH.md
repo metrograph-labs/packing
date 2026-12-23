@@ -344,7 +344,7 @@ An operator of `packSpace` is one mechanism at one stage. A value of a param is 
 - The verdict comes from `distinctness` of `@mark1russell7/strategy-space`, and the count comes from `distinctCount`. This package adds no verdict.
 - The gate gets only the operators that pack at least one probe that the variant packs too. For example, `hole-degree` packs only circles, so it has no output to compare with a shelf. Without this rule, the count is 65, because most placement variants read `no-read`.
 
-On 2026-12-22, 279 of 468 variants are distinct. 107 variants are the same as an operator, 61 have no read, and 21 repeat another variant. A variant that reads `same` does nothing on small probes. For example, `tabu.tenure` of 32 or 64 has no effect there.
+On 2026-12-23, 279 of 468 variants are distinct. 105 variants are the same as an operator, 62 have no read, and 22 repeat another variant. A variant that reads `same` does nothing on small probes. For example, `tabu.tenure` of 32 or 64 has no effect there.
 
 The script writes `packages/site/data/distinct-variants.json`, with the verdict of each variant. The job `rows` of `output-rows.yml` compares the file with a new read. A read takes approximately 3 minutes.
 

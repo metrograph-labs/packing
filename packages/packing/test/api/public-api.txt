@@ -336,7 +336,7 @@ type PackLayoutOptions: build/layout-strategy.d.ts#PackLayoutOptions
 type PackMovableOptions: build/index.d.ts#PackMovableOptions
 type PackMovableResult: build/index.d.ts#PackMovableResult
 type PackOptions: build/layout-strategy.d.ts#PackOptions
-type PackOutput: build/strategy.d.ts#PackOutput$1
+type PackOutput: build/strategy.d.ts#PackOutput
 type PackPortfolioOptions: build/index.d.ts#PackPortfolioOptions
 type PackRun: build/index.d.ts#PackRun
 type PackingMetrics: build/index.d.ts#PackingMetrics
@@ -395,7 +395,7 @@ type RankMaxRectsOptions: build/index.d.ts#RankMaxRectsOptions
 type RankMaxRectsResult: build/index.d.ts#RankMaxRectsResult
 type RasterCover: build/index.d.ts#RasterCover
 type RasterNofitOptions: build/index.d.ts#RasterNofitOptions
-Rect: build/order.d.ts#Rect$1
+Rect: build/order.d.ts#Rect
 type RectGridParams: build/index.d.ts#RectGridParams
 type RectGridV2Params: build/index.d.ts#RectGridV2Params
 type RectScatteredParams: build/index.d.ts#RectScatteredParams
@@ -891,7 +891,7 @@ CIRCLE_QUASI_PHYSICAL_STAGE: build/circle-quasi-physical.d.ts#CIRCLE_QUASI_PHYSI
 type CircleQuasiPhysicalOptions: build/circle-quasi-physical.d.ts#CircleQuasiPhysicalOptions
 type PackContext: build/strategy.d.ts#PackContext
 type PackInput: @mark1russell7/layout-contract#PackInput (external)
-type PackOutput: build/strategy.d.ts#PackOutput$1
+type PackOutput: build/strategy.d.ts#PackOutput
 type Strategy: build/strategy.d.ts#Strategy
 circleQuasiPhysical: build/circle-quasi-physical.d.ts#circleQuasiPhysical
 circlesOutside: build/circle-quasi-physical.d.ts#circlesOutside
@@ -902,7 +902,7 @@ createContext: build/strategy.d.ts#createContext
 DEFAULT_STRATEGY: build/default.d.ts#DEFAULT_STRATEGY
 type PackContext: build/strategy.d.ts#PackContext
 type PackInput: @mark1russell7/layout-contract#PackInput (external)
-type PackOutput: build/strategy.d.ts#PackOutput$1
+type PackOutput: build/strategy.d.ts#PackOutput
 type Strategy: build/strategy.d.ts#Strategy
 createContext: build/strategy.d.ts#createContext
 packDefault: build/default.d.ts#packDefault
@@ -917,8 +917,8 @@ type GuillotineSplit: build/layout-strategy.d.ts#GuillotineSplit
 type GuillotineStrategyOptions: build/layout-strategy.d.ts#GuillotineStrategyOptions
 type PackContext: build/strategy.d.ts#PackContext
 type PackInput: @mark1russell7/layout-contract#PackInput (external)
-type PackOutput: build/strategy.d.ts#PackOutput$1
-Rect: build/order.d.ts#Rect$1
+type PackOutput: build/strategy.d.ts#PackOutput
+Rect: build/order.d.ts#Rect
 type Strategy: build/strategy.d.ts#Strategy
 createContext: build/strategy.d.ts#createContext
 guillotine: build/guillotine-strategy.d.ts#guillotine
@@ -931,7 +931,7 @@ HOLE_DEGREE_STAGE: build/hole-degree.d.ts#HOLE_DEGREE_STAGE
 type HoleDegreeStrategyOptions: build/hole-degree.d.ts#HoleDegreeStrategyOptions
 type PackContext: build/strategy.d.ts#PackContext
 type PackInput: @mark1russell7/layout-contract#PackInput (external)
-type PackOutput: build/strategy.d.ts#PackOutput$1
+type PackOutput: build/strategy.d.ts#PackOutput
 type Strategy: build/strategy.d.ts#Strategy
 circleOverlaps: build/hole-degree.d.ts#circleOverlaps
 createContext: build/strategy.d.ts#createContext
@@ -946,8 +946,8 @@ type MaxRectsRule: build/layout-strategy.d.ts#MaxRectsRule
 type MaxRectsStrategyOptions: build/layout-strategy.d.ts#MaxRectsStrategyOptions
 type PackContext: build/strategy.d.ts#PackContext
 type PackInput: @mark1russell7/layout-contract#PackInput (external)
-type PackOutput: build/strategy.d.ts#PackOutput$1
-Rect: build/order.d.ts#Rect$1
+type PackOutput: build/strategy.d.ts#PackOutput
+Rect: build/order.d.ts#Rect
 type Strategy: build/strategy.d.ts#Strategy
 createContext: build/strategy.d.ts#createContext
 maxrects: build/maxrects-strategy.d.ts#maxrects
@@ -957,11 +957,11 @@ packMaxRects: build/layout-strategy.d.ts#packMaxRects
 
 type PackContext: build/strategy.d.ts#PackContext
 type PackInput: @mark1russell7/layout-contract#PackInput (external)
-type PackOutput: build/strategy.d.ts#PackOutput$1
+type PackOutput: build/strategy.d.ts#PackOutput
 type PushOptions: build/push-strategy.d.ts#PushOptions
 type PushReport: build/push-strategy.d.ts#PushReport
 type PushStrategyOptions: build/push-strategy.d.ts#PushStrategyOptions
-Rect: build/order.d.ts#Rect$1
+Rect: build/order.d.ts#Rect
 type Strategy: build/strategy.d.ts#Strategy
 createContext: build/strategy.d.ts#createContext
 push: build/push-strategy.d.ts#push
@@ -974,8 +974,8 @@ type LayoutStrategyOptions: build/layout-strategy.d.ts#LayoutStrategyOptions
 type PackContext: build/strategy.d.ts#PackContext
 type PackInput: @mark1russell7/layout-contract#PackInput (external)
 type PackOptions: build/layout-strategy.d.ts#PackOptions
-type PackOutput: build/strategy.d.ts#PackOutput$1
-Rect: build/order.d.ts#Rect$1
+type PackOutput: build/strategy.d.ts#PackOutput
+Rect: build/order.d.ts#Rect
 type Strategy: build/strategy.d.ts#Strategy
 createContext: build/strategy.d.ts#createContext
 packRows: build/layout-strategy.d.ts#packRows
@@ -986,8 +986,8 @@ rows: build/rows-strategy.d.ts#rows
 type LayoutStrategyOptions: build/layout-strategy.d.ts#LayoutStrategyOptions
 type PackContext: build/strategy.d.ts#PackContext
 type PackInput: @mark1russell7/layout-contract#PackInput (external)
-type PackOutput: build/strategy.d.ts#PackOutput$1
-Rect: build/order.d.ts#Rect$1
+type PackOutput: build/strategy.d.ts#PackOutput
+Rect: build/order.d.ts#Rect
 SHELF_FITS: build/layout-strategy.d.ts#SHELF_FITS
 type ShelfFit: build/layout-strategy.d.ts#ShelfFit
 type ShelfOptions: build/layout-strategy.d.ts#ShelfOptions
@@ -1000,8 +1000,8 @@ shelf: build/shelf-strategy.d.ts#shelf
 
 type PackContext: build/strategy.d.ts#PackContext
 type PackInput: @mark1russell7/layout-contract#PackInput (external)
-type PackOutput: build/strategy.d.ts#PackOutput$1
-Rect: build/order.d.ts#Rect$1
+type PackOutput: build/strategy.d.ts#PackOutput
+Rect: build/order.d.ts#Rect
 SKYLINE_RULES: build/layout-strategy.d.ts#SKYLINE_RULES
 type SkylineOptions: build/layout-strategy.d.ts#SkylineOptions
 type SkylineRule: build/layout-strategy.d.ts#SkylineRule
@@ -1024,27 +1024,27 @@ file ./strategy-catalog.json: strategy-catalog.json
 ## Declarations
 
 ### build/circle-quasi-physical.d.ts#CIRCLE_QUASI_PHYSICAL_MAX_ITERATIONS
-declare const CIRCLE_QUASI_PHYSICAL_MAX_ITERATIONS = 65536;
+export declare const CIRCLE_QUASI_PHYSICAL_MAX_ITERATIONS = 65536;
 
 ### build/circle-quasi-physical.d.ts#CIRCLE_QUASI_PHYSICAL_STAGE
-declare const CIRCLE_QUASI_PHYSICAL_STAGE = "circle-quasi-physical";
+export declare const CIRCLE_QUASI_PHYSICAL_STAGE = "circle-quasi-physical";
 
 ### build/circle-quasi-physical.d.ts#CircleQuasiPhysicalOptions
-interface CircleQuasiPhysicalOptions {
+export interface CircleQuasiPhysicalOptions {
   iterations: number;
 }
 
 ### build/circle-quasi-physical.d.ts#circleQuasiPhysical
-declare const circleQuasiPhysical: Strategy<CircleQuasiPhysicalOptions>;
+export declare const circleQuasiPhysical: Strategy<CircleQuasiPhysicalOptions>;
 
 ### build/circle-quasi-physical.d.ts#circlesOutside
-declare function circlesOutside(input: PackInput, output: Pick<PackOutput, "placements" | "size">, tolerance?: number): number;
+export declare function circlesOutside(input: PackInput, output: Pick<PackOutput, "placements" | "size">, tolerance?: number): number;
 
 ### build/default.d.ts#DEFAULT_STRATEGY
-declare const DEFAULT_STRATEGY = "select";
+export declare const DEFAULT_STRATEGY = "select";
 
 ### build/default.d.ts#packDefault
-declare function packDefault(input: PackInput, seed?: number): PackOutput;
+export declare function packDefault(input: PackInput, seed?: number): PackOutput;
 
 ### build/entry/strategy-catalog.d.ts#STRATEGY_CATALOG_ENGINE
 export declare const STRATEGY_CATALOG_ENGINE = "packing";
@@ -1053,24 +1053,24 @@ export declare const STRATEGY_CATALOG_ENGINE = "packing";
 export declare const strategyCatalog: StrategyCatalogSource;
 
 ### build/guillotine-strategy.d.ts#guillotine
-declare const guillotine: Strategy<GuillotineStrategyOptions>;
+export declare const guillotine: Strategy<GuillotineStrategyOptions>;
 
 ### build/hole-degree.d.ts#HOLE_DEGREE_MAX_STEPS
-declare const HOLE_DEGREE_MAX_STEPS = 32;
+export declare const HOLE_DEGREE_MAX_STEPS = 32;
 
 ### build/hole-degree.d.ts#HOLE_DEGREE_STAGE
-declare const HOLE_DEGREE_STAGE = "hole-degree";
+export declare const HOLE_DEGREE_STAGE = "hole-degree";
 
 ### build/hole-degree.d.ts#HoleDegreeStrategyOptions
-interface HoleDegreeStrategyOptions {
+export interface HoleDegreeStrategyOptions {
   steps: number;
 }
 
 ### build/hole-degree.d.ts#circleOverlaps
-declare function circleOverlaps(input: PackInput, output: Pick<PackOutput, "placements">, tolerance?: number): number;
+export declare function circleOverlaps(input: PackInput, output: Pick<PackOutput, "placements">, tolerance?: number): number;
 
 ### build/hole-degree.d.ts#holeDegree
-declare const holeDegree: Strategy<HoleDegreeStrategyOptions>;
+export declare const holeDegree: Strategy<HoleDegreeStrategyOptions>;
 
 ### build/index.d.ts#ANCHOR_GAIN_LIMIT
 export declare const ANCHOR_GAIN_LIMIT = 1;
@@ -3187,7 +3187,7 @@ interface TreemapVoronoiOptions {
   readonly seed?: number;
   readonly maxIterations?: number;
   readonly threshold?: number;
-  readonly sites?: ReadonlyMap<string, Point>;
+  readonly sites?: ReadonlyMap<string, Point$1>;
 }
 
 ### build/index.d.ts#TreemapVoronoiStrategyOptions
@@ -3863,7 +3863,7 @@ export declare function moveAnchor(input: PackInput, id: string, dx: number, dy:
 export declare function nearestPlace(blocked: readonly SpaceRect[], area: {
   readonly w: number;
   readonly h: number;
-}, w: number, h: number, target: Point$1): Point$1 | undefined;
+}, w: number, h: number, target: Point): Point | undefined;
 
 ### build/index.d.ts#noFit
 export declare function noFit(fixed: Region, moving: Region): NoFit;
@@ -4353,7 +4353,7 @@ export declare function wordSpiralRefusal(input: PackInput): string | null;
 export declare const worstGenerators: readonly CorpusGenerator[];
 
 ### build/layout-strategy.d.ts#FreeSpace
-interface FreeSpace {
+export interface FreeSpace {
   readonly w: number;
   readonly h: number;
   readonly plain: boolean;
@@ -4365,22 +4365,22 @@ interface FreeSpace {
 }
 
 ### build/layout-strategy.d.ts#FreeSpan
-interface FreeSpan {
+export interface FreeSpan {
   readonly start: number;
   readonly end: number;
 }
 
 ### build/layout-strategy.d.ts#GUILLOTINE_CHOICES
-declare const GUILLOTINE_CHOICES: readonly ["baf", "bssf", "blsf", "waf", "wssf", "wlsf"];
+export declare const GUILLOTINE_CHOICES: readonly ["baf", "bssf", "blsf", "waf", "wssf", "wlsf"];
 
 ### build/layout-strategy.d.ts#GUILLOTINE_SPLITS
-declare const GUILLOTINE_SPLITS: readonly ["sas", "las", "sa", "la", "minas", "maxas"];
+export declare const GUILLOTINE_SPLITS: readonly ["sas", "las", "sa", "la", "minas", "maxas"];
 
 ### build/layout-strategy.d.ts#GuillotineChoice
-type GuillotineChoice = (typeof GUILLOTINE_CHOICES)[number];
+export type GuillotineChoice = (typeof GUILLOTINE_CHOICES)[number];
 
 ### build/layout-strategy.d.ts#GuillotineOptions
-interface GuillotineOptions {
+export interface GuillotineOptions {
   sortOrder?: ItemOrder;
   links?: readonly ItemLink[];
   space?: FreeSpace;
@@ -4392,10 +4392,10 @@ interface GuillotineOptions {
 }
 
 ### build/layout-strategy.d.ts#GuillotineSplit
-type GuillotineSplit = (typeof GUILLOTINE_SPLITS)[number];
+export type GuillotineSplit = (typeof GUILLOTINE_SPLITS)[number];
 
 ### build/layout-strategy.d.ts#GuillotineStrategyOptions
-interface GuillotineStrategyOptions extends LayoutStrategyOptions {
+export interface GuillotineStrategyOptions extends LayoutStrategyOptions {
   choice: GuillotineChoice;
   split: GuillotineSplit;
   rotate: boolean;
@@ -4403,20 +4403,20 @@ interface GuillotineStrategyOptions extends LayoutStrategyOptions {
 }
 
 ### build/layout-strategy.d.ts#LayoutStrategyOptions
-interface LayoutStrategyOptions {
+export interface LayoutStrategyOptions {
   sortOrder: ItemOrder;
   samples: number;
   fit?: ShelfFit;
 }
 
 ### build/layout-strategy.d.ts#MAXRECTS_BANDS
-declare const MAXRECTS_BANDS = 128;
+export declare const MAXRECTS_BANDS = 128;
 
 ### build/layout-strategy.d.ts#MAXRECTS_RULES
-declare const MAXRECTS_RULES: readonly ["bssf", "blsf", "baf", "bl", "cp", "wire"];
+export declare const MAXRECTS_RULES: readonly ["bssf", "blsf", "baf", "bl", "cp", "wire"];
 
 ### build/layout-strategy.d.ts#MaxRectsOptions
-interface MaxRectsOptions {
+export interface MaxRectsOptions {
   sortOrder?: ItemOrder;
   links?: readonly ItemLink[];
   space?: FreeSpace;
@@ -4428,20 +4428,20 @@ interface MaxRectsOptions {
 }
 
 ### build/layout-strategy.d.ts#MaxRectsRule
-type MaxRectsRule = (typeof MAXRECTS_RULES)[number];
+export type MaxRectsRule = (typeof MAXRECTS_RULES)[number];
 
 ### build/layout-strategy.d.ts#MaxRectsScore
-type MaxRectsScore = (bw: number, bh: number, lw: number, lh: number, x: number, y: number, top: number, width: number) => number;
+export type MaxRectsScore = (bw: number, bh: number, lw: number, lh: number, x: number, y: number, top: number, width: number) => number;
 
 ### build/layout-strategy.d.ts#MaxRectsStrategyOptions
-interface MaxRectsStrategyOptions extends LayoutStrategyOptions {
+export interface MaxRectsStrategyOptions extends LayoutStrategyOptions {
   rule: MaxRectsRule;
   rotate: boolean;
   bandHeight?: number;
 }
 
 ### build/layout-strategy.d.ts#PackLayoutOptions
-interface PackLayoutOptions extends PackOptions {
+export interface PackLayoutOptions extends PackOptions {
   strategy?: "rows" | "skyline" | "shelf" | "maxrects" | "guillotine";
   fit?: ShelfFit;
   rule?: MaxRectsRule;
@@ -4457,23 +4457,23 @@ interface PackLayoutOptions extends PackOptions {
 }
 
 ### build/layout-strategy.d.ts#PackOptions
-interface PackOptions {
+export interface PackOptions {
   sortOrder?: ItemOrder;
   links?: readonly ItemLink[];
   space?: FreeSpace;
 }
 
 ### build/layout-strategy.d.ts#SHELF_FITS
-declare const SHELF_FITS: readonly ShelfFit[];
+export declare const SHELF_FITS: readonly ShelfFit[];
 
 ### build/layout-strategy.d.ts#SKYLINE_RULES
-declare const SKYLINE_RULES: readonly ["bl", "mw"];
+export declare const SKYLINE_RULES: readonly ["bl", "mw"];
 
 ### build/layout-strategy.d.ts#ShelfFit
-type ShelfFit = "next" | "first" | "best" | "best-width" | "worst-width" | "best-area" | "worst-area";
+export type ShelfFit = "next" | "first" | "best" | "best-width" | "worst-width" | "best-area" | "worst-area";
 
 ### build/layout-strategy.d.ts#ShelfOptions
-interface ShelfOptions {
+export interface ShelfOptions {
   sortOrder?: ItemOrder;
   links?: readonly ItemLink[];
   space?: FreeSpace;
@@ -4481,7 +4481,7 @@ interface ShelfOptions {
 }
 
 ### build/layout-strategy.d.ts#SkylineOptions
-interface SkylineOptions {
+export interface SkylineOptions {
   sortOrder?: ItemOrder;
   links?: readonly ItemLink[];
   space?: FreeSpace;
@@ -4492,17 +4492,17 @@ interface SkylineOptions {
 }
 
 ### build/layout-strategy.d.ts#SkylineRule
-type SkylineRule = (typeof SKYLINE_RULES)[number];
+export type SkylineRule = (typeof SKYLINE_RULES)[number];
 
 ### build/layout-strategy.d.ts#SkylineStrategyOptions
-interface SkylineStrategyOptions extends LayoutStrategyOptions {
+export interface SkylineStrategyOptions extends LayoutStrategyOptions {
   rule: SkylineRule;
   wasteMap: boolean;
   rotate: boolean;
 }
 
 ### build/layout-strategy.d.ts#SpaceRect
-interface SpaceRect {
+export interface SpaceRect {
   readonly x: number;
   readonly y: number;
   readonly w: number;
@@ -4510,73 +4510,73 @@ interface SpaceRect {
 }
 
 ### build/layout-strategy.d.ts#freeSpace
-declare function freeSpace(input: PackInput$1): FreeSpace;
+export declare function freeSpace(input: PackInput$1): FreeSpace;
 
 ### build/layout-strategy.d.ts#lowestWindow
-declare function lowestWindow(skyline: ArrayLike<number>, width: number, rw: number, limit?: ArrayLike<number>, rh?: number): {
+export declare function lowestWindow(skyline: ArrayLike<number>, width: number, rw: number, limit?: ArrayLike<number>, rh?: number): {
   x: number;
   y: number;
 };
 
 ### build/layout-strategy.d.ts#packGuillotine
-declare function packGuillotine<T>(rects: Rect$1<T>[], outer: Rect$1<T>, options?: GuillotineOptions): Rect$1<T>;
+export declare function packGuillotine<T>(rects: Rect$1<T>[], outer: Rect$1<T>, options?: GuillotineOptions): Rect$1<T>;
 
 ### build/layout-strategy.d.ts#packMaxRects
-declare function packMaxRects<T>(rects: Rect$1<T>[], outer: Rect$1<T>, options?: MaxRectsOptions): Rect$1<T>;
+export declare function packMaxRects<T>(rects: Rect$1<T>[], outer: Rect$1<T>, options?: MaxRectsOptions): Rect$1<T>;
 
 ### build/layout-strategy.d.ts#packRows
-declare function packRows<T>(rects: Rect$1<T>[], outer: Rect$1<T>, options?: PackOptions): Rect$1<T>;
+export declare function packRows<T>(rects: Rect$1<T>[], outer: Rect$1<T>, options?: PackOptions): Rect$1<T>;
 
 ### build/layout-strategy.d.ts#packShelf
-declare function packShelf<T>(rects: Rect$1<T>[], outer: Rect$1<T>, options?: ShelfOptions): Rect$1<T>;
+export declare function packShelf<T>(rects: Rect$1<T>[], outer: Rect$1<T>, options?: ShelfOptions): Rect$1<T>;
 
 ### build/layout-strategy.d.ts#packSkyline
-declare function packSkyline<T>(rects: Rect$1<T>[], outer: Rect$1<T>, options?: SkylineOptions): Rect$1<T>;
+export declare function packSkyline<T>(rects: Rect$1<T>[], outer: Rect$1<T>, options?: SkylineOptions): Rect$1<T>;
 
 ### build/maxrects-strategy.d.ts#maxrects
-declare const maxrects: Strategy<MaxRectsStrategyOptions>;
+export declare const maxrects: Strategy<MaxRectsStrategyOptions>;
 
 ### build/order.d.ts#BIN_ORDERS
-declare const BIN_ORDERS: readonly BinOrder[];
+export declare const BIN_ORDERS: readonly BinOrder[];
 
 ### build/order.d.ts#BinOrder
-type BinOrder = "area-bins";
+export type BinOrder = "area-bins";
 
 ### build/order.d.ts#BoxSize
-interface BoxSize {
+export interface BoxSize {
   readonly w: number;
   readonly h: number;
 }
 
 ### build/order.d.ts#GRAPH_ORDERS
-declare const GRAPH_ORDERS: readonly GraphOrder[];
+export declare const GRAPH_ORDERS: readonly GraphOrder[];
 
 ### build/order.d.ts#GraphOrder
-type GraphOrder = "graph-bfs";
+export type GraphOrder = "graph-bfs";
 
 ### build/order.d.ts#ItemLink
-type ItemLink = PackLink;
+export type ItemLink = PackLink;
 
 ### build/order.d.ts#ItemOrder
-type ItemOrder = SortOrder | RuledOrder | GraphOrder | BinOrder;
+export type ItemOrder = SortOrder | RuledOrder | GraphOrder | BinOrder;
 
 ### build/order.d.ts#KeyedOrder
-type KeyedOrder = Exclude<SortOrder, "input">;
+export type KeyedOrder = Exclude<SortOrder, "input">;
 
 ### build/order.d.ts#ORDER_RULES
-declare const ORDER_RULES: readonly OrderRule[];
+export declare const ORDER_RULES: readonly OrderRule[];
 
 ### build/order.d.ts#OrderParts
-interface OrderParts {
+export interface OrderParts {
   readonly order: SortOrder;
   readonly rule: OrderRule | undefined;
 }
 
 ### build/order.d.ts#OrderRule
-type OrderRule = "reverse" | "tie-area" | "reverse-tie-area";
+export type OrderRule = "reverse" | "tie-area" | "reverse-tie-area";
 
-### build/order.d.ts#Rect$1
-declare class Rect$1<T = unknown> {
+### build/order.d.ts#Rect
+export declare class Rect<T = unknown> {
   id?: T;
   wasPacked: boolean;
   fixedWidth: boolean;
@@ -4589,24 +4589,24 @@ declare class Rect$1<T = unknown> {
   shrinkLeft(amount: number): this;
   translateBy(offset: Vector): this;
   area(): number;
-  static packed<U>(rects: Rect$1<U>[]): Rect$1<U>[];
-  static unpacked<U>(rects: Rect$1<U>[]): Rect$1<U>[];
-  static resetPacked<U>(rects: Rect$1<U>[]): void;
-  static maxRight<U>(rects: Rect$1<U>[]): number;
-  static maxBottom<U>(rects: Rect$1<U>[]): number;
+  static packed<U>(rects: Rect<U>[]): Rect<U>[];
+  static unpacked<U>(rects: Rect<U>[]): Rect<U>[];
+  static resetPacked<U>(rects: Rect<U>[]): void;
+  static maxRight<U>(rects: Rect<U>[]): number;
+  static maxBottom<U>(rects: Rect<U>[]): number;
 }
 
 ### build/order.d.ts#RuledOrder
-type RuledOrder = `${KeyedOrder}:${OrderRule}`;
+export type RuledOrder = `${KeyedOrder}:${OrderRule}`;
 
 ### build/order.d.ts#SORT_ORDERS
-declare const SORT_ORDERS: readonly SortOrder[];
+export declare const SORT_ORDERS: readonly SortOrder[];
 
 ### build/order.d.ts#SortOrder
-type SortOrder = "height-desc" | "height-asc" | "width-desc" | "area-desc" | "perimeter-desc" | "long-side-desc" | "short-side-desc" | "side-diff-desc" | "ratio-desc" | "diagonal-desc" | "height-width-desc" | "long-short-desc" | "short-long-desc" | "input";
+export type SortOrder = "height-desc" | "height-asc" | "width-desc" | "area-desc" | "perimeter-desc" | "long-side-desc" | "short-side-desc" | "side-diff-desc" | "ratio-desc" | "diagonal-desc" | "height-width-desc" | "long-short-desc" | "short-long-desc" | "input";
 
 ### build/order.d.ts#Vector
-declare class Vector {
+export declare class Vector {
   constructor(x?: number, y?: number);
   get x(): number;
   set x(v: number);
@@ -4625,78 +4625,78 @@ declare class Vector {
 }
 
 ### build/order.d.ts#areaBins
-declare function areaBins(sizes: readonly BoxSize[]): number[];
+export declare function areaBins(sizes: readonly BoxSize[]): number[];
 
 ### build/order.d.ts#compareRects
-declare function compareRects(order: SortOrder | RuledOrder): <T>(a: Rect$1<T>, b: Rect$1<T>) => number;
+export declare function compareRects(order: SortOrder | RuledOrder): <T>(a: Rect<T>, b: Rect<T>) => number;
 
 ### build/order.d.ts#graphOrder
-declare function graphOrder<T>(rects: readonly Rect$1<T>[], links?: readonly ItemLink[]): number[];
+export declare function graphOrder<T>(rects: readonly Rect<T>[], links?: readonly ItemLink[]): number[];
 
 ### build/order.d.ts#isGraphOrder
-declare function isGraphOrder(order: ItemOrder): order is GraphOrder;
+export declare function isGraphOrder(order: ItemOrder): order is GraphOrder;
 
 ### build/order.d.ts#orderIndexes
-declare function orderIndexes(sizes: readonly BoxSize[], order: ItemOrder, links?: readonly ItemLink[]): number[];
+export declare function orderIndexes(sizes: readonly BoxSize[], order: ItemOrder, links?: readonly ItemLink[]): number[];
 
 ### build/order.d.ts#orderParts
-declare function orderParts(order: SortOrder | RuledOrder): OrderParts;
+export declare function orderParts(order: SortOrder | RuledOrder): OrderParts;
 
 ### build/order.d.ts#orderRects
-declare function orderRects<T>(rects: readonly Rect$1<T>[], order: ItemOrder, links?: readonly ItemLink[]): Rect$1<T>[];
+export declare function orderRects<T>(rects: readonly Rect<T>[], order: ItemOrder, links?: readonly ItemLink[]): Rect<T>[];
 
 ### build/order.d.ts#sortKey
-declare function sortKey(order: SortOrder | RuledOrder, w: number, h: number): number;
+export declare function sortKey(order: SortOrder | RuledOrder, w: number, h: number): number;
 
 ### build/order.d.ts#windowOrder
-declare function windowOrder<T extends {
+export declare function windowOrder<T extends {
   readonly h: number;
 }>(items: readonly T[], window: number): T[];
 
 ### build/push-strategy.d.ts#PushOptions
-interface PushOptions {
+export interface PushOptions {
   gap?: number;
   maxShoves?: number;
 }
 
 ### build/push-strategy.d.ts#PushReport
-interface PushReport<T = unknown> {
+export interface PushReport<T = unknown> {
   readonly moved: readonly Rect<T>[];
   readonly overlaps: readonly (readonly [Rect<T>, Rect<T>])[];
   readonly stopped: boolean;
 }
 
 ### build/push-strategy.d.ts#PushStrategyOptions
-interface PushStrategyOptions {
+export interface PushStrategyOptions {
   sortOrder: SortOrder | RuledOrder;
   maxShovesPerItem: number;
 }
 
 ### build/push-strategy.d.ts#push
-declare const push: Strategy<PushStrategyOptions>;
+export declare const push: Strategy<PushStrategyOptions>;
 
 ### build/push-strategy.d.ts#pushCascade
-declare function pushCascade<T>(placed: Rect<T>, rects: readonly Rect<T>[], options?: PushOptions): Rect<T>[];
+export declare function pushCascade<T>(placed: Rect<T>, rects: readonly Rect<T>[], options?: PushOptions): Rect<T>[];
 
 ### build/push-strategy.d.ts#pushCascadeReport
-declare function pushCascadeReport<T>(placed: Rect<T>, rects: readonly Rect<T>[], options?: PushOptions): PushReport<T>;
+export declare function pushCascadeReport<T>(placed: Rect<T>, rects: readonly Rect<T>[], options?: PushOptions): PushReport<T>;
 
 ### build/rows-strategy.d.ts#rows
-declare const rows: Strategy<LayoutStrategyOptions>;
+export declare const rows: Strategy<LayoutStrategyOptions>;
 
 ### build/shelf-strategy.d.ts#shelf
-declare const shelf: Strategy<LayoutStrategyOptions>;
+export declare const shelf: Strategy<LayoutStrategyOptions>;
 
 ### build/skyline-strategy.d.ts#skyline
-declare const skyline: Strategy<SkylineStrategyOptions>;
+export declare const skyline: Strategy<SkylineStrategyOptions>;
 
 ### build/strategy.d.ts#AnchoredItem
-interface AnchoredItem extends Item {
+export interface AnchoredItem extends Item$1 {
   readonly anchor?: ItemAnchor;
 }
 
 ### build/strategy.d.ts#Cell
-interface Cell {
+export interface Cell {
   containerSize: DimensionValue<"containerSize">;
   containerShape: DimensionValue<"containerShape">;
   obstacleMove?: DimensionValue<"obstacleMove">;
@@ -4707,74 +4707,74 @@ interface Cell {
 }
 
 ### build/strategy.d.ts#Dimension
-type Dimension = keyof Supports;
+export type Dimension = keyof Supports;
 
 ### build/strategy.d.ts#DimensionValue
-type DimensionValue<D extends Dimension = Dimension> = Supports[D][number];
+export type DimensionValue<D extends Dimension = Dimension> = Supports[D][number];
 
 ### build/strategy.d.ts#ItemAnchor
-interface ItemAnchor {
-  readonly side: Side;
+export interface ItemAnchor {
+  readonly side: Side$1;
   readonly at?: number;
   readonly offset?: number;
 }
 
 ### build/strategy.d.ts#OverflowItem
-interface OverflowItem {
+export interface OverflowItem {
   readonly id: string;
   readonly reason: OverflowReason;
 }
 
 ### build/strategy.d.ts#OverflowReason
-type OverflowReason = "too-large" | "no-place";
+export type OverflowReason = "too-large" | "no-place";
 
 ### build/strategy.d.ts#PackContext
-interface PackContext {
+export interface PackContext {
   seed: number;
   rng: () => number;
   budget?: {
     ms?: number;
     steps?: number;
   };
-  previous?: PackOutput$1;
-  onFrame?: (output: PackOutput$1) => void | "stop";
+  previous?: PackOutput;
+  onFrame?: (output: PackOutput) => void | "stop";
 }
 
 ### build/strategy.d.ts#PackFallback
-interface PackFallback {
+export interface PackFallback {
   readonly from: string;
   readonly to: string;
   readonly reason: PackFallbackReason;
 }
 
 ### build/strategy.d.ts#PackFallbackReason
-type PackFallbackReason = "cap" | "start" | "no-layout" | "hard-breaks";
+export type PackFallbackReason = "cap" | "start" | "no-layout" | "hard-breaks";
 
-### build/strategy.d.ts#PackOutput$1
-interface PackOutput$1 extends PackOutput {
+### build/strategy.d.ts#PackOutput
+export interface PackOutput extends PackOutput$1 {
   readonly fallback?: PackFallback;
   readonly overflowReasons?: readonly OverflowItem[];
 }
 
 ### build/strategy.d.ts#SizeSearch
-interface SizeSearch {
+export interface SizeSearch {
   id: string;
-  search(input: PackInput$1, inner: Strategy, context: PackContext, options?: unknown): PackOutput$1;
+  search(input: PackInput, inner: Strategy, context: PackContext, options?: unknown): PackOutput;
 }
 
 ### build/strategy.d.ts#Strategy
-interface Strategy<O = unknown> {
+export interface Strategy<O = unknown> {
   id: string;
   family: string;
   catalog: string[];
   supports: Supports;
   defaults: O;
   deterministic: boolean;
-  pack(input: PackInput$1, options: O, context: PackContext): PackOutput$1;
+  pack(input: PackInput, options: O, context: PackContext): PackOutput;
 }
 
 ### build/strategy.d.ts#Supports
-type Supports = {
+export type Supports = {
   containerSize: ("fixed" | "freeHeight" | "freeWidth" | "freeAspect" | "freeArea")[];
   containerShape: ("rect" | "convex" | "polygon" | "circle" | "ellipse" | "holes")[];
   obstacleMove: ("fixed" | "costly" | "free")[];
@@ -4786,41 +4786,41 @@ type Supports = {
 };
 
 ### build/strategy.d.ts#UnsupportedCell
-declare class UnsupportedCell extends Error {
+export declare class UnsupportedCell extends Error {
   readonly dimension: Dimension;
   readonly value: string;
   constructor(dimension: Dimension, value: string);
 }
 
 ### build/strategy.d.ts#UnsupportedShape
-declare class UnsupportedShape extends UnsupportedCell {
+export declare class UnsupportedShape extends UnsupportedCell {
   readonly breaks: readonly ClaimBreak[];
   constructor(value: string, breaks: readonly ClaimBreak[]);
 }
 
 ### build/strategy.d.ts#assertSupported
-declare function assertSupported(supports: Supports, input: PackInput$1): void;
+export declare function assertSupported(supports: Supports, input: PackInput): void;
 
 ### build/strategy.d.ts#cellOf
-declare function cellOf(input: PackInput$1): Cell;
+export declare function cellOf(input: PackInput): Cell;
 
 ### build/strategy.d.ts#createContext
-declare function createContext(seed?: number, more?: Omit<PackContext, "seed" | "rng">): PackContext;
+export declare function createContext(seed?: number, more?: Omit<PackContext, "seed" | "rng">): PackContext;
 
 ### build/strategy.d.ts#marginOf
-declare function marginOf(item: Pick<Item, "margin">): Sides;
+export declare function marginOf(item: Pick<Item$1, "margin">): Sides$1;
 
 ### build/strategy.d.ts#mulberry32
-declare function mulberry32(seed: number): () => number;
+export declare function mulberry32(seed: number): () => number;
 
 ### build/strategy.d.ts#supportsCell
-declare function supportsCell(supports: Supports, cell: Partial<Record<Dimension, string>>): boolean;
+export declare function supportsCell(supports: Supports, cell: Partial<Record<Dimension, string>>): boolean;
 
 ### build/strategy.d.ts#turnItem
-declare function turnItem(item: Item): Item;
+export declare function turnItem(item: Item$1): Item$1;
 
 ### build/strategy.d.ts#unsupportedOf
-declare function unsupportedOf(supports: Supports, cell: Partial<Record<Dimension, string>>): {
+export declare function unsupportedOf(supports: Supports, cell: Partial<Record<Dimension, string>>): {
   dimension: Dimension;
   value: string;
 } | undefined;
