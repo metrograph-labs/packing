@@ -8,10 +8,12 @@
 
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { isMainThread } from "node:worker_threads";
 import { packOutputForm, probeHash, REFUSED_PROBE } from "@mark1russell7/layout-contract";
 import { canonicalConfig, checkConfig, configId, distinctCount, distinctness, paramActive, paramLevels, type DistinctRow, type OutputHashes, type ParamValue, type StrategyConfig } from "@mark1russell7/strategy-space";
 import { packConfig, packOperators, packSpace } from "../src/index.ts";
 import { isRefusal, probes, type Probe } from "./fingerprints.ts";
+import { splitRead, type RowReader } from "./split-read.ts";
 
 /** The schema of the output. */
 export const VARIANTS_SCHEMA = "packing-distinct-variants/1";
@@ -143,10 +145,22 @@ export function gateRows(operators: readonly OutputHashes[], variants: readonly 
     .sort((a, b) => (text(a) < text(b) ? -1 : 1));
 }
 
-/** This function gives the output from the operators, the variants and the probes. */
-export function variantsFile(operators: readonly VariantConfig[], variants: readonly VariantConfig[], list: readonly Probe[]): VariantsFile {
-  const read = (configs: readonly VariantConfig[]): OutputHashes[] => configs.map((c) => outputsOf(c, list));
-  const rows = gateRows(read(operators), read(variants), list.map((p) => p.id));
+/** This function gives the reader of the rows for `splitRead`: the hashes of each operator, then the hashes of each variant. */
+export const rowReader: RowReader<OutputHashes> = () => {
+  const operators = operatorConfigs();
+  const configs = [...operators, ...operators.flatMap(variantsOf)];
+  const list = variantProbes();
+  return (index) => outputsOf(configs[index]!, list);
+};
+
+/** This function gives the output from the operators, the variants and the probes. The hashes have the operators first, then the variants. */
+export function variantsFile(
+  operators: readonly VariantConfig[],
+  variants: readonly VariantConfig[],
+  list: readonly Probe[],
+  hashes: readonly OutputHashes[] = [...operators, ...variants].map((c) => outputsOf(c, list)),
+): VariantsFile {
+  const rows = gateRows(hashes.slice(0, operators.length), hashes.slice(operators.length), list.map((p) => p.id));
   return {
     schema: VARIANTS_SCHEMA,
     levels: VARIANT_LEVELS,
@@ -164,9 +178,11 @@ export function variantsText({ rows, ...head }: VariantsFile): string {
   return `{\n${fields}  "rows": [\n${rows.map((row) => `    ${JSON.stringify(row)}`).join(",\n")}\n  ]\n}\n`;
 }
 
-function main(): void {
+async function main(): Promise<void> {
   const operators = operatorConfigs();
-  const file = variantsFile(operators, operators.flatMap(variantsOf), variantProbes());
+  const variants = operators.flatMap(variantsOf);
+  const hashes = await splitRead<OutputHashes>(new URL(import.meta.url), operators.length + variants.length);
+  const file = variantsFile(operators, variants, variantProbes(), hashes);
   const text = variantsText(file);
   console.log(`${file.distinct} distinct variants of ${file.examined} examined, ${file.operators} operators, ${file.probes} probes`);
   if (process.argv.includes("--check")) {
@@ -180,4 +196,5 @@ function main(): void {
   writeFileSync(at === -1 ? fileURLToPath(VARIANTS_FILE) : process.argv[at + 1]!, text);
 }
 
-if (process.argv[1]?.endsWith("variants.ts") === true) main();
+// A thread of the read has the arguments of the process too, and it only gives rows
+if (isMainThread && process.argv[1]?.endsWith("variants.ts") === true) await main();
