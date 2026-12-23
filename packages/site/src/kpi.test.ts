@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { changelogFaults, changelogVersions, kpiProblems } from "@mark1russell7/site-pages";
-import { emittedCells, fullEntries, kpiInput, OPERATOR_TARGETS, SCREENED_TARGETS, segmentOf, staleText, trendLines, trendSegments, weeklyTrend, type KpiFacts, type SegmentedPoint, type SpaceFacts } from "./kpi.ts";
+import { emittedCells, fullEntries, kpiInput, OPERATOR_TARGETS, SCREENED_TARGETS, segmentOf, staleText, TARGET_DATES, trendLines, trendSegments, weeklyTrend, type KpiFacts, type SegmentedPoint, type SpaceFacts } from "./kpi.ts";
 
 const at = (date: string): number => Date.parse(`${date}T12:00:00Z`);
 
@@ -185,8 +185,8 @@ describe("the segments of the trend", () => {
   it("gives the count of the entries over the corpora, with the corpora, the early rows and the date of the last run", () => {
     const entries = { measured: 54, planned: 64, notMeasured: 10, corpora: ["pack-a-v1", "pack-b-v1"], stopEarly: 3 };
     const file = kpiInput({ ...FACTS, trend: [{ dates: ["2026-11-05"] }], entries, entriesAt: "2026-11-03T00:00:00Z" }, at("2026-11-06"));
-    expect(file.measures.find((m) => m.id === "measured-entries")).toEqual({ id: "measured-entries", value: 54, unit: "of 64 entries, over pack-a-v1, pack-b-v1; rows that stop early: 3", at: "2026-11-03T00:00:00Z" });
-    expect(file.measures.find((m) => m.id === "unmeasured-entries")).toEqual({ id: "unmeasured-entries", value: 10, unit: "of 64 entries with no measured record", at: "2026-11-03T00:00:00Z" });
+    expect(file.measures.find((m) => m.id === "measured-entries")).toMatchObject({ id: "measured-entries", value: 54, unit: "of 64 entries, over pack-a-v1, pack-b-v1; rows that stop early: 3", at: "2026-11-03T00:00:00Z" });
+    expect(file.measures.find((m) => m.id === "unmeasured-entries")).toMatchObject({ id: "unmeasured-entries", value: 10, unit: "of 64 entries with no measured record", at: "2026-11-03T00:00:00Z" });
     expect(kpiInput(FACTS, at("2026-11-06")).measures.some((m) => m.id === "measured-entries" || m.id === "unmeasured-entries")).toBe(false);
   });
 
@@ -194,7 +194,7 @@ describe("the segments of the trend", () => {
   it("gives the entries under half with each left-out word and its count, and no measure with no read share", () => {
     const shares = { read: 66, underHalf: 21, leftOut: { "other algorithm": 25 } };
     const file = kpiInput({ ...FACTS, trend: [{ dates: ["2026-11-05"] }], shares, entriesAt: "2026-11-03T00:00:00Z" }, at("2026-11-06"));
-    expect(file.measures.find((m) => m.id === "entries-under-half")).toEqual({
+    expect(file.measures.find((m) => m.id === "entries-under-half")).toMatchObject({
       id: "entries-under-half",
       value: 21,
       unit: "of 66 entries with a read share measure under half of their records; left out: other algorithm 25, no meaning 0",
@@ -244,9 +244,25 @@ describe("the measures of the space of strategies", () => {
     expect(measures().find((m) => m.id === "distinct-variants")?.at).toBe(time);
   });
 
-  it("has a target with a date on the operators and on the screened strategies, and on no other measure", () => {
-    const targets = Object.fromEntries(measures().filter((m) => m.targets !== undefined).map((m) => [m.id, m.targets]));
-    expect(targets).toEqual({ operators: [...OPERATOR_TARGETS], "screened-strategies": [...SCREENED_TARGETS] });
+  it("gives each measure a target or the reason for none, and not the two", () => {
+    const more: Partial<KpiFacts> = {
+      space,
+      entries: { measured: 4, planned: 5, notMeasured: 1, corpora: ["a"], stopEarly: 0 },
+      shares: { read: 4, underHalf: 1, leftOut: {} },
+      skips: { owed: 1, composition: 1, otherAlgorithm: 0, noMeaning: 0, notRead: 1 },
+    };
+    const all = kpiInput({ ...FACTS, ...more }, 0).measures;
+    expect(all).toHaveLength(24);
+    expect(all.filter((m) => (m.targets === undefined) === (m.noTarget === undefined)).map((m) => m.id)).toEqual([]);
+    expect(all.filter((m) => m.targets?.length === 0 || m.noTarget?.trim() === "").map((m) => m.id)).toEqual([]);
+  });
+
+  it("puts the target of a share at its denominator, and the first power of ten above a count", () => {
+    const targets = Object.fromEntries(measures().flatMap((m) => (m.targets === undefined ? [] : [[m.id, m.targets]])));
+    expect(targets).toMatchObject({ operators: [...OPERATOR_TARGETS], "screened-strategies": [...SCREENED_TARGETS] });
+    expect(targets["fully-measured-strategies"]).toEqual([{ value: 58, by: TARGET_DATES.rung }]);
+    expect(targets["picker-strategies"]).toEqual([{ value: 31, by: TARGET_DATES.held }]);
+    expect(targets["distinct-variants"]).toEqual([{ value: 1000, by: TARGET_DATES.rung }]);
     // A target only rises
     for (const list of [OPERATOR_TARGETS, SCREENED_TARGETS]) {
       expect(list.map((t) => t.value)).toEqual(list.map((t) => t.value).sort((a, b) => a - b));
