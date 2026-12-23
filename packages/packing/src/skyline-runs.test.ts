@@ -12,8 +12,14 @@ function cellsOf(skyline: SkylineRuns): number[] {
   return [...cells];
 }
 
-/** This hash is the SHA-256 of the outputs and the move counts of `packs(6000, 170)`, read on the cell path of the commit before the runs. */
-const CELL_PATH_HASH = "ca8c6ccdf3b44bc212fb72cdeb5118365ce110fedd45c057dcf94d1e83513fc7";
+/** This hash is the SHA-256 of the `bl` outputs and move counts of `packs(6000, 170)`, read on the cell path of the commit before the runs. */
+const CELL_PATH_HASH = "490b9ec7efe0e953421b3d452223320b05f9a1aea060ed277f5c6edef672f9b8";
+
+/**
+ * This hash is the same for the `mw` packs. The sums of the cell path had a rounding error, so 2 packs differ from that path
+ * (its hash is 70ba80f07e4c0f36). Each of the 2 has a locked box, and places as many boxes as before.
+ */
+const MIN_WASTE_HASH = "cc71ad342fbd9343aab379324d8bcc210114dc7503211e3f3066ab26027f66c8";
 
 const FAMILIES: readonly ((r: () => number) => [number, number])[] = [
   (r) => [1 + Math.floor(r() * 40), 1 + Math.floor(r() * 40)],
@@ -23,10 +29,10 @@ const FAMILIES: readonly ((r: () => number) => [number, number])[] = [
   (r) => [r() * 0.9 + 0.05, r() * 3 + 0.1],
 ];
 
-/** This function packs `count` generated inputs with each path of `packSkyline`, and it gives the hash of the results. */
-function packs(count: number, seed: number): string {
+/** This function packs `count` generated inputs with each path of `packSkyline`, and it gives the hash of the results of each rule. */
+function packs(count: number, seed: number): Record<SkylineRule, string> {
   const r = mulberry32(seed);
-  const parts: string[] = [];
+  const parts: Record<SkylineRule, string[]> = { bl: [], mw: [] };
   for (let c = 0; c < count; c++) {
     const size = FAMILIES[c % FAMILIES.length]!;
     const width = r() < 0.15 ? r() * 300 + 0.5 : 1 + Math.floor(r() * 200);
@@ -53,10 +59,10 @@ function packs(count: number, seed: number): string {
     }
     clearMoves();
     packSkyline(rects, outer, options);
-    parts.push(JSON.stringify([rects.map((a) => [a.position.x, a.position.y, a.size.x, a.size.y, a.wasPacked, turned.has(a)]), outer.size.y, Object.values(MOVES).map((id) => moveCount(id))]));
+    parts[rule].push(JSON.stringify([rects.map((a) => [a.position.x, a.position.y, a.size.x, a.size.y, a.wasPacked, turned.has(a)]), outer.size.y, Object.values(MOVES).map((id) => moveCount(id))]));
   }
   clearMoves();
-  return sha256Hex(parts.join("\n"));
+  return { bl: sha256Hex(parts.bl.join("\n")), mw: sha256Hex(parts.mw.join("\n")) };
 }
 
 describe("SkylineRuns", () => {
@@ -111,8 +117,8 @@ describe("SkylineRuns", () => {
 });
 
 describe("packSkyline on the runs", () => {
-  it("gives each output and each move count of the cell path", () => {
-    expect(packs(6000, 170)).toBe(CELL_PATH_HASH);
+  it("gives each bl output and move count of the cell path, and the stored mw outputs", () => {
+    expect(packs(6000, 170)).toEqual({ bl: CELL_PATH_HASH, mw: MIN_WASTE_HASH });
   });
 
   it("packs a width that the cell path cannot hold", () => {

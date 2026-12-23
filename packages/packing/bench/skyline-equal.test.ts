@@ -16,11 +16,12 @@ describe("the equality of the runs and the cell scan", () => {
     }
   });
 
-  it("gives a read for the near ties of the rule mw, and none on whole heights", () => {
-    const [near, whole] = readMinWaste(200, 170);
-    expect(near!.family).toBe("near ties");
-    expect(near!.differ).toBeGreaterThan(0);
-    expect(whole!.differ).toBe(0);
+  it("reads no window with less waste than the window of the rule mw", () => {
+    const reads = readMinWaste(400, 170);
+    expect(reads.length).toBe(7);
+    expect(reads.filter((r) => r.differ > 0)).toEqual([]);
+    const fault = FAULTS["no window that ends at a break"]!.waste!;
+    expect(readMinWaste(400, 170, fault).every((r) => r.differ > 0)).toBe(true);
   });
 
   it("gives an exit code of 1 only on a fault", async () => {

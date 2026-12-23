@@ -1530,6 +1530,8 @@ The code of 0.1.3 builds these adapters. This document gives the contract, and t
 
 The option `samples` of the size search `log-sweep` is the count of the widths of the first pass. It is a whole number from 2 to 512, and the default is 48. Each strategy with this search throws a `RangeError` for another value. The second pass adds up to half of that count.
 
+The search does not round a width of an input with sizes that are not whole. Thus the input times a factor gives the same widths times that factor. When each size is a whole number, a pack uses the floor of the width, so the positions stay whole. `skyline` packs in cells of one unit, so its result still depends on the unit.
+
 `fromRects(rects, outer)` makes a `PackInput` from the `Rect` objects of 0.1, and `toRects(output, rects, outer)` writes the output back.
 
 ## The container layer
@@ -1643,7 +1645,7 @@ The default options give the outputs of `skyline` before k22. The hash tests `be
 
 - The locked items, the obstacles and the holes of each container shape stay as in `skyline`. The pair gaps of the frame stay too.
 - The bench entries are `skyline-mw`, `skyline-bl-waste` and `skyline-mw-waste`. Their base is `skyline`.
-- The cost for `n` boxes is `O(n W)` for a width of `W` cells. The waste map adds `O(F)` for each box, with `F` free rectangles.
+- The cost for one box is `O(R)` for `R` runs of equal height, and `R` is at most 2 for each box. In a space that is not plain, it is `O(W)` for a width of `W` cells. The waste map adds `O(F)` for each box, with `F` free rectangles.
 
 ## The MaxRects family
 
