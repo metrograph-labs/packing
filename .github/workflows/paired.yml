@@ -66,11 +66,16 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 26
-      - name: Install the tool and the two arms
-        run: |
-          pnpm install --frozen-lockfile
-          pnpm --dir arm-a install --frozen-lockfile
-          pnpm --dir arm-b install --frozen-lockfile
+      - name: Install the tool
+        uses: mark1russell7/template/.github/actions/pnpm-install@e925b4eafad204447aa33c6073a737e81e16be57 # main
+      - name: Install the arm A
+        uses: mark1russell7/template/.github/actions/pnpm-install@e925b4eafad204447aa33c6073a737e81e16be57 # main
+        with:
+          working-directory: arm-a
+      - name: Install the arm B
+        uses: mark1russell7/template/.github/actions/pnpm-install@e925b4eafad204447aa33c6073a737e81e16be57 # main
+        with:
+          working-directory: arm-b
       - name: Run the paired test
         run: |
           [[ "$CORPUS" =~ ^[a-z0-9][a-z0-9.-]*$ ]] || { echo "corpus must be a-z, 0-9, dot and hyphen, not '$CORPUS'"; exit 1; }

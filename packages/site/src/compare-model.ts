@@ -5,11 +5,11 @@ import { boundsOf, nearestGaps, type CorpusFamily, type LayoutInput } from "@mar
 import { boxesOf, cellOf, measure, MEASURE_SPECS, packWith, shapeStrategies, type MeasureId, type PackInput, type PackOutput } from "@mark1russell7/packing";
 import { ENTRIES, type BenchEntry } from "@mark1russell7/packing/bench/entries";
 import { generateInput, MAX_SITE_COUNT, SITE_FAMILIES, type DimensionValues } from "./corpus-input.ts";
-import { COMPARE_LABELS } from "./data.ts";
+import { COMPARE_LABELS } from "./labels.ts";
 import { frontChart, pointsOfFront, type FrontAxis, type FrontPoint } from "./front.ts";
 import { errorText, inputOf, makeItems } from "./model.ts";
 import { regionSvg } from "./region.ts";
-import { partnerOrder } from "./results-model.ts";
+import { partnerOrder } from "./verdicts.ts";
 
 export { placeFrontLabels, type FrontPoint } from "./front.ts";
 export { regionSvg } from "./region.ts";

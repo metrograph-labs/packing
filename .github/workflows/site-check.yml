@@ -94,11 +94,8 @@ jobs:
           mkdir -p "$data"
           cp packages/site/data/* "$data/"
           # A file of the branch replaces the file of main only if its own record is later, as in the Pages build.
-          if git fetch -q origin site-data; then
-            branch="$(mktemp -d)"
-            git archive FETCH_HEAD | tar -x -C "$branch"
-            node --no-warnings packages/site/scripts/overlay.ts "$branch" "$data"
-          fi
+          # A fetch that GitHub refuses starts again, and then stops the job.
+          node --no-warnings packages/site/scripts/overlay.ts --fetch "$data"
           node --no-warnings packages/site/scripts/data-gate.ts "$data"
       - name: The flip test of the data gate
         run: node --no-warnings packages/packing/bench/gate-flip.ts data --site packages/site --out "$RUNNER_TEMP/data-flip"

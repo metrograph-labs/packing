@@ -2,7 +2,7 @@
 "@mark1russell7/packing": minor
 ---
 
-The rectangle packers give other outputs for some inputs. This change is MINOR (before 1.0.0, a breaking change).
+The rectangle packers give other outputs for some inputs. This release has breaking changes, so its version is a MINOR.
 
 - `rows` and `shelf` compare a fit with the tolerance `EPS`. A box whose width fills the row exactly stays in its row.
 - `rows` and `shelf` keep the open row of a fixed size when a box finds no place. A later box can go into that row, so the overflow is smaller.

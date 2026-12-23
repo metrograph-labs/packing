@@ -9,7 +9,7 @@ import type { Origin } from "./data.ts";
 /** The npm name of the engine of each run. */
 export const ENGINE = "@mark1russell7/packing";
 
-/** The strategy snapshots. Each page that reads `strategy-snapshots.ts` shows them. */
+/** The strategy snapshots. The results page and the strategy page show them. */
 export const STRATEGY_FILES: readonly string[] = [
   "strategies-pack-screen-v1.json",
   "strategies-pack-free-v1.json",

@@ -278,7 +278,7 @@ The budgets are a committed record. Thus the size goes only down by default:
 
 ## The page weight gate
 
-The job of `site-check.yml` weighs each page of the built site with `bench/page-weight.ts`. The measure is the gzip bytes at level 9, from the Vite manifest of the build.
+`bench/page-weight.ts` weighs each page of the built site. The step for `site-check.yml` is in `notes/page-weight-gate.patch`, because the load of some pages is above the limit. The measure is the gzip bytes at level 9, from the Vite manifest of the build.
 
 - The first load is the HTML of the page, and each script and style that it imports at once. The full load adds the parts that the page imports later.
 - Each page has two targets and two limits in `bench/gates/page-weight.json`. The gate fails when a load is above its limit, or when a page has no entry.
@@ -398,7 +398,7 @@ node --no-warnings bench/param-response.ts            # Writes the file
 node --no-warnings bench/param-response.ts --check    # Compares the file with a new read
 ```
 
-A read takes approximately 3 minutes. The step for the job `rows` of `output-rows.yml` is in `notes/workflows.patch`.
+A read takes approximately 3 minutes. The job `rows` of `output-rows.yml` starts the check.
 
 ## The measures of the space
 
@@ -715,7 +715,7 @@ node bench/halving.ts join --plan <plan.json> --out <dir> <shard dir>...
 - `run` writes `cells.jsonl` and `shard.json`. `join` writes `screen.json` and `screen.md`. It stops on a missing group, and its exit code is 1 when a config has an error or breaks a hard rule.
 - The mean loss of a finalist is too low, because the same inputs selected the finalist. Measure the finalists with `bench.yml` on another corpus before a claim.
 
-The workflow `halving.yml` has the jobs `plan`, `screen` and `join`. A person starts it. `notes/workflows.patch` holds the file until it is on `main`.
+The workflow `halving.yml` has the jobs `plan`, `screen` and `join`. A person starts it.
 
 ## The baseline arm
 
@@ -760,6 +760,8 @@ Each corpus is a `layout-corpus/1` manifest with its `specs` and no `inputs`. Th
 | `pack-obstacle-v1` | 240 | The chains of a moved obstacle of roadmap item k48. [The moved obstacle](#the-moved-obstacle) tells the rules. Write its prediction first. |
 | `pack-order-v1` | 1200 | The inputs with a rank on each item of roadmap item k181. [The power of the order read](#the-power-of-the-order-read) tells the count. Write its prediction first. |
 | `pack-knobs-v1` | 396 | The margins 0, 8 and 24 with the gaps 0, 8 and 24 on 11 kinds of inputs, of roadmap item k65. The points of the two axes have the same boxes, so they are pairs. Write its prediction first. |
+| `pack-scale-v1` | 120 | The counts 1, 10, 100, 1000 and 10,000 with each kind of sizes, of roadmap item k228. The container is fixed or has a free height. Write its prediction first. |
+| `pack-online-v1` | 72 | The strips whose items arrive one at a time, of roadmap item k228. `bench/online.ts` reads them. Write its prediction first. |
 
 A corpus file can have the field `heldOut`: a seed, or `all`. It sets the held-out split of the portfolio report. The default is the seed 3.
 
@@ -2946,7 +2948,7 @@ The headline of `coverage.json` is the corpus `pack-classes-v1`. The command `sn
 - The command does not change the tiles, the sample or the origin of the headline.
 - The chart shows the line of a second corpus with dashes, and the note under the chart names its corpus.
 - The measure `coverage-shown` reads only the lines of the headline corpus.
-- The step in `site-data.yml` that starts the command is in `notes/workflows.patch`.
+- A step in `site-data.yml` starts the command.
 
 #### The first CI run
 

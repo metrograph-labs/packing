@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { changelogFaults, changelogVersions, kpiProblems } from "@mark1russell7/site-pages";
 import { emittedCells, fullEntries, kpiInput, OPERATOR_TARGETS, SCREENED_TARGETS, segmentOf, staleText, TARGET_DATES, trendLines, trendSegments, weeklyTrend, type KpiFacts, type SegmentedPoint, type SpaceFacts } from "./kpi.ts";
@@ -63,6 +63,14 @@ describe("the stale text", () => {
 
   it("reads the changelog of the package with no fault", () => {
     expect(changelogFaults(readFileSync(new URL("../../packing/CHANGELOG.md", import.meta.url), "utf8"))).toEqual([]);
+  });
+
+  it("marks the break of the next release in its changesets, before the version pull request", () => {
+    const folder = new URL("../../../.changeset/", import.meta.url);
+    const texts = readdirSync(folder).filter((name) => name.endsWith(".md") && name !== "README.md").map((name) => readFileSync(new URL(name, folder), "utf8"));
+    const minor = texts.filter((text) => /^"@mark1russell7\/packing": minor$/m.test(text)).map((text) => `- ${text.replace(/^---[\s\S]*?\n---\n+/, "")}`);
+    const next = minor.length === 0 ? "" : `## 0.99.0\n\n### Minor Changes\n\n${minor.join("\n")}\n`;
+    expect(changelogFaults(`# Changelog\n\n${next}\n## 0.1.0\n\nThe first release.\n`)).toEqual([]);
   });
 
   it("adds both to the measure of the file", () => {

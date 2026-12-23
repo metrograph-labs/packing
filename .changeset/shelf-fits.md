@@ -4,7 +4,7 @@
 
 Four shelf fits of the literature (roadmap item k211). The option `fit` of `packShelf` and of the strategy `shelf` gets the values `best-width`, `worst-width`, `best-area` and `worst-area`.
 
-This release raises the MINOR version. The exported type `ShelfFit` gets 4 values, and the draws of `packSpace` change. Before 1.0.0, a break raises MINOR.
+This release has breaking changes and raises the MINOR version. The exported type `ShelfFit` gets 4 values, and the draws of `packSpace` change. Before 1.0.0, a break raises MINOR.
 
 - The fit `best-width` of Berkey 1987, and the fits `worst-width`, `best-area` and `worst-area` of Jylänki 2010.
 - Each of the 4 fits compares each place on each shelf: the floor after the last box, and the strip above a shorter box. A tie goes to the first place, from the top shelf.
