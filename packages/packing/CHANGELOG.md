@@ -1,5 +1,298 @@
 # Changelog
 
+## 0.21.0
+
+### Minor Changes
+
+- edcbced: The new strategy `circle-threshold` packs circles into a circle. It accepts some worse layouts, and a hash lets it skip a layout that it saw before. It is opt-in, and each old strategy keeps its output.
+- edcbced: `checkHard` counts more breaks. This release has breaking changes, so its version is a MINOR, because an output that had 0 breaks can now have one.
+  
+  - A position, a moved obstacle or a `size` that is not finite is a break. Before, a placement at `NaN` was a legal output.
+  - An obstacle that moved with no `move` or out of the container, a turned item with no `turnable`, and a turned locked item are breaks of `locked-kept`.
+  - A free side of the container goes from the origin to `output.size`, less the inset. A box out of it is a break of `in-container`. A `size` that differs from a fixed side is a break too.
+  - No output of a strategy of the package gets a new break.
+  - The knob `margin` of the family `wall-locks` with a free height gives no margin to a locked box at the top. The stored corpora do not use that knob.
+- a3238ff: The stage `local-search` of `packSpace` has 11 searches over orders: `anneal`, `genetic`, `tabu`, `climb`, `threshold`, `record`, `late`, `grasp`, `reactive-grasp`, `ils` and `vns`. They search the item order of `shelf-breaks`, `shelf-online`, `masonry` and `treemap`, and the strategies `anneal`, `genetic`, `tabu` and `walk` take these 4 strategies as their `member`. The strategy `walk` has the restart rule `reactive-grasp`, which learns the share of its random greedy orders. Each earlier config keeps its `configId`. New: `INPUT_ORDER_STRATEGIES` and `REACTIVE_SHARES`. `WalkRestart` has the new value `reactive-grasp`, so a switch over it needs the new case.
+- edcbced: Three specs of `MEASURE_SPECS` get the unit words of the contract (roadmap item k221). The registry check of the contract refuses the old words.
+  
+  This release has breaking changes and raises the MINOR version, because a caller can read the unit text of a spec. Before 1.0.0, a break raises MINOR.
+  
+  - The unit of `pack.stability.mean` and `pack.stability.q95` is `W`. It was `container widths`. One `W` is the larger width of the two outputs, as before.
+  - The unit of `pack.deterministic` is `share`. It was `boolean`. Its range stays 0 to 1.
+  - The values of the measures do not change. The direction, the range, the minimum effect and the guard of each spec stay the same.
+  
+  - A caller that reads the old unit texts `container widths` or `boolean` from `MEASURE_SPECS` gets `W` or `share`.
+- edcbced: Each strategy, `packWith`, `packDefault`, `packFrames`, `pack` and `packFree` throw a `RangeError` for a number that they cannot use. The error names the field. Examples are a NaN width, a size below 0, an infinite position and an `aspect` of 0. Before, a NaN width of the container gave an output with each item in `overflow` and no error. A size of 0 stays legal in `pack` and `packFree`. A strategy refuses an item with no area with an `UnsupportedCell`. The version is a MINOR, because an input that gave an output now throws.
+- a3238ff: A sort order can have a rule: `area-desc:reverse`, `area-desc:tie-area` or `area-desc:reverse-tie-area`. `reverse` puts the smaller key first, and `tie-area` puts the larger area first for equal keys. `packSpace` has the optional stage `order-rule` for these rules, and each earlier config keeps its `configId`. New: `ORDER_RULES`, `orderParts` and the types `OrderRule`, `KeyedOrder`, `RuledOrder` and `OrderParts`. `ItemOrder` has the new part `RuledOrder`, so a switch over it needs the new case.
+- edcbced: The rectangle packers give other outputs for some inputs. This release has breaking changes, so its version is a MINOR.
+  
+  - `rows` and `shelf` compare a fit with the tolerance `EPS`. A box whose width fills the row exactly stays in its row.
+  - `rows` and `shelf` keep the open row of a fixed size when a box finds no place. A later box can go into that row, so the overflow is smaller.
+  - `skyline` finds the free place after an obstacle in a container with a free side. Before, the box went to the overflow.
+  - `select` and `portfolio` change with their members.
+  - Each strategy refuses an item whose width or height is not a finite number above 0, with `UnsupportedCell`. Before, `rows` placed such an item and four other strategies put it in the overflow.
+- edcbced: A push cascade clears each pair that it can clear, and a report tells what stays. This release has breaking changes, so its version is a MINOR.
+  
+  - A shove that goes under 0 or onto a fixed rectangle now takes the other direction or the other axis. Thus some drops give other positions.
+  - The new function `pushCascadeReport` gives a `PushReport`: the rectangles that moved, the pairs that still overlap and if the cascade stopped.
+  - A `maxShoves` that is not a finite number throws a `RangeError`.
+- edcbced: The option `samples` of the size search is a whole number from 2 to 512, and another value throws a `RangeError`. This release has breaking changes, so its version is a MINOR, because a value of 1 or a fraction gave a result before. With `Infinity`, the search did not end. With `NaN`, it packed nothing and gave no error.
+- edcbced: An empty row in a polygon container steps down to the first top edge where the item fits. Before, it stepped only from corner to corner of the polygon. In a triangle with slanted sides, `rows` and `shelf` put 4 of 20 items. Now they put all 20. The method `nextY` of `FreeSpace` gives these edges. The version is a MINOR, because the positions in a polygon change.
+- edcbced: The strategies `bottom-left`, `best-fit` and `masonry` take a container with each shape. The layouts in a rectangle stay the same. The other column layouts, for example `masonryDifferencing`, now refuse a shape with a `RangeError`. Before, they put a box on a hole.
+- edcbced: Four shelf fits of the literature (roadmap item k211). The option `fit` of `packShelf` and of the strategy `shelf` gets the values `best-width`, `worst-width`, `best-area` and `worst-area`.
+  
+  This release has breaking changes and raises the MINOR version. The exported type `ShelfFit` gets 4 values, and the draws of `packSpace` change. Before 1.0.0, a break raises MINOR.
+  
+  - The fit `best-width` of Berkey 1987, and the fits `worst-width`, `best-area` and `worst-area` of Jylänki 2010.
+  - Each of the 4 fits compares each place on each shelf: the floor after the last box, and the strip above a shorter box. A tie goes to the first place, from the top shelf.
+  - The free width of a floor place is the width from the box to the right edge. The free area is the area of the place less the area of the box.
+  - The catalog rows `shelf-bfdh`, `shelf-wfdh`, `shelf-baf` and `shelf-waf` are implemented.
+  
+  - The type `ShelfFit` and the constant `SHELF_FITS` have 7 values, not 3. A `switch` over `ShelfFit` with no default case does not compile.
+  - `packSpace` has 72 more base configs with 3 levels, and 24 more with 1 level. The meta count with 3 levels goes above `10n ** 21n`.
+  - The uniform draws of `packSpace` give other configs.
+  
+  - The default `shelf` has no `fit`, and its output does not change. The fits `next`, `first` and `best` do not change.
+- edcbced: The function `refineWith` gives one refinement pass (`relax`, `relax-pull`, `force` or `overlap-min`) to a finished layout. The new optional stage `refine` of `packSpace` gives the same passes to the standalone placements. A config without the stage keeps its id.
+- edcbced: The strategy `treemap` has the methods `hilbert` and `moore`. They put the items in the input order along a curve. The type `TreemapMethod` has two new members, so an exhaustive `switch` over it needs two new cases. The old methods keep their outputs.
+- edcbced: The orders `height-width-desc`, `long-short-desc` and `short-long-desc` have two keys: the second key orders the items with an equal first key. The order `area-bins` puts the items into bins by their area. The union `SortOrder` has three new members and `ItemOrder` has the new part `BinOrder`, so a switch over them needs the new cases. The new functions are `orderIndexes` and `areaBins`.
+
+### Patch Changes
+
+- edcbced: `packAssigned` packs the parts of a split with an assignment of the items: `readingGreedy`, `binAssignment` or `orderFlow`, which keeps the reading order between the parts.
+- edcbced: `changeFrames` gives the frames of a change in three stages: boxes leave, boxes move, boxes enter. `mentalMap` tells how much of the order, the near neighbors and the touching pairs of an old layout a new layout keeps.
+- e99b69e: New `CollisionEngine` with `collisionShape`, `shapesOverlap` and `convexParts`: overlap tests and slides of placed shapes on a tree of cells. New option `settle` of `packRasterNofit` and `packNearRects`: it moves each shape to the real touch after the search. The default is off, so no output changes.
+- edcbced: `compactUp` and `compactLeft` take a container with a shape. A box stops at the outline, at a hole and at the outline of an obstacle.
+- edcbced: The stage `compact` of `packSpace` and the strategy `compact` of the registry (roadmap item k213, slice 2). After the other stages, the stage moves each free box up, left, or left and then up.
+  
+  This release raises the PATCH version. Before 1.0.0, a feature raises PATCH. Each old config of `packSpace` keeps its `configId`, because the new stage is optional.
+  
+  - The optional stage `compact` of `packSpace`, with the options `up`, `left` and `left-up`. A config without the stage packs as before.
+  - The strategy `compact`. It packs with the inner strategy of its option `strategy`, then it compacts in its option `direction`. Its option `sortOrder` gives the order of the inner strategy, so a search over orders takes a member with the stage.
+  - The function `compactWith`, the type `CompactDirection`, the list `COMPACT_DIRECTIONS` and the trace stage `COMPACT_STAGE` with the measure `move.compact`: the count of the boxes that moved.
+  - The type `CompactStrategyOptions`, the named configs `compact` and `compact-maxrects-bl`, and the bench entry `compact-maxrects-bl`.
+  - `configOfStrategy("compact", options)` gives the point of the inner strategy with the stage `compact`.
+  - The output row, the output fingerprint and the catalog entry of `compact`.
+  - The strategy takes each container shape that its inner strategy takes.
+  
+  - A member of `portfolio`, `cell-portfolio`, `select`, `restarts` and the other composites can have the stage `compact`. Thus the counts of `spaceSize` and of the sampler grow near 4 times for each member.
+- edcbced: Three strip packers that choose a place at a corner of the placed items: `cornerPoints`, `extremePoints` and `skylineScore`. The strategies `corner-points`, `extreme-points` and `skyline-score` wrap them, and `packSpace` has a placement for each one. No default changes.
+- edcbced: A spec of `corpus` has the optional field `knobs`: a margin and a gap over each input. The type `CorpusKnobs` is new.
+- d1cf462: A spec of `corpus` has the optional field `mode`. With `online`, the items arrive one at a time in the order of the file. The function `cellOfSpec` is new, and it gives the cell of a spec.
+- edcbced: `dynamicStep` and `dynamicPack` pack boxes that come and go: a new box takes the lowest free place, and no box moves while it stays.
+- edcbced: The binary search on the height ends for each `precision` above 0. The level packers refuse a strip or a ratio that a float cannot count, with a `RangeError`. Before, these calls did not end.
+- edcbced: A place score for `packMaxRects` that genetic programming found: `evolvedTreeScore`. The option `score` takes it. No default changes.
+- a3238ff: The function `exactNest` gives the least height of a strip for few polygons on a grid of dots (roadmap item k104).
+  
+  This release raises the PATCH version. Before 1.0.0, a feature raises PATCH.
+  
+  - The model is the dotted-board model of Toledo 2013. No-fit polygons give the dots that conflict, and a branch and bound solves the model.
+  - The result has a `status`, a `proof`, a lower bound and the count of the nodes. The node limit is the only limit.
+  - `exactNestRefusal` gives the reason for each input that the function refuses.
+  - The exports `EXACT_NEST_MAX_COLUMNS`, `EXACT_NEST_MAX_ITEMS`, `EXACT_NEST_NODE_LIMIT` and `EXACT_NEST_STAGE`, and the types `ExactNestOptions` and `ExactNestResult`.
+  - No strategy uses the function, and no other output changes.
+- edcbced: A packer for boxes of one size with turns: `packFiveBlock`, with the five blocks of Birgin 2010. The strategy `five-block` wraps it, and `packSpace` has a placement for it. No default changes.
+- edcbced: `flexWrapGrow` packs a strip into rows in the reading order and lets the boxes with a `resize` take the free width of their row, as `flex-grow` does in CSS.
+- edcbced: The function `flexWrap` packs a strip into rows, as a flex container with `flex-wrap: wrap` and no grow (roadmap item k28). The rules of `justify` put the space that is left in each row. The rules of `align` put each box in the height of its row.
+  
+  This release raises the PATCH version. Before 1.0.0, a feature raises PATCH.
+  
+  - The function `flexWrap`, with the options `justify` (`start`, `center`, `end`, `between`, `around`, `evenly`) and `align` (`start`, `center`, `end`).
+  - The function `flexWrapRefusal`, the lists `FLEX_JUSTIFY` and `FLEX_ALIGN`, and the types `FlexJustify`, `FlexAlign`, `FlexWrapOptions` and `FlexWrapResult`.
+- edcbced: `aspectFit` and the strategy `aspect-fit` take a strategy that packs only a strip, so `beam`, `sleator`, `relax`, `force`, `overlap-min` and the others pack a free area and a free aspect. `packWith("aspect-fit", …)` also finds a standalone strategy. This change is PATCH (before 1.0.0, a feature), because each input that packed before keeps its output.
+- edcbced: A global placement for large strips with links: `packGlobalPlace` spreads all boxes with the energy method of Lu 2015 and then removes the overlaps. The strategy `global-place` wraps it, and `packSpace` has a placement for it. No default changes.
+- edcbced: `packComponents` puts the connected parts of a drawn graph together, as polyominoes on a grid or as bounding boxes. `componentsOf` gives the parts.
+- edcbced: The adaptive grid layout of Jacobs 2003 (roadmap item k28). The function is standalone. No strategy and no default uses it.
+  
+  This release raises the PATCH version: a new function. Before 1.0.0, a feature raises PATCH.
+  
+  - The function `gridTemplateLayout`. It cuts a strip into pages, and gives each page a template of grid cells. A dynamic program chooses the templates, with the least sum of the costs of the pages.
+  - The function `gridTemplateRefusal` gives the reason that `gridTemplateLayout` refuses an input.
+  - The default style `GRID_TEMPLATES`: 10 templates on a grid of 6 by 6 tracks.
+  - The types `GridCell`, `GridTemplate`, `GridTemplateOptions`, `GridPage` and `GridTemplateResult`.
+- edcbced: `packGroups` packs boxes in nested groups: each group packs its boxes first, and its frame holds no other box.
+- edcbced: `canonicalJson` calls `@mark1russell7/rigor-generators`, with the same values. An `undefined` in an array gives `null`.
+- edcbced: `insertionPack` packs a strip with a layout tree and keeps the tree after a change, so the boxes move little.
+- edcbced: The masonry layouts, the CSS grid flows, `treemapPack` and `treemapVoronoiPack` read the `inset` of the container. Before, they put the boxes on the inset. `flexWrap` and `justifiedRows` refuse an inset.
+- e99b69e: An item can have an `anchor`, and `checkHard` counts the hard rule `anchor-kept`.
+  
+  - `AnchoredItem` is an `Item` with an `anchor`: a side, and `at` or `offset`.
+  - `packSideAnchors(input)` and the strategy `side-anchors` read the anchors of the items. A list of anchors takes their place.
+  - `checkHard` gives `anchor-kept` only for an input with an anchor. The counts of each other input do not change.
+- edcbced: The generator `itemLaw` gives the items of one input one area law, one aspect law and one assortment. The corpus `pack-laws-v1` holds a spec for each cell of the law pairs, and it covers 81 of the 87 pairs. The version is a PATCH, because before 1.0.0 a new feature raises PATCH.
+- edcbced: The justified rows of the catalog (roadmap item k28). Each row is scaled to the width of the strip, and each box keeps its ratio. A box scales only in the bounds of its `resize`.
+  
+  This release raises the PATCH version, because it adds exports and changes no export. Before 1.0.0, a new feature raises PATCH.
+  
+  - The function `justifiedRows` with the methods `greedy`, `linear-partition` and `line-break`, and the option `targetHeight`. A placement has `w` and `h` when its box has a new size.
+  - The function `justifiedRowsRefusal`, the list `JUSTIFIED_METHODS`, and the types `JustifiedMethod`, `JustifiedRowsOptions` and `JustifiedRowsResult`.
+  - `@mark1russell7/rigor-statistics` is now a dependency, because the target height takes its `median`. The other strategies give the same layouts.
+- edcbced: `placeLabels` and `fourPlaceLabels` put the labels of points. `wordSpiral` packs a word cloud along a spiral. `uiGrid` gives the best grid layout of a small interface, and `uiGridProgram` writes its integer program.
+- edcbced: New function `packLearnedOrder` and the strategy `learned-order`. A small pointer network gives the order of the boxes of a strip, and `maxrects` with the rule `bl` places them. The lowest of 16 orders wins. On strips of 60 items or fewer it is lower than the best of the 11 sort orders, and on larger strips it is higher. No default uses it, and each old output stays the same.
+- edcbced: The composite strategy `walk` is one walk over the orders of the items, with a move and an acceptance rule (roadmap item k212).
+  
+  This release raises the PATCH version. Before 1.0.0, a feature raises PATCH.
+  
+  - The strategy `walk` of the family `order-search`, with the options `accept`, `move`, `band` and `history`. Its output is not worse than the member output by the key of `restarts`.
+  - The acceptance rules `climb` (Hopper 2001), `threshold` (Dueck 1990), `record` (Dueck 1993) and `late` (Burke 2017). The moves `swap`, `insert`, `reverse` and `mixed`.
+  - The exports `walkStrategy`, `WALK_STAGE`, `WALK_ACCEPTS`, `WALK_MOVES` and the types `WalkAccept`, `WalkMove` and `WalkStrategyOptions`.
+  - The options `climb`, `threshold`, `record` and `late` of the stage `combine` of `packSpace`, each one an operator of `packOperators`. The named configs `walk` and the 4 entries `climb-maxrects-bl-k16`, `threshold-maxrects-bl-k16`, `record-maxrects-bl-k16` and `late-maxrects-bl-k16`.
+  - The catalog rows `search-threshold-order`, `search-record-order` and `search-late-order`. The row `search-naive-evolution` is implemented.
+  - The catalog check examines the params of each walk option against the declarations of `walk`.
+- edcbced: `maxrects` cuts its free rectangles in place, with no new list for each box. The outputs are the same, and a pack takes less time.
+- edcbced: A second place score for `packMaxRects`, from programs that a language model wrote: `evolvedProgramScore`. `packMaxRectsEvolved` packs a strip with this score or with `evolvedTreeScore`. The strategy `maxrects-evolved` wraps it, and `packSpace` has a placement for it. No default changes.
+- edcbced: A new option `keep` of `packNearRects` and of the strategy `near-rects`. The value `best` packs the groups of each round with 4 rules of `maxrects` and gives the shortest layout, so it is never longer than `bbox`. The default `last` keeps each old output. The constant `NEAR_RECTS_RULES` has the 4 rules.
+- e99b69e: New `noFit` and `insideNoFit`: the no-fit polygon of two shapes by Minkowski sums of their convex parts, with holes, and with the segments and the single places of an exact fit.
+- e99b69e: The npm build has one file for each module, and the source has no import cycle. A bundler now drops each strategy that a consumer of the root import does not use: `maxrects` alone is 11.8 kB gzip, and it was 91.3 kB.
+- edcbced: The function `boxesOf` is a public export. It gives the placed boxes of an output, in the order of the items. The compare page uses it for the spacing of a layout.
+  
+  This release raises the PATCH version. Before 1.0.0, a feature raises PATCH.
+  
+  - The export `boxesOf` of the measures. The function and its output do not change.
+  
+  - The strategies, their fingerprints and `packSpace` do not change.
+- edcbced: `packMovable` packs around movable obstacles and moves an obstacle when the layout gets less high by more than the cost of the move.
+- edcbced: The generator `obstacleWalk` gives chains of inputs, where each step moves one obstacle. The corpus `pack-obstacle-v1` uses it for the stability measures.
+- e99b69e: `checkHard` counts each output id that breaks the rule of the ids in `complete`: an id with two placements, an unknown id, or an id with a placement that is also in `overflow`. `toRects` and `frameOfOutput` use the first placement of an id, as `checkHard` does.
+- edcbced: The hash of an input and of an output uses `sha256Hex` of `@mark1russell7/rigor-generators`. The package has no second table of the constants, so the entry `/strategy-catalog` is 1.4 KB smaller. Each hash keeps its value.
+- e99b69e: The overflow tells why each item has no place.
+  
+  - `packWith`, `packFrames` and `packDefault` give `PackOutput.overflowReasons`: `too-large` or `no-place` for each item of `overflow`.
+  - `overflowReasons(input, output)` gives the same list for another output.
+  - The new option `tooLarge` of `pack()` is a set. With `fixedWidth`, it gets each rectangle that is wider than the width.
+  - The placements, the overflow and the fingerprints do not change.
+- edcbced: The function `partMeasures` gives the measures of a layout around obstacles: `pack.part.fill`, `pack.slivers` and `pack.order.partBreaks`. It also gives the fill of each part of the free space. `MEASURE_SPECS` has the 3 new ids.
+- edcbced: New functions `phiFunction` and `packPhi`, and the strategy `phi-nlp`. `phiFunction` gives the phi-function of two shapes: above 0 when they are apart, 0 when they touch and below 0 when they overlap. `packPhi` packs rectangles, polygons and circles on a strip or in a fixed size: it lowers the height as a nonlinear program from many starts. No default uses them, and each old output stays the same.
+- 00f67d1: The physical family as operators of `packSpace`. This release raises the PATCH version: before 1.0.0, a feature raises PATCH.
+  
+  - The stage `refine` and `refineWith` have six new passes: `spring`, `repulsion`, `stress`, `prism`, `vpsc` and `force-scan`. They go with each placement of rectangles, so a hybrid of a packer and a pass is a config and has no name of its own.
+  - The stage `compact`, `compactWith` and the strategy `compact` have two new directions. With `linked`, a linked pair does not get farther apart. `exact` compacts the two axes at once, up to 14 boxes.
+  - The new exports are `MECHANICS`, `Mechanic`, `COMPOSITE_REFINERS`, `EXACT_COMPACT_MAX_BOXES` and `EXACT_COMPACT_NODES`.
+  - Each old config keeps its `configId` and its layout. The counts of `spaceSize` and of the sampler grow, because a config of rectangles has more forms.
+- edcbced: `raggedBreaks` packs a strip into rows in the reading order with the least sum of the squared free widths, the line breaking of Knuth and Plass for boxes.
+- edcbced: `rankMaxRects` packs a strip with max-rects and puts the wrong pairs of the reading order into the score of a place.
+- edcbced: The strategy `raster-nofit` finds the first free place of a box with fewer checks (roadmap item k223). Each output stays the same.
+  
+  This release raises the PATCH version. Before 1.0.0, a fix raises PATCH.
+  
+  - The search of `raster-nofit` tried each column of a row. A slow input of the bench came to the time limit of its job. The search skips each column where a span of the box is on the same blocked cell. On 120 inputs of `pack-classes-v1` with 3 trials, the checks went from 134,964,574 to 12,004,285, and each output hash stayed the same.
+- e570be9: Each field of the main results has a doc comment. Examples are `LayoutMeasures`, `ChangeMeasures`, `Cell`, `CutPiece` and `AnchorStability`. The type files carry the comments, so an editor and a tool description show them. No type and no value changes.
+- edcbced: `rowsStack` packs rows in the reading order with an even right edge, and puts a box under a low box of its row. Each box still reads before the next one.
+- edcbced: A script fits the decision table of the strategy `select` from the bench records, and a test holds the committed table to its training records. The table and each layout stay the same.
+- 00f67d1: New packers for circles, polygons and small changes. This release raises the PATCH version: before 1.0.0, a feature raises PATCH.
+  
+  - The strategy `front-chain` packs circles into a circle with no search, free or of a fixed size (Wang 2006). `enclosingCircle` gives the smallest circle around circles, and `circleTreemap` gives nested circles for a tree.
+  - The strategy `polygon-blf` puts each polygon at its lowest free place, with exact no-fit polygons and a search over the order (Burke 2006).
+  - The strategy `polygon-gls` makes the strip shorter and removes the overlaps with guided weights (Umetani 2009, Gardeyn 2025). `noFitDepth` gives the depth of an overlap of two shapes.
+  - The strategy `legalize` keeps an earlier layout: `legalizeNear` puts each box at the free place nearest to its old place, around obstacles and locked items. `nearestPlace` gives that place for one box.
+  - `legalizeRows` accepts a gap and margins.
+  - Three more splits of the free space around obstacles: `maximalRects`, `slabs` and `gridCells`. `SPLITS` has the five splits in a fixed order.
+  - Each old config keeps its `configId` and its layout.
+- edcbced: `shelfHarmonic` packs a strip online with one open shelf for each class of height and width, the harmonic shelf of Csirik.
+- edcbced: `shelfLookahead` packs rows near the reading order: a row can leave a few boxes for a later row when that gives a fuller row.
+- edcbced: `packSideAnchors` puts an anchored item into the overflow when its place is out of the container. Before, a part of the item was out of the container.
+- edcbced: `spatialShelf` packs a strip into rows that follow a given place of each box: from the top by `y`, and in each row by `x`.
+- edcbced: `stableMoves` packs a changed input with a search over the orders of the boxes, for the best mix of the area and the movement.
+- edcbced: `reverseFit` and `steinbergStrip` pack a strip with a proved bound of two times the optimum. `steinbergHeight` gives the least height that the theorem of Steinberg accepts.
+- edcbced: The function `treemapNmap` of roadmap item k27 is the Nmap treemap of Duarte 2014. Each item has a weight and a given point, and near items get near cells.
+  
+  This release raises the PATCH version. Before 1.0.0, a feature raises PATCH.
+  
+  - The function `treemapNmap`, the constant `NMAP_METHODS` and the types `NmapItem`, `NmapMethod` and `NmapOptions`.
+  - The method `equal-weight` cuts across the longer side, and it splits the items into two parts with the most equal weights.
+  - The method `alternate-cut` changes the direction of the cut at each level, and it splits the items by count.
+  - Each cut sorts the items by the axis of the cut. A scale of each part moves its points into its rectangle.
+  - On 100 made-up lists of 60 items, the share of the 5 nearest items that stay near is 0.500 and 0.506. Squarified gives 0.083, and strip in the order of `x` gives 0.240.
+  - The catalog row `treemap-nmap` is implemented. The rules come from the port nmap.js of the paper.
+  
+  - The strategies, their fingerprints and `packSpace` do not change. `treemapNmap` is not a strategy.
+- edcbced: The function `treemapQuantum` of roadmap item k27 lays out groups of elements of one size, for example pictures. Each cell holds a grid of whole elements, and all the cells share one grid.
+  
+  This release raises the PATCH version. Before 1.0.0, a feature raises PATCH.
+  
+  - The function `treemapQuantum`, the quantum strip treemap of section 3.1 of Bederson, Shneiderman and Wattenberg 2002. The option `elementAspect` sets the shape of one element.
+  - The test of figure 12 of the paper: the groups 3, 20, 20 and 1 in a square give the strips of the steps.
+  - On 300 made-up inputs, the cells hold whole elements on one grid. They do not overlap, and they fit in the frame.
+  - Wide elements in a wide box give the same grid as square elements in a square box, as section 3.2.1 tells.
+  - The bench `bench/treemap-literature.ts` gets the section "Quantum strip against strip" with the trials of figures 13 and 14.
+  
+  Section 3.3 of the paper tells that the quantum treemaps give a better mean aspect than the treemaps with no quanta. The steps as written give a worse mean aspect. The table has 100 trials of 100 groups in a square, with the 95 % interval over the trials.
+  
+  | Counts | `treemapQuantum` | `treemapStrip` | Lone groups per trial | Aspect of the other groups |
+  |---|---|---|---|---|
+  | 1 to 10 | 6.33 [6.14, 6.54] | 2.22 [2.05, 2.45] | 9.45 | 4.49 |
+  | 1 to 100 | 6.16 [5.88, 6.42] | 2.95 [2.65, 3.35] | 4.90 | 2.66 |
+  | 1 to 1000 | 6.50 [5.94, 7.10] | 3.28 [2.94, 3.79] | 1.83 | 2.42 |
+  
+  The cause is a lone group. Step 3 rounds up the height of a strip, so a small group that starts a strip gets 1 row. Its aspect is its count, so the next group makes the mean aspect higher and the strip closes. Step 6 then gives the lone group the width of the widest strip. With counts up to 100 or more, the other groups get a better mean aspect than `treemapStrip`. The function keeps the steps of the paper.
+  
+  - The other treemaps, the strategies, their fingerprints and `packSpace` do not change.
+- edcbced: `treemapShelf` packs a container with no fixed side from the rows of a squarified treemap, and keeps the size of each box.
+- edcbced: The functions `treemapOrdered` and `treemapSpatial` of roadmap item k27 are the ordered squarified treemap and the spatial treemap of Wood and Dykes 2008. They put each cell near a place: a place in the order of the list, or a point of the node.
+  
+  This release raises the PATCH version. Before 1.0.0, a feature raises PATCH.
+  
+  - The function `treemapOrdered`. The nodes get evenly spaced places in the order of the list, from the corner of the frame. Each row of the squarified treemap takes the free node nearest to a moving position.
+  - The function `treemapSpatial` and the type `SpatialNode`. An affine map with no rotation takes the points of the nodes into the free space. Then the rows of `treemapOrdered` take the nearest nodes. The point of a branch is the weighted mean of the points of its children, or the point that it gives.
+  - The two functions are in the tests of each treemap method. The cells stay in the frame and do not overlap. Each area is in proportion to its weight.
+  - The bench `bench/treemap-spatial.ts` compares the two functions with Tables 1 to 3 of the paper. The report of `bench/treemap-literature.ts` includes its section.
+  
+  With 1,000 trials in a square of side 100, the 27 published values of Tables 1 to 3 are in the bands of the report. The table gives the rows of the two new functions, as measured and published.
+  
+  | Table | Function | Aspect | Readability | Distance correlation | dispDIST | dispANG |
+  |---|---|---|---|---|---|---|
+  | 1, equal sizes | `treemapOrdered` | 1.00 and 1.00 | 0.06 and 0.02 | 0.96 and 0.97 | | |
+  | 2, log-normal sizes | `treemapOrdered` | 1.29 and 1.28 | 0.06 and 0.05 | 0.87 and 0.86 | | |
+  | 3, Gaussian points | `treemapSpatial` | 2.66 and 2.66 | | | 0.21 and 0.21 | 23.5 and 24.3 |
+  
+  The paper does not give the frame of the tables. A frame of aspect 2, as in figure 5, puts slice and dice and strip out of the bands. Thus the bench uses a square.
+  
+  Figure 2 of the paper gives the readability 0.125 for 16 equal nodes in a square. `treemapOrdered` gives 0.1875, because 1 of the 14 steps of the path does not turn. The figure does not give the cells, thus the cause is not known.
+  
+  - The other treemaps, the strategies, their fingerprints and `packSpace` do not change.
+- edcbced: The function `treemapSplit` of roadmap item k27 is the split treemap. Each step cuts the ordered items into two parts with the most equal weights.
+  
+  This release raises the PATCH version. Before 1.0.0, a feature raises PATCH.
+  
+  - The function `treemapSplit`. The frame gets a cut across its longer side, and the first part goes to the left or to the top. Thus the cells keep the input order.
+  - Each step finds its cut with a binary search over the sums of the weights. The cost is `O(n log n)`, and a stack replaces the recursion.
+  - On 200 made-up lists of 50 items, the mean aspect is 2.192. Pivot by split size gives 2.517, strip gives 2.630, and squarified, with no order, gives 1.227.
+  - The catalog row `treemap-split` is implemented. Its source stays unverified.
+  
+  - The strategies, their fingerprints and `packSpace` do not change. `treemapSplit` is not a method of the strategy `treemap`.
+- edcbced: The Voronoi treemap of Nocaj and Brandes 2012 (roadmap item k27). The functions are standalone. No strategy and no default uses them.
+  
+  This release raises the PATCH version: new functions. Before 1.0.0, a feature raises PATCH.
+  
+  - The function `treemapVoronoi`: Algorithms 1 and 2 of Nocaj 2012. It cuts a convex region into one convex cell for each leaf of a list or a tree. Each level of the tree moves its sites and changes their weights until the area error goes below the threshold.
+  - The function `treemapVoronoiPack`. It puts each box at the centroid of its cell, and scales the cells until each box fits in its cell.
+  - The type `TreemapVoronoiOptions` (`seed`, `maxIterations`, `threshold`), the defaults `TREEMAP_VORONOI_DEFAULTS` and the type `VoronoiCell`.
+  - The bench `bench/treemap-literature.ts` gives the area error in the setting of Figure 7 of the paper.
+- edcbced: The new function `exactStripTwoStep` gives the least height of a small strip with a second exact search. It chooses the x of each item first, and then the y. It accepts the inputs of `exactStrip` and gives the same claims, and it proves more inputs of 10 items with the same node limit. The layouts and the node counts of `exactStrip` do not change.
+- e99b69e: The output of `force` and `relax` tells when the layout comes from the member.
+  
+  - `PackOutput.fallback` is `{ from, to, reason }`: the chosen strategy, the strategy that gave the layout, and the reason.
+  - The reasons are `cap`, `start`, `no-layout` and `hard-breaks`.
+  - An output without `fallback` is the layout of the chosen strategy. The placements and the trace measures do not change.
+- a3238ff: The strategy `walk` gets restart rules: GRASP, iterated local search and variable neighborhood search over the orders (roadmap item k212).
+  
+  This release raises the PATCH version. Before 1.0.0, a feature raises PATCH.
+  
+  - The option `restart` of `walk`: `none` (the default), `grasp` (Feo 1995), `ils` (Lourenço 2003) and `vns` (Mladenović 1997). The options `patience`, `alpha` and `kicks` set the length of a round and the new start.
+  - The move `turn` of `walk` changes the turn of one item and keeps the order.
+  - The exports `WALK_RESTARTS` and the type `WalkRestart`.
+  - The options `grasp`, `ils` and `vns` of the stage `combine` of `packSpace`, each one an operator of `packOperators`. The named configs `grasp-maxrects-bl-k16`, `ils-maxrects-bl-k16` and `vns-maxrects-bl-k16`.
+  - Without `restart`, each output and each trace of `walk` stay the same.
+- edcbced: A packer for a free width and a free height: `packWidthReduction` makes a strip narrower step by step, with a seeded search at each width, after the idea of He 2015. The strategy `width-reduction` wraps it, and `packSpace` has a placement for it. No default changes.
+- 00f67d1: More packers behind the strategy interface. This release raises the PATCH version: before 1.0.0, a feature raises PATCH.
+  
+  - Fifteen functions of the package have a strategy, a placement of `packSpace` and an entry of the benchmark: `flex-wrap`, `flex-grow`, `justified-rows`, `ragged-breaks`, `rows-stack`, `shelf-harmonic`, `shelf-lookahead`, `rank-maxrects`, `reverse-fit`, `steinberg`, `insertion`, `grid-template`, `treemap-shelf`, `treemap-voronoi` and `word-spiral`.
+  - The strategy `masonry` has four new methods: `differencing`, `css-balance`, `grid-lanes` and `grid-sparse`.
+  - The new function `treemapJigsaw` gives a jigsaw map (Wattenberg 2005): each leaf gets a region of unit cells along a Hilbert curve.
+  - The option `sites` of `treemapVoronoi` and `treemapVoronoiPack` starts the cells at old places, so a small change of the weights moves the cells a small distance (Hahn 2014).
+  - Each old config keeps its `configId` and its layout.
+  - `justifiedRows` accepts a box as wide as the strip and a box of one size, also when the sums of a row round. Before, it refused such a box or threw an error.
+
 ## 0.20.0
 
 The release train changes the range of `@mark1russell7/collections`, `@mark1russell7/layout-contract`, `@mark1russell7/rigor-generators`, `@mark1russell7/strategy-space` to a version outside the old range. The public types name @mark1russell7/collections, @mark1russell7/layout-contract, @mark1russell7/rigor-generators, @mark1russell7/strategy-space, so its new version outside the old range can change them.
