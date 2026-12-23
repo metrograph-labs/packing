@@ -53,6 +53,7 @@ import {
   type SampledMeasure,
   type StrataMeasure,
 } from "./coverage.ts";
+import { medianOrZero } from "./median.ts";
 import { leftOutWord, skipRead, type LeftOutWord, type SkipRead } from "./skip-words.ts";
 import { NOT_RUN_JOB, NOT_RUN_SIZE, OVER_BUDGET } from "./budget.ts";
 import { NOT_RUN_BASE } from "./run.ts";
@@ -123,13 +124,6 @@ export function readJsonLines<T>(text: string): T[] {
   const out: T[] = [];
   for (const line of text.split("\n")) if (line.trim() !== "") out.push(JSON.parse(line) as T);
   return out;
-}
-
-/** This function gives the median of a list that is not empty. */
-function medianOf(values: readonly number[]): number {
-  const s = [...values].sort((x, y) => x - y);
-  const mid = s.length >> 1;
-  return s.length % 2 === 1 ? s[mid]! : (s[mid - 1]! + s[mid]!) / 2;
 }
 
 /** The verdict of one measure of one strategy against the baseline */
@@ -388,7 +382,7 @@ export function strategySnapshot(records: readonly SnapshotRecord[], options: St
       strategy: id,
       records: own.length,
       skipped: own.length - live.length,
-      msMedian: times.length === 0 ? null : sig(medianOf(times)),
+      msMedian: times.length === 0 ? null : sig(medianOrZero(times)),
       hardBreaks: live.reduce((s, r) => s + breaksOf(r), 0),
       verdicts,
       groups,

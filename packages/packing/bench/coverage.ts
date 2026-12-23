@@ -18,7 +18,9 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { corpus, corpusFamilies, packSpace, toPackInput, type CorpusSpec, type GeneratedInput, type PackInput } from "@mark1russell7/packing";
 import { canonicalConfig, configId, createFamilyRegistry, type StrategyConfig } from "@mark1russell7/layout-contract";
+import { mulberry32 } from "@mark1russell7/rigor-generators";
 import { inputFeatures } from "./input-features.ts";
+import { medianOrZero } from "./median.ts";
 import { basisLines, BESIDE_PRIOR, corporaPrior, DEFAULT_PRIOR, DEFAULT_TEMPER, familyKey, PRIOR_KINDS, priorBasis, priorWeights, SAMPLER_FAMILIES, type FamilyPrior, type PriorBasis, type PriorKind } from "./prior.ts";
 import { pairedArms, pairedLines, type PairedArms } from "./paired-arms.ts";
 import { determinismOf, gateLines, isClockRecord, type DeterminismCounts } from "./run.ts";
@@ -303,14 +305,6 @@ export interface TreeOptions {
 /** The default limits of the tree. */
 export const TREE_DEFAULTS: Required<TreeOptions> = Object.freeze({ maxDepth: 12, minLeaf: 3 });
 
-/** This function gives the median of some values. No value gives 0. */
-export function medianOf(values: ArrayLike<number>): number {
-  const v = Array.from(values).sort((a, b) => a - b);
-  if (v.length === 0) return 0;
-  const mid = v.length >> 1;
-  return v.length % 2 === 1 ? v[mid]! : (v[mid - 1]! + v[mid]!) / 2;
-}
-
 /** This function tells if a row goes to the side `yes` of a split. */
 const goesYes = (ordinal: boolean, split: number, level: number): boolean => (ordinal ? level <= split : level === split);
 
@@ -323,7 +317,7 @@ export function fitTree(table: FeatureTable, rows: readonly number[], options: T
   const { maxDepth, minLeaf } = { ...TREE_DEFAULTS, ...options };
   const { y, columns, features } = table;
   const grow = (idx: readonly number[], depth: number): TreeNode => {
-    const leaf = { value: medianOf(idx.map((i) => y[i]!)) };
+    const leaf = { value: medianOrZero(idx.map((i) => y[i]!)) };
     if (depth >= maxDepth || idx.length < 2 * minLeaf) return leaf;
     let sum = 0;
     let sq = 0;
@@ -437,18 +431,6 @@ export function wilson(k: number, n: number, z = Z95): Interval {
 }
 
 // ---- The folds and the indices ----
-
-/** This function gives a random number generator of 32 bits from a seed, with values from 0 to 1. */
-function mulberry32(seed: number): () => number {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 /** This function gives the fold of each unit: the units, sorted and then shuffled with the seed, go to the folds in turn. */
 export function foldsOf(units: Iterable<string>, folds: number, seed: number): Map<string, number> {
@@ -611,7 +593,7 @@ function errorStats(errors: readonly number[], tolerance: number): ErrorStats {
   const n = errors.length;
   if (n === 0) return { mae: 0, medianAe: 0, withinTolerance: 0 };
   const within = errors.filter((e) => e <= tolerance + 1e-12).length;
-  return { mae: r4(errors.reduce((s, e) => s + e, 0) / n), medianAe: r4(medianOf(errors)), withinTolerance: r4(within / n) };
+  return { mae: r4(errors.reduce((s, e) => s + e, 0) / n), medianAe: r4(medianOrZero(errors)), withinTolerance: r4(within / n) };
 }
 
 /** This function gives the finite value of a measure in a record, on its own scale, or `undefined`. */
@@ -722,7 +704,7 @@ export function coverage(records: readonly CoverageRecord[], manifest: CoverageM
       for (let i = 0; i < rows.length; i++) (unit[i] === k ? test : train).push(i);
       if (test.length === 0) continue;
       const fitted = fitTree(table, train, tree);
-      const median = medianOf(train.map((i) => table.y[i]!));
+      const median = medianOrZero(train.map((i) => table.y[i]!));
       for (const i of test) {
         pred[i] = train.length === 0 ? 0 : predictTree(fitted, table, i);
         base[i] = median;
@@ -977,7 +959,7 @@ function heldOut(grid: Grid, sampled: readonly SampledRecord[], options: Coverag
     const table = featureTable(rows.features, rows.y);
     const all = Array.from(table.y.keys());
     const fitted = fitTree(table, all, tree);
-    const median = medianOf(rows.gridY);
+    const median = medianOrZero(rows.gridY);
     const errors: number[] = [];
     const baseErrors: number[] = [];
     const at: number[] = [];

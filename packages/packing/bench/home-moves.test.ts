@@ -5,7 +5,9 @@ import * as generators from "@mark1russell7/rigor-generators";
 import * as statistics from "@mark1russell7/rigor-statistics";
 import { canonicalJson, mulberry32, quantile, round3 } from "../src/index.ts";
 import { wilson } from "./coverage.ts";
-import { bootstrapMedian } from "./promote.ts";
+import { medianOrZero } from "./median.ts";
+import { bootstrapMedian, signTestP } from "./promote.ts";
+import { sleatorCase } from "./sleator.ts";
 
 // The functions of this package that look like functions of a shared home. docs/BENCH.md "The home functions" has the list.
 // A test of the first group compares the function with the home, or with the local copy that the home replaced.
@@ -44,6 +46,27 @@ describe("a function with an equal in the home gives the values of the home", ()
     expect(canonicalJson({ b: 1.00049, a: [-0.0001, undefined], c: undefined })).toBe('{"a":[0,null],"b":1}');
   });
 
+  it("medianOrZero: 5,000 random lists, with ties and Infinity, and 0 for no value", () => {
+    const old = (values: readonly number[]): number => {
+      const v = [...values].sort((a, b) => a - b);
+      if (v.length === 0) return 0;
+      const mid = v.length >> 1;
+      return v.length % 2 === 1 ? v[mid]! : (v[mid - 1]! + v[mid]!) / 2;
+    };
+    const r = mulberry32(220);
+    const lists = Array.from({ length: 5000 }, () => Array.from({ length: Math.floor(r() * 30) }, () => (r() < 0.05 ? Infinity : r() < 0.3 ? Math.floor(r() * 5) : r() * 100)));
+    expect(lists.filter((values) => !Object.is(medianOrZero(values), old(values)))).toEqual([]);
+    expect(medianOrZero([])).toBe(0);
+  });
+
+  it("sleatorCase: the sizes of `int` are the sizes of the formula that it replaced", () => {
+    for (const [name, least, most] of [["narrow", 1, 50], ["mixed", 1, 200], ["wide", 67, 200]] as const) {
+      const r = mulberry32(5);
+      const old = Array.from({ length: 200 }, (_, i) => ({ id: `i${i}`, w: least + Math.floor(r() * (most - least + 1)), h: 1 + Math.floor(r() * 100) }));
+      expect(sleatorCase(name, 200, 5).items).toEqual(old);
+    }
+  });
+
   it("quantile stays for the weight of a page, and equals the home on 5,000 random lists with ties and Infinity", () => {
     const r = mulberry32(219);
     const different = Array.from({ length: 5000 }, () => {
@@ -70,6 +93,21 @@ describe("a function with an equal in the home gives the values of the home", ()
 });
 
 describe("the functions with another behavior than the function of the home", () => {
+  it("signTestP stays for the replay of a stored verdict: the verdicts of the home are the same, and the last digits of the p differ", () => {
+    const flips: string[] = [];
+    let lastDigits = 0;
+    for (let n = 0; n <= 200; n++) {
+      for (let better = 0; better <= n; better++) {
+        const own = signTestP(better, n - better);
+        const home = statistics.signTest(better, n - better);
+        if ([0.001, 0.01, 0.05, 0.1].some((level) => own < level !== home < level) || Math.abs(own - home) > 1e-12 * home) flips.push(`${better} of ${n}`);
+        if (own !== home) lastDigits += 1;
+      }
+    }
+    expect(flips).toEqual([]);
+    expect(lastDigits).toBeGreaterThan(0);
+  });
+
   it("bootstrapMedian keeps a run with the median Infinity, and the home leaves it out", () => {
     const ratios = [0.9, Infinity, Infinity];
     const own = bootstrapMedian(ratios, 500, 0.95, 7)!;

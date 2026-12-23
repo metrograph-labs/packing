@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { pack, Rect } from "@mark1russell7/packing";
+import { mulberry32 } from "@mark1russell7/rigor-generators";
 
 /** Helper: create a Rect with a given size */
 const rect = (w: number, h: number): Rect => {
@@ -121,15 +122,8 @@ describe("regressions (docs/REVIEW.md)", () => {
   });
 
   it("a gap fill in a gap fill stays in its region: each rect in the width, with no overlap", () => {
-    // mulberry32, so each case is the same at each run
-    const random = (seed: number) => () => {
-      seed = (seed + 0x6d2b79f5) | 0;
-      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
     for (let seed = 1; seed <= 400; seed++) {
-      const next = random(seed);
+      const next = mulberry32(seed);
       const width = 100 + Math.floor(next() * 300);
       const rects = Array.from({ length: 5 + Math.floor(next() * 40) }, () => rect(4 + Math.floor(next() * 70), 4 + Math.floor(next() * 50)));
       const outer = new Rect();

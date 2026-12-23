@@ -1,4 +1,5 @@
 import { boundsOf } from "@mark1russell7/layout-contract";
+import { mulberry32 } from "@mark1russell7/rigor-generators";
 import {
   cellOf,
   measure,
@@ -140,17 +141,8 @@ export interface Run {
   frame?: { shape?: Region; obstacles: { region: Region; dx: number; dy: number }[] };
 }
 
-/** This function gives a random generator with a seed (mulberry32). The same seed gives the same numbers. */
-export function random(seed: number): () => number {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+/** This function gives a random generator with a seed: `mulberry32` of the home. The same seed gives the same numbers. */
+export const random = mulberry32;
 
 /** This function gives a whole number from `min` to `max`, with a step. */
 function between(rng: () => number, min: number, max: number, step = 1): number {

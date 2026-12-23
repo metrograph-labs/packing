@@ -1175,7 +1175,7 @@ const breaksOf = (r: MeasuredRecord): number => Object.values(r.hard).reduce((su
 const num = (v: number | undefined): string => (v === undefined ? "-" : String(round3(v)));
 
 /** This function gives the median of a measure over records. Skipped records and records without the measure do not count. */
-function medianOf(records: readonly BenchRecord[], id: string): number | undefined {
+function medianOrZero(records: readonly BenchRecord[], id: string): number | undefined {
   const values = records
     .filter(isMeasured)
     .map((r) => (id === "ms" ? r.ms : r.measures[id]))
@@ -1204,7 +1204,7 @@ export function checkPrediction(p: BenchPrediction, records: readonly BenchRecor
     return { measured, met: compare(measured, p.op ?? ">=", p.expected) };
   }
   const match = records.filter((r) => isMeasured(r) && (p.strategy === undefined || r.strategy === p.strategy) && (p.set === undefined || r.set === p.set) && (p.input === undefined || r.input === p.input));
-  const measured = medianOf(match, p.measure);
+  const measured = medianOrZero(match, p.measure);
   if (measured === undefined) return {};
   const spec = MEASURE_SPECS[p.measure as MeasureId] as (typeof MEASURE_SPECS)[MeasureId] | undefined;
   const op = p.op ?? (spec?.direction === "higher" ? ">=" : "<=");
@@ -1319,7 +1319,7 @@ export function summaryMarkdown(run: BenchRun, records: readonly BenchRecord[], 
     const own = measured.filter((r) => r.strategy === id);
     const ms = own.map((r) => r.ms);
     lines.push(
-      `| ${id} | ${own.length} | ${skips.filter((r) => r.strategy === id).length} | ${run.errors.filter((e) => e.strategy === id).length} | ${own.reduce((sum, r) => sum + breaksOf(r), 0)} | ${own.filter((r) => !r.deterministic).length} | ${SUMMARY_MEASURES.map((m) => num(medianOf(own, m))).join(" | ")} | ${num(medianOf(own, "ms"))} | ${num(ms.length > 0 ? Math.max(...ms) : undefined)} | ${num(ms.reduce((a, b) => a + b, 0))} |`,
+      `| ${id} | ${own.length} | ${skips.filter((r) => r.strategy === id).length} | ${run.errors.filter((e) => e.strategy === id).length} | ${own.reduce((sum, r) => sum + breaksOf(r), 0)} | ${own.filter((r) => !r.deterministic).length} | ${SUMMARY_MEASURES.map((m) => num(medianOrZero(own, m))).join(" | ")} | ${num(medianOrZero(own, "ms"))} | ${num(ms.length > 0 ? Math.max(...ms) : undefined)} | ${num(ms.reduce((a, b) => a + b, 0))} |`,
     );
   }
 
@@ -1331,7 +1331,7 @@ export function summaryMarkdown(run: BenchRun, records: readonly BenchRecord[], 
     for (const family of families) {
       const rows = own.filter((r) => familyOf(r.input) === family);
       lines.push(
-        `| ${family} | ${rows.length} | ${rows.reduce((sum, r) => sum + breaksOf(r), 0)} | ${SUMMARY_MEASURES.map((m) => num(medianOf(rows, m))).join(" | ")} | ${num(medianOf(rows, "ms"))} | ${num(Math.max(...rows.map((r) => r.ms)))} |`,
+        `| ${family} | ${rows.length} | ${rows.reduce((sum, r) => sum + breaksOf(r), 0)} | ${SUMMARY_MEASURES.map((m) => num(medianOrZero(rows, m))).join(" | ")} | ${num(medianOrZero(rows, "ms"))} | ${num(Math.max(...rows.map((r) => r.ms)))} |`,
       );
     }
   }
