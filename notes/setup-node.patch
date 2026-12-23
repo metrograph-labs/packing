@@ -1,0 +1,552 @@
+diff --git a/.github/workflows/adversary.yml b/.github/workflows/adversary.yml
+index edf1137..0d86a61 100644
+--- a/.github/workflows/adversary.yml
++++ b/.github/workflows/adversary.yml
+@@ -84,7 +84,7 @@ jobs:
+         with:
+           persist-credentials: false
+       - uses: mark1russell7/template/.github/actions/setup-pnpm@88d867839b2a903ee8c988bdb51044a843fb070b # main
+-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
++      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+         with:
+           node-version: 26
+           cache: pnpm
+@@ -111,7 +111,7 @@ jobs:
+         with:
+           persist-credentials: false
+       - uses: mark1russell7/template/.github/actions/setup-pnpm@88d867839b2a903ee8c988bdb51044a843fb070b # main
+-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
++      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+         with:
+           node-version: 26
+           cache: pnpm
+diff --git a/.github/workflows/bench-smoke.yml b/.github/workflows/bench-smoke.yml
+index 58a61a4..f220095 100644
+--- a/.github/workflows/bench-smoke.yml
++++ b/.github/workflows/bench-smoke.yml
+@@ -23,7 +23,7 @@ jobs:
+         with:
+           persist-credentials: false
+       - uses: mark1russell7/template/.github/actions/setup-pnpm@88d867839b2a903ee8c988bdb51044a843fb070b # main
+-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
++      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+         with:
+           node-version: 26
+           cache: pnpm
+diff --git a/.github/workflows/bench.yml b/.github/workflows/bench.yml
+index 4ac8afb..694f899 100644
+--- a/.github/workflows/bench.yml
++++ b/.github/workflows/bench.yml
+@@ -125,7 +125,7 @@ jobs:
+           persist-credentials: false
+       # The shared action starts pnpm after its install, and tries once more on a failure (the screen job of run 47021948708).
+       - uses: mark1russell7/template/.github/actions/setup-pnpm@88d867839b2a903ee8c988bdb51044a843fb070b # main
+-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
++      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+         with:
+           node-version: 26
+           cache: pnpm
+@@ -209,7 +209,7 @@ jobs:
+           persist-credentials: false
+       # The shared action starts pnpm after its install, and tries once more on a failure (the screen job of run 47021948708).
+       - uses: mark1russell7/template/.github/actions/setup-pnpm@88d867839b2a903ee8c988bdb51044a843fb070b # main
+-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
++      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+         with:
+           node-version: 26
+           cache: pnpm
+@@ -270,7 +270,7 @@ jobs:
+           persist-credentials: false
+       # The shared action starts pnpm after its install, and tries once more on a failure (the screen job of run 47021948708).
+       - uses: mark1russell7/template/.github/actions/setup-pnpm@88d867839b2a903ee8c988bdb51044a843fb070b # main
+-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
++      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+         with:
+           node-version: 26
+           cache: pnpm
+diff --git a/.github/workflows/binary-height.yml b/.github/workflows/binary-height.yml
+index 975f2df..968f9da 100644
+--- a/.github/workflows/binary-height.yml
++++ b/.github/workflows/binary-height.yml
+@@ -39,7 +39,7 @@ jobs:
+         with:
+           persist-credentials: false
+       - uses: mark1russell7/template/.github/actions/setup-pnpm@88d867839b2a903ee8c988bdb51044a843fb070b # main
+-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
++      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+         with:
+           node-version: 26
+           cache: pnpm
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index 01014f9..10c7d00 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -101,7 +101,7 @@ jobs:
+         with:
+           persist-credentials: false
+       - uses: mark1russell7/template/.github/actions/setup-pnpm@88d867839b2a903ee8c988bdb51044a843fb070b # main
+-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
++      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+         with:
+           node-version: 26
+           cache: pnpm
+diff --git a/.github/workflows/circles.yml b/.github/workflows/circles.yml
+index a58b861..739ed0d 100644
+--- a/.github/workflows/circles.yml
++++ b/.github/workflows/circles.yml
+@@ -40,7 +40,7 @@ jobs:
+         with:
+           persist-credentials: false
+       - uses: mark1russell7/template/.github/actions/setup-pnpm@88d867839b2a903ee8c988bdb51044a843fb070b # main
+-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
++      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+         with:
+           node-version: 26
+           cache: pnpm
+diff --git a/.github/workflows/claims-time.yml b/.github/workflows/claims-time.yml
+index 5470762..5f0506b 100644
+--- a/.github/workflows/claims-time.yml
++++ b/.github/workflows/claims-time.yml
+@@ -54,7 +54,7 @@ jobs:
+         with:
+           persist-credentials: false
+       - uses: mark1russell7/template/.github/actions/setup-pnpm@88d867839b2a903ee8c988bdb51044a843fb070b # main
+-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
++      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+         with:
+           node-version: 26
+       - name: Install
+diff --git a/.github/workflows/coverage-method.yml b/.github/workflows/coverage-method.yml
+index 9985a1a..6825cc6 100644
+--- a/.github/workflows/coverage-method.yml
++++ b/.github/workflows/coverage-method.yml
+@@ -54,7 +54,7 @@ jobs:
+         with:
+           persist-credentials: false
+       - uses: mark1russell7/template/.github/actions/setup-pnpm@88d867839b2a903ee8c988bdb51044a843fb070b # main
+-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
++      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+         with:
+           node-version: 26
+           cache: pnpm
+diff --git a/.github/workflows/coverage-nightly.yml b/.github/workflows/coverage-nightly.yml
+index c4c67f5..06b3b6c 100644
+--- a/.github/workflows/coverage-nightly.yml
++++ b/.github/workflows/coverage-nightly.yml
+@@ -75,7 +75,7 @@ jobs:
+         with:
+           persist-credentials: false
+       - uses: mark1russell7/template/.github/actions/setup-pnpm@88d867839b2a903ee8c988bdb51044a843fb070b # main
+-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
++      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+         with:
+           node-version: 26
+           cache: pnpm
+@@ -116,7 +116,7 @@ jobs:
+         with:
+           persist-credentials: false
+       - uses: mark1russell7/template/.github/actions/setup-pnpm@88d867839b2a903ee8c988bdb51044a843fb070b # main
+-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
++      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+         with:
+           node-version: 26
+           cache: pnpm
+@@ -144,7 +144,7 @@ jobs:
+         with:
+           persist-credentials: false
+       - uses: mark1russell7/template/.github/actions/setup-pnpm@88d867839b2a903ee8c988bdb51044a843fb070b # main
+-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
++      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+         with:
+           node-version: 26
+           cache: pnpm
+@@ -182,7 +182,7 @@ jobs:
+         with:
+           persist-credentials: false
+       - uses: mark1russell7/template/.github/actions/setup-pnpm@88d867839b2a903ee8c988bdb51044a843fb070b # main
+-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
++      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+         with:
+           node-version: 26
+           cache: pnpm
+@@ -218,7 +218,7 @@ jobs:
+         with:
+           persist-credentials: false
+       - uses: mark1russell7/template/.github/actions/setup-pnpm@88d867839b2a903ee8c988bdb51044a843fb070b # main
+-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
++      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+         with:
+           node-version: 26
+           cache: pnpm
+diff --git a/.github/workflows/exact.yml b/.github/workflows/exact.yml
+index 6c17094..7bae824 100644
+--- a/.github/workflows/exact.yml
++++ b/.github/workflows/exact.yml
+@@ -45,7 +45,7 @@ jobs:
+         with:
+           persist-credentials: false
+       - uses: mark1russell7/template/.github/actions/setup-pnpm@88d867839b2a903ee8c988bdb51044a843fb070b # main
+-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
++      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+         with:
+           node-version: 26
+           cache: pnpm
+diff --git a/.github/workflows/global-place.yml b/.github/workflows/global-place.yml
+index af116b4..63acaeb 100644
+--- a/.github/workflows/global-place.yml
++++ b/.github/workflows/global-place.yml
+@@ -39,7 +39,7 @@ jobs:
+         with:
+           persist-credentials: false
+       - uses: mark1russell7/template/.github/actions/setup-pnpm@88d867839b2a903ee8c988bdb51044a843fb070b # main
+-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
++      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+         with:
+           node-version: 26
+           cache: pnpm
+diff --git a/.github/workflows/gp-score.yml b/.github/workflows/gp-score.yml
+index 0f6e405..4e74a05 100644
+--- a/.github/workflows/gp-score.yml
++++ b/.github/workflows/gp-score.yml
+@@ -44,7 +44,7 @@ jobs:
+         with:
+           persist-credentials: false
+       - uses: mark1russell7/template/.github/actions/setup-pnpm@88d867839b2a903ee8c988bdb51044a843fb070b # main
+-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
++      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+         with:
+           node-version: 26
+           cache: pnpm
+diff --git a/.github/workflows/halving.yml b/.github/workflows/halving.yml
+index fa2d921..6f664ed 100644
+--- a/.github/workflows/halving.yml
++++ b/.github/workflows/halving.yml
+@@ -47,7 +47,7 @@ jobs:
+         with:
+           persist-credentials: false
+       - uses: mark1russell7/template/.github/actions/setup-pnpm@88d867839b2a903ee8c988bdb51044a843fb070b # main
+-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
++      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+         with:
+           node-version: 26
+           cache: pnpm
+@@ -81,7 +81,7 @@ jobs:
+         with:
+           persist-credentials: false
+       - uses: mark1russell7/template/.github/actions/setup-pnpm@88d867839b2a903ee8c988bdb51044a843fb070b # main
+-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
++      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+         with:
+           node-version: 26
+           cache: pnpm
+@@ -111,7 +111,7 @@ jobs:
+         with:
+           persist-credentials: false
+       - uses: mark1russell7/template/.github/actions/setup-pnpm@88d867839b2a903ee8c988bdb51044a843fb070b # main
+-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
++      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+         with:
+           node-version: 26
+           cache: pnpm
+diff --git a/.github/workflows/near-rects.yml b/.github/workflows/near-rects.yml
+index 6c104c8..797154c 100644
+--- a/.github/workflows/near-rects.yml
++++ b/.github/workflows/near-rects.yml
+@@ -38,7 +38,7 @@ jobs:
+         with:
+           persist-credentials: false
+       - uses: mark1russell7/template/.github/actions/setup-pnpm@88d867839b2a903ee8c988bdb51044a843fb070b # main
+-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
++      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+         with:
+           node-version: 26
+           cache: pnpm
+diff --git a/.github/workflows/output-rows.yml b/.github/workflows/output-rows.yml
+index 08ed13a..1d84798 100644
+--- a/.github/workflows/output-rows.yml
++++ b/.github/workflows/output-rows.yml
+@@ -22,7 +22,7 @@ jobs:
+         with:
+           persist-credentials: false
+       - uses: mark1russell7/template/.github/actions/setup-pnpm@88d867839b2a903ee8c988bdb51044a843fb070b # main
+-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
++      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+         with:
+           node-version: 26
+           cache: pnpm
+@@ -77,7 +77,7 @@ jobs:
+         with:
+           persist-credentials: false
+       - uses: mark1russell7/template/.github/actions/setup-pnpm@88d867839b2a903ee8c988bdb51044a843fb070b # main
+-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
++      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+         with:
+           node-version: 26
+           cache: pnpm
+diff --git a/.github/workflows/paired-time.yml b/.github/workflows/paired-time.yml
+index 83d5b2c..d4db23a 100644
+--- a/.github/workflows/paired-time.yml
++++ b/.github/workflows/paired-time.yml
+@@ -89,7 +89,7 @@ jobs:
+         with:
+           persist-credentials: false
+       - uses: mark1russell7/template/.github/actions/setup-pnpm@88d867839b2a903ee8c988bdb51044a843fb070b # main
+-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
++      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+         with:
+           node-version: 26
+       - name: Install
+@@ -150,7 +150,7 @@ jobs:
+         with:
+           persist-credentials: false
+       - uses: mark1russell7/template/.github/actions/setup-pnpm@88d867839b2a903ee8c988bdb51044a843fb070b # main
+-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
++      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+         with:
+           node-version: 26
+       - name: Install
+@@ -208,7 +208,7 @@ jobs:
+         with:
+           persist-credentials: false
+       - uses: mark1russell7/template/.github/actions/setup-pnpm@88d867839b2a903ee8c988bdb51044a843fb070b # main
+-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
++      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+         with:
+           node-version: 26
+       - name: Install
+@@ -258,7 +258,7 @@ jobs:
+         with:
+           persist-credentials: false
+       - uses: mark1russell7/template/.github/actions/setup-pnpm@88d867839b2a903ee8c988bdb51044a843fb070b # main
+-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
++      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+         with:
+           node-version: 26
+       - name: Install
+diff --git a/.github/workflows/paired.yml b/.github/workflows/paired.yml
+index 2aa2dc6..13512ff 100644
+--- a/.github/workflows/paired.yml
++++ b/.github/workflows/paired.yml
+@@ -63,7 +63,7 @@ jobs:
+           path: arm-b
+           persist-credentials: false
+       - uses: mark1russell7/template/.github/actions/setup-pnpm@88d867839b2a903ee8c988bdb51044a843fb070b # main
+-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
++      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+         with:
+           node-version: 26
+       - name: Install the tool
+diff --git a/.github/workflows/portfolio-sets.yml b/.github/workflows/portfolio-sets.yml
+index 0c8e4d2..d8c4cc0 100644
+--- a/.github/workflows/portfolio-sets.yml
++++ b/.github/workflows/portfolio-sets.yml
+@@ -57,7 +57,7 @@ jobs:
+         with:
+           persist-credentials: false
+       - uses: mark1russell7/template/.github/actions/setup-pnpm@88d867839b2a903ee8c988bdb51044a843fb070b # main
+-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
++      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+         with:
+           node-version: 26
+           cache: pnpm
+diff --git a/.github/workflows/predicates.yml b/.github/workflows/predicates.yml
+index 8400777..3ef5a40 100644
+--- a/.github/workflows/predicates.yml
++++ b/.github/workflows/predicates.yml
+@@ -46,7 +46,7 @@ jobs:
+         with:
+           persist-credentials: false
+       - uses: mark1russell7/template/.github/actions/setup-pnpm@88d867839b2a903ee8c988bdb51044a843fb070b # main
+-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
++      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+         with:
+           node-version: 26
+           cache: pnpm
+@@ -88,7 +88,7 @@ jobs:
+         with:
+           persist-credentials: false
+       - uses: mark1russell7/template/.github/actions/setup-pnpm@88d867839b2a903ee8c988bdb51044a843fb070b # main
+-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
++      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+         with:
+           node-version: 26
+           cache: pnpm
+@@ -115,7 +115,7 @@ jobs:
+         with:
+           persist-credentials: false
+       - uses: mark1russell7/template/.github/actions/setup-pnpm@88d867839b2a903ee8c988bdb51044a843fb070b # main
+-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
++      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+         with:
+           node-version: 26
+           cache: pnpm
+diff --git a/.github/workflows/profile.yml b/.github/workflows/profile.yml
+index 57c6fc3..469a10c 100644
+--- a/.github/workflows/profile.yml
++++ b/.github/workflows/profile.yml
+@@ -58,7 +58,7 @@ jobs:
+         with:
+           persist-credentials: false
+       - uses: mark1russell7/template/.github/actions/setup-pnpm@88d867839b2a903ee8c988bdb51044a843fb070b # main
+-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
++      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+         with:
+           node-version: 26
+           cache: pnpm
+diff --git a/.github/workflows/promotion.yml b/.github/workflows/promotion.yml
+index d2bf6dd..94b5e82 100644
+--- a/.github/workflows/promotion.yml
++++ b/.github/workflows/promotion.yml
+@@ -111,7 +111,7 @@ jobs:
+         with:
+           persist-credentials: false
+       - uses: mark1russell7/template/.github/actions/setup-pnpm@88d867839b2a903ee8c988bdb51044a843fb070b # main
+-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
++      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+         with:
+           node-version: 26
+           cache: pnpm
+@@ -164,7 +164,7 @@ jobs:
+         with:
+           persist-credentials: false
+       - uses: mark1russell7/template/.github/actions/setup-pnpm@88d867839b2a903ee8c988bdb51044a843fb070b # main
+-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
++      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+         with:
+           node-version: 26
+           cache: pnpm
+diff --git a/.github/workflows/raster-nofit.yml b/.github/workflows/raster-nofit.yml
+index 09685b1..cf3bb8e 100644
+--- a/.github/workflows/raster-nofit.yml
++++ b/.github/workflows/raster-nofit.yml
+@@ -48,7 +48,7 @@ jobs:
+         with:
+           persist-credentials: false
+       - uses: mark1russell7/template/.github/actions/setup-pnpm@88d867839b2a903ee8c988bdb51044a843fb070b # main
+-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
++      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+         with:
+           node-version: 26
+           cache: pnpm
+diff --git a/.github/workflows/select-train.yml b/.github/workflows/select-train.yml
+index 80dd5b3..121db35 100644
+--- a/.github/workflows/select-train.yml
++++ b/.github/workflows/select-train.yml
+@@ -44,7 +44,7 @@ jobs:
+           persist-credentials: false
+       - uses: mark1russell7/template/.github/actions/setup-pnpm@88d867839b2a903ee8c988bdb51044a843fb070b # main
+       # No dependency cache, as in site-data.yml: this job reads the artifacts of other runs.
+-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
++      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+         with:
+           node-version: 26
+       - uses: mark1russell7/template/.github/actions/pnpm-install@88d867839b2a903ee8c988bdb51044a843fb070b # main
+diff --git a/.github/workflows/site-check.yml b/.github/workflows/site-check.yml
+index 41b6b1d..40ac090 100644
+--- a/.github/workflows/site-check.yml
++++ b/.github/workflows/site-check.yml
+@@ -32,7 +32,7 @@ jobs:
+           persist-credentials: false
+           fetch-depth: 2
+       - uses: mark1russell7/template/.github/actions/setup-pnpm@88d867839b2a903ee8c988bdb51044a843fb070b # main
+-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
++      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+         with:
+           node-version: 26
+           cache: pnpm
+diff --git a/.github/workflows/site-data.yml b/.github/workflows/site-data.yml
+index 138664c..02f23a1 100644
+--- a/.github/workflows/site-data.yml
++++ b/.github/workflows/site-data.yml
+@@ -62,7 +62,7 @@ jobs:
+       - uses: mark1russell7/template/.github/actions/setup-pnpm@88d867839b2a903ee8c988bdb51044a843fb070b # main
+       # This job has no dependency cache. It downloads the artifacts of other runs in the context of the default branch,
+       # and each branch reads a cache that this context writes. A clean install keeps a bad artifact out of each cache.
+-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
++      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+         with:
+           node-version: 26
+       - uses: mark1russell7/template/.github/actions/pnpm-install@88d867839b2a903ee8c988bdb51044a843fb070b # main
+diff --git a/.github/workflows/size-gate.yml b/.github/workflows/size-gate.yml
+index ba6614c..f821d66 100644
+--- a/.github/workflows/size-gate.yml
++++ b/.github/workflows/size-gate.yml
+@@ -22,7 +22,7 @@ jobs:
+         with:
+           persist-credentials: false
+       - uses: mark1russell7/template/.github/actions/setup-pnpm@88d867839b2a903ee8c988bdb51044a843fb070b # main
+-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
++      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+         with:
+           node-version: 26
+           cache: pnpm
+diff --git a/.github/workflows/skyline-equal.yml b/.github/workflows/skyline-equal.yml
+index 66fd42e..714f7a3 100644
+--- a/.github/workflows/skyline-equal.yml
++++ b/.github/workflows/skyline-equal.yml
+@@ -20,7 +20,7 @@ jobs:
+         with:
+           persist-credentials: false
+       - uses: mark1russell7/template/.github/actions/setup-pnpm@88d867839b2a903ee8c988bdb51044a843fb070b # main
+-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
++      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+         with:
+           node-version: 26
+           cache: pnpm
+diff --git a/.github/workflows/skyline-width.yml b/.github/workflows/skyline-width.yml
+index e8d5779..b7309b1 100644
+--- a/.github/workflows/skyline-width.yml
++++ b/.github/workflows/skyline-width.yml
+@@ -73,7 +73,7 @@ jobs:
+           ref: ${{ github.event.pull_request.base.sha }}
+           path: .base
+       - uses: mark1russell7/template/.github/actions/setup-pnpm@88d867839b2a903ee8c988bdb51044a843fb070b # main
+-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
++      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+         with:
+           node-version: 26
+           cache: pnpm
+@@ -121,7 +121,7 @@ jobs:
+           ref: ${{ github.event.pull_request.base.sha }}
+           path: .base
+       - uses: mark1russell7/template/.github/actions/setup-pnpm@88d867839b2a903ee8c988bdb51044a843fb070b # main
+-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
++      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+         with:
+           node-version: 26
+           cache: pnpm
+diff --git a/.github/workflows/time-gate.yml b/.github/workflows/time-gate.yml
+index 251fac8..1412e4b 100644
+--- a/.github/workflows/time-gate.yml
++++ b/.github/workflows/time-gate.yml
+@@ -85,7 +85,7 @@ jobs:
+         with:
+           persist-credentials: false
+       - uses: mark1russell7/template/.github/actions/setup-pnpm@88d867839b2a903ee8c988bdb51044a843fb070b # main
+-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
++      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+         with:
+           node-version: 26
+       - name: Install
+@@ -160,7 +160,7 @@ jobs:
+           persist-credentials: false
+       - uses: mark1russell7/template/.github/actions/setup-pnpm@88d867839b2a903ee8c988bdb51044a843fb070b # main
+         if: ${{ steps.first.outputs.verdict == 'cannot-decide' }}
+-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
++      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+         if: ${{ steps.first.outputs.verdict == 'cannot-decide' }}
+         with:
+           node-version: 26
+diff --git a/.github/workflows/treemap-literature.yml b/.github/workflows/treemap-literature.yml
+index 7c9b012..b0d29e3 100644
+--- a/.github/workflows/treemap-literature.yml
++++ b/.github/workflows/treemap-literature.yml
+@@ -36,7 +36,7 @@ jobs:
+         with:
+           persist-credentials: false
+       - uses: mark1russell7/template/.github/actions/setup-pnpm@88d867839b2a903ee8c988bdb51044a843fb070b # main
+-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
++      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+         with:
+           node-version: 26
+           cache: pnpm
