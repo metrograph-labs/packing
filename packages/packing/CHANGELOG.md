@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.21.1
+
+### Patch Changes
+
+- a1ae001: The package comes from a build with newer versions of the build tools. Its API does not change.
+
 ## 0.21.0
 
 ### Minor Changes
