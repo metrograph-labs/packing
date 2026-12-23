@@ -345,7 +345,7 @@ An operator of `packSpace` is one mechanism at one stage. A value of a param is 
 
 On 2026-12-22, 279 of 468 variants are distinct. 107 variants are the same as an operator, 61 have no read, and 21 repeat another variant. A variant that reads `same` does nothing on small probes. For example, `tabu.tenure` of 32 or 64 has no effect there.
 
-The script writes `packages/site/data/distinct-variants.json`, with the verdict of each variant. The job `rows` of `output-rows.yml` compares the file with a new read. A read takes approximately 3 minutes.
+The script writes `packages/site/data/distinct-variants.json`, with the verdict of each variant. The job `rows` of `output-rows.yml` compares the file with a new read. `bench/split-read.ts` reads the configs in up to 4 threads, and the count of threads does not change the file. A read takes approximately 1 minute on 4 cores.
 
 The base config of an operator is the first named config with its option. With no such config, it is the first named config that takes the option. Thus the stages `order-rule` and `local-search` have variants too.
 
@@ -398,7 +398,7 @@ node --no-warnings bench/param-response.ts            # Writes the file
 node --no-warnings bench/param-response.ts --check    # Compares the file with a new read
 ```
 
-A read takes approximately 3 minutes. The job `rows` of `output-rows.yml` starts the check.
+The script reads the operators in up to 4 threads, as `bench/variants.ts` does. A read takes approximately 1 minute on 4 cores. The job `rows` of `output-rows.yml` starts the check.
 
 ## The measures of the space
 

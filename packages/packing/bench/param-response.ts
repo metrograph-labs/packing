@@ -7,12 +7,14 @@
 
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { isMainThread } from "node:worker_threads";
 import { COMPACT_DIRECTIONS, packConfig, packSpace, WALK_ACCEPTS, WALK_RESTARTS } from "@mark1russell7/packing";
 import { mean } from "@mark1russell7/rigor-statistics";
 import { random } from "@mark1russell7/rigor-generators";
 import { canonicalConfig, checkConfig, configId, paramActive, paramLevels, type ParamValue, type SpaceParam, type StrategyConfig } from "@mark1russell7/strategy-space";
 import { firstOrderIndex } from "./coverage.ts";
 import { lossOf, screenInputs, type ScreenInput } from "./halving.ts";
+import { splitRead, type RowReader } from "./split-read.ts";
 import { CLOCK_PARAMS, operatorConfigs, variantProbes, withParams, type VariantConfig } from "./variants.ts";
 
 /** The schema of the output. */
@@ -286,10 +288,15 @@ export function responseInputs(): { corpus: ScreenInput[]; probes: ScreenInput[]
   return { corpus, probes: variantProbes().map((p) => ({ id: p.id, nodes: p.input.items.length, input: p.input, seed: DESIGN.seed })) };
 }
 
-/** This function gives the output for a list of operators and for `CHOICE_STRATEGIES`. */
-export function paramResponseFile(operators: readonly VariantConfig[] = operatorConfigs()): ParamResponseFile {
+/** This function gives the reader of the rows for `splitRead`: the response of each operator, then of each strategy of `CHOICE_STRATEGIES`. */
+export const rowReader: RowReader<OperatorResponse | undefined> = () => {
+  const operators = operatorConfigs();
   const { corpus, probes } = responseInputs();
-  const rows = [...operators.map((o) => operatorResponse(o, corpus, probes)), ...CHOICE_STRATEGIES.map((c) => choiceResponse(c, operators, corpus, probes))];
+  return (index) => (index < operators.length ? operatorResponse(operators[index]!, corpus, probes) : choiceResponse(CHOICE_STRATEGIES[index - operators.length]!, operators, corpus, probes));
+};
+
+/** This function gives the output from the rows of `rowReader`. A row with no response is not in the output. */
+export function paramResponseFile(rows: readonly (OperatorResponse | undefined)[]): ParamResponseFile {
   return { schema: PARAM_RESPONSE_SCHEMA, design: { ...DESIGN }, operators: rows.flatMap((r) => r ?? []) };
 }
 
@@ -299,8 +306,9 @@ export function paramResponseText({ operators, ...head }: ParamResponseFile): st
   return `{\n${fields}  "operators": [\n${operators.map((o) => `    ${JSON.stringify(o)}`).join(",\n")}\n  ]\n}\n`;
 }
 
-function main(): void {
-  const text = paramResponseText(paramResponseFile());
+async function main(): Promise<void> {
+  const rows = await splitRead<OperatorResponse | undefined>(new URL(import.meta.url), operatorConfigs().length + CHOICE_STRATEGIES.length);
+  const text = paramResponseText(paramResponseFile(rows));
   if (process.argv.includes("--check")) {
     if (readFileSync(PARAM_RESPONSE_FILE, "utf8") !== text) {
       console.error("param-response.json is not the output of the script. Start node bench/param-response.ts.");
@@ -312,4 +320,5 @@ function main(): void {
   writeFileSync(at === -1 ? fileURLToPath(PARAM_RESPONSE_FILE) : process.argv[at + 1]!, text);
 }
 
-if (process.argv[1]?.endsWith("param-response.ts") === true) main();
+// A thread of the read has the arguments of the process too, and it only gives rows
+if (isMainThread && process.argv[1]?.endsWith("param-response.ts") === true) await main();
