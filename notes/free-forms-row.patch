@@ -1,0 +1,13 @@
+diff --git a/.github/workflows/site-rerun.yml b/.github/workflows/site-rerun.yml
+index bc7c8b7..24578c8 100644
+--- a/.github/workflows/site-rerun.yml
++++ b/.github/workflows/site-rerun.yml
+@@ -29,6 +29,8 @@ jobs:
+     uses: ./.github/workflows/bench.yml
+     with:
+       corpus: pack-free-v1
++      # Each entry, and the compositions that give a strip entry a free form and best-fit a rank.
++      strategies: all,free-forms,rank-forms
+       prediction: p-2026-11-05-k148-weekly-free
+       sample: "0"
+       job-minutes: "340"

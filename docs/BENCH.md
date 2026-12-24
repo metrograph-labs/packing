@@ -116,23 +116,25 @@ An entry is a strategy of the registry with some options. `packages/packing/benc
 
 ## The free forms by composition
 
-20 entries pack only a strip, so they skip each input with a free area or a free aspect. `aspectFit` over an entry gives it these forms.
+45 entries pack only a strip, so they skip each input with a free area or a free aspect. `aspectFit` over an entry gives it these forms.
 
 - `bench/entries.ts` holds the compositions in `FREE_FORM_ENTRIES`. The id `aspect-fit-<entry>` shows the wrapper. Its figures do not merge with the figures of the base.
 - The value `all` of `--strategies` does not include them, because on each other cell the output is the output of the base.
 - The word `free-forms` names each one. This command packs them with a baseline: `--corpus pack-free-v1 --strategies rows,free-forms`.
 - The prediction `p-2026-12-22-free-forms` is for that run. No run has measured them yet.
+- `notes/free-forms-row.patch` adds the words `free-forms` and `rank-forms` to the weekly job `free` of `site-rerun.yml`. Then the results page has a row for each composition, under its own name.
 
 This table names each refusal before the first run. The counts come from one pack of each of the 360 inputs with 10 items.
 
 | Entries | Inputs with an output | The refusal that stays |
 | --- | --- | --- |
 | `aspect-fit-overlap-min-maxrects-bl-k8192`, `aspect-fit-overlap-min-skyline-k8192` | 360 of 360 | none |
+| `aspect-fit-five-block` | 20 of 360, each `rect` | It takes only equal items, so it refuses 40 `rect` inputs. The base also refuses the other shapes. |
 | `aspect-fit-exact-strip` | 0 of 360 | It takes 16 items or fewer, each with a whole width and height. The corpus has other sizes, and it has shapes. |
-| the 17 other entries | 60 of 360, each `rect` | `unsupported containerShape` for `convex`, `polygon`, `circle`, `ellipse` and `holes`. The base refuses these shapes also on a strip. |
+| the 41 other entries | 60 of 360, each `rect` | `unsupported containerShape` for `convex`, `polygon`, `circle`, `ellipse` and `holes`. The base refuses these shapes also on a strip. |
 
 - Each of these outputs has 0 hard breaks and no overflow.
-- The inputs with 100 items have the same cells. `aspect-fit-beam` and `aspect-fit-raster-nofit` are slow there, so use a run with a budget.
+- The inputs with 100 items have the same cells. `aspect-fit-beam`, `aspect-fit-raster-nofit`, `aspect-fit-phi-nlp` and `aspect-fit-polygon-gls` are slow there, so use a run with a budget.
 
 ## The ranks by composition
 
@@ -721,6 +723,18 @@ node bench/halving.ts join --plan <plan.json> --out <dir> <shard dir>...
 - The mean loss of a finalist is too low, because the same inputs selected the finalist. Measure the finalists with `bench.yml` on another corpus before a claim.
 
 The workflow `halving.yml` has the jobs `plan`, `screen` and `join`. A person starts it.
+
+The joined screen has the cost of each round: its inputs, its configs, its cells and the seconds of one pack of each cell. A cell belongs to the first round that needs its input, so the rounds add up to the screen.
+
+A small screen of 240 configs has two reads, one for each corpus of the 24 classes. It ran on a shared computer, so its seconds are not a result.
+
+| Corpus | Cells | Refused | Slow | Errors and broken rules |
+|---|---:|---:|---:|---:|
+| `pack-classes-free-v1` | 5,472 of 15,360 | 4,545 | 0 | 0 |
+| `pack-classes-v1` | 5,472 of 15,360 | 1,088 | 4 | 0 |
+
+- On `pack-classes-free-v1`, the default corpus, 83 % of the packs are refusals. That screen thus ranks a config mostly by the inputs that it accepts.
+- On `pack-classes-v1`, 20 % of the packs are refusals. Use this corpus to compare the outputs of the configs.
 
 ## The baseline arm
 
@@ -2057,6 +2071,7 @@ The flag `--heap` of `run` gives `allocBytes` to each measured record: the bytes
 - A window starts with 1 pass. The count doubles until the window has 8 MiB, 64 passes or 500 ms of passes. A pass over 500 ms gets 1 pass.
 - The value counts each allocated byte, also a byte that the garbage collector takes back. It is not the peak of the live heap.
 - `bench/scaling.ts --records` fits the growth of `allocBytes` with the count of the items when the records have it. No CI run has the flag yet, so this document has no table of it.
+- The prediction `p-2026-12-24-ladder-heap` is for that run. Start `bench.yml` with the corpus `pack-worst-v1`, 5 repeats, `sample` 0, `budget` and `heap`.
 
 A report of mode `fresh` has `peakRss`, the highest memory peak of a child.
 
@@ -2252,6 +2267,8 @@ The file `measured-entries.json` gives the count of the entries over the corpora
 - A new pair of entry and reason with a left-out word needs a test that the entry has no defined result on that form. `bench/skip-words.test.ts` pins the pairs.
 
 The workflow `site-data.yml` starts these commands in CI from finished runs on `main`. Its input `runs` has the form `pack-free-v1=<id> pack-classes-v1=<id>`.
+
+The command `strategies` makes the summary of each strategy in up to 4 threads (`bench/split-read.ts`). A test holds that the count of threads does not change the file. One thread was too slow for 116 entries: run 51478929408 stopped at its limit of 30 minutes, in the fourth corpus.
 A completed run of `coverage-nightly.yml` on `main` also starts this workflow, with its grid as the run of `pack-classes-v1`. So each Monday gives a point of the coverage trend with no dispatch.
 
 A run that a person starts gives a point too, because a point is a measure. A cancelled run gives no point, with one exception. A job at its time limit gives the run of `Coverage nightly` the end `cancelled`. That run gives its point when the job `grid / merge` passed.

@@ -19,6 +19,7 @@ import { createHash } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { isMainThread } from "node:worker_threads";
 import {
   BOUND_KINDS,
   corpus,
@@ -58,6 +59,7 @@ import { leftOutWord, skipRead, type LeftOutWord, type SkipRead } from "./skip-w
 import { NOT_RUN_JOB, NOT_RUN_SIZE, OVER_BUDGET } from "./budget.ts";
 import { NOT_RUN_BASE } from "./run.ts";
 import { ENTRIES } from "./entries.ts";
+import { splitRead, type RowReader } from "./split-read.ts";
 import { SLOW_SET, type PairedRecord, type PairedSummary } from "./paired.ts";
 import { familySet, type PriorKind } from "./prior.ts";
 
@@ -304,24 +306,28 @@ function meansOf(a: readonly SnapshotRecord[], b: readonly SnapshotRecord[], id:
   return n === 0 ? undefined : { a: sig(sa / n), b: sig(sb / n) };
 }
 
-/**
- * This function gives the strategy snapshot of the records of one corpus. Each strategy other than the baseline gets the
- * verdict of `verdict` of `layout-contract` on each measure, with the family as the unit. A strategy without a pair gets `not measured`.
- */
-export function strategySnapshot(records: readonly SnapshotRecord[], options: StrategySnapshotOptions): StrategySnapshot {
-  const baseline = options.baseline ?? "rows";
-  const measures = options.measures ?? SNAPSHOT_MEASURES;
-  const level = options.level ?? SNAPSHOT_LEVEL;
+/** This function gives the records of each strategy, in the order of the ids. */
+function recordsByStrategy(records: readonly SnapshotRecord[]): Map<string, SnapshotRecord[]> {
   const byStrategy = new Map<string, SnapshotRecord[]>();
   for (const r of records) {
     const list = byStrategy.get(r.strategy);
     if (list === undefined) byStrategy.set(r.strategy, [r]);
     else list.push(r);
   }
+  return new Map([...byStrategy.keys()].sort().map((id) => [id, byStrategy.get(id)!]));
+}
+
+/** This function gives the reader of the summaries of a strategy snapshot. Row `i` is the summary of strategy `i` in the order of the ids. */
+function summaryReader(records: readonly SnapshotRecord[], options: Omit<StrategySnapshotOptions, "corpus" | "origin">): (index: number) => StrategySummary {
+  const baseline = options.baseline ?? "rows";
+  const measures = options.measures ?? SNAPSHOT_MEASURES;
+  const level = options.level ?? SNAPSHOT_LEVEL;
+  const byStrategy = recordsByStrategy(records);
   const base = byStrategy.get(baseline);
   if (base === undefined) throw new RangeError(`The records have no strategy ${baseline}, the baseline.`);
-  const ids = [...byStrategy.keys()].sort();
-  const strategies: StrategySummary[] = ids.map((id) => {
+  const ids = [...byStrategy.keys()];
+  return (index) => {
+    const id = ids[index]!;
     const own = byStrategy.get(id)!;
     const live = own.filter((r) => r.skipped === undefined);
     const times = live.map((r) => r.ms).filter((ms): ms is number => typeof ms === "number");
@@ -390,7 +396,34 @@ export function strategySnapshot(records: readonly SnapshotRecord[], options: St
       reasons: reasonsOf(id, own),
       oneRun: live.filter((r) => r.oneRun === true).length,
     };
-  });
+  };
+}
+
+/** The input of `rowReader`: the folder of the run and the baseline. Each thread reads the records from the folder. */
+export interface StrategyRowsInput {
+  readonly folder: string;
+  readonly baseline: string;
+}
+
+/** This function gives the reader of the rows for `splitRead`: the summary of each strategy of a run. */
+export const rowReader: RowReader<StrategySummary, StrategyRowsInput> = ({ folder, baseline }) => summaryReader(readRun(folder).records, { baseline });
+
+/**
+ * This function gives the strategy snapshot of the records of one corpus. Each strategy other than the baseline gets the
+ * verdict of `verdict` of `layout-contract` on each measure, with the family as the unit. A strategy without a pair gets `not measured`.
+ * The caller can give the summaries of the strategies when threads made them. They have the order of the ids.
+ */
+export function strategySnapshot(records: readonly SnapshotRecord[], options: StrategySnapshotOptions, summaries?: readonly StrategySummary[]): StrategySnapshot {
+  const baseline = options.baseline ?? "rows";
+  const measures = options.measures ?? SNAPSHOT_MEASURES;
+  const level = options.level ?? SNAPSHOT_LEVEL;
+  const byStrategy = recordsByStrategy(records);
+  const base = byStrategy.get(baseline);
+  if (base === undefined) throw new RangeError(`The records have no strategy ${baseline}, the baseline.`);
+  const ids = [...byStrategy.keys()];
+  const read = summaryReader(records, options);
+  const strategies = summaries === undefined ? ids.map((_, i) => read(i)) : [...summaries];
+  if (strategies.length !== ids.length || strategies.some((s, i) => s.strategy !== ids[i])) throw new RangeError("The summaries are not the summaries of the strategies of the records.");
   const inputs = new Set(base.map((r) => `${r.input}#${r.seed}`)).size;
   return {
     schema: SNAPSHOT_SCHEMA,
@@ -1835,8 +1868,22 @@ export function writtenFiles(before: string, after: string): string[] {
     .sort();
 }
 
+/** This function writes the strategy file of a run. The verdicts of each strategy take some seconds, so some threads make the summaries. */
+async function writeStrategies(folder: string, argv: readonly string[]): Promise<void> {
+  const run = Number(optionOf(argv, "--run"));
+  if (!Number.isInteger(run)) throw new Error("The snapshot strategies needs --run <id>.");
+  const out = optionOf(argv, "--out");
+  const data = readRun(folder);
+  const origin = originOf(data.run.commit, run, `bench.yml, the artifact bench-${data.run.corpus}`, optionOf(argv, "--release"), optionOf(argv, "--date"));
+  const budget = data.run.budget === undefined ? {} : { budget: snapshotBudget(data.run.budget) };
+  const input: StrategyRowsInput = { folder: resolve(folder), baseline: optionOf(argv, "--baseline") ?? "rows" };
+  const summaries = await splitRead<StrategySummary>(new URL(import.meta.url), recordsByStrategy(data.records).size, undefined, input);
+  const snap = strategySnapshot(data.records, { corpus: data.run.corpus, origin: [origin], baseline: input.baseline, ...budget }, summaries);
+  writeSnapshot(out ?? new URL(`strategies-${data.run.corpus}.json`, SNAPSHOT_DIR), strategyFile(snap));
+}
+
 /** This function starts a snapshot from the arguments of the command line. */
-export function snapshotMain(argv: readonly string[]): void {
+export function snapshotMain(argv: readonly string[]): void | Promise<void> {
   const [kind, folder] = argv;
   const out = optionOf(argv, "--out");
   // The files that a run of `site-data.yml` writes. A file of another corpus stays out, so the branch keeps it as its own run wrote it.
@@ -1850,16 +1897,7 @@ export function snapshotMain(argv: readonly string[]): void {
     }
     return;
   }
-  if (kind === "strategies" && folder !== undefined) {
-    const run = Number(optionOf(argv, "--run"));
-    if (!Number.isInteger(run)) throw new Error("The snapshot strategies needs --run <id>.");
-    const data = readRun(folder);
-    const origin = originOf(data.run.commit, run, `bench.yml, the artifact bench-${data.run.corpus}`, optionOf(argv, "--release"), optionOf(argv, "--date"));
-    const budget = data.run.budget === undefined ? {} : { budget: snapshotBudget(data.run.budget) };
-    const snap = strategySnapshot(data.records, { corpus: data.run.corpus, origin: [origin], baseline: optionOf(argv, "--baseline") ?? "rows", ...budget });
-    writeSnapshot(out ?? new URL(`strategies-${data.run.corpus}.json`, SNAPSHOT_DIR), strategyFile(snap));
-    return;
-  }
+  if (kind === "strategies" && folder !== undefined) return writeStrategies(folder, argv);
   if (kind === "gaps" && folder !== undefined) {
     const run = Number(optionOf(argv, "--run"));
     const measure = optionOf(argv, "--measure");
@@ -2023,4 +2061,5 @@ export function snapshotMain(argv: readonly string[]): void {
   throw new Error("Start a snapshot with: node bench/snapshot.ts strategies|paired|select|releases|gaps|coverage ... (see the head of bench/snapshot.ts)");
 }
 
-if (process.argv[1]?.endsWith("snapshot.ts") === true) snapshotMain(process.argv.slice(2));
+// A thread of `splitRead` has the same argv, so only the main thread starts the command.
+if (isMainThread && process.argv[1]?.endsWith("snapshot.ts") === true) await snapshotMain(process.argv.slice(2));
