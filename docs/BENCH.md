@@ -286,7 +286,8 @@ The budgets are a committed record. Thus the size goes only down by default:
 - Each page has two targets and two limits in `bench/gates/page-weight.json`. The gate fails when a load is above its limit, or when a page has no entry.
 - The first load of the home page has a target of 10,369 bytes: its HTML, its styles and its page script on 2026-11-05. Its full load has a target of 128,935 bytes.
 - The targets of the explorer and the results page are their weights on the same day: 34,062 and 85,756 bytes.
-- The full load of the explorer has a target of 40,960 bytes. On 2026-12-22 the page got each view of the record, in a part that loads later.
+- The full load of the explorer has a target of 45,056 bytes. On 2026-12-22 the page got each view of the record, in a part that loads later.
+- On 2026-12-24 the solved regions moved from the results page to the explorer. Thus 4,096 bytes of the target of the full load moved too. The sum of the two targets is the same.
 - A limit is the measured bytes plus 5 %, rounded up to a whole KiB. The target is the largest limit.
 - A page more than 5 % under its record also fails. Then the same change lowers the limit with `--derive <commit>`.
 - The report names each data file that a page fetches. Those files are not in the two loads. The fonts of another host are also not in them.
@@ -1345,6 +1346,14 @@ The page `explorer/` draws each measure against each dimension for all strategie
 - A front shows each pair of measures over the means of the strategies.
 - The rank uses tiers: the excess area, then the fill, then the time. The compare page ranks with the same function, `rankTiers` in `src/tier-rank.ts`.
 
+The views stay in this repository (decision of 2026-12-24, k216). They do not move to `@mark1russell7/site-pages` yet, for these reasons:
+
+- The front chart (`src/front.ts`) and the rank by tiers (`src/tier-rank.ts`) also draw the compare page. A move of the views alone makes a second copy of the two.
+- No page of another repository draws these views today. The shared part, the explorer of one or two dimensions, is in `site-pages` already.
+- The rank by tiers is a local form of the objective of `@mark1russell7/layout-contract`. After the switch to that spec, the views call the contract, and a move has less code.
+
+The decision ends when a second site draws these views. Then `everyView`, `everyWinMap` and `everyFront` move to the entry `/explorer` of `site-pages`. They read their lists from the record and name no measure of this package. Only `RECORD_OBJECTIVE` names two, and it is the default of a parameter.
+
 The regression tree of `bench/coverage.ts` stays the coverage model. The surface of this record is for a view, and the coverage share does not read it.
 
 ## The screen guards
@@ -2328,7 +2337,7 @@ The workflow `site-rerun.yml` reruns the other six corpora of the site each Wedn
 
 ## The solved regions
 
-The results page reads each cell of a gap snapshot as a region (roadmap item k109). `packages/site/data/solved-rule.json` holds the floor, the margins, the words and the search reads as data. This file is a rule and not a result, so a person edits it and `bench/snapshot.ts` only reads it. The page and this section tell the rule in one wording, and a test compares them.
+The explorer page shows each cell of a gap snapshot as a region (roadmap items k109 and k216). The build makes the HTML of the section, so the page loads no snapshot and no parser (`packages/site/scripts/solved-regions.ts`). The results page links to the section. `packages/site/data/solved-rule.json` holds the floor, the margins, the words and the search reads as data. This file is a rule and not a result, so a person edits it and `bench/snapshot.ts` only reads it. The page and this section tell the rule in one wording, and a test compares them.
 
 - The test reads the share of inputs at or under the margin. The 95 % Wilson lower bound of this share must be 0.90 or more.
 - The bound of all inputs at the margin decides the smallest count. Thus 35 inputs can pass, and a cell with fewer inputs reads `too few inputs`, with the count.

@@ -58,6 +58,11 @@ describe("siteDataStamps", () => {
     expect(stamps.pages.find((p) => p.page === "strategies/index.html")?.runs.map((r) => r.id)).toEqual(["1", "2"]);
   });
 
+  it("gives the explorer the runs of its solved regions, and not the run of its record", () => {
+    expect(siteDataStamps(read, known).pages.find((p) => p.page === "explorer/index.html")?.runs.map((r) => r.id)).toEqual(["1", "2"]);
+    expect(STAMPED_PAGES["explorer/index.html"]).toEqual(["gaps-pack-known-v1.json", "gaps-pack-select-v2.json"]);
+  });
+
   it("gives stamps that the gate reads with no fault", () => {
     expect(parseDataStamps(siteDataStamps(read, known))).toMatchObject({ ok: true });
   });
@@ -77,7 +82,7 @@ describe("the pages with a stamp", () => {
   it("each have one stamp mark, and the fixed studies have none", () => {
     const marks = (path: string): number => readFileSync(new URL(`../${path}`, import.meta.url), "utf8").split("<!-- data-stamp -->").length - 1;
     for (const page of Object.keys(STAMPED_PAGES)) expect(marks(page), page).toBe(1);
-    for (const page of ["results/studies/index.html", "explorer/index.html", "compare/index.html", "index.html"]) expect(marks(page), page).toBe(0);
+    for (const page of ["results/studies/index.html", "compare/index.html", "index.html"]) expect(marks(page), page).toBe(0);
   });
 
   it("are inputs of the build, and the studies page is an input too", () => {

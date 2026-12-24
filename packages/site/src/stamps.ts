@@ -18,14 +18,20 @@ export const STRATEGY_FILES: readonly string[] = [
   "strategies-pack-classes-free-v1.json",
 ];
 
+/** The gap snapshots. The results page shows their distances, and the explorer page shows their solved regions. */
+export const GAP_FILES: readonly string[] = ["gaps-pack-known-v1.json", "gaps-pack-select-v2.json"];
+
 /**
  * The snapshot files of each page with current data, by the path of the page in the site.
- * The pages `results/studies/` and `explorer/` show fixed studies. They get a stamp when a scheduled workflow writes their data again.
+ *
+ * The page `results/studies/` shows fixed studies. It gets a stamp when a scheduled workflow writes its data again.
+ * The stamp of `explorer/` is for its solved regions only. The record of its charts is a fixed study, and the page names its run.
  * The page `compare/` packs in the browser. It links to the verdicts of `results/` and shows no number of a snapshot, so it has no stamp.
  */
 export const STAMPED_PAGES: Readonly<Record<string, readonly string[]>> = {
-  "results/index.html": [...STRATEGY_FILES, "gaps-pack-known-v1.json", "gaps-pack-select-v2.json", "coverage.json", "measured-entries.json"],
+  "results/index.html": [...STRATEGY_FILES, ...GAP_FILES, "coverage.json", "measured-entries.json"],
   "strategies/index.html": STRATEGY_FILES,
+  "explorer/index.html": GAP_FILES,
 };
 
 /**

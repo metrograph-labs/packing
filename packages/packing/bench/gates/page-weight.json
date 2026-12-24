@@ -1,6 +1,6 @@
 {
   "schema": "page-weight/1",
-  "rule": "The targets of the explorer and the results page are the weights of the served site on 2026-11-05. The target of the first load of the home page is its HTML, its styles and its page script on that date, and the target of its full load is its weight on that date. The target of the full load of the explorer is the limit of the build of 2026-12-22, because the page then loads each view of the record after the explorer. The target of each other page is the limit of the first record. A limit is the measured gzip bytes plus 5 %, rounded up to a whole KiB, and it is never above the target.",
+  "rule": "The targets of the explorer and the results page are the weights of the served site on 2026-11-05. The target of the first load of the home page is its HTML, its styles and its page script on that date, and the target of its full load is its weight on that date. The target of the full load of the explorer is the limit of the build of 2026-12-22, because the page then loads each view of the record after the explorer. On 2026-12-24 the solved regions moved from the results page to the explorer, so 4,096 bytes of the target of the full load moved with them. The target of each other page is the limit of the first record. A limit is the measured gzip bytes plus 5 %, rounded up to a whole KiB, and it is never above the target.",
   "build": "vite build with SITE_BASE=/packing, gzip level 9 of each file",
   "commit": "e2c68c1",
   "pages": [
@@ -23,15 +23,15 @@
       "page": "explorer/index.html",
       "target": {
         "first": 34062,
-        "full": 40960
+        "full": 45056
       },
       "measured": {
-        "first": 32200,
-        "full": 38250
+        "first": 33012,
+        "full": 42401
       },
       "budget": {
-        "first": 33792,
-        "full": 40960
+        "first": 34062,
+        "full": 45056
       }
     },
     {
@@ -53,15 +53,15 @@
       "page": "results/index.html",
       "target": {
         "first": 85756,
-        "full": 85756
+        "full": 81660
       },
       "measured": {
-        "first": 68388,
-        "full": 75337
+        "first": 61726,
+        "full": 69885
       },
       "budget": {
-        "first": 72704,
-        "full": 79872
+        "first": 65536,
+        "full": 73728
       }
     },
     {
