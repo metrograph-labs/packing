@@ -439,6 +439,22 @@ export interface Finalist {
   readonly config: StrategyConfig;
 }
 
+/** The cost of one round of a screen: the cells that the rung added, over all the groups. */
+export interface RoundCost {
+  /** The round, from 1. */
+  readonly round: number;
+  /** The inputs of each live config at the end of the round. */
+  readonly inputs: number;
+  /** The live configs of all the groups in the round. */
+  readonly configs: number;
+  readonly cells: number;
+  /**
+   * The seconds of one pack of each cell, as the jobs measured them. A slow cell counts as `PACK_SECONDS`.
+   * The guard packs each cell one more time, so a round takes about `PACKS_OF_PAIR` times this value.
+   */
+  readonly packSeconds: number;
+}
+
 /** The joined screen, in `screen.json`. */
 export interface Screen {
   readonly schema: typeof HALVING_SCHEMA;
@@ -446,12 +462,23 @@ export interface Screen {
   /** The configs with a loss on each input of the first rung or more. */
   readonly screened: number;
   readonly cells: number;
+  /** The cost of each round, in the order of the rounds. The cells of the rounds add up to `cells`. */
+  readonly rounds: readonly RoundCost[];
   readonly ends: Readonly<Record<CellEnd, number>>;
   readonly cpus: readonly string[];
   /** The finalists of all the groups, ranked again on the same inputs. */
   readonly finalists: readonly Finalist[];
   /** The configs of each placement family: in the screen, and among the finalists. */
   readonly families: Readonly<Record<string, { readonly configs: number; readonly finalists: number }>>;
+}
+
+/** This function gives the cost of each round from the cells of a screen. A cell belongs to the first rung that needs its input. */
+export function roundCosts(lines: readonly Pick<CellLine, "id" | "at" | "ms">[], { rungs }: Pick<Schedule, "rungs">): RoundCost[] {
+  return rungs.map((inputs, r): RoundCost => {
+    const from = rungs[r - 1] ?? 0;
+    const own = lines.filter((l) => l.at >= from && l.at < inputs);
+    return { round: r + 1, inputs, configs: new Set(own.map((l) => l.id)).size, cells: own.length, packSeconds: round3(own.reduce((sum, l) => sum + l.ms, 0) / 1000) };
+  });
 }
 
 /** This function joins the shards of a plan. A missing group, a group that is present two times, or a shard of another plan gives an `Error`. */
@@ -471,7 +498,8 @@ export function joinShards(plan: HalvingPlan, parts: readonly { readonly result:
   const cells = new Map<string, Cell[]>();
   const ends: Record<CellEnd, number> = { measured: 0, broken: 0, refused: 0, slow: 0, error: 0 };
   let count = 0;
-  for (const line of parts.flatMap((p) => p.lines)) {
+  const lines = parts.flatMap((p) => p.lines);
+  for (const line of lines) {
     const row = cells.get(line.id) ?? [];
     row[line.at] = line;
     cells.set(line.id, row);
@@ -494,6 +522,7 @@ export function joinShards(plan: HalvingPlan, parts: readonly { readonly result:
     plan,
     screened: [...cells.values()].filter((row) => row.length >= first && !row.slice(0, first).includes(undefined as never)).length,
     cells: count,
+    rounds: roundCosts(lines, plan.schedule),
     ends,
     cpus: [...new Set(parts.map((p) => p.result.cpu))].sort(),
     finalists,
@@ -505,6 +534,7 @@ export function joinShards(plan: HalvingPlan, parts: readonly { readonly result:
 export function screenText(screen: Screen, top = 20): string {
   const { plan, ends } = screen;
   const rows = screen.finalists.slice(0, top).map((f) => `| ${f.rank} | \`${f.id}\` | ${f.family} | ${f.mean.toFixed(4)} | ${f.sameAs === undefined ? "" : `\`${f.sameAs}\``} |`);
+  const rounds = screen.rounds.map((r) => `| ${r.round} | ${r.inputs} | ${r.configs} | ${r.cells} | ${r.packSeconds.toFixed(1)} |`);
   const families = Object.entries(screen.families)
     .sort((a, b) => b[1].finalists - a[1].finalists || (a[0] < b[0] ? -1 : 1))
     .map(([family, n]) => `| ${family} | ${n.configs} | ${n.finalists} |`);
@@ -514,6 +544,10 @@ export function screenText(screen: Screen, top = 20): string {
     `The screen measured ${screen.screened} configs with ${screen.cells} packs. A screen of each config on each input needs ${plan.fullCells}.`,
     "",
     `The ends of the pairs: ${ends.measured} measured, ${ends.refused} refused, ${ends.slow} slow, ${ends.broken} with a broken rule and ${ends.error} errors.`,
+    "",
+    "| Round | Inputs | Configs | Cells | Seconds of one pack of each cell |",
+    "|---:|---:|---:|---:|---:|",
+    ...rounds,
     "",
     "The mean loss of a finalist is too low, because the same inputs selected it. Measure the finalists on another corpus before a claim.",
     "",
