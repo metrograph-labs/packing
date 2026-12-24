@@ -14,6 +14,9 @@ type Alias<T> = { [K in keyof T]: T[K] };
 /** The keys of the fields that a type must have. */
 type RequiredKeys<T> = { [K in keyof T]-?: object extends Pick<T, K> ? never : K }[keyof T];
 
+/** Each unit word of the measure specs. A new word needs a change here, so a second name for one unit does not come in without a word. */
+const UNIT_WORDS = ["W", "W for each change share", "count", "layout units", "milliseconds", "natural log", "ratio", "share", "square units"];
+
 describe("the types of packing and of the contract", () => {
   it("are the same for each shared type", () => {
     expectTypeOf<P.Placement>().toEqualTypeOf<C.Placement>();
@@ -261,6 +264,17 @@ const REGIONS: P.Region[] = [
 ];
 
 describe("the shared values and functions", () => {
+  it("has the unit words of the contract in each measure spec (k221)", () => {
+    // `checkRegistry` of the contract refuses a unit that names a range, and a second word for one unit.
+    expect(Object.values(P.MEASURE_SPECS).flatMap((spec) => C.unitFault(spec) ?? [])).toEqual([]);
+    expect(P.MEASURE_SPECS["pack.stability.mean"].unit).toBe("W");
+    expect(P.MEASURE_SPECS["pack.stability.q95"].unit).toBe("W");
+    expect(P.MEASURE_SPECS["pack.deterministic"].unit).toBe("share");
+    // Each spec of 0 to 1 with a share, and each stability distance, has one word
+    for (const spec of Object.values(P.MEASURE_SPECS)) if (spec.min === 0 && spec.max === 1) expect(spec.unit, spec.id).toBe("share");
+    expect([...new Set(Object.values(P.MEASURE_SPECS).map((spec) => spec.unit))].sort()).toEqual(UNIT_WORDS);
+  });
+
   it("have the same tolerances", () => {
     expect(P.EPS).toBe(C.EPS);
     expect(P.RECORD_EPS).toBe(C.RECORD_EPS);
