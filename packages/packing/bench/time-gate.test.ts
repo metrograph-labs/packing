@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { PairedReport } from "./paired-time.ts";
 import { runLimit } from "@mark1russell7/rigor-bench";
-import { checkTimeGate, deriveTimeGate, gateMarkdown, gateValue, noiseCap, pairRecords, parseTimeGate, type TimeGate } from "./time-gate.ts";
+import { checkTimeGate, deriveFromFacts, deriveTimeGate, gateMarkdown, gateValue, noiseCap, pairRecords, parseRunFacts, parseTimeGate, type TimeGate } from "./time-gate.ts";
 import { pairedArgs } from "./time-gate-run.ts";
 
 const derivation = { runs: ["r1", "r2", "r3", "r4", "r5"], cpus: ["c", "c", "c", "c", "c"], values: [1.8, 2, 1.9, 1.7, 1.95], worst: 2, spread: 0.3 };
@@ -220,6 +220,28 @@ describe("the sum measure on the steady inputs (k130)", () => {
     expect(gate.checks[0]!.derivation.runs).toEqual(["u1", "u2", "u3", "u4", "u5"]);
     expect(() => parseTimeGate(JSON.stringify(gate))).not.toThrow();
     expect(() => deriveTimeGate(SUM, reports, ["u1"])).toThrow("5 reports and 1 run ids");
+  });
+
+  it("derives the same record from the printed facts of the runs as from their reports", () => {
+    // The factors give values with more than 4 decimals, so a rounded table line cannot give the same record
+    const reports = [1.00123, 1.10057, 1.05031, 0.95019, 1.00007].map((s) => fresh(rows.map((r) => ({ ...r, c: r.c * s }))));
+    const runs = ["u1", "u2", "u3", "u4", "u5"];
+    // The log of a job has a time stamp before each line
+    const log = reports.flatMap((r) => gateMarkdown(checkTimeGate(SUM, r, "set-v1", ".fixed.", 5000)).split("\n").map((line) => `2026-12-24T00:00:00.0000000Z ${line}`)).join("\n");
+    const facts = parseRunFacts(SUM, log);
+    expect(facts).toHaveLength(5);
+    expect(deriveFromFacts(SUM, facts, runs)).toEqual(deriveTimeGate(SUM, reports, runs));
+    expect(() => parseTimeGate(JSON.stringify(deriveFromFacts(SUM, facts, runs)))).not.toThrow();
+  });
+
+  it("refuses printed facts of another gate, of another shape or of a cut line", () => {
+    const line = gateMarkdown(checkTimeGate(SUM, fresh(rows), "set-v1", ".fixed.", 5000)).split("\n").find((l) => l.startsWith("Run facts: "))!;
+    expect(parseRunFacts(SUM, line)).toHaveLength(1);
+    expect(() => parseRunFacts({ ...SUM, id: "other-time" }, line)).toThrow("of the gate sum-time, not other-time");
+    expect(() => parseRunFacts({ ...SUM, reports: [] }, line)).toThrow("do not have the checks and the reports");
+    expect(() => parseRunFacts(SUM, line.replace(/"checks":\[[^\]]*\]/, '"checks":[null]'))).toThrow("do not have the checks and the reports");
+    expect(() => parseRunFacts(SUM, line.slice(0, 60))).toThrow("is not JSON");
+    expect(gateMarkdown(checkTimeGate(SUM, fresh(rows), "set-v2", ".fixed.", 5000))).not.toContain("Run facts: ");
   });
 });
 

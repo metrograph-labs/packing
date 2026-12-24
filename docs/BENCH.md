@@ -1902,6 +1902,8 @@ A time gate (`bench/time-gate.ts`, schema `packing-time-gate/3`) is a record in 
 - A measure that the item does not gate is a report, with the reason in the record.
 - `node bench/main.ts paired-gate --gate <file> --dir <out>` applies the gate to a run. It writes `gate.json` and `gate.md`.
 - `node bench/main.ts paired-gate-derive --gate <file> --dirs <out dirs> --runs <run ids>` writes the values of a record from its runs.
+- The gate prints the line `Run facts:` in the job log and in the job summary. It has the CPU, the A/A facts and each value of the run, with 6 decimals.
+- `--facts <file>` replaces `--dirs`. The file has the lines `Run facts:` of the runs, in the order of `--runs`. Thus a derivation needs no artifact.
 - `time-gate.yml` makes one job of the paired test of each gate in its list, with the settings of the gate record. `ci.yml` uses it, so CI OK needs it.
 - A pull request starts these jobs only when a file of the gates changed. The workflow names the files. A push or a release does not start them again.
 - The gate refuses a report of another corpus, mode or base, and a report without the A/A arm. It also refuses records that break a rule of rigor-bench.
@@ -1942,7 +1944,7 @@ The gate `k130-time` is the cost of the portfolio `portfolio-fill-rows-bl` again
 - The 5 jobs of the limit used the old order of the arms. Ten later runs (50290275764 to 50806516991) used the mirrored order of `armOrder` with the turn by the input.
 - Those 10 runs give 1.3227 to 1.3904, and each one passes the limit 1.4546. Their A/A noise is 0.017 to 0.041.
 - Their order effect is -0.0184 to 0.0077: 4 values above 0 and 6 below. Thus the order of the arms gives no lean, and the limit holds.
-- The 5 newest runs give a worst value of 1.3846 and a spread of 0.0478. A limit from them is approximately 1.4324. A new limit needs the exact values of the reports.
+- The 5 newest runs give a worst value of 1.3846 and a spread of 0.0478. A limit from them is approximately 1.4324. A new limit needs the exact values, and the line `Run facts:` of each later run gives them.
 
 ### The time budget of a promotion
 

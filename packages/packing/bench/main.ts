@@ -57,7 +57,7 @@ import { deriveSizeGate, measureSizes, parseSizeGate, publishedExports, sizeCove
 import { spreadInputs } from "./shard.ts";
 import { parseRecords, smokeCheck, smokeMarkdown } from "./smoke-check.ts";
 import { BUDGET_POLICY, budgetMarkdown, timeBudget, type BudgetInput } from "./time-budget.ts";
-import { checkTimeGate, deriveTimeGate, gateMarkdown, parseTimeGate, type TimeGate } from "./time-gate.ts";
+import { checkTimeGate, deriveFromFacts, gateMarkdown, parseRunFacts, parseTimeGate, runFacts, type TimeGate } from "./time-gate.ts";
 
 const here = import.meta.dirname;
 const [command, ...rest] = process.argv.slice(2);
@@ -285,18 +285,23 @@ function pairedGate(): number {
 }
 
 /**
- * This function writes the values of a gate record from its derivation runs. `--dirs` has the paired out folders. `--runs` has the run id of each folder.
+ * This function writes the values of a gate record from its derivation runs. `--runs` has the id of each run.
+ *
+ * - `--dirs` has the paired out folder of each run.
+ * - `--facts` has a file with the lines `Run facts:` of the job logs, one line for each run. It replaces `--dirs`.
  *
  * It keeps the settings and the reasons of the record, and writes the checks, the reports, the A/A facts and the noise cap.
  */
 function pairedGateDerive(): number {
   const file = opt("--gate");
   const dirs = opt("--dirs")?.split(",");
+  const log = opt("--facts");
   const runs = opt("--runs")?.split(",");
-  if (file === undefined || dirs === undefined || runs === undefined) throw new Error("A derivation needs --gate <file>, --dirs <out dirs> and --runs <run ids>.");
-  const reports = dirs.map((d) => JSON.parse(readFileSync(join(d, "paired-time.json"), "utf8")) as PairedReport);
+  if (file === undefined || (dirs === undefined) === (log === undefined) || runs === undefined) throw new Error("A derivation needs --gate <file>, --runs <run ids>, and one of --dirs <out dirs> and --facts <file>.");
+  const old = JSON.parse(readFileSync(file, "utf8")) as TimeGate;
+  const facts = log === undefined ? dirs!.map((d) => runFacts(old, JSON.parse(readFileSync(join(d, "paired-time.json"), "utf8")) as PairedReport)) : parseRunFacts(old, readFileSync(log, "utf8"));
   // The old record can have an older schema: the derivation writes each value of schema 3, and the parse examines the new record.
-  const gate = deriveTimeGate(JSON.parse(readFileSync(file, "utf8")) as TimeGate, reports, runs);
+  const gate = deriveFromFacts(old, facts, runs);
   const text = `${JSON.stringify(gate, null, 2)}
 `;
   parseTimeGate(text);
