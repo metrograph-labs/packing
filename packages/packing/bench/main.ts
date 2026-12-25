@@ -308,7 +308,7 @@ function pairedGateDerive(): number {
 `;
   parseTimeGate(text);
   writeFileSync(file, text);
-  process.stdout.write(`${JSON.stringify({ checks: gate.checks.map((c) => [c.measure, c.max, c.derivation.values]), noise: gate.noise })}
+  process.stdout.write(`${JSON.stringify({ checks: gate.checks.map((c) => [c.measure, c.max, c.derivation.values]), noise: gate.noise, noisy: gate.noisy ?? [] })}
 `);
   return 0;
 }
