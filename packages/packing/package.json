@@ -42,6 +42,7 @@
     "./strategy-catalog.json": "./strategy-catalog.json",
     "./bench/coverage": "./bench/coverage.ts",
     "./bench/entries": "./bench/entries.ts",
+    "./bench/outside-entries": "./bench/outside-entries.ts",
     "./bench/scaling": "./bench/scaling.ts",
     "./package.json": "./package.json"
   },
@@ -112,7 +113,7 @@
   },
   "dependencies": {
     "@mark1russell7/collections": "^0.12.1",
-    "@mark1russell7/layout-contract": "^0.12.0",
+    "@mark1russell7/layout-contract": "^0.13.4",
     "@mark1russell7/predicates": "^0.1.2",
     "@mark1russell7/rigor-generators": "^0.2.9",
     "@mark1russell7/rigor-statistics": "^0.2.8",

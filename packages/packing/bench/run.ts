@@ -31,7 +31,7 @@ import {
   type PackInput,
   type PackOutput,
 } from "@mark1russell7/packing";
-import { declaredClaimOf, HARD_RULE_VERSION, type Carried, type DeclaredClaim, type PortfolioKey, type ShapeKind } from "@mark1russell7/layout-contract";
+import { declaredClaimOf, type Carried, type DeclaredClaim, type PortfolioKey, type ShapeKind } from "@mark1russell7/layout-contract";
 import { controlFactor, type GroupFactor } from "@mark1russell7/rigor-bench";
 import { portfolioWith } from "../src/portfolio.ts";
 import { packWith as registryPackWith, strategy as registryStrategy } from "../src/registry.ts";
@@ -48,6 +48,13 @@ import { moveCounts, OUTSIDE_EXACT, screenMarkdown, screenOf, shapesOf, type Ben
 
 // Since 0.2.6, `outputHash` is in the package, so `packPortfolio` can use it. The runner gives it again for its tests.
 export { outputHash };
+
+/**
+ * The version of the hard rules that a record states: the version that `checkHard` of this package follows.
+ * It does not follow `HARD_RULE_VERSION` of the contract. Version 5 there counts a circle beside another shape by the
+ * true border, and `checkHard` counts the box around the circle. A new number here needs a change of `checkHard`.
+ */
+export const CHECK_HARD_RULE = 3;
 
 /** The file of a corpus in `bench/corpora`: a `layout-corpus/1` manifest with its specs and no inputs. */
 export interface BenchCorpus {
@@ -938,7 +945,7 @@ function pairPacker(options: BenchOptions, ids: readonly string[], manifest: Cor
         ...head,
         measures: roundMeasures(finite(values)),
         hard: checkHard(input, first, DEFAULT_TOLERANCE),
-        hardRule: HARD_RULE_VERSION,
+        hardRule: CHECK_HARD_RULE,
         tolerance: { overlap: DEFAULT_TOLERANCE.overlap },
         deterministic: later.every((output) => isDeterministic(first, output)),
         prediction: options.prediction,

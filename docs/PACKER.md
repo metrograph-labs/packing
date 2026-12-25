@@ -2213,7 +2213,7 @@ A pack is not monotone in the length. Thus the result is a good layout, not a pr
 
 The hard rule is `anchor-kept`. `checkHard` gives its count for an input with an anchor, and `checkSideAnchors` gives it for a list of anchors. The rule reads the final size of the output, so a larger layout has the same rule. An item with no placement breaks it.
 
-No other strategy reads the anchors. For such a strategy, `anchor-kept` counts each anchored item that is not at its place. `packing` has the field and the rule until its next range of `@mark1russell7/layout-contract` has them.
+No other strategy reads the anchors. For such a strategy, `anchor-kept` counts each anchored item that is not at its place. The field and the rule come from `@mark1russell7/layout-contract` 0.13, and its `anchorPoint` gives the place.
 
 The function has no use in a default. It refuses a shaped container, a container with no fixed side, and an anchor on a locked item, a shaped item or an item with a margin.
 
@@ -3231,8 +3231,10 @@ The test pins each difference that stays, with its reason:
 - `GeneratedInput`, `GeneratorStamp` and `CorpusCell` are narrower than `LayoutInput`, `LayoutGenerator` and `LayoutCell`. A generator writes each of these fields. Each one fits the contract type.
 - `MeasureSpec` of `packing` has a necessary `family`. Each measure of the packer has a family of `docs/MEASURES.md`.
 - `checkHard` reads a packer input, and `packHard` reads a file (gap 12).
-- `PackOutput` of `packing` adds the optional `fallback` and `overflowReasons`. An output fits in both directions. The fields move to the contract with its next release.
-- `AnchoredItem` adds the optional `anchor` to `Item`, and `PackHard` of `packing` adds the optional `anchor-kept`. Each fits in both directions. They move to the contract with the same release.
+- `checkHard` counts a circle beside a shape of another kind by the bounding boxes. `packHard` of the contract 0.13 reads the true border, so its count is lower or the same.
+- Thus a record of the runner states `hardRule` 3, the version of the rules of `checkHard`. It does not state the version of the contract.
+
+The types `PackOutput`, `PackHard`, `ItemAnchor` and `AnchoredItem` are the types of the contract 0.13. Before that version, `packing` had its own form of each.
 
 0. The install. `packing`: the specifier `github:metrograph-labs/layout-contract#d15b240` installs the root of the repository. The contract: the package is in `packages/layout-contract`. Thus `packing` adds `&path:packages/layout-contract`. No decision applies. The npm release closes this gap.
    - **Closed in `packing` 0.2.0:** the dependency is `^0.2.1` from npm, at run time.

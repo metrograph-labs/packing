@@ -3,6 +3,7 @@
 import type { SnapshotBudget, StrategyFinished, CoverageEntries, CoverageEval, CoverageMeasure, CoveragePart, CoveragePoint, CoveragePriorBasis, CoveragePriorCount, CoverageSampled, CoverageSnapshot, CoverageStratum, CoverageStratumPairs, GapCell, GapSnapshot, GapStrategy, Label, MeasuredEntry, MeasuredRow, MeasuredSnapshot, MeasureVerdict, SelectLeaf, SkipWord, StrategySnapshot, StrategySummary } from "./data.ts";
 import { entryShares, LEFT_OUT_WORDS, stopsEarly, UNDER_HALF, type EntryShare } from "./data.ts";
 import { esc, REPO } from "./format.ts";
+import { OUTSIDE_ENTRIES, type OutsideEntry } from "@mark1russell7/packing/bench/outside-entries";
 import { oldGapNote } from "./gap-definition.ts";
 import { isBudgetReason, segmentOf, skipCounts, trendSegments, type SkipSummary } from "./kpi.ts";
 import { partnerOrder } from "./verdicts.ts";
@@ -728,8 +729,21 @@ export function shareNote(snap: MeasuredSnapshot): string {
   ].join("");
 }
 
-/** This function gives the HTML of the count of the entries over the corpora. Each entry stands with its corpus and its run, and the note names each row that stops early. */
-export function measuredNote(snap: MeasuredSnapshot): string {
+/** This function gives the address of a section of `docs/BENCH.md` from its title, as GitHub makes it. */
+export const benchSection = (title: string): string => `${REPO}/blob/main/docs/BENCH.md#${title.toLowerCase().replace(/[^a-z0-9 -]/g, "").replaceAll(" ", "-")}`;
+
+/** This function gives the HTML of the strategies with no entry on the corpora. Each one stands with its reason and the link of its own benchmark. */
+export function outsideNote(outside: readonly OutsideEntry[]): string {
+  if (outside.length === 0) return "";
+  const rows = outside.map((o) => `<li><code>${esc(o.strategy)}</code>: ${esc(o.because)}. Its own benchmark: <a href="${benchSection(o.section)}">${esc(o.section)}</a>.</li>`);
+  return `<p class="hint"><b>${outside.length} strategies</b> have no entry here, because these corpora have only rectangles:</p><ul class="hint">${rows.join("")}</ul>`;
+}
+
+/**
+ * This function gives the HTML of the count of the entries over the corpora. Each entry stands with its corpus and its run, and the note names each row that stops early.
+ * The optional `outside` is the list of the strategies with no entry. The default is the list of the benchmark.
+ */
+export function measuredNote(snap: MeasuredSnapshot, outside: readonly OutsideEntry[] = OUTSIDE_ENTRIES): string {
   const runs = snap.rows.map((row) => {
     const found = row.entries.filter((e) => e.measured > 0);
     const names = found.map((e) => `<code>${esc(e.entry)}</code>`).join(", ");
@@ -742,6 +756,7 @@ export function measuredNote(snap: MeasuredSnapshot): string {
     `<p class="hint"><b>${snap.measured} of ${snap.planned} entries</b> have measured records in one or more of these runs: ${snap.rows.map((row) => `<code>${esc(row.corpus)}</code>`).join(", ")}. An entry counts when one run measures it. That run tells nothing about the other corpora, and the entry can refuse some forms of its own corpus.${none === "" ? "" : ` No run measures ${none}.`}</p>`,
     early.length === 0 ? "" : `<p class="hint">These rows count as measured, but they stop early:</p><ul class="hint">${early.join("")}</ul>`,
     shareNote(snap),
+    outsideNote(outside),
     `<details class="notes"><summary>Each entry, with its corpus and its run</summary><ul class="hint">${runs.join("")}</ul></details>`,
   ].join("");
 }

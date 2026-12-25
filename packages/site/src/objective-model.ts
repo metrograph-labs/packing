@@ -1,35 +1,27 @@
-// The objectives of the compare page (roadmap item k216). An objective is data: tiers of terms, in the order of their
-// priority. This model is a local adapter of the objective spec of layout-contract. It goes when that spec releases.
-import { MEASURE_SPECS, type MeasureId } from "@mark1russell7/packing";
-import { keepsPartner, type EntryResult } from "./compare-model.ts";
-import { badnessOf, rankTiers } from "./tier-rank.ts";
+// The objectives of the compare page and of the explorer (roadmap item k216). An objective is data in the format
+// `layout-objective/1` of layout-contract, and `rankByObjective` of the contract ranks by it. This module has the
+// presets of the page, the registry of their measures, and the step from a result of the page to a candidate.
+import {
+  measureEntry,
+  type MeasureEntry,
+  type Objective,
+  OBJECTIVE_SCHEMA,
+  type ObjectiveCandidate,
+  type ObjectiveTerm,
+  type ObjectiveTier,
+  rankByObjective,
+} from "@mark1russell7/layout-contract";
+import { MEASURE_SPECS } from "@mark1russell7/packing";
+import { keepsPartner, SHAPE_FILL_MEASURE, SPACING_MEASURE, type EntryResult } from "./compare-model.ts";
 
-/** The key of a term: a measure, the spacing of `spacingOf`, or the partner of the fill (0 keeps the right strip, 1 gives it up). */
-export type ObjectiveKey = MeasureId | "spacing" | "partner";
+/** The id of the measure of the partner of the fill: 0 keeps the right strip, 1 gives it up. The reference comes from the results of the page. */
+export const PARTNER_MEASURE = "compare.partner";
 
-/** One term of a tier: a key, its weight in the tier, and an optional target value. A term without a target has the direction of its key. */
-export interface ObjectiveTerm {
-  key: ObjectiveKey;
-  weight?: number;
-  target?: number;
-}
-
-/**
- * One tier of an objective: its terms and its tolerance. Two scores of a tier that are in one band of the tolerance tie,
- * and the next tier decides. A tolerance of 0 compares the exact scores.
- */
-export interface ObjectiveTier {
-  terms: readonly ObjectiveTerm[];
-  tolerance: number;
-}
-
-/** An objective: an id, a name, a note for the page and its tiers, the first tier first. */
-export interface Objective {
-  id: string;
-  label: string;
-  note: string;
-  tiers: readonly ObjectiveTier[];
-}
+/** The registry of the page: each measure of `packing`, and the partner of the fill. The entries come from `MEASURE_SPECS`, with no hand list. */
+export const OBJECTIVE_REGISTRY: readonly MeasureEntry[] = [
+  ...Object.values(MEASURE_SPECS).map((spec) => measureEntry(spec, { source: "@mark1russell7/packing", noise: spec.id === "pack.search.ms" ? "timed" : "exact" })),
+  measureEntry({ id: PARTNER_MEASURE, unit: "share", direction: "lower", min: 0, max: 1, minEffect: 0, family: "balance" }, { source: "@packing/site" }),
+];
 
 /** The ids of the objectives of the compare page. */
 export const OBJECTIVE_IDS = ["densest", "balanced", "spacing"] as const;
@@ -40,34 +32,49 @@ export type ObjectiveId = (typeof OBJECTIVE_IDS)[number];
 /** The spacing target of the objective `spacing`, in px, when the page gives none. */
 export const DEFAULT_SPACING = 8;
 
+/** The distance from the spacing target with the loss 0.5, in px. It does not follow the target, so a target of 0 also has a loss. */
+export const SPACING_HALF = 8;
+
+/** A preset of the page: the objective as data, with a name and a note for the reader. */
+export interface ObjectivePreset {
+  readonly label: string;
+  readonly note: string;
+  readonly objective: Objective;
+}
+
 /**
- * This function gives an objective of the compare page. The objective `spacing` takes its target from `spacing`, in px.
- * Each objective puts no overflow first.
+ * This function gives a preset of the compare page. The preset `spacing` takes its target from `spacing`, in px.
+ * Each preset puts no overflow first.
  */
-export function objectiveOf(id: ObjectiveId, spacing = DEFAULT_SPACING): Objective {
-  const tier = (tolerance: number, ...terms: ObjectiveTerm[]): ObjectiveTier => ({ terms, tolerance });
+export function objectiveOf(id: ObjectiveId, spacing = DEFAULT_SPACING): ObjectivePreset {
+  const tier = (...terms: ObjectiveTerm[]): ObjectiveTier => ({ terms });
+  const preset = (label: string, note: string, ...tiers: ObjectiveTier[]): ObjectivePreset => ({
+    label,
+    note,
+    objective: { schema: OBJECTIVE_SCHEMA, id, tiers: [tier({ measure: "pack.overflow" }), ...tiers] },
+  });
   switch (id) {
     case "densest":
-      return {
-        id,
-        label: "Densest",
-        note: "No overflow first, then keep the right strip, then the most fill, then the smallest raggedness.",
-        tiers: [tier(0, { key: "pack.overflow" }), tier(0, { key: "partner" }), tier(0, { key: "pack.fill" }), tier(0, { key: "pack.raggedness" })],
-      };
+      return preset(
+        "Densest",
+        "No overflow first, then keep the right strip, then the most fill, then the smallest raggedness.",
+        tier({ measure: PARTNER_MEASURE }),
+        tier({ measure: SHAPE_FILL_MEASURE }),
+        tier({ measure: "pack.raggedness" }),
+      );
     case "balanced":
-      return {
-        id,
-        label: "Balanced",
-        note: "No overflow first, then a mix: the fill counts two times, and the side skew and the gap spread count one time each.",
-        tiers: [tier(0, { key: "pack.overflow" }), tier(0, { key: "pack.fill", weight: 2 }, { key: "pack.balance.sideRange", weight: 1 }, { key: "pack.balance.gapCv", weight: 1 })],
-      };
+      return preset(
+        "Balanced",
+        "No overflow first, then a mix: the fill counts two times, and the side skew and the gap spread count one time each.",
+        tier({ measure: SHAPE_FILL_MEASURE, weight: 2 }, { measure: "pack.balance.sideRange" }, { measure: "pack.balance.gapCv" }),
+      );
     case "spacing":
-      return {
-        id,
-        label: `Spacing ${spacing} px`,
-        note: `No overflow first, then a mean gap near ${spacing} px to the nearest box, then the most fill. Gaps within 5 % of the worst miss tie.`,
-        tiers: [tier(0, { key: "pack.overflow" }), tier(0.05, { key: "spacing", target: spacing }), tier(0, { key: "pack.fill" })],
-      };
+      return preset(
+        `Spacing ${spacing} px`,
+        `No overflow first, then a mean gap near ${spacing} px to the nearest box, then the most fill. Near the target, gaps less than 1 px apart tie.`,
+        { terms: [{ measure: SPACING_MEASURE, target: spacing, half: SPACING_HALF }], tolerance: 0.1 },
+        tier({ measure: SHAPE_FILL_MEASURE }),
+      );
   }
 }
 
@@ -76,38 +83,26 @@ export function isObjectiveId(id: string | null): id is ObjectiveId {
   return OBJECTIVE_IDS.some((x) => x === id);
 }
 
-/** One result of `rankByObjective`: the result, its rank from 1, and the score of each tier (0 is best, 1 is worst). */
+/** One result of `rankResults`: the result, its rank from 1, and the loss of each tier (0 is best, 1 is worst). */
 export interface RankedResult {
-  result: EntryResult;
-  /** The rank from 1. A result without an output has no rank. */
-  rank?: number;
-  scores: number[];
+  readonly result: EntryResult;
+  /** The rank from 1. Results that tie in each tier have one rank. A result without an output has no rank. */
+  readonly rank: number | undefined;
+  readonly losses: readonly number[];
 }
 
-/** This function gives the value of a key of a result. A result without the value gives `undefined`. */
-function valueOf(r: EntryResult, key: ObjectiveKey, reference: number | undefined): number | undefined {
-  if (key === "partner") return r.measures === undefined ? undefined : keepsPartner(r, reference) ? 0 : 1;
-  const v = key === "spacing" ? r.spacing : r.measures?.[key];
-  return v !== undefined && Number.isFinite(v) ? v : undefined;
-}
-
-/** This function gives the badness of a term at each result, as `badnessOf` does. A term without a target has the direction of its key. */
-function badness(results: readonly EntryResult[], term: ObjectiveTerm, reference: number | undefined): number[] {
-  const values = results.map((r) => valueOf(r, term.key, reference));
-  const higher = term.key !== "partner" && term.key !== "spacing" ? MEASURE_SPECS[term.key].direction === "higher" : term.key === "spacing";
-  return badnessOf(values, term.target === undefined ? { higher } : { target: term.target });
+/** This function gives the candidate of a result for the contract. A result without an output is a skipped candidate. */
+export function candidateOf(r: EntryResult, reference?: number): ObjectiveCandidate {
+  if (r.output === undefined || r.measures === undefined) return { measures: {}, skipped: r.error ?? "no output" };
+  return { measures: { ...r.measures, [PARTNER_MEASURE]: keepsPartner(r, reference) ? 0 : 1 } };
 }
 
 /**
- * This function ranks the results by an objective, best first. The tiers compare in their order: the band of the score
- * of a tier, `floor((score - best) / tolerance)`, decides first, and a tie goes to the next tier. A tie of each tier keeps
- * the order of the entries. A result without an output comes last, in the order of the entries, with no rank.
- * The reference is the `partnerReference` of the fill.
+ * This function ranks the results by an objective, best first, with `rankByObjective` of layout-contract. A tie of each
+ * tier keeps the order of the entries. A result without an output comes last, with no rank. The reference is the
+ * `partnerReference` of the fill.
  */
-export function rankByObjective(results: readonly EntryResult[], objective: Objective, reference?: number): RankedResult[] {
-  const packed = results.filter((r) => r.output !== undefined);
-  const tiers = objective.tiers.map((tier) => ({ tolerance: tier.tolerance, parts: tier.terms.map((t) => ({ badness: badness(packed, t, reference), weight: t.weight ?? 1 })) }));
-  const ranked = rankTiers(packed.length, tiers, (a, b) => packed[a]!.index - packed[b]!.index).map(({ i, scores }, n) => ({ result: packed[i]!, rank: n + 1, scores }));
-  const failed = results.filter((r) => r.output === undefined).toSorted((a, b) => a.index - b.index);
-  return [...ranked, ...failed.map((result) => ({ result, scores: [] }))];
+export function rankResults(results: readonly EntryResult[], objective: Objective, reference?: number): RankedResult[] {
+  const list = results.toSorted((a, b) => a.index - b.index);
+  return rankByObjective(list.map((r) => candidateOf(r, reference)), objective, OBJECTIVE_REGISTRY).map(({ index, rank, losses }) => ({ result: list[index]!, rank, losses }));
 }

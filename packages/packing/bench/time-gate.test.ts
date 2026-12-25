@@ -234,6 +234,24 @@ describe("the sum measure on the steady inputs (k130)", () => {
     expect(() => parseTimeGate(JSON.stringify(deriveFromFacts(SUM, facts, runs)))).not.toThrow();
   });
 
+  it("leaves a run above the noise cap out of the derivation by its noise only, and refuses a record that keeps one", () => {
+    const facts = [0.02, 0.03, 0.021, 0.02, 0.022, 0.09].map((noise, i) => ({ gate: SUM.id, cpu: "cpu", aa: { median: 1, noise }, checks: [1.3 + i / 100], reports: SUM.reports.map(() => 2) }));
+    const runs = ["u1", "u2", "u3", "u4", "u5", "u6"];
+    const gate = deriveFromFacts(SUM, facts, runs);
+    // u6 has the worst value and the only noise above 3 times the median. It goes out for its noise, and the limit reads the other 5.
+    expect(gate.noisy).toEqual([{ run: "u6", noise: 0.09 }]);
+    expect(gate.checks[0]!.derivation.runs).toEqual(runs.slice(0, 5));
+    expect(gate.checks[0]!.max).toBe(runLimit([1.3, 1.31, 1.32, 1.33, 1.34]).limit);
+    expect(gate.noise.cap).toBe(0.063);
+    expect(() => parseTimeGate(JSON.stringify(gate))).not.toThrow();
+    // A new derivation of quiet runs drops the list of the old record
+    expect(deriveFromFacts(gate, facts.slice(0, 5), runs.slice(0, 5)).noisy).toBeUndefined();
+    // Without the noisy run there are 4 runs, and 4 runs give no limit
+    expect(() => deriveFromFacts(SUM, facts.slice(1), runs.slice(1))).toThrow("5 values or more");
+    const kept = { ...gate, aa: { median: [...gate.aa.median, 1], noise: [...gate.aa.noise, 0.09] }, noise: noiseCap([...gate.aa.noise, 0.09]) };
+    expect(() => parseTimeGate(JSON.stringify(kept))).toThrow("above the cap");
+  });
+
   it("refuses printed facts of another gate, of another shape or of a cut line", () => {
     const line = gateMarkdown(checkTimeGate(SUM, fresh(rows), "set-v1", ".fixed.", 5000)).split("\n").find((l) => l.startsWith("Run facts: "))!;
     expect(parseRunFacts(SUM, line)).toHaveLength(1);
@@ -287,11 +305,13 @@ describe("parseTimeGate", () => {
 
   it("reads the gate record of k130, with each derivation run under the noise cap", () => {
     const gate = parseTimeGate(readFileSync(join(import.meta.dirname, "gates", "k130-time.json"), "utf8"));
-    expect(gate.checks.map((c) => [c.measure, c.max])).toEqual([["sum-median", 1.4546]]);
+    expect(gate.checks.map((c) => [c.measure, c.max])).toEqual([["sum-median", 1.4127]]);
     expect(gate.aa.noise.every((n) => n <= gate.noise.cap)).toBe(true);
+    // The limit reads runs in the mirrored order of the arms only: no run of the old derivation (41470082104) stays
+    expect(gate.checks[0]!.derivation.runs.filter((r) => r.includes("41470082104"))).toEqual([]);
   });
 
-  it("reads the kept facts of k130: one line for each named run, and each run passes the gate", () => {
+  it("reads the kept facts of k130: one line for each named run, and the record comes from these lines", () => {
     const gate = parseTimeGate(readFileSync(join(import.meta.dirname, "gates", "k130-time.json"), "utf8"));
     const text = readFileSync(join(import.meta.dirname, "gates", "k130-time.facts.txt"), "utf8");
     const runs = [...text.matchAll(/^run (\d+) /gm)].map((m) => m[1]);
@@ -299,10 +319,18 @@ describe("parseTimeGate", () => {
     expect(facts.length).toBeGreaterThan(0);
     expect(runs).toHaveLength(facts.length);
     expect(new Set(runs).size).toBe(runs.length);
-    for (const f of facts) {
+    // Each run passes the limit. A run above the noise cap is in the list of the runs that the derivation left out.
+    const id = (url: string): string => url.split("/").at(-1)!;
+    const noisy = new Set((gate.noisy ?? []).map((n) => id(n.run)));
+    for (const [i, f] of facts.entries()) {
       expect(f.checks[0]).toBeLessThanOrEqual(gate.checks[0]!.max);
-      expect(f.aa.noise).toBeLessThanOrEqual(gate.noise.cap);
+      expect(f.aa.noise > gate.noise.cap, runs[i]).toBe(noisy.has(runs[i]!));
     }
+    // The command gives the same record from the lines that the record names, so the limit has its data in this repository
+    const named = new Set([...gate.checks[0]!.derivation.runs.map(id), ...noisy]);
+    const used = facts.filter((_, i) => named.has(runs[i]!));
+    const urls = runs.filter((r) => named.has(r!)).map((r) => `https://github.com/mark1russell7/packing/actions/runs/${r}`);
+    expect(deriveFromFacts(gate, used, urls)).toEqual(gate);
   });
 });
 

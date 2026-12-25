@@ -59,6 +59,12 @@ export interface GateNoise {
   cap: number;
 }
 
+/** A run that the derivation left out, because its A/A noise is above the noise cap. */
+export interface NoisyRun {
+  run: string;
+  noise: number;
+}
+
 /** The verdict of a gate. A run above the noise cap cannot decide: the gate starts one more run on a fresh runner. */
 export type GateVerdict = "pass" | "fail" | "cannot-decide";
 
@@ -91,6 +97,8 @@ export interface TimeGate {
   /** The A/A median ratio and the A/A noise of each run of the derivation */
   aa: { median: number[]; noise: number[] };
   noise: GateNoise;
+  /** The runs that the derivation left out, because their A/A noise is above the cap. The field is absent when each run stays. */
+  noisy?: readonly NoisyRun[];
 }
 
 /** A line of the result: a measure, its value, its limit (or `null` for a report) and its result. */
@@ -236,11 +244,29 @@ export function parseRunFacts(gate: TimeGate, text: string): RunFacts[] {
  *
  * It keeps the settings, the reasons and the rule of `gate`, and writes the checks, the reports, the A/A facts and the noise cap.
  * A record of an older schema has no noise cap: the derivation then uses the factor 3 and the level 0.8.
+ *
+ * A run above the noise cap cannot decide a gate, so it also gives no value to a limit. The derivation leaves it out by its noise only.
+ * The cap then comes from the other runs, and the field `noisy` names each run that is out.
  */
 export function deriveFromFacts(gate: TimeGate, facts: readonly RunFacts[], runs: readonly string[]): TimeGate {
   if (facts.length !== runs.length) throw new TypeError(`The derivation has ${facts.length} reports and ${runs.length} run ids.`);
   const factor = gate.noise?.factor ?? 3;
   const level = gate.noise?.level ?? 0.8;
+  let kept = facts.map((f, i) => ({ f, run: runs[i]! }));
+  const noisy: NoisyRun[] = [];
+  for (;;) {
+    const { cap } = noiseCap(kept.map((k) => k.f.aa.noise), factor, level);
+    const out = kept.filter((k) => k.f.aa.noise > cap);
+    if (out.length === 0) break;
+    noisy.push(...out.map((k) => ({ run: k.run, noise: k.f.aa.noise })));
+    kept = kept.filter((k) => k.f.aa.noise <= cap);
+  }
+  return { ...gateOf(gate, kept.map((k) => k.f), kept.map((k) => k.run), factor, level), ...(noisy.length > 0 ? { noisy } : {}) };
+}
+
+/** This function gives the gate record of a set of runs. It leaves no run out, and it drops the field `noisy` of the old record. */
+function gateOf(old: TimeGate, facts: readonly RunFacts[], runs: readonly string[], factor: number, level: number): TimeGate {
+  const { noisy: _old, ...gate } = old;
   const cpus = facts.map((f) => f.cpu);
   const noise = facts.map((f) => f.aa.noise);
   return {
@@ -281,6 +307,8 @@ export function parseTimeGate(text: string): TimeGate {
   if (gate.noise === undefined || gate.aa?.noise === undefined) throw new TypeError("A time gate has a noise cap (the field noise) and the A/A noise of each run.");
   const noise = noiseCap(gate.aa.noise, gate.noise.factor, gate.noise.level);
   if (JSON.stringify(noise) !== JSON.stringify(gate.noise)) throw new TypeError(`The noise cap is not ${gate.noise.factor} times the median A/A noise of the runs: ${JSON.stringify(noise)}.`);
+  const loud = gate.aa.noise.find((n) => n > gate.noise.cap);
+  if (loud !== undefined) throw new TypeError(`A run of the derivation has the A/A noise ${loud}, above the cap ${gate.noise.cap}. Such a run cannot decide, so it gives no value to a limit.`);
   for (const e of [...gate.checks, ...gate.reports]) {
     if (e.measure === "sum-median" && (gate.members ?? []).length === 0) throw new TypeError("The measure sum-median needs the members of the gate.");
     if (e.steady === true && gate.steady === undefined) throw new TypeError(`The steady measure ${e.measure} needs the arms of the warm rule (the field steady of the gate).`);

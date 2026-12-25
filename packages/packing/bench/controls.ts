@@ -110,8 +110,11 @@ export function fillTrickChoice(input: PackInput, seed: number): FillTrickChoice
   return best ?? firsts[0]!;
 }
 
-/** The choice of a control without its output: the field `choice` of a record. An object type fits the index signature of the contract. */
-export type ControlChoice = { [K in keyof Omit<FillTrickChoice, "output">]: FillTrickChoice[K] };
+/**
+ * The choice of a control without its output: the field `choice` of a record. An object type fits the index signature of the contract.
+ * The contract accepts only texts and numbers there. Thus a choice without a tried width has no field `width`.
+ */
+export type ControlChoice = { readonly member: string; readonly width?: number };
 
 /** The choice of each output of `fill-trick` that is still in use. */
 const CHOICES = new WeakMap<PackOutput, ControlChoice>();
@@ -129,7 +132,7 @@ export const fillTrick: Strategy<Record<string, never>> = {
   deterministic: true,
   pack(input: PackInput, _options: Record<string, never>, context: PackContext): PackOutput {
     const { output, member, width } = fillTrickChoice(input, context.seed);
-    CHOICES.set(output, { member, width });
+    CHOICES.set(output, { member, ...(width === null ? {} : { width }) });
     return output;
   },
 };

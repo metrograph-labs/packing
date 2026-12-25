@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { checkLayoutRecord } from "@mark1russell7/layout-contract";
 import { corpus } from "@mark1russell7/packing";
 import { FILL_TRICK, FILL_TRICK_MEMBERS } from "./controls.ts";
 import { driftOf, fillWidthRows, fillWidthsJson, recordDifferences, type FillWidthRow, type FillWidths } from "./fill-widths.ts";
@@ -69,11 +70,14 @@ describe("the choice in a record", () => {
   const measured = records.filter(isMeasured);
 
   it("is the member and the width of the stored replay", () => {
-    const stored = new Map(fixture.inputs.map((r) => [r.id, { member: r.member, width: r.width }]));
+    const stored = new Map(fixture.inputs.map((r) => [r.id, { member: r.member, ...(r.width === null ? {} : { width: r.width }) }]));
     const own = measured.filter((r) => r.strategy === FILL_TRICK);
     expect(own.length).toBeGreaterThan(0);
     for (const r of own) expect(r.choice, r.input).toEqual(stored.get(r.input));
-    expect(own.some((r) => r.choice!.width !== null)).toBe(true);
+    expect(own.some((r) => r.choice!.width !== undefined)).toBe(true);
+    // The first spec has an input where the container wins, so its choice has no width.
+    expect(own.some((r) => r.choice!.width === undefined)).toBe(true);
+    for (const r of own) expect(checkLayoutRecord(r)).toEqual([]);
   });
 
   it("is not in the record of another strategy", () => {

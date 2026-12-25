@@ -399,20 +399,18 @@ describe("packSpace and the shape kinds", () => {
       "pack.balance.side.bottom",
       "pack.balance.side.left",
       "pack.balance.sideRange",
-      // Contract 0.5.0: a circle beside a rect counts by its bounding box, so no-overlap is only safe for the 2 kinds of this input.
-      "no-overlap",
-      "no-overlap",
+      // Contract 0.13: a circle beside a rect counts by its true shape, so no-overlap is exact here and is not in this list.
     ]);
     expect(checkShapes({ id: "r", boxes: rect.items }, uses)).toEqual([]);
   });
 
-  // Contract 0.2.16: the hard rules no-overlap and in-container have a safe count on the other kinds. Contract 0.5.0: these rules are exact on a circle, with a limit.
+  // Contract 0.2.16: the hard rules no-overlap and in-container have a safe count on the other kinds. Contract 0.5.0: these rules are exact on a circle. Contract 0.13: also on a circle beside a rect.
   it("accepts the safe counts of the hard rules on a shape only at the level safe", () => {
     for (const kind of ["polygon", "free"] as const)
       expect(PACK_HARD_RULES.map((r) => ruleLevel(r, kind)), kind).toEqual(["safe", "safe", "exact", "exact"]);
     for (const kind of ["rect", "circle"] as const)
       expect(PACK_HARD_RULES.map((r) => ruleLevel(r, kind)), kind).toEqual(["exact", "exact", "exact", "exact"]);
-    for (const [input, refused] of [[circle, ["no-overlap", "no-overlap"]], [polygon, ["no-overlap", "in-container"]]] as const) {
+    for (const [input, refused] of [[circle, []], [polygon, ["no-overlap", "in-container"]]] as const) {
       expect(checkShapes({ id: "s", boxes: input.items }, PACK_HARD_RULES).map((b) => b.detail.split(" ")[0])).toEqual(refused);
       expect(checkShapes({ id: "s", boxes: input.items }, PACK_HARD_RULES, { level: "safe" })).toEqual([]);
     }

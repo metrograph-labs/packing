@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
+import { checkRegistry, type Objective, OBJECTIVE_SCHEMA, objectiveProblems } from "@mark1russell7/layout-contract";
 import { parseResponseRecord, type ResponseDimension, type ResponseMeasure, type ResponsePoint } from "@mark1russell7/rigor-statistics";
 import { describe, expect, it } from "vitest";
-import { badnessOf, rankTiers } from "./tier-rank.ts";
-import { bestAt, BINS, everyFront, everyView, everyWinMap, levelsOf, unitValue, RECORD_OBJECTIVE, rankHtml, rankRecord, strategyMeans, viewNote, viewsHtml, viewSvg, winMap, winMapHtml, type ViewData } from "./views-model.ts";
+import { bestAt, BINS, everyFront, everyView, everyWinMap, levelsOf, unitValue, RECORD_OBJECTIVE, rankHtml, rankRecord, recordRegistry, strategyMeans, viewNote, viewsHtml, viewSvg, winMap, winMapHtml, type ViewData } from "./views-model.ts";
 
 const file = parseResponseRecord(JSON.parse(readFileSync(new URL("../data/response-coverage.json", import.meta.url), "utf8")));
 if (!file.ok) throw new Error("The record has faults.");
@@ -131,24 +131,25 @@ describe("the fronts and the rank of a record", () => {
   });
 
   it("ranks by the first tier, and a tie goes to the next tier", () => {
-    const ranked = rankRecord(small, [{ measure: "fill", tolerance: 2 }, { measure: "ms", tolerance: 0 }]);
-    expect(ranked.map((s) => s.id)).toEqual(["b", "<c>", "a"]);
-    expect(rankRecord(small, [{ measure: "fill", tolerance: 0 }]).map((s) => s.id)).toEqual(["<c>", "a", "b"]);
+    // The mean times are 10, 2 and 3 ms, so b and <c> are 1/8 of the range apart.
+    const by = (tolerance?: number): Objective => ({ schema: OBJECTIVE_SCHEMA, id: "test", tiers: [{ terms: [{ measure: "ms" }], ...(tolerance === undefined ? {} : { tolerance }) }, { terms: [{ measure: "fill" }] }] });
+    expect(rankRecord(small, by()).map((s) => s.id)).toEqual(["b", "<c>", "a"]);
+    expect(rankRecord(small, by(0.2)).map((s) => s.id)).toEqual(["<c>", "b", "a"]);
   });
 
   it("leaves out a strategy with no value of the objective, and takes measures of the served record", () => {
     const ranked = rankRecord(record);
     expect(ranked).toHaveLength(29);
     expect(ranked.map((s) => s.id)).not.toContain("push");
-    for (const t of RECORD_OBJECTIVE) expect(record.measures.map((m) => m.id)).toContain(t.measure);
+    expect(objectiveProblems(RECORD_OBJECTIVE, recordRegistry(record))).toEqual([]);
     expect(strategyMeans(record)).toHaveLength(30);
   });
 
-  it("gives the badness and the rank of tiers", () => {
-    expect(badnessOf([1, 3, undefined, 2], { higher: true })).toEqual([1, 0, 1, 0.5]);
-    expect(badnessOf([1, 3, 2], { target: 2 })).toEqual([1, 1, 0]);
-    expect(badnessOf([4, 4], { higher: false })).toEqual([0, 0]);
-    expect(rankTiers(3, [{ tolerance: 0.6, parts: [{ badness: [0.5, 0, 1], weight: 1 }] }, { tolerance: 0, parts: [{ badness: [0, 1, 0], weight: 2 }] }]).map((p) => p.i)).toEqual([0, 1, 2]);
+  it("makes a registry of the measures with a direction, and refuses an objective over another measure", () => {
+    expect(checkRegistry(recordRegistry(small))).toEqual([]);
+    expect(recordRegistry(small).map((e) => e.id)).toEqual(["fill", "ms"]);
+    const depth: Objective = { schema: OBJECTIVE_SCHEMA, id: "depth", tiers: [{ terms: [{ measure: "depth" }] }] };
+    expect(() => rankRecord(small, depth)).toThrow(/"depth" is not in the registry/);
   });
 });
 
@@ -181,12 +182,12 @@ describe("the drawings of the views", () => {
     expect(html.match(/<td class="win/g)).toHaveLength(3);
     expect(html).toContain("2 tie");
     expect(html).toContain("2 of 4 wins are clear");
-    expect(rankHtml(small, rankRecord(small, [{ measure: "fill", tolerance: 0 }]), "a").match(/<tr class="on"/g)).toHaveLength(1);
+    expect(rankHtml(small, rankRecord(small, { schema: OBJECTIVE_SCHEMA, id: "fill", tiers: [{ terms: [{ measure: "fill" }] }] }), "a").match(/<tr class="on"/g)).toHaveLength(1);
   });
 
   // The check of the built site fails on a table that goes out of view on a phone with no cue.
   it("puts each table in a box that scrolls, with a cue, a tab stop and a name", () => {
-    for (const html of [winMapHtml(winMap(small, "fill", "family", "count"), "a"), rankHtml(small, rankRecord(small, [{ measure: "fill", tolerance: 0 }]), "a")]) {
+    for (const html of [winMapHtml(winMap(small, "fill", "family", "count"), "a"), rankHtml(small, rankRecord(small, { schema: OBJECTIVE_SCHEMA, id: "fill", tiers: [{ terms: [{ measure: "fill" }] }] }), "a")]) {
       expect(html).toMatch(/^<div class="scroll scroll-cue" tabindex="0" aria-label="The [^"]+"><table/);
     }
   });

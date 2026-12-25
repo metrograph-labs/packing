@@ -1362,13 +1362,15 @@ The page `explorer/` draws each measure against each dimension for all strategie
 - A win is clear when no other strategy beats the winner on a spec of the cell. The winner also beats each other strategy on one spec or more.
 - The record has 2 specs for each pair of a class and a count. Thus a win there is a description of the record, not a test.
 - A front shows each pair of measures over the means of the strategies.
-- The rank uses tiers: the excess area, then the fill, then the time. The compare page ranks with the same function, `rankTiers` in `src/tier-rank.ts`.
+- The rank uses tiers: the excess area, then the fill, then the time. The compare page ranks with the same function, `rankByObjective` of `@mark1russell7/layout-contract`.
+- Each objective is a document of the format `layout-objective/1`. `src/objective-model.ts` has the presets, and `RECORD_OBJECTIVE` in `src/views-model.ts` has the rank of the record.
+- A tier compares losses from 0 to 1. A measure with a range has the same loss in each set. A measure with no range, for example a time, has a loss relative to the set.
+- The fill of the compare page is `pack.shapeFill`. On circles, `pack.fill` reads the boxes and can pass 1, and the contract refuses a value out of its range.
 
 The views stay in this repository (decision of 2026-12-24, k216). They do not move to `@mark1russell7/site-pages` yet, for these reasons:
 
-- The front chart (`src/front.ts`) and the rank by tiers (`src/tier-rank.ts`) also draw the compare page. A move of the views alone makes a second copy of the two.
+- The front chart (`src/front.ts`) also draws the compare page. A move of the views alone makes a second copy of it.
 - No page of another repository draws these views today. The shared part, the explorer of one or two dimensions, is in `site-pages` already.
-- The rank by tiers is a local form of the objective of `@mark1russell7/layout-contract`. After the switch to that spec, the views call the contract, and a move has less code.
 
 The decision ends when a second site draws these views. Then `everyView`, `everyWinMap` and `everyFront` move to the entry `/explorer` of `site-pages`. They read their lists from the record and name no measure of this package. Only `RECORD_OBJECTIVE` names two, and it is the default of a parameter.
 
@@ -1935,6 +1937,7 @@ The noise cap (2026-11-03) stops a pass on a noisy run.
 - The line `aa.noise` gives the noise of the run and the cap. A run above the cap gets the verdict `cannot-decide`, with the exit code 3.
 - On `cannot-decide`, the job `retry` of `time-gate.yml` runs the gate one more time on a fresh runner. A second noisy run fails.
 - The limit comes from the runs of the derivation, not from the run that the gate examines. A noisy run cannot make the limit wider.
+- The derivation leaves out a run above the cap, because such a run cannot decide. The noise alone selects the run, not its value. The field `noisy` of the record names it.
 
 The other rules of a gate:
 
@@ -1954,15 +1957,17 @@ The gate `k66-time` replaces the time test of k66 for `select-rows-bl` on `pack-
 The gate `k130-time` is the cost of the portfolio `portfolio-fill-rows-bl` against the sum of its members `rows` and `maxrects-bl`. It uses mode `fresh` on the `.fixed.` inputs of `pack-classes-v1`, with 5000 untimed passes and 200 timed passes.
 
 - The gate measures all 250 inputs. The slow tail of the portfolio is what a user pays, so a change that makes the tail worse fails the gate.
-- The 5 jobs of run 41470082104 give 1.3132, 1.3765, 1.3709, 1.3813 and 1.3080. The limit is 1.381275 + 0.073245, rounded up to 1.4546. The limit of schema 2 was 1.4624.
-- The A/A noise of the 5 jobs is 0.027 to 0.062. The quiet noise is 0.0308, so the cap is 0.0924.
-- The portfolio arm fails the warm rule at 5000 untimed passes (`outside` 0.30 to 0.46). The steady inputs (101 to 151 of 250 per job) give a second number, a report.
-- On the steady inputs, the 5 jobs give 1.2914 to 1.3777. The band that picks these inputs comes from the data of each run, so this number does not gate.
-- On all the inputs, the portfolio costs 1.35 times the sum of its members (the mean of the 5 jobs).
-- The 5 jobs of the limit used the old order of the arms. Ten later runs (50290275764 to 50806516991) used the mirrored order of `armOrder` with the turn by the input.
-- Those 10 runs give 1.3227 to 1.3904, and each one passes the limit 1.4546. Their A/A noise is 0.017 to 0.041.
-- Their order effect is -0.0184 to 0.0077: 4 values above 0 and 6 below. Thus the order of the arms gives no lean, and the limit holds.
-- The 5 newest runs give a worst value of 1.3846 and a spread of 0.0478. A limit from them is approximately 1.4324. A new limit needs the exact values, and the line `Run facts:` of each later run gives them.
+- The limit comes from 6 runs of December 2026 in the mirrored order of the arms (51693516598 to 51722397285). They give 1.3370, 1.3105, 1.3483, 1.3616, 1.3147 and 1.3110.
+- The limit is 1.361562 + 0.051106, rounded up to 1.4127. The limit in the old order of the arms was 1.4546, and the limit of schema 2 was 1.4624.
+- The A/A noise of the 6 runs is 0.014 to 0.038. The quiet noise is 0.0210, so the cap is 0.0630. It was 0.0924.
+- Run 51646832837 has the noise 0.0709, above that cap, so the derivation leaves it out. Its value is 1.3313, so the limit is the same with it.
+- The 5 jobs of the old limit (run 41470082104) give 1.3132, 1.3765, 1.3709, 1.3813 and 1.3080.
+- The portfolio arm fails the warm rule at 5000 untimed passes (`outside` 0.30 to 0.46). The steady inputs (101 to 151 of 250 per job of run 41470082104) give a second number, a report.
+- On the steady inputs, the 5 old jobs give 1.2914 to 1.3777, and the 6 new runs give 1.2720 to 1.3514. The band that picks these inputs comes from the data of each run, so this number does not gate.
+- On all the inputs, the portfolio costs 1.35 times the sum of its members (the mean of the 5 old jobs). The mean of the 6 new runs is 1.33.
+- The 5 old jobs used the old order of the arms. Ten later runs (50290275764 to 50806516991) used the mirrored order of `armOrder` with the turn by the input.
+- Those 10 runs give 1.3227 to 1.3904, and each one passes the limit 1.4127. Their A/A noise is 0.017 to 0.041. Their exact values are gone with their logs, so they are not in the derivation.
+- Their order effect is -0.0184 to 0.0077: 4 values above 0 and 6 below. Thus the order of the arms gives no lean.
 - A job log expires. The file `bench/gates/k130-time.facts.txt` keeps the facts line of each run, with its run id. Add the line of each new run. With 5 lines, `paired-gate-derive --facts` makes the new record from this file.
 
 ### The time budget of a promotion
@@ -2288,6 +2293,8 @@ The file `measured-entries.json` gives the count of the entries over the corpora
 - Each entry stands with its corpus and its run. A row says nothing about the other corpora, and it does not cover each form of its own corpus.
 - A row stops early when a budget stopped some of its records, or when its measured records stop at a smaller item count. The page names each such row, and `kpi.json` counts them.
 - A run of a corpus replaces only the row of that corpus. Each row keeps its date, because a corpus can be older than the others.
+- The corpora have only rectangles, so 4 strategies of circles have no entry. `bench/outside-entries.ts` gives each one its reason and its own benchmark, and the page shows them.
+- A test fails when a strategy of the registry has no entry and no reason.
 - The count uses the planned list of the last write. A new entry changes the count at the next run of `Site data`.
 - A row keeps each planned entry with a record, also with 0 measured records. Such an entry does not count as measured (k197).
 - Each entry of a row has `leftOut`: its refused records with the word `other algorithm` or `no meaning` of `bench/skip-words.ts`, by word.

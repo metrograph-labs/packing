@@ -4,3 +4,7 @@ Each line is one job on one runner. The command "paired-gate-derive --facts" rea
 run 51646832837 Run facts: {"gate":"k130-time","cpu":"Intel(R) Xeon(R) 6973P-C","aa":{"median":1.000733,"noise":0.070936},"checks":[1.331326],"reports":[1.33378,2.828716]}
 run 51693516598 Run facts: {"gate":"k130-time","cpu":"AMD EPYC 7763 64-Core Processor","aa":{"median":0.999537,"noise":0.021387},"checks":[1.336972],"reports":[1.336752,2.784808]}
 run 51704182373 Run facts: {"gate":"k130-time","cpu":"AMD EPYC 9V74 80-Core Processor","aa":{"median":1.002075,"noise":0.030345},"checks":[1.310456],"reports":[1.296131,2.724043]}
+run 51708381259 Run facts: {"gate":"k130-time","cpu":"Intel(R) Xeon(R) 6975P-C","aa":{"median":0.999426,"noise":0.018544},"checks":[1.348314],"reports":[1.309691,2.799185]}
+run 51713348532 Run facts: {"gate":"k130-time","cpu":"INTEL(R) XEON(R) PLATINUM 8573C","aa":{"median":0.999213,"noise":0.03783},"checks":[1.361562],"reports":[1.351314,2.853738]}
+run 51720548350 Run facts: {"gate":"k130-time","cpu":"Intel(R) Xeon(R) 6975P-C","aa":{"median":1.000087,"noise":0.014157},"checks":[1.314683],"reports":[1.271958,2.75603]}
+run 51722397285 Run facts: {"gate":"k130-time","cpu":"INTEL(R) XEON(R) PLATINUM 8573C","aa":{"median":1.000692,"noise":0.020596},"checks":[1.310997],"reports":[1.285825,2.766831]}
