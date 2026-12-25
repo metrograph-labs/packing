@@ -1,8 +1,8 @@
 // The calculations of the compare page: the input, one packing for each named entry, the best value of each measure and
 // the sort. The list of the entries is `ENTRIES` of the benchmark. The sync test fails when the page list differs from it.
 
-import { boundsOf, nearestGaps, type CorpusFamily, type LayoutInput } from "@mark1russell7/layout-contract";
-import { boxesOf, cellOf, measure, MEASURE_SPECS, packWith, shapeStrategies, type MeasureId, type PackInput, type PackOutput } from "@mark1russell7/packing";
+import { boundsOf, type CorpusFamily, type LayoutInput } from "@mark1russell7/layout-contract";
+import { cellOf, measure, MEASURE_SPECS, packWith, shapeStrategies, type MeasureId, type PackInput, type PackOutput } from "@mark1russell7/packing";
 import { ENTRIES, type BenchEntry } from "@mark1russell7/packing/bench/entries";
 import { generateInput, MAX_SITE_COUNT, SITE_FAMILIES, type DimensionValues } from "./corpus-input.ts";
 import { COMPARE_LABELS } from "./labels.ts";
@@ -91,10 +91,8 @@ export interface EntryResult {
   /** The place of the entry in `COMPARE_ENTRIES`, then `SHAPE_ENTRIES` */
   index: number;
   output?: PackOutput;
-  /** The value of each measure of `COMPARE_MEASURES` */
+  /** The value of each measure of `COMPARE_MEASURES`, and of `SHAPE_FILL_MEASURE` and `SPACING_MEASURE` */
   measures?: Partial<Record<MeasureId, number>>;
-  /** The spacing of the layout: `spacingOf` of the output (roadmap item k216) */
-  spacing?: number;
   /** The time of the call of `packWith`, in milliseconds */
   ms: number;
   error?: string;
@@ -113,9 +111,8 @@ export function runEntry(entry: BenchEntry, input: PackInput, seed = 0, now: () 
     const output = packWith(entry.strategy, input, entry.options, seed);
     const ms = now() - start;
     const all = measure(input, output);
-    const measures = Object.fromEntries(COMPARE_MEASURES.map((m) => [m.id, all[m.id as keyof typeof all]]));
-    const spacing = spacingOf(input, output);
-    return { entry, index, output, measures, ms, ...(spacing === undefined ? {} : { spacing }) };
+    const measures = Object.fromEntries([...COMPARE_MEASURES.map((m) => m.id), SHAPE_FILL_MEASURE, SPACING_MEASURE].map((id) => [id, all[id as keyof typeof all]]));
+    return { entry, index, output, measures, ms };
   } catch (e) {
     return { entry, index, ms: now() - start, ...errorText(e) };
   }
@@ -125,12 +122,17 @@ export function runEntry(entry: BenchEntry, input: PackInput, seed = 0, now: () 
 // join the list of the compare page here, after the named entries.
 
 /**
- * This function gives the spacing of a layout (roadmap item k216): the mean gap of each placed box to its nearest other
- * box. It uses `nearestGaps` of the contract on `boxesOf`. A layout with fewer than 2 boxes has no spacing.
+ * The fill that an objective reads. On rectangles it is `pack.fill`. On circles and other shapes it counts the area of
+ * the shape. There `pack.fill` counts the box around each shape, so it can be above 1.
  */
-export function spacingOf(input: PackInput, output: PackOutput): number | undefined {
-  const gaps = nearestGaps(boxesOf(input, output)).filter((g) => Number.isFinite(g));
-  return gaps.length === 0 ? undefined : gaps.reduce((a, b) => a + b, 0) / gaps.length;
+export const SHAPE_FILL_MEASURE = "pack.shapeFill" satisfies MeasureId;
+
+/** The measure of the spacing: the mean gap of each placed box to its nearest other box. */
+export const SPACING_MEASURE = "pack.balance.gapMean" satisfies MeasureId;
+
+/** This function gives the spacing of a result in px, for its card. A layout with fewer than 2 boxes has no spacing. */
+export function spacingOf(r: Pick<EntryResult, "output" | "measures">): number | undefined {
+  return (r.output?.placements.length ?? 0) < 2 ? undefined : r.measures?.[SPACING_MEASURE];
 }
 
 /** This function packs an input with each entry of `entriesFor` of the input. */

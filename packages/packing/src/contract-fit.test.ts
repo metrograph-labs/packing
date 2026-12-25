@@ -7,6 +7,7 @@ import * as C from "@mark1russell7/layout-contract";
 import * as P from "@mark1russell7/packing";
 import { describe, expect, expectTypeOf, it } from "vitest";
 import type * as B from "../bench/run.ts";
+import { CHECK_HARD_RULE } from "../bench/run.ts";
 
 /** The same fields as an object type, not an interface. An interface has no index signature. */
 type Alias<T> = { [K in keyof T]: T[K] };
@@ -37,21 +38,15 @@ describe("the types of packing and of the contract", () => {
     expectTypeOf<P.Direction>().toEqualTypeOf<C.Direction>();
   });
 
-  it("fits an output in both directions, and packing adds only the fields that tell a reason", () => {
-    // The contract has these fields on a branch. The check stays true after its release.
-    expectTypeOf<P.PackOutput>().toExtend<C.PackOutput>();
-    expectTypeOf<C.PackOutput>().toExtend<P.PackOutput>();
-    expectTypeOf<Exclude<keyof P.PackOutput, keyof C.PackOutput | "fallback" | "overflowReasons">>().toEqualTypeOf<never>();
-  });
-
-  it("fits the hard counts and the items in both directions, and packing adds only the rule and the field of the anchors", () => {
-    // The contract has these fields on a branch. The check stays true after its release.
-    expectTypeOf<P.PackHard>().toExtend<C.PackHard>();
-    expectTypeOf<C.PackHard>().toExtend<P.PackHard>();
-    expectTypeOf<Exclude<keyof P.PackHard, keyof C.PackHard | "anchor-kept">>().toEqualTypeOf<never>();
-    expectTypeOf<P.AnchoredItem>().toExtend<C.Item>();
-    expectTypeOf<C.Item>().toExtend<P.AnchoredItem>();
-    expectTypeOf<Exclude<keyof P.AnchoredItem, keyof C.Item | "anchor">>().toEqualTypeOf<never>();
+  it("are the same for the output with its reasons, the hard counts and the anchors, since the contract 0.13", () => {
+    expectTypeOf<P.PackOutput>().toEqualTypeOf<C.PackOutput>();
+    expectTypeOf<P.PackFallback>().toEqualTypeOf<C.PackFallback>();
+    expectTypeOf<P.PackFallbackReason>().toEqualTypeOf<C.PackFallbackReason>();
+    expectTypeOf<P.OverflowItem>().toEqualTypeOf<C.OverflowItem>();
+    expectTypeOf<P.OverflowReason>().toEqualTypeOf<C.OverflowReason>();
+    expectTypeOf<P.PackHard>().toEqualTypeOf<C.PackHard>();
+    expectTypeOf<P.ItemAnchor>().toEqualTypeOf<C.BoxAnchor>();
+    expectTypeOf<P.AnchoredItem>().toEqualTypeOf<C.Item>();
   });
 
   it("fit in both directions for the arguments and the results of the shared functions", () => {
@@ -170,12 +165,13 @@ describe("the types of packing and of the contract", () => {
     expectTypeOf<Alias<P.Supports>>().toEqualTypeOf<P.Supports>();
   });
 
-  it("a record of the benchmark runner, measured or skipped, fits the record of the contract. The optional fields of the last line wait for a release of the contract", () => {
+  it("a record of the benchmark runner, measured or skipped, fits the record of the contract, and it adds no field of its own", () => {
     expectTypeOf<B.MeasuredRecord>().toExtend<C.LayoutRecord>();
     expectTypeOf<B.SkippedRecord>().toExtend<C.LayoutRecord>();
     expectTypeOf<B.BenchRecord>().toExtend<C.LayoutRecord>();
-    expectTypeOf<Exclude<keyof C.LayoutRecord, keyof B.MeasuredRecord>>().toEqualTypeOf<never>();
-    expectTypeOf<Exclude<keyof B.MeasuredRecord, keyof C.LayoutRecord>>().toEqualTypeOf<"allocBytes" | "baseline" | "choice">();
+    // The contract has the times of the stages in `trace`. A strategy of packing is one stage, so its record has none.
+    expectTypeOf<Exclude<keyof C.LayoutRecord, keyof B.MeasuredRecord>>().toEqualTypeOf<"trace">();
+    expectTypeOf<Exclude<keyof B.MeasuredRecord, keyof C.LayoutRecord>>().toEqualTypeOf<never>();
     expectTypeOf<Exclude<keyof B.SkippedRecord, keyof C.LayoutRecord>>().toEqualTypeOf<never>();
     expectTypeOf<B.SkippedRecord["skipped"]>().toEqualTypeOf<NonNullable<C.LayoutRecord["skipped"]>>();
     expectTypeOf<B.BenchEnv>().toExtend<C.RunEnv>();
@@ -356,6 +352,17 @@ const output = (placements: readonly P.Placement[], overflow: readonly string[] 
 });
 
 describe("the hard rules of packing and of the contract", () => {
+  it("count the anchors of an input in the same way", () => {
+    const at = (x: number, y: number): P.PackOutput => output([{ id: "a", x, y }]);
+    const input: P.PackInput = { container: { w: 100, h: 100, fixed: "size", inset: 2 }, items: [{ id: "a", w: 10, h: 20, margin: { top: 1, right: 2, bottom: 3, left: 4 }, anchor: { side: "right", at: 0.5 } }] };
+    const want = C.anchorPoint(input.items[0]!, input.items[0]!.anchor!, { w: 100, h: 100 }, 2);
+    expect(want).toEqual({ x: 86, y: 39 });
+    for (const [out, breaks] of [[at(want.x, want.y), 0], [at(want.x, want.y + 1), 1], [output([], ["a"]), 1]] as const) {
+      expect(P.checkHard(input, out)["anchor-kept"]).toBe(breaks);
+      expect(contractHard(input, out)["anchor-kept"]).toBe(breaks);
+    }
+  });
+
   it("agree on the packed outputs of the generators", () => {
     const files = [
       P.rectGrid.generate(1, { count: 30 }),
@@ -471,11 +478,19 @@ describe("the hard rules of packing and of the contract", () => {
       expect(contractHard(gaps, out)).toEqual(P.checkHard(gaps, out));
     });
 
-    it("count a circle beside a rectangle by the bounding boxes", () => {
+    it("differ on a circle beside a rectangle: packing counts the boxes, and the contract 0.13 reads the true border", () => {
       const input = open([disc("a", 5), { id: "b", w: 10, h: 10 }]);
-      const out = output([{ id: "a", x: 0, y: 0 }, { id: "b", x: 9, y: 9 }]);
-      expect(P.checkHard(input, out)["no-overlap"]).toBe(1);
-      expect(contractHard(input, out)).toEqual(P.checkHard(input, out));
+      // The boxes overlap by 1 by 1. The corner of the rectangle is 5.7 from the center of the circle, and the radius is 5.
+      const apart = output([{ id: "a", x: 0, y: 0 }, { id: "b", x: 9, y: 9 }]);
+      expect(P.checkHard(input, apart)["no-overlap"]).toBe(1);
+      expect(contractHard(input, apart)["no-overlap"]).toBe(0);
+      // The corner is 4.2 from the center, so the true shapes overlap too.
+      const over = output([{ id: "a", x: 0, y: 0 }, { id: "b", x: 8, y: 8 }]);
+      expect(P.checkHard(input, over)["no-overlap"]).toBe(1);
+      expect(contractHard(input, over)).toEqual(P.checkHard(input, over));
+      // Thus a record states the version of the rules of packing, not the version of the contract.
+      expect(CHECK_HARD_RULE).toBe(3);
+      expect(C.HARD_RULE_VERSION).toBeGreaterThan(CHECK_HARD_RULE);
     });
 
     it("count a circle in a circle container by distance, also with a free size", () => {
@@ -635,7 +650,7 @@ describe("the hard rules of packing and of the contract", () => {
     };
     const cases: P.Placement[][] = [
       [{ id: "s", x: 0, y: 0 }, { id: "e", x: 40, y: 0 }, { id: "p", x: 60, y: 60 }, { id: "b", x: 12, y: 12 }],
-      [{ id: "s", x: 0, y: 0 }, { id: "e", x: 40, y: 0, turn: 90 }, { id: "p", x: 60, y: 60 }, { id: "b", x: 9, y: 9 }],
+      [{ id: "s", x: 0, y: 0 }, { id: "e", x: 40, y: 0, turn: 90 }, { id: "p", x: 60, y: 60 }, { id: "b", x: 8, y: 8 }],
       [{ id: "s", x: 0, y: 0 }, { id: "e", x: 40, y: 0 }, { id: "p", x: 75, y: 75 }, { id: "b", x: 70, y: 70 }],
     ];
     for (const [i, placements] of cases.entries()) {

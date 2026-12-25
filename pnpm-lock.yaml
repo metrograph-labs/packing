@@ -221,8 +221,8 @@ importers:
         specifier: ^0.12.1
         version: 0.12.5
       '@mark1russell7/layout-contract':
-        specifier: ^0.12.0
-        version: 0.12.1
+        specifier: ^0.13.4
+        version: 0.13.4
       '@mark1russell7/predicates':
         specifier: ^0.1.2
         version: 0.1.8
@@ -270,8 +270,8 @@ importers:
   packages/site:
     dependencies:
       '@mark1russell7/layout-contract':
-        specifier: ^0.12.0
-        version: 0.12.1
+        specifier: ^0.13.4
+        version: 0.13.4
       '@mark1russell7/packing':
         specifier: workspace:*
         version: link:../packing
@@ -648,8 +648,8 @@ packages:
     resolution: {integrity: sha512-8l+uassBEmDKYLUiYMx/IUyftrUTMi5zSOO7UlPNLSrVOOtDdBPNmo7mTA5OW783S8ujIyg0aabBjO1NfKSjIg==}
     engines: {node: '>=22'}
 
-  '@mark1russell7/layout-contract@0.12.1':
-    resolution: {integrity: sha512-baMXbeSJSCY11F55tcIBmiKjq4a0gVOPAEkohjXJjsECcXrx4kbrRho3ZDwpnSNY9pRz0zXcKUOO8KjzKoMuuQ==}
+  '@mark1russell7/layout-contract@0.13.4':
+    resolution: {integrity: sha512-PlTcvW9DoLmTvT9Vms39LTG6leiQwfw8KHNAyRyFVNbQChYGAKymEx+pwJh/0C3zCAJYSTxOE+gBvsL1nEYfIQ==}
     engines: {node: '>=22.12'}
 
   '@mark1russell7/optional@1.9.0':
@@ -2086,9 +2086,10 @@ snapshots:
 
   '@mark1russell7/integer@0.1.2': {}
 
-  '@mark1russell7/layout-contract@0.12.1':
+  '@mark1russell7/layout-contract@0.13.4':
     dependencies:
       '@mark1russell7/collections': 0.12.5
+      '@mark1russell7/optional': 1.9.0
       '@mark1russell7/predicates': 0.1.8
       '@mark1russell7/rigor-generators': 0.2.10
       '@mark1russell7/rigor-statistics': 0.2.45

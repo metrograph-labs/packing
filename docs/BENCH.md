@@ -1362,13 +1362,15 @@ The page `explorer/` draws each measure against each dimension for all strategie
 - A win is clear when no other strategy beats the winner on a spec of the cell. The winner also beats each other strategy on one spec or more.
 - The record has 2 specs for each pair of a class and a count. Thus a win there is a description of the record, not a test.
 - A front shows each pair of measures over the means of the strategies.
-- The rank uses tiers: the excess area, then the fill, then the time. The compare page ranks with the same function, `rankTiers` in `src/tier-rank.ts`.
+- The rank uses tiers: the excess area, then the fill, then the time. The compare page ranks with the same function, `rankByObjective` of `@mark1russell7/layout-contract`.
+- Each objective is a document of the format `layout-objective/1`. `src/objective-model.ts` has the presets, and `RECORD_OBJECTIVE` in `src/views-model.ts` has the rank of the record.
+- A tier compares losses from 0 to 1. A measure with a range has the same loss in each set. A measure with no range, for example a time, has a loss relative to the set.
+- The fill of the compare page is `pack.shapeFill`. On circles, `pack.fill` reads the boxes and can pass 1, and the contract refuses a value out of its range.
 
 The views stay in this repository (decision of 2026-12-24, k216). They do not move to `@mark1russell7/site-pages` yet, for these reasons:
 
-- The front chart (`src/front.ts`) and the rank by tiers (`src/tier-rank.ts`) also draw the compare page. A move of the views alone makes a second copy of the two.
+- The front chart (`src/front.ts`) also draws the compare page. A move of the views alone makes a second copy of it.
 - No page of another repository draws these views today. The shared part, the explorer of one or two dimensions, is in `site-pages` already.
-- The rank by tiers is a local form of the objective of `@mark1russell7/layout-contract`. After the switch to that spec, the views call the contract, and a move has less code.
 
 The decision ends when a second site draws these views. Then `everyView`, `everyWinMap` and `everyFront` move to the entry `/explorer` of `site-pages`. They read their lists from the record and name no measure of this package. Only `RECORD_OBJECTIVE` names two, and it is the default of a parameter.
 

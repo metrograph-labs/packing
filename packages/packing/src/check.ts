@@ -1,16 +1,10 @@
-import { boundsOf, circlesOutside as ringOutside, rectInRegion, regionHitsRect, shapesOverlap, translate, type ContainerTest, type LayoutBox, type LayoutContainer, type PackHard as ContractHard, type Rect, type Region } from "@mark1russell7/layout-contract";
+import { boundsOf, circlesOutside as ringOutside, rectInRegion, regionHitsRect, shapesOverlap, translate, type ContainerTest, type LayoutBox, type LayoutContainer, type PackHard, type Rect, type Region } from "@mark1russell7/layout-contract";
 import { anchorBreaks, itemAnchors } from "./anchors.ts";
 import { DEFAULT_TOLERANCE, marginOf, RECORD_EPS, turnItem, type Item, type PackInput, type PackOutput, type Placement, type Tolerance } from "./contract.ts";
 import { outputIds } from "./output-ids.ts";
 import { predicates } from "./probe.ts";
 
-export type { ContainerTest } from "@mark1russell7/layout-contract";
-
-/** The counts of the hard rules: the `PackHard` of the contract, with the rule of the anchors. */
-export interface PackHard extends ContractHard {
-  /** The count of the items that do not keep their anchor. `checkHard` gives it only for an input with an anchor. */
-  readonly "anchor-kept"?: number;
-}
+export type { ContainerTest, PackHard } from "@mark1russell7/layout-contract";
 
 /** A box with its margin: the left, top, right and bottom edges. */
 interface Box {
@@ -103,9 +97,9 @@ export function circleBoxes(input: PackInput, placements: readonly Placement[]):
  * A circle item in a circle container counts by distance, also with a free size, by `circlesOutside` of the contract.
  * With `options.exactContainer` set to `false`, only the bounding box of the container counts.
  *
- * On an output that breaks none of these rules, the counts are those of `packHard` of the contract. `packHard` of
- * `HARD_RULE_VERSION` 3 counts fewer breaks. It does not count a number that is not finite, or a box out of a free side.
- * It also does not count a move or a turn with no permission.
+ * A count of `packHard` of the contract can differ, so a record of the bench states version 3 of the rules.
+ * Since version 5, `packHard` counts a circle beside another shape by the true border. This function counts the box around the circle.
+ * An output with 0 breaks here thus has 0 breaks there.
  */
 export function checkHard(
   input: PackInput,
