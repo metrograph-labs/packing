@@ -22,6 +22,7 @@ import { spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { appendFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
+import { RECORD_DIR } from "./gate-records.ts";
 import { aaId, type PairedReport } from "./paired-time.ts";
 import type { BenchRecord, BenchRun, MeasuredRecord } from "./run.ts";
 import { isMeasured } from "./run.ts";
@@ -69,9 +70,15 @@ function optionOf(argv: readonly string[], name: string): string {
   return value;
 }
 
-/** This function starts a command in a child and gives its row. The output of the child goes to a file of the out folder. */
-function runCase(name: string, expected: number, argv: readonly string[], out: string, names?: string, cwd?: string): FlipRow {
-  const child = spawnSync(argv[0]!, argv.slice(1), { encoding: "utf8", maxBuffer: 1 << 30, ...(cwd === undefined ? {} : { cwd }) });
+/**
+ * This function starts a command in a child and gives its row. The output of the child goes to a file of the out folder.
+ *
+ * The child does not get the folder of the gate records, because a flip starts the real command of a gate. With the folder, the record of the
+ * fault takes the place of the record of the gate. A reader then sees a false block.
+ */
+export function runCase(name: string, expected: number, argv: readonly string[], out: string, names?: string, cwd?: string): FlipRow {
+  const { [RECORD_DIR]: _records, ...env } = process.env;
+  const child = spawnSync(argv[0]!, argv.slice(1), { encoding: "utf8", maxBuffer: 1 << 30, env, ...(cwd === undefined ? {} : { cwd }) });
   const text = `${child.stdout ?? ""}${child.stderr ?? ""}${child.error === undefined ? "" : String(child.error)}`;
   writeFileSync(join(out, `${name.replaceAll(/[^a-z0-9]+/gi, "-")}.log`), text);
   const row: FlipRow = { name, expected, got: child.status, ...(names === undefined ? {} : { names, named: text.includes(names) }) };
