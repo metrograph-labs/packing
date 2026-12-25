@@ -103,6 +103,20 @@ export interface GateLine {
   pass: boolean;
 }
 
+/**
+ * The facts of one run that a gate record keeps: the CPU, the A/A facts and the value of each check and report. The numbers have 6 decimals.
+ *
+ * - The time gate prints them in the job log and in the job summary, so a derivation needs no artifact.
+ * - `checks` and `reports` have the order of the gate record.
+ */
+export interface RunFacts {
+  gate: string;
+  cpu: string;
+  aa: { median: number; noise: number };
+  checks: number[];
+  reports: number[];
+}
+
 /** The result of a time gate on one report. */
 export interface GateResult {
   gate: string;
@@ -112,6 +126,8 @@ export interface GateResult {
   time: TimeOutcome | null;
   /** The counts per order and the order size of `orderSize` of rigor-bench for the first check. It is a report. */
   order: OrderSize | null;
+  /** The facts of the run for a derivation, or `null` for a refused report. It is a report. */
+  facts: RunFacts | null;
   /** The reasons that the report is not of the test of the gate. A report with a reason does not pass. */
   refused: string[];
   lines: GateLine[];
@@ -181,34 +197,70 @@ function entryOptions(gate: TimeGate, entry: { steady?: boolean }): Pick<TimeGat
   return { ...(gate.members !== undefined ? { members: gate.members } : {}), ...(entry.steady === true && gate.steady !== undefined ? { steady: gate.steady } : {}) };
 }
 
+/** This function gives the facts of one run for a derivation. It throws a `TypeError` for a report without the A/A arm. */
+export function runFacts(gate: TimeGate, report: PairedReport): RunFacts {
+  const band = aaNoise(report, gate.noise?.level ?? 0.8);
+  if (band === null) throw new TypeError("Each report of the derivation needs the A/A arm.");
+  const value = (e: { measure: GateMeasure; steady?: boolean }): number => roundTo(gateValue(report, gate.arm, e.measure, entryOptions(gate, e)));
+  return { gate: gate.id, cpu: report.env.cpu, aa: { median: roundTo(band.median), noise: roundTo(band.noise) }, checks: gate.checks.map(value), reports: gate.reports.map(value) };
+}
+
+/** The start of the line of the facts in the job log. */
+const FACTS_MARK = "Run facts: ";
+
 /**
- * This function gives the values of a new gate record from the reports of its derivation runs, one report for each run.
+ * This function reads the facts of the runs from a text, for example from the job logs of the runs. Each line with the mark of the facts gives one run.
+ *
+ * It throws a `TypeError` for a line whose facts are not of the shape of the gate, so a cut line gives no limit.
+ */
+export function parseRunFacts(gate: TimeGate, text: string): RunFacts[] {
+  const finite = (x: unknown, count: number): boolean => Array.isArray(x) && x.length === count && x.every((v) => Number.isFinite(v));
+  return text.split("\n").flatMap((line) => {
+    const at = line.indexOf(FACTS_MARK);
+    if (at < 0) return [];
+    const json = line.slice(at + FACTS_MARK.length).trim().replace(/^`|`$/g, "");
+    let facts: Partial<RunFacts> | null;
+    try {
+      facts = JSON.parse(json) as Partial<RunFacts> | null;
+    } catch {
+      throw new TypeError(`A line of the run facts is not JSON: ${json.slice(0, 80)}`);
+    }
+    if (facts?.gate !== gate.id) throw new TypeError(`The run facts are of the gate ${String(facts?.gate)}, not ${gate.id}.`);
+    if (typeof facts.cpu !== "string" || !finite([facts.aa?.median, facts.aa?.noise], 2) || !finite(facts.checks, gate.checks.length) || !finite(facts.reports, gate.reports.length)) throw new TypeError(`The run facts do not have the checks and the reports of ${gate.id}.`);
+    return [facts as RunFacts];
+  });
+}
+
+/**
+ * This function gives the values of a new gate record from the facts of its derivation runs, one entry for each run.
  *
  * It keeps the settings, the reasons and the rule of `gate`, and writes the checks, the reports, the A/A facts and the noise cap.
  * A record of an older schema has no noise cap: the derivation then uses the factor 3 and the level 0.8.
  */
-export function deriveTimeGate(gate: TimeGate, reports: readonly PairedReport[], runs: readonly string[]): TimeGate {
-  if (reports.length !== runs.length) throw new TypeError(`The derivation has ${reports.length} reports and ${runs.length} run ids.`);
+export function deriveFromFacts(gate: TimeGate, facts: readonly RunFacts[], runs: readonly string[]): TimeGate {
+  if (facts.length !== runs.length) throw new TypeError(`The derivation has ${facts.length} reports and ${runs.length} run ids.`);
   const factor = gate.noise?.factor ?? 3;
   const level = gate.noise?.level ?? 0.8;
-  const bands = reports.map((r) => aaNoise(r, level));
-  if (bands.some((b) => b === null)) throw new TypeError("Each report of the derivation needs the A/A arm.");
-  const values = (e: { measure: GateMeasure; steady?: boolean }): number[] => reports.map((r) => roundTo(gateValue(r, gate.arm, e.measure, entryOptions(gate, e))));
-  const cpus = reports.map((r) => r.env.cpu);
-  const noise = bands.map((b) => roundTo(b!.noise));
+  const cpus = facts.map((f) => f.cpu);
+  const noise = facts.map((f) => f.aa.noise);
   return {
     ...gate,
     schema: "packing-time-gate/3",
-    checks: gate.checks.map((c) => {
-      const v = values(c);
+    checks: gate.checks.map((c, i) => {
+      const v = facts.map((f) => f.checks[i]!);
       // The rule of the gate limits: runLimit refuses fewer than 5 values and a value that is not finite
       const limit = runLimit(v);
       return { ...c, max: limit.limit, derivation: { runs: [...runs], cpus, values: v, worst: limit.worst, spread: roundTo(limit.spread) } };
     }),
-    reports: gate.reports.map((r) => ({ ...r, values: values(r) })),
-    aa: { median: bands.map((b) => roundTo(b!.median)), noise },
+    reports: gate.reports.map((r, i) => ({ ...r, values: facts.map((f) => f.reports[i]!) })),
+    aa: { median: facts.map((f) => f.aa.median), noise },
     noise: noiseCap(noise, factor, level),
   };
+}
+
+/** This function gives the values of a new gate record from the reports of its derivation runs, with `runFacts` of each report. */
+export function deriveTimeGate(gate: TimeGate, reports: readonly PairedReport[], runs: readonly string[]): TimeGate {
+  return deriveFromFacts(gate, reports.map((r) => runFacts(gate, r)), runs);
 }
 
 /** This function examines the shape of a gate record and throws a `TypeError` on a break. */
@@ -297,7 +349,8 @@ export function checkTimeGate(gate: TimeGate, report: PairedReport, corpus: stri
   const pass = refused.length === 0 && lines.every((l) => l.pass);
   // A noisy run decides nothing: not a pass, and not a fail of a measure either. Only a second noisy run fails.
   const verdict: GateVerdict = pass ? "pass" : noisy && !retry && refused.length === 0 ? "cannot-decide" : "fail";
-  return { gate: gate.id, pass, verdict, time, order, refused, lines };
+  const facts = refused.length === 0 ? runFacts(gate, report) : null;
+  return { gate: gate.id, pass, verdict, time, order, facts, refused, lines };
 }
 
 /** This function gives the line of the counts per order and the order size. The size is a guide: it holds for a mean, and the verdict reads a median. */
@@ -311,7 +364,8 @@ export function gateMarkdown(result: GateResult): string {
   const rows = result.lines.map((l) => `| ${l.measure}${l.steady === true ? " (steady)" : ""} | ${l.measure === "steady.inputs" ? String(l.value) : l.value.toFixed(4)} | ${l.max === null ? "report" : l.max.toFixed(4)} | ${l.max === null ? "-" : l.pass ? "pass" : "fail"} |`);
   const time = result.time === null ? [] : ["", `The time verdict of rigor-bench for the arm against the base: ${result.time}.`];
   const order = result.order === null ? [] : ["", orderLine(result.order)];
+  const facts = result.facts === null ? [] : ["", `${FACTS_MARK}\`${JSON.stringify(result.facts)}\``];
   const refused = result.refused.length === 0 ? [] : ["", `The gate refuses the report: ${result.refused.join(", ")}.`];
   const noisy = result.verdict === "cannot-decide" ? ["", "The A/A noise of the run is above the noise cap. The gate starts one more run on a fresh runner."] : [];
-  return [`## The time gate ${result.gate}: ${result.verdict}`, "", "| Measure | Value | Limit | Result |", "| --- | --- | --- | --- |", ...rows, ...time, ...order, ...refused, ...noisy, ""].join("\n");
+  return [`## The time gate ${result.gate}: ${result.verdict}`, "", "| Measure | Value | Limit | Result |", "| --- | --- | --- | --- |", ...rows, ...time, ...order, ...facts, ...refused, ...noisy, ""].join("\n");
 }

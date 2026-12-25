@@ -294,6 +294,8 @@ describe("the benchmark runner", () => {
     // The free forms by composition have their own word, and the value `all` does not hold them
     const freeForms = FREE_FORM_ENTRIES.map((e) => e.id);
     expect(strategyIds("free-forms")).toEqual(freeForms);
+    // The section "The free forms by composition" gives the count of the entries
+    expect(readFileSync(new URL("../../../docs/BENCH.md", import.meta.url), "utf8")).toContain(`\n${freeForms.length} entries pack only a strip`);
     expect(strategyIds("rows,free-forms")).toEqual(["rows", ...freeForms]);
     expect(strategyIds("all").filter((id) => freeForms.includes(id))).toEqual([]);
     expect(strategyIds("rows,rank-forms")).toEqual(["rows", "drop-rank-best-fit", "drop-rank-best-fit-tall", "drop-rank-best-fit-short"]);

@@ -116,23 +116,25 @@ An entry is a strategy of the registry with some options. `packages/packing/benc
 
 ## The free forms by composition
 
-20 entries pack only a strip, so they skip each input with a free area or a free aspect. `aspectFit` over an entry gives it these forms.
+45 entries pack only a strip, so they skip each input with a free area or a free aspect. `aspectFit` over an entry gives it these forms.
 
 - `bench/entries.ts` holds the compositions in `FREE_FORM_ENTRIES`. The id `aspect-fit-<entry>` shows the wrapper. Its figures do not merge with the figures of the base.
 - The value `all` of `--strategies` does not include them, because on each other cell the output is the output of the base.
 - The word `free-forms` names each one. This command packs them with a baseline: `--corpus pack-free-v1 --strategies rows,free-forms`.
 - The prediction `p-2026-12-22-free-forms` is for that run. No run has measured them yet.
+- `notes/free-forms-row.patch` adds the words `free-forms` and `rank-forms` to the weekly job `free` of `site-rerun.yml`. Then the results page has a row for each composition, under its own name.
 
 This table names each refusal before the first run. The counts come from one pack of each of the 360 inputs with 10 items.
 
 | Entries | Inputs with an output | The refusal that stays |
 | --- | --- | --- |
 | `aspect-fit-overlap-min-maxrects-bl-k8192`, `aspect-fit-overlap-min-skyline-k8192` | 360 of 360 | none |
+| `aspect-fit-five-block` | 20 of 360, each `rect` | It takes only equal items, so it refuses 40 `rect` inputs. The base also refuses the other shapes. |
 | `aspect-fit-exact-strip` | 0 of 360 | It takes 16 items or fewer, each with a whole width and height. The corpus has other sizes, and it has shapes. |
-| the 17 other entries | 60 of 360, each `rect` | `unsupported containerShape` for `convex`, `polygon`, `circle`, `ellipse` and `holes`. The base refuses these shapes also on a strip. |
+| the 41 other entries | 60 of 360, each `rect` | `unsupported containerShape` for `convex`, `polygon`, `circle`, `ellipse` and `holes`. The base refuses these shapes also on a strip. |
 
 - Each of these outputs has 0 hard breaks and no overflow.
-- The inputs with 100 items have the same cells. `aspect-fit-beam` and `aspect-fit-raster-nofit` are slow there, so use a run with a budget.
+- The inputs with 100 items have the same cells. `aspect-fit-beam`, `aspect-fit-raster-nofit`, `aspect-fit-phi-nlp` and `aspect-fit-polygon-gls` are slow there, so use a run with a budget.
 
 ## The ranks by composition
 
@@ -284,7 +286,8 @@ The budgets are a committed record. Thus the size goes only down by default:
 - Each page has two targets and two limits in `bench/gates/page-weight.json`. The gate fails when a load is above its limit, or when a page has no entry.
 - The first load of the home page has a target of 10,369 bytes: its HTML, its styles and its page script on 2026-11-05. Its full load has a target of 128,935 bytes.
 - The targets of the explorer and the results page are their weights on the same day: 34,062 and 85,756 bytes.
-- The full load of the explorer has a target of 40,960 bytes. On 2026-12-22 the page got each view of the record, in a part that loads later.
+- The full load of the explorer has a target of 45,056 bytes. On 2026-12-22 the page got each view of the record, in a part that loads later.
+- On 2026-12-24 the solved regions moved from the results page to the explorer. Thus 4,096 bytes of the target of the full load moved too. The sum of the two targets is the same.
 - A limit is the measured bytes plus 5 %, rounded up to a whole KiB. The target is the largest limit.
 - A page more than 5 % under its record also fails. Then the same change lowers the limit with `--derive <commit>`.
 - The report names each data file that a page fetches. Those files are not in the two loads. The fonts of another host are also not in them.
@@ -721,6 +724,18 @@ node bench/halving.ts join --plan <plan.json> --out <dir> <shard dir>...
 - The mean loss of a finalist is too low, because the same inputs selected the finalist. Measure the finalists with `bench.yml` on another corpus before a claim.
 
 The workflow `halving.yml` has the jobs `plan`, `screen` and `join`. A person starts it.
+
+The joined screen has the cost of each round: its inputs, its configs, its cells and the seconds of one pack of each cell. A cell belongs to the first round that needs its input, so the rounds add up to the screen.
+
+A small screen of 240 configs has two reads, one for each corpus of the 24 classes. It ran on a shared computer, so its seconds are not a result.
+
+| Corpus | Cells | Refused | Slow | Errors and broken rules |
+|---|---:|---:|---:|---:|
+| `pack-classes-free-v1` | 5,472 of 15,360 | 4,545 | 0 | 0 |
+| `pack-classes-v1` | 5,472 of 15,360 | 1,088 | 4 | 0 |
+
+- On `pack-classes-free-v1`, the default corpus, 83 % of the packs are refusals. That screen thus ranks a config mostly by the inputs that it accepts.
+- On `pack-classes-v1`, 20 % of the packs are refusals. Use this corpus to compare the outputs of the configs.
 
 ## The baseline arm
 
@@ -1331,6 +1346,14 @@ The page `explorer/` draws each measure against each dimension for all strategie
 - A front shows each pair of measures over the means of the strategies.
 - The rank uses tiers: the excess area, then the fill, then the time. The compare page ranks with the same function, `rankTiers` in `src/tier-rank.ts`.
 
+The views stay in this repository (decision of 2026-12-24, k216). They do not move to `@mark1russell7/site-pages` yet, for these reasons:
+
+- The front chart (`src/front.ts`) and the rank by tiers (`src/tier-rank.ts`) also draw the compare page. A move of the views alone makes a second copy of the two.
+- No page of another repository draws these views today. The shared part, the explorer of one or two dimensions, is in `site-pages` already.
+- The rank by tiers is a local form of the objective of `@mark1russell7/layout-contract`. After the switch to that spec, the views call the contract, and a move has less code.
+
+The decision ends when a second site draws these views. Then `everyView`, `everyWinMap` and `everyFront` move to the entry `/explorer` of `site-pages`. They read their lists from the record and name no measure of this package. Only `RECORD_OBJECTIVE` names two, and it is the default of a parameter.
+
 The regression tree of `bench/coverage.ts` stays the coverage model. The surface of this record is for a view, and the coverage share does not read it.
 
 ## The screen guards
@@ -1879,6 +1902,8 @@ A time gate (`bench/time-gate.ts`, schema `packing-time-gate/3`) is a record in 
 - A measure that the item does not gate is a report, with the reason in the record.
 - `node bench/main.ts paired-gate --gate <file> --dir <out>` applies the gate to a run. It writes `gate.json` and `gate.md`.
 - `node bench/main.ts paired-gate-derive --gate <file> --dirs <out dirs> --runs <run ids>` writes the values of a record from its runs.
+- The gate prints the line `Run facts:` in the job log and in the job summary. It has the CPU, the A/A facts and each value of the run, with 6 decimals.
+- `--facts <file>` replaces `--dirs`. The file has the lines `Run facts:` of the runs, in the order of `--runs`. Thus a derivation needs no artifact.
 - `time-gate.yml` makes one job of the paired test of each gate in its list, with the settings of the gate record. `ci.yml` uses it, so CI OK needs it.
 - A pull request starts these jobs only when a file of the gates changed. The workflow names the files. A push or a release does not start them again.
 - The gate refuses a report of another corpus, mode or base, and a report without the A/A arm. It also refuses records that break a rule of rigor-bench.
@@ -1919,7 +1944,7 @@ The gate `k130-time` is the cost of the portfolio `portfolio-fill-rows-bl` again
 - The 5 jobs of the limit used the old order of the arms. Ten later runs (50290275764 to 50806516991) used the mirrored order of `armOrder` with the turn by the input.
 - Those 10 runs give 1.3227 to 1.3904, and each one passes the limit 1.4546. Their A/A noise is 0.017 to 0.041.
 - Their order effect is -0.0184 to 0.0077: 4 values above 0 and 6 below. Thus the order of the arms gives no lean, and the limit holds.
-- The 5 newest runs give a worst value of 1.3846 and a spread of 0.0478. A limit from them is approximately 1.4324. A new limit needs the exact values of the reports.
+- The 5 newest runs give a worst value of 1.3846 and a spread of 0.0478. A limit from them is approximately 1.4324. A new limit needs the exact values, and the line `Run facts:` of each later run gives them.
 
 ### The time budget of a promotion
 
@@ -2057,6 +2082,7 @@ The flag `--heap` of `run` gives `allocBytes` to each measured record: the bytes
 - A window starts with 1 pass. The count doubles until the window has 8 MiB, 64 passes or 500 ms of passes. A pass over 500 ms gets 1 pass.
 - The value counts each allocated byte, also a byte that the garbage collector takes back. It is not the peak of the live heap.
 - `bench/scaling.ts --records` fits the growth of `allocBytes` with the count of the items when the records have it. No CI run has the flag yet, so this document has no table of it.
+- The prediction `p-2026-12-24-ladder-heap` is for that run. Start `bench.yml` with the corpus `pack-worst-v1`, 5 repeats, `sample` 0, `budget` and `heap`.
 
 A report of mode `fresh` has `peakRss`, the highest memory peak of a child.
 
@@ -2252,6 +2278,8 @@ The file `measured-entries.json` gives the count of the entries over the corpora
 - A new pair of entry and reason with a left-out word needs a test that the entry has no defined result on that form. `bench/skip-words.test.ts` pins the pairs.
 
 The workflow `site-data.yml` starts these commands in CI from finished runs on `main`. Its input `runs` has the form `pack-free-v1=<id> pack-classes-v1=<id>`.
+
+The command `strategies` makes the summary of each strategy in up to 4 threads (`bench/split-read.ts`). A test holds that the count of threads does not change the file. One thread was too slow for 116 entries: run 51478929408 stopped at its limit of 30 minutes, in the fourth corpus.
 A completed run of `coverage-nightly.yml` on `main` also starts this workflow, with its grid as the run of `pack-classes-v1`. So each Monday gives a point of the coverage trend with no dispatch.
 
 A run that a person starts gives a point too, because a point is a measure. A cancelled run gives no point, with one exception. A job at its time limit gives the run of `Coverage nightly` the end `cancelled`. That run gives its point when the job `grid / merge` passed.
@@ -2311,7 +2339,7 @@ The workflow `site-rerun.yml` reruns the other six corpora of the site each Wedn
 
 ## The solved regions
 
-The results page reads each cell of a gap snapshot as a region (roadmap item k109). `packages/site/data/solved-rule.json` holds the floor, the margins, the words and the search reads as data. This file is a rule and not a result, so a person edits it and `bench/snapshot.ts` only reads it. The page and this section tell the rule in one wording, and a test compares them.
+The explorer page shows each cell of a gap snapshot as a region (roadmap items k109 and k216). The build makes the HTML of the section, so the page loads no snapshot and no parser (`packages/site/scripts/solved-regions.ts`). The results page links to the section. `packages/site/data/solved-rule.json` holds the floor, the margins, the words and the search reads as data. This file is a rule and not a result, so a person edits it and `bench/snapshot.ts` only reads it. The page and this section tell the rule in one wording, and a test compares them.
 
 - The test reads the share of inputs at or under the margin. The 95 % Wilson lower bound of this share must be 0.90 or more.
 - The bound of all inputs at the margin decides the smallest count. Thus 35 inputs can pass, and a cell with fewer inputs reads `too few inputs`, with the count.

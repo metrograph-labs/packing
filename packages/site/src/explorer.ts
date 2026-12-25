@@ -5,6 +5,7 @@ import { mountExplorer } from "@mark1russell7/site-pages/explorer";
 import "@mark1russell7/site-pages/explorer.css";
 import recordUrl from "../data/response-coverage.json?url";
 import { mountChrome } from "./chrome.ts";
+import { whenNear } from "./deferred.ts";
 import { coverageLine, explorerFacts, RECORD_ORIGIN, type ExplorerFacts } from "./explorer-model.ts";
 import { oldGapNote } from "./gap-definition.ts";
 import { esc, originHtml } from "./format.ts";
@@ -65,6 +66,9 @@ async function main(): Promise<void> {
 
 showCoverage().catch(() => undefined);
 
-main().catch((error: unknown) => {
+const record = main().catch((error: unknown) => {
   $("explorer").textContent = String(error);
 });
+
+// The regions show with no wait for the record. A link to `#atlas` scrolls after the parts above it have their height.
+whenNear($("atlas"), () => Promise.all([import("./atlas.ts"), record]));

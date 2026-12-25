@@ -1,9 +1,12 @@
 import { readFileSync } from "node:fs";
 import { wilson } from "@mark1russell7/rigor-statistics";
 import { describe, expect, it } from "vitest";
+import { solvedRegionsHtml } from "../scripts/solved-regions.ts";
+import { showState, type AtlasPart } from "./atlas-filter.ts";
 import { atlasFilter, atlasTable, atlasTiles, BRANCH_RUNS, branchRunLines, canPass, limitOf, regionsOf, ruleLine, SOLVED_RULE_SCHEMA, stateCounts, STATE_WORDS, type SearchRead, type SolvedRule } from "./atlas-model.ts";
 import { parseSnapshot, type GapCell, type GapSnapshot } from "./data.ts";
 import { LAST_RUN_OLD_GAP } from "./gap-definition.ts";
+import { GAP_FILES } from "./stamps.ts";
 
 const TOLERANCE = 1e-9;
 
@@ -73,7 +76,7 @@ describe("the rule of the solved regions", () => {
     expect(r!.state).toBe("too-few");
     expect(r!.inputs).toBe(34);
     expect(r!.best?.at).toBe(34);
-    expect(atlasTable([r!], rule(), "all")).toContain("34 inputs");
+    expect(atlasTable([r!], rule())).toContain("34 inputs");
   });
 
   it("does not call a passing region solved until a search read of its best strategy", () => {
@@ -88,7 +91,7 @@ describe("the rule of the solved regions", () => {
     const [r] = regionsOf(snap(36, { a: [cell("one", 36, 36)] }), rule([search("a", hit)]));
     expect(r!.state).toBe("open");
     expect(r!.found).toEqual(hit[0]);
-    expect(atlasTable([r!], rule(), "all")).toContain("<code>bad</code>");
+    expect(atlasTable([r!], rule())).toContain("<code>bad</code>");
     expect(regionsOf(snap(5, { a: [cell("one", 5, 5)] }), rule([search("a", hit)]))[0]!.state).toBe("open");
   });
 
@@ -107,7 +110,7 @@ describe("the rule of the solved regions", () => {
     const [r] = regionsOf(snap(36, { a: [cell("one", 36, 36)] }, { measure: "pack.gap", origin: old }), rule());
     expect(r!.state).toBe("not-read");
     expect(r!.best).toBeUndefined();
-    expect(atlasTable([r!], rule(), "all")).toContain("shows no distance");
+    expect(atlasTable([r!], rule())).toContain("shows no distance");
     expect(regionsOf(snap(36, { a: [cell("one", 36, 36)] }, { origin: old }), rule())[0]!.state).toBe("holds");
     expect(regionsOf(snap(36, { a: [cell("one", 36, 36)] }, { measure: "pack.gap" }), rule())[0]!.state).toBe("holds");
   });
@@ -132,7 +135,7 @@ describe("the rule of the solved regions", () => {
     const [r] = regionsOf(snap(36, { z: [cell("one", 36, 3, 0.1)], y: [cell("one", 36, 3, 0.05)], picker: [cell("one", 36, 1, 0.3)] }), rule());
     expect(r!.best?.strategy).toBe("y");
     expect(r!.selector?.at).toBe(1);
-    const html = atlasTable([r!], rule(), "all");
+    const html = atlasTable([r!], rule());
     expect(html).toContain("picked after the fact");
     expect(html).toContain("1 of 36");
   });
@@ -140,22 +143,25 @@ describe("the rule of the solved regions", () => {
   it("reads open with no figure when no strategy has a value", () => {
     const [r] = regionsOf(snap(36, { a: [cell("one", 0, 0)] }), rule());
     expect(r!.state).toBe("open");
-    expect(atlasTable([r!], rule(), "all")).toContain("No strategy has a value.");
+    expect(atlasTable([r!], rule())).toContain("No strategy has a value.");
   });
 
   it("states the corpus, the count and the budget on each row", () => {
     const budget = { smallPairMs: 15000, smallItems: 30, pairMs: 30000, slowPackMs: 1000, overruns: 2, control: { entry: "skyline", packs: 20, source: "pack" as const } };
-    const none = atlasTable(regionsOf(snap(36, { a: [cell("one", 36, 1)] }), rule()), rule(), "all");
+    const none = atlasTable(regionsOf(snap(36, { a: [cell("one", 36, 1)] }), rule()), rule());
     expect(none).toContain("on <code>c</code>, 36 inputs, no wall budget");
-    const some = atlasTable(regionsOf(snap(36, { a: [cell("one", 36, 1)] }, { budget }), rule()), rule(), "all");
+    const some = atlasTable(regionsOf(snap(36, { a: [cell("one", 36, 1)] }, { budget }), rule()), rule());
     expect(some).toContain("a wall budget of 15 s to 30 s a pair");
   });
 
   it("filters by state, with the count on each button", () => {
     const regions = regionsOf(snap(36, { a: [cell("one", 36, 1)] }), rule());
     expect(stateCounts(regions)).toEqual({ solved: 0, holds: 0, open: 1, "too-few": 0, "not-read": 0 });
-    expect(atlasFilter(regions, "open")).toContain(`data-state="open" aria-checked="true">open 1`);
-    expect(atlasTable(regions, rule(), "solved")).toContain("No region is in this state.");
+    expect(atlasFilter(regions)).toContain(`data-state="open" aria-checked="false">open 1`);
+    expect(atlasFilter(regions)).toContain(`data-state="all" aria-checked="true">All 1`);
+    expect(atlasTable(regions, rule())).toContain(`<tr data-state="open">`);
+    expect(atlasTable([], rule())).toContain(`<tr class="no-region">`);
+    expect(atlasTable(regions, rule())).toContain(`<tr class="no-region" hidden>`);
     expect(atlasTiles(regions, rule())).toContain("0 of 1");
     expect(atlasTiles(regions, rule())).toContain("0 of 4");
   });
@@ -184,11 +190,54 @@ describe("the committed files of the atlas", () => {
   });
 
   it("tells the rule in one wording on the page and in docs/BENCH.md", () => {
-    const page = readFileSync(new URL("../content/results-atlas.md", import.meta.url), "utf8");
+    const page = readFileSync(new URL("../content/explorer-atlas.md", import.meta.url), "utf8");
     const docs = readFileSync(new URL("../../../docs/BENCH.md", import.meta.url), "utf8");
     const lines = page.split("\n").filter((line) => line.startsWith("- "));
     expect(lines.length).toBeGreaterThan(5);
     for (const line of lines) expect(docs).toContain(line);
     for (const word of Object.values(STATE_WORDS)) expect(page).toContain(`\`${word}\``);
+  });
+});
+
+describe("the section on the explorer page (k216)", () => {
+  const read = (name: string): string => readFileSync(new URL(`../${name}`, import.meta.url), "utf8");
+  const html = solvedRegionsHtml();
+
+  it("has one row for each cell of the gap snapshots, with the text, the rule and the runs", () => {
+    const cells = GAP_FILES.map((name) => parseSnapshot(read(`data/${name}`), "gaps")).flatMap((snap) => snap.cells);
+    expect(html.match(/<tr data-state=/g)).toHaveLength(cells.length);
+    expect(html).toContain("<h2>Solved regions</h2>");
+    expect(html).toContain("The floor is 0.9.");
+    for (const name of GAP_FILES) for (const o of parseSnapshot(read(`data/${name}`), "gaps").origin) expect(html).toContain(String(o.run));
+  });
+
+  it("is on the explorer page only, and the results page links to it", () => {
+    expect(read("explorer/index.html")).toContain(`<section class="panel" id="atlas"`);
+    expect(read("src/explorer.ts")).toContain(`import("./atlas.ts")`);
+    const results = read("results/index.html");
+    expect(results).not.toContain(`id="atlas-table"`);
+    expect(results.match(/\.\.\/explorer\/#atlas/g)).toHaveLength(2);
+    // An old link to results/#atlas still finds a line with the new address
+    expect(results).toContain(`id="atlas"`);
+    expect(read("src/results.ts")).not.toContain("atlas-model");
+  });
+
+  it("filters the rows by their state, and shows the empty row only with no other row", () => {
+    const part = (tagName: string, state?: string): AtlasPart & { checked?: string } => {
+      const own: AtlasPart & { checked?: string } = { tagName, dataset: state === undefined ? {} : { state }, hidden: false, setAttribute: (_, value) => void (own.checked = value) };
+      return own;
+    };
+    const [all, open, solved] = [part("BUTTON", "all"), part("BUTTON", "open"), part("BUTTON", "solved")];
+    const rows = [part("TR", "open"), part("TR", "not-read")];
+    const none = part("TR");
+    const parts = [all, open, solved, ...rows, none];
+    const seen = (state: string): boolean[] => {
+      showState(parts, state);
+      return [...rows, none].map((p) => !p.hidden);
+    };
+    expect(seen("all")).toEqual([true, true, false]);
+    expect(seen("open")).toEqual([true, false, false]);
+    expect([all.checked, open.checked, solved.checked]).toEqual(["false", "true", "false"]);
+    expect(seen("solved")).toEqual([false, false, true]);
   });
 });

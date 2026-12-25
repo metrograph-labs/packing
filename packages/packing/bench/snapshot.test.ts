@@ -1,12 +1,13 @@
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { SELECT_TABLE } from "@mark1russell7/packing";
 import {
   coverageEntries,
   COVERAGE_TOP,
   MEASURED_ENTRIES_FILE,
+  rowReader,
   snapshotMain,
   SNAPSHOT_FILE_LIMIT,
   SNAPSHOT_MEASURES,
@@ -57,6 +58,10 @@ import {
 import { ENTRIES } from "./entries.ts";
 import { NOT_RUN_JOB, OVER_BUDGET } from "./budget.ts";
 import { SLOW_SET, type PairedRecord } from "./paired.ts";
+import { splitRead } from "./split-read.ts";
+
+// The threads work as before. The spy only shows that the command `strategies` uses them.
+vi.mock("./split-read.ts", { spy: true });
 import type { CoverageSummary } from "./coverage.ts";
 
 // The snapshots of the site (k32). Made-up records only.
@@ -438,7 +443,7 @@ describe("the coverage snapshot (k105)", () => {
           writeFileSync(join(folder, "corpus.json"), JSON.stringify({ corpus: "free", specs, inputs }));
           return folder;
         };
-        const line = (folder: string, run: number, date: string, ...more: string[]): void => snapshotMain(["coverage-line", folder, "--run", String(run), "--release", "0.0.1", "--date", date, "--event", "schedule", "--out", file, ...more]);
+        const line = (folder: string, run: number, date: string, ...more: string[]): void => void snapshotMain(["coverage-line", folder, "--run", String(run), "--release", "0.0.1", "--date", date, "--event", "schedule", "--out", file, ...more]);
         const first = runFolder("first", ["columns", "masonry"]);
         const second = runFolder("second", ["columns", "masonry", "treemap"]);
         expect(() => line(first, 8, "2026-10-29")).toThrow("Start the snapshot coverage first");
@@ -1089,21 +1094,34 @@ describe("the strategy file of the site", () => {
     expect(() => strategyFile(short)).toThrow(/good has verdicts of/);
   });
 
-  it("is the file that the command strategies writes", () => {
+  it("is the file that the command strategies writes", async () => {
     const dir = mkdtempSync(join(tmpdir(), "strategy-file-"));
     try {
       writeFileSync(join(dir, "records.jsonl"), records.map((r) => JSON.stringify(r)).join("\n"));
       writeFileSync(join(dir, "run.json"), JSON.stringify({ corpus: "c", commit: "HEAD" }));
       writeFileSync(join(dir, "corpus.json"), JSON.stringify({ specs: [] }));
       const out = join(dir, "out.json");
-      snapshotMain(["strategies", dir, "--run", "1", "--release", "0.0.1", "--date", "2026-01-01", "--out", out]);
+      await snapshotMain(["strategies", dir, "--run", "1", "--release", "0.0.1", "--date", "2026-01-01", "--out", out]);
       const written = JSON.parse(readFileSync(out, "utf8")) as StrategyFile;
       expect(written.columns).toEqual(VERDICT_COLUMNS);
       expect(written.strategies.flatMap((s) => s.verdicts).every((cells) => Array.isArray(cells))).toBe(true);
       expect(written.texts).toEqual(expect.arrayContaining(file.texts.filter((t) => t.startsWith("not measured"))));
+      // The threads of the command give the summaries that one thread gives. The count of threads does not change the file.
+      const input = { folder: dir, baseline: "rows" };
+      const one = strategySnapshot(records, { corpus: "c", origin });
+      const count = one.strategies.length;
+      expect(splitRead).toHaveBeenCalledWith(expect.any(URL), count, undefined, input);
+      expect(one.strategies.map((_, index) => index).map(rowReader(input))).toEqual(one.strategies);
+      expect(written.strategies).toEqual(strategyFile(one).strategies);
+      expect(await splitRead(new URL("./snapshot.ts", import.meta.url), count, 2, input)).toEqual(one.strategies);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
+  }, 60_000);
+
+  it("refuses summaries of other strategies", () => {
+    expect(() => strategySnapshot(records, { corpus: "c", origin }, snap.strategies.slice(1))).toThrow("The summaries are not the summaries");
+    expect(() => strategySnapshot(records, { corpus: "c", origin }, [...snap.strategies].reverse())).toThrow("The summaries are not the summaries");
   });
 
   // The weekly run of 2026-11-11 had 72 strategies with 8 measures, and its old file of pack-select-v1 had 285,425 bytes.

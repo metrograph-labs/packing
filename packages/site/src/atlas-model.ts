@@ -1,9 +1,9 @@
-// The atlas of the solved regions of roadmap item k109 on the results page: the state of each region, the tiles and the table.
-// The file `data/solved-rule.json` holds the rule as data. `docs/BENCH.md` ("The solved regions") tells it. This module holds no state.
+// The atlas of the solved regions of roadmap item k109 on the explorer page: the state of each region, the tiles and the table.
+// The build makes the HTML of the section (`scripts/solved-regions.ts`), so the page loads no snapshot and no parser. The file `data/solved-rule.json` holds the rule as data. `docs/BENCH.md` ("The solved regions") tells it. This module holds no state.
 
 import { wilson } from "@mark1russell7/rigor-statistics";
 import type { GapCell, GapSnapshot } from "./data.ts";
-import { esc } from "./format.ts";
+import { esc, originHtml } from "./format.ts";
 import { onOldMeasure } from "./gap-definition.ts";
 
 /** The schema of the rule file */
@@ -175,10 +175,10 @@ export function atlasTiles(regions: readonly Region[], rule: SolvedRule): string
     <div class="tile unmeasured"><span>Weeks led</span><b>${rule.weekly.weeksLed} of ${rule.weekly.need}</b><small>${esc(rule.weekly.corpus)}, first possible ${esc(rule.weekly.firstPossible)}</small></div>`;
 }
 
-/** This function gives the buttons of the filter, with the count of each state. */
-export function atlasFilter(regions: readonly Region[], current: RegionState | "all"): string {
+/** This function gives the buttons of the filter, with the count of each state. The button of all regions is on at the start. */
+export function atlasFilter(regions: readonly Region[]): string {
   const counts = stateCounts(regions);
-  const button = (value: RegionState | "all", label: string, n: number): string => `<button type="button" role="radio" data-state="${value}" aria-checked="${value === current}">${esc(label)} ${n}</button>`;
+  const button = (value: RegionState | "all", label: string, n: number): string => `<button type="button" role="radio" data-state="${value}" aria-checked="${value === "all"}">${esc(label)} ${n}</button>`;
   return button("all", "All", regions.length) + REGION_STATES.map((s) => button(s, STATE_WORDS[s], counts[s])).join("");
 }
 
@@ -187,23 +187,22 @@ function shareCell(f: RegionFigure, inputs: number, floor: number): string {
   return `<span class="region-share" title="${esc(title)}"><span class="region-bar" aria-hidden="true"><i style="width:${(f.share * 100).toFixed(1)}%"></i><b style="left:${floor * 100}%"></b></span><small>${f.at} of ${inputs}, ${pct(f.share)}, lower bound ${f.low.toFixed(3)}</small></span>`;
 }
 
-/** This function gives the table of the regions of one state, or of all regions. */
-export function atlasTable(regions: readonly Region[], rule: SolvedRule, current: RegionState | "all"): string {
-  const shown = regions.filter((r) => current === "all" || r.state === current);
-  if (shown.length === 0) return `<tbody><tr><td class="none">No region is in this state.</td></tr></tbody>`;
+/** This function gives the table of the regions. Each row has its state in `data-state`, so the page filters the rows with no new HTML. The last row shows only when no region is in the state. */
+export function atlasTable(regions: readonly Region[], rule: SolvedRule): string {
   const head = `<thead><tr><th scope="col">Region</th><th scope="col">State</th><th scope="col">Best, picked after the fact</th><th scope="col">At the margin</th><th scope="col" class="num">Median distance</th><th scope="col">Selector, at the margin</th><th scope="col">Data</th></tr></thead>`;
-  const body = shown
+  const body = regions
     .map((r) => {
+      const row = `<tr data-state="${r.state}">`;
       const region = `<th scope="row"><code>${esc(r.cell)}</code><small class="region-scope">on <code>${esc(r.corpus)}</code>, ${r.inputs} inputs, ${esc(r.budget)}, <code>${esc(r.measure)}</code></small></th>`;
       const notes = [r.claim === undefined ? "" : `<small class="region-scope">${esc(r.claim)}</small>`, r.found === undefined ? "" : `<small class="region-scope">A search found <code>${esc(r.found.input)}</code> at ${r.found.value}.</small>`].join("");
       const state = `<td><span class="chip ${STATE_LOOK[r.state]}">${esc(STATE_WORDS[r.state])}</span>${notes}</td>`;
       const data = `<td>${esc(r.date)}</td>`;
-      if (r.best === undefined) return `<tr>${region}${state}<td class="none" colspan="4">${r.state === "not-read" ? "Not read, so it shows no distance." : "No strategy has a value."}</td>${data}</tr>`;
+      if (r.best === undefined) return `${row}${region}${state}<td class="none" colspan="4">${r.state === "not-read" ? "Not read, so it shows no distance." : "No strategy has a value."}</td>${data}</tr>`;
       const selector = r.selector === undefined ? `<td class="none">no row</td>` : `<td>${shareCell(r.selector, r.inputs, rule.floor)}</td>`;
-      return `<tr>${region}${state}<td><code>${esc(r.best.strategy)}</code></td><td>${shareCell(r.best, r.inputs, rule.floor)}</td><td class="num">${r.best.median}</td>${selector}${data}</tr>`;
+      return `${row}${region}${state}<td><code>${esc(r.best.strategy)}</code></td><td>${shareCell(r.best, r.inputs, rule.floor)}</td><td class="num">${r.best.median}</td>${selector}${data}</tr>`;
     })
     .join("");
-  return `${head}<tbody>${body}</tbody>`;
+  return `${head}<tbody>${body}<tr class="no-region"${regions.length === 0 ? "" : " hidden"}><td class="none" colspan="7">No region is in this state.</td></tr></tbody>`;
 }
 
 /** This function gives the line of the rule from its data: the floor, the smallest count that can pass and each margin. */
@@ -214,4 +213,17 @@ export function ruleLine(rule: SolvedRule): string {
     .map(([measure, m]) => `<code>${esc(measure)}</code> ${m.limit} (${Object.keys(m.cells).length} cells with a measured slack)`)
     .join(", ");
   return `The floor is ${rule.floor}. The smallest count that can pass is ${smallest}. The highest value at the margin: ${margins}. The search has read ${rule.searches.length} regions.`;
+}
+
+/** This function gives the HTML of the section: the text, the rule, the tiles, the filter, the table and the runs of the data. */
+export function atlasSection(snaps: readonly GapSnapshot[], rule: SolvedRule, text: string): string {
+  const regions = snaps.flatMap((snap) => regionsOf(snap, rule));
+  const records = branchRunLines(snaps);
+  return `<div class="prose">${text}</div>
+<p class="hint">${ruleLine(rule)}</p>
+${records.length === 0 ? "" : `<p class="hint">${records.join(" ")}</p>`}
+<div class="tiles">${atlasTiles(regions, rule)}</div>
+<div class="controls"><span class="label" id="atlas-filter-label">State</span><div class="seg" role="radiogroup" aria-labelledby="atlas-filter-label" id="atlas-filter">${atlasFilter(regions)}</div></div>
+<div class="scroll scroll-cue" tabindex="0" aria-label="The state of each region"><table class="vtable" id="atlas-table">${atlasTable(regions, rule)}</table></div>
+${originHtml(snaps.flatMap((snap) => snap.origin))}`;
 }

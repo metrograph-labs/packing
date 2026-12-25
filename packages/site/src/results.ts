@@ -1,21 +1,19 @@
-// The results page: each strategy against `rows`, the distance to the best (k51, k45), the solved regions and the coverage.
+// The results page: each strategy against `rows`, the distance to the best (k51, k45) and the coverage.
+// The solved regions of the gap snapshots are on the explorer page (`atlas.ts`).
 // The page `results/studies/` has the paired speed test of k67 and the select table (`results-studies.ts`).
 // The page reads only the snapshot files of `packages/site/data/`.
 
-import { atlasFilter, atlasTable, atlasTiles, branchRunLines, regionsOf, ruleLine, type RegionState } from "./atlas-model.ts";
 import { oldGapNote } from "./gap-definition.ts";
 import strategiesHtml from "../content/results-strategies.md?html";
 import gapsHtml from "../content/results-gaps.md?html";
 import gapsKnownJson from "../data/gaps-pack-known-v1.json?raw";
 import gapsSelectJson from "../data/gaps-pack-select-v2.json?raw";
-import atlasHtml from "../content/results-atlas.md?html";
-import solvedRuleJson from "../data/solved-rule.json?raw";
 import coverageHtml from "../content/results-coverage.md?html";
 import coverageJson from "../data/coverage.json?raw";
 import measuredJson from "../data/measured-entries.json?raw";
 import { mountChrome } from "./chrome.ts";
 import { whenNear } from "./deferred.ts";
-import { COVERAGE_LABELS, fillClaimOf, GAP_LABELS, parseSnapshot, parseSolvedRule, type MeasureVerdict, type Origin, type StrategySnapshot, type StrategySummary } from "./data.ts";
+import { COVERAGE_LABELS, fillClaimOf, GAP_LABELS, parseSnapshot, type MeasureVerdict, type Origin, type StrategySnapshot, type StrategySummary } from "./data.ts";
 import { CORPUS_LABELS, MEASURE_LABELS } from "./labels.ts";
 import { strategySnapshots } from "./strategy-snapshots.ts";
 import { diffText, esc, inline, LABEL_LOOK, msText, originHtml } from "./format.ts";
@@ -321,32 +319,6 @@ function mountGaps(): void {
   drawGaps();
 }
 
-// ---- The solved regions of k109 ----
-
-function mountAtlas(): void {
-  const rule = parseSolvedRule(solvedRuleJson);
-  const regions = gapSnaps.flatMap((snap) => regionsOf(snap, rule));
-  let current: RegionState | "all" = "all";
-  const draw = (): void => {
-    $("atlas-filter").innerHTML = atlasFilter(regions, current);
-    $("atlas-table").innerHTML = atlasTable(regions, rule, current);
-  };
-  $("atlas-text").innerHTML = atlasHtml;
-  $("atlas-rule").innerHTML = ruleLine(rule);
-  const records = branchRunLines(gapSnaps);
-  $("atlas-records").innerHTML = records.join(" ");
-  $("atlas-records").hidden = records.length === 0;
-  $("atlas-tiles").innerHTML = atlasTiles(regions, rule);
-  $("atlas-origin").innerHTML = originHtml(gapSnaps.flatMap((snap) => snap.origin));
-  $("atlas-filter").addEventListener("click", (e) => {
-    const b = (e.target as HTMLElement).closest<HTMLButtonElement>("button[data-state]");
-    if (b === null) return;
-    current = b.dataset["state"] as RegionState | "all";
-    draw();
-  });
-  draw();
-}
-
 // ---- The space coverage of k105 ----
 
 let coverCurrent = 0;
@@ -500,7 +472,6 @@ function mountCoverage(): void {
 
 mountStrategies();
 mountGaps();
-mountAtlas();
 mountCoverage();
 // This section is the last one of the page, so its code and its two data files load when it comes near the view
 whenNear($("corpus-cover"), () => import("./results-corpus-cover.ts"));

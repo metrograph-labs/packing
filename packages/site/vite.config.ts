@@ -8,12 +8,13 @@ import { countOperators, spaceSize } from "@mark1russell7/strategy-space";
 import { defineConfig } from "vite";
 import { entryResponsesModule } from "./scripts/entry-responses.ts";
 import { markdownHtml } from "./scripts/markdown-html.ts";
+import { solvedRegions } from "./scripts/solved-regions.ts";
 import { strategyCards, verdictCorpora } from "./scripts/strategy-cards.ts";
 import { regionsOf, stateCounts } from "./src/atlas-model.ts";
 import { entryShares, LEFT_OUT_WORDS, parseSnapshot, parseSolvedRule, parseVariants, stopsEarly, UNDER_HALF } from "./src/data.ts";
 import { emittedCells, fullEntries, kpiInput, skipCounts, trendLines, type LawCell, type SegmentedPoint, type SkipSummary, type SpaceFacts } from "./src/kpi.ts";
 import { DEMO_IDS } from "./src/options.ts";
-import { siteDataStamps } from "./src/stamps.ts";
+import { GAP_FILES, siteDataStamps } from "./src/stamps.ts";
 
 // The Pages workflow sets SITE_BASE to "/packing". A local build uses the root.
 const env = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env ?? {};
@@ -70,8 +71,7 @@ const spaceFacts = (): SpaceFacts => {
   const fill = latest.measures.find((m) => m.id === "pack.fill")!;
   const response = JSON.parse(text("response-coverage.json")) as { measures: readonly unknown[]; dimensions: readonly unknown[] };
   const rule = parseSolvedRule(text("solved-rule.json"));
-  const gaps = ["gaps-pack-known-v1.json", "gaps-pack-select-v2.json"];
-  const states = stateCounts(gaps.flatMap((name) => regionsOf(parseSnapshot(text(name), "gaps"), rule)));
+  const states = stateCounts(GAP_FILES.flatMap((name) => regionsOf(parseSnapshot(text(name), "gaps"), rule)));
   return {
     byStage: countOperators(packOperators).byStage,
     grammar: { configs: Number(spaceSize(packSpace, { levels: GRAMMAR_LEVELS }).base), levels: GRAMMAR_LEVELS },
@@ -80,7 +80,7 @@ const spaceFacts = (): SpaceFacts => {
     full: { ...fullEntries(measured.rows), at: `${measured.rows.map((row) => row.date).sort().at(-1)!}T00:00:00Z` },
     model: { records: fill.share, space: fill.strata?.share ?? null, tolerance: fill.tolerance, at: `${latest.date}T00:00:00Z` },
     views: { measures: response.measures.length, dimensions: response.dimensions.length, at: timeOf("response-coverage.json") },
-    regions: { solved: states.solved, read: states.solved + states.holds + states.open, at: commitTime(...gaps.map((name) => page(`./data/${name}`))) },
+    regions: { solved: states.solved, read: states.solved + states.holds + states.open, at: commitTime(...GAP_FILES.map((name) => page(`./data/${name}`))) },
   };
 };
 
@@ -140,7 +140,7 @@ const dataStamps = () => siteDataStamps((file) => readFileSync(page(`./data/${fi
 export default defineConfig({
   base,
   define: { __SITE_BUILD__: JSON.stringify(build) },
-  plugins: [markdownHtml(), entryResponsesModule(page("./data/response-coverage.json")), strategyCards(), verdictCorpora(), siteKpi(kpiData, env), siteStamps(dataStamps)],
+  plugins: [markdownHtml(), entryResponsesModule(page("./data/response-coverage.json")), strategyCards(), verdictCorpora(), solvedRegions(), siteKpi(kpiData, env), siteStamps(dataStamps)],
   build: {
     // The gate on the weight of the pages reads which files each page loads (`packages/packing/bench/page-weight.ts`)
     manifest: true,

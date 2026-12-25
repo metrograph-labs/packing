@@ -17,6 +17,7 @@ import {
   packCell,
   planScreen,
   rankCells,
+  roundCosts,
   runShard,
   screenInputs,
   screenText,
@@ -193,6 +194,26 @@ describe("the jobs of a screen", () => {
     expect(one.finalists).toHaveLength(50);
     expect(one.finalists.map((f) => f.mean)).toEqual(one.finalists.map((f) => f.mean).toSorted((a, b) => a - b));
     expect(screenText(one, 2)).toContain("The screen measured 100 configs with 300 packs. A screen of each config on each input needs 400.");
+  });
+
+  it("gives the cost of each round, and the rounds add up to the screen", () => {
+    const screen = joined([run(1, 2), run(0, 2)]);
+    // 5 groups of 20 configs measure 2 inputs, and the 10 best of each group measure 2 more. Each made-up pack takes 1 ms.
+    expect(screen.rounds).toEqual([
+      { round: 1, inputs: 2, configs: 100, cells: 200, packSeconds: 0.2 },
+      { round: 2, inputs: 4, configs: 50, cells: 100, packSeconds: 0.1 },
+    ]);
+    expect(screen.rounds.reduce((sum, r) => sum + r.cells, 0)).toBe(screen.cells);
+    expect(screenText(screen, 2)).toContain("| 2 | 4 | 50 | 100 | 0.1 |");
+  });
+
+  it("counts a cell in the first round that needs its input, and gives a round with no cell the cost 0", () => {
+    const at = (id: string, index: number, ms: number): Pick<CellLine, "id" | "at" | "ms"> => ({ id, at: index, ms });
+    expect(roundCosts([at("a", 0, 1500), at("b", 0, 500), at("a", 1, 250)], { rungs: [1, 2, 4] })).toEqual([
+      { round: 1, inputs: 1, configs: 2, cells: 2, packSeconds: 2 },
+      { round: 2, inputs: 2, configs: 1, cells: 1, packSeconds: 0.25 },
+      { round: 3, inputs: 4, configs: 0, cells: 0, packSeconds: 0 },
+    ]);
   });
 
   it("refuses a missing group, a group two times, a lost line and another plan", () => {
