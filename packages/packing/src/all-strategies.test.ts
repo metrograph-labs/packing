@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import * as api from "@mark1russell7/packing";
 import { describe, expect, it } from "vitest";
 import { ENTRIES } from "../bench/entries.ts";
+import { OUTSIDE_ENTRIES } from "../bench/outside-entries.ts";
 import { composites, shapeStrategies, strategies } from "./registry.ts";
 import { allStrategies, strategy } from "./strategy-list.ts";
 import { sideAnchorsStrategy, standaloneStrategies } from "./standalone-strategies.ts";
@@ -176,6 +177,26 @@ describe("allStrategies", () => {
     // The corpora of the bench have no circle items in a circle container. The bench of circles packs such a strategy.
     const shapeOnly = new Set(allStrategies.filter((s) => !(strategy(s.id).supports.itemShape as readonly string[]).includes("rect")).map((s) => s.id));
     expect(allStrategies.filter((s) => !entered.has(s.id) && !shapeOnly.has(s.id)).map((s) => s.id)).toEqual([]);
+  });
+
+  it("gives each strategy with no bench entry a reason and its own benchmark", () => {
+    const entered = new Set(ENTRIES.map((e) => e.strategy));
+    // A new strategy with no entry needs a row here, and a strategy that gets an entry leaves the list.
+    expect(OUTSIDE_ENTRIES.map((o) => o.strategy)).toEqual(
+      allStrategies
+        .map((s) => s.id)
+        .filter((id) => !entered.has(id))
+        .sort(),
+    );
+    const doc = readFileSync(new URL("../../../docs/BENCH.md", import.meta.url), "utf8");
+    for (const o of OUTSIDE_ENTRIES) {
+      const kinds = strategy(o.strategy).supports.itemShape as readonly string[];
+      expect(kinds, o.strategy).toEqual(["circle"]);
+      // The script names the strategy or its function, and the doc has the section of its values.
+      const script = readFileSync(new URL(`../${o.script}`, import.meta.url), "utf8");
+      expect(script.includes(`"${o.strategy}"`) || Object.keys(WRAPPED).some((f) => WRAPPED[f] === o.strategy && script.includes(`${f}(`)), o.strategy).toBe(true);
+      expect(doc, o.strategy).toContain(`\n## ${o.section}\n`);
+    }
   });
 
   it("lists the strategy of each bench entry", () => {

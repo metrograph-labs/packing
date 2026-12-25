@@ -2293,6 +2293,8 @@ The file `measured-entries.json` gives the count of the entries over the corpora
 - Each entry stands with its corpus and its run. A row says nothing about the other corpora, and it does not cover each form of its own corpus.
 - A row stops early when a budget stopped some of its records, or when its measured records stop at a smaller item count. The page names each such row, and `kpi.json` counts them.
 - A run of a corpus replaces only the row of that corpus. Each row keeps its date, because a corpus can be older than the others.
+- The corpora have only rectangles, so 4 strategies of circles have no entry. `bench/outside-entries.ts` gives each one its reason and its own benchmark, and the page shows them.
+- A test fails when a strategy of the registry has no entry and no reason.
 - The count uses the planned list of the last write. A new entry changes the count at the next run of `Site data`.
 - A row keeps each planned entry with a record, also with 0 measured records. Such an entry does not count as measured (k197).
 - Each entry of a row has `leftOut`: its refused records with the word `other algorithm` or `no meaning` of `bench/skip-words.ts`, by word.

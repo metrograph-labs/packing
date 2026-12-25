@@ -42,6 +42,7 @@
     "./strategy-catalog.json": "./strategy-catalog.json",
     "./bench/coverage": "./bench/coverage.ts",
     "./bench/entries": "./bench/entries.ts",
+    "./bench/outside-entries": "./bench/outside-entries.ts",
     "./bench/scaling": "./bench/scaling.ts",
     "./package.json": "./package.json"
   },

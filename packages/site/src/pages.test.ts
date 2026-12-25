@@ -700,6 +700,18 @@ describe("the space coverage of k105", () => {
       expect(trendChart(trend, ["f"], 100, 50, 10).series[0]!.lines.some((l) => l.other)).toBe(false);
     });
 
+    it("draws a line for two runs of the free corpus between the runs of the headline, and only a dot for one run", () => {
+      const free = (date: string, run: number, f: number) => ({ ...point(date, run, ["masonry", "treemap"], f), corpus: "pack-classes-free-v1", method: "m" });
+      const head = (date: string, run: number, f: number) => ({ ...point(date, run, ["a"], f), method: "m" });
+      const one = [head("2026-11-04", later, 0.5), free("2026-11-05", later + 1, 0.7)];
+      const lines = (trend: typeof one) =>
+        trendChart(trend, ["f"], 100, 50, 10, "c")
+          .series[0]!.lines.filter((l) => l.other)
+          .map((l) => [l.points.map((p) => p.share), l.current]);
+      expect(lines(one)).toEqual([[[0.7], true]]);
+      expect(lines([...one, head("2026-11-11", later + 2, 0.6), free("2026-11-12", later + 3, 0.8)])).toEqual([[[0.7, 0.8], true]]);
+    });
+
     it("continues a line over the common strategies, and states the count", () => {
       const m = "repeats 5, warmup 2";
       const first = { ...point("2026-11-02", later, ["a"], 0.5), method: m };
@@ -820,6 +832,13 @@ describe("the space coverage of k105", () => {
         expect(note).toContain("<code>c&lt;</code>, run 7, 2026-11-05: 3 entries.");
         for (const e of row.entries) expect(note).toContain(`<code>${e.entry}</code>`);
         expect(note).toContain("No run measures <code>none</code>.");
+      });
+
+      it("gives each strategy with no entry its reason and its own benchmark", () => {
+        const note = measuredNote(snap);
+        for (const id of ["circle-quasi-physical", "circle-threshold", "front-chain", "hole-degree"]) expect(note).toContain(`<li><code>${id}</code>: It packs only circles. Its own benchmark: <a href="`);
+        expect(note).toContain("/blob/main/docs/BENCH.md#circles-in-a-circle-against-the-literature");
+        expect(measuredNote(snap, [])).not.toContain("have no entry here");
       });
 
       it("states that a control does not count", () => {
