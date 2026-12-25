@@ -57,6 +57,7 @@ import { deriveSizeGate, measureSizes, parseSizeGate, publishedExports, sizeCove
 import { spreadInputs } from "./shard.ts";
 import { parseRecords, smokeCheck, smokeMarkdown } from "./smoke-check.ts";
 import { BUDGET_POLICY, budgetMarkdown, timeBudget, type BudgetInput } from "./time-budget.ts";
+import { keepGateRecord, sizeCases, timeGateCases } from "./gate-records.ts";
 import { checkTimeGate, deriveFromFacts, gateMarkdown, parseRunFacts, parseTimeGate, runFacts, type TimeGate } from "./time-gate.ts";
 
 const here = import.meta.dirname;
@@ -280,6 +281,7 @@ function pairedGate(): number {
   const result = checkTimeGate(gate, JSON.parse(readFileSync(join(dir, "paired-time.json"), "utf8")) as PairedReport, run.corpus, run.only, run.warmup, rest.includes("--retry"));
   writeFileSync(join(dir, "gate.json"), `${JSON.stringify(result, null, 2)}\n`);
   writeFileSync(join(dir, "gate.md"), gateMarkdown(result));
+  keepGateRecord(gate.id, `The time gate ${gate.id}`, timeGateCases(result));
   process.stdout.write(gateMarkdown(result));
   return result.verdict === "pass" ? 0 : result.verdict === "cannot-decide" ? 3 : 1;
 }
@@ -443,6 +445,7 @@ async function sizeGate(): Promise<number> {
   const result = sizeVerdict(gate.entries, measures, sizeCoverage(gate.entries, exports));
   writeFileSync(join(out, "size.json"), `${JSON.stringify(result, null, 2)}\n`);
   writeFileSync(join(out, "size.md"), sizeMarkdown(result));
+  keepGateRecord("size", "The size gate", sizeCases(result));
   process.stdout.write(sizeMarkdown(result));
   return result.verdict === "pass" ? 0 : 1;
 }

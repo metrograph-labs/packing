@@ -13,6 +13,7 @@
 import { appendFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { gzipSync } from "node:zlib";
+import { keepGateRecord, pageCases } from "./gate-records.ts";
 import { SIZE_HEADROOM, sizeBudget } from "./size-gate.ts";
 
 /** The schema of a page weight record. */
@@ -232,6 +233,7 @@ export function pageWeightMain(argv: readonly string[]): number {
     writeFileSync(file, `${JSON.stringify(gate, null, 2)}\n`);
   }
   const result = pageWeightVerdict(gate, measures, htmlFiles);
+  keepGateRecord("page-weight", "The page weight gate", pageCases(result));
   const text = pageWeightMarkdown(result);
   process.stdout.write(text);
   const out = option("--out");

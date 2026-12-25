@@ -515,6 +515,24 @@ A gate that cannot read a case does not show a green check alone. `bench/no-read
 
 A missing verdict file also gives a warning. The step of the gate failed then, so the check is red.
 
+## The record of a gate run
+
+Each gate with a limit writes the result of each case as a record `gate-run/1` of `rigor-bench`. A page of all gates then reads data, and not the text of a job log. `bench/gate-records.ts` maps the verdict of each gate to the cases of its record.
+
+| Gate | The id of the record | A case |
+|---|---|---|
+| A time gate of `bench/gates` | The id of the gate, for example `k130-time` | A measure with a limit, as a ratio. A reason of a refused report is a case with no value. |
+| Size gate | `size` | A published entry, in gzip bytes |
+| Page weight gate | `page-weight` | One load of one page, in gzip bytes |
+| Slope of `skyline` | `skyline-width` | A cell of the gate, with its median slope |
+
+- The outcome of a record is the verdict of its gate. A run above the noise cap is a no read, and a failure of the gate is a block.
+- A bundle or a page under its record also blocks. It gets a second case with no limit, because it is not above its limit.
+- The folder of the records is the variable `GATE_RECORD_DIR`. The shared action `gate-record` sets it and uploads the folder. With no folder, a gate writes no record.
+- A flip test starts the real command of a gate. `gate-flip.ts` removes the variable from its children, so an injected fault does not take the place of the real record.
+- The steps of the workflows are in `notes/gate-record.patch`. Until they are in the workflows, no job uploads a record.
+- The page weight gate has its own patch, `notes/page-weight-gate.patch`. Its steps get the two `gate-record` steps when the gate starts in CI.
+
 ## The width of `skyline`
 
 The time of `skyline` must not change with the unit of the numbers. A read on one CI job (run 42023828592) showed that it did. On `freeArea` at 1000 items, the time goes from 1.1 s at scale 1 to 57.9 s at scale 64. `bench/skyline-width.ts` makes this read.
@@ -1945,6 +1963,7 @@ The gate `k130-time` is the cost of the portfolio `portfolio-fill-rows-bl` again
 - Those 10 runs give 1.3227 to 1.3904, and each one passes the limit 1.4546. Their A/A noise is 0.017 to 0.041.
 - Their order effect is -0.0184 to 0.0077: 4 values above 0 and 6 below. Thus the order of the arms gives no lean, and the limit holds.
 - The 5 newest runs give a worst value of 1.3846 and a spread of 0.0478. A limit from them is approximately 1.4324. A new limit needs the exact values, and the line `Run facts:` of each later run gives them.
+- A job log expires. The file `bench/gates/k130-time.facts.txt` keeps the facts line of each run, with its run id. Add the line of each new run. With 5 lines, `paired-gate-derive --facts` makes the new record from this file.
 
 ### The time budget of a promotion
 

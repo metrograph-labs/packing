@@ -1,0 +1,99 @@
+diff --git a/.github/workflows/size-gate.yml b/.github/workflows/size-gate.yml
+index ba6614c..0efc48e 100644
+--- a/.github/workflows/size-gate.yml
++++ b/.github/workflows/size-gate.yml
+@@ -30,6 +30,10 @@ jobs:
+       # The gate measures the published files in build/, so it builds them first
+       - name: Build the package
+         run: pnpm --filter @mark1russell7/packing build
++      # The record gate-run/1 of the gate is an artifact of the job. A flip test writes no record (docs/BENCH.md "The record of a gate run").
++      - uses: mark1russell7/template/.github/actions/gate-record@88d867839b2a903ee8c988bdb51044a843fb070b # main
++        with:
++          mode: start
+       - name: Apply the size gate
+         working-directory: packages/packing
+         env:
+@@ -39,6 +43,10 @@ jobs:
+           node bench/main.ts size-gate --gate bench/gates/size.json --out "$OUT" || status=$?
+           [ -f "$OUT/size.md" ] && cat "$OUT/size.md" >> "$GITHUB_STEP_SUMMARY"
+           exit "$status"
++      - uses: mark1russell7/template/.github/actions/gate-record@88d867839b2a903ee8c988bdb51044a843fb070b # main
++        if: always()
++        with:
++          mode: upload
+       # A clean copy passes, and a known fault fails: each bundle grows above its budget, and one export loses its entry
+       - name: Flip test of the size gate
+         working-directory: packages/packing
+diff --git a/.github/workflows/skyline-width.yml b/.github/workflows/skyline-width.yml
+index e8d5779..bd7085b 100644
+--- a/.github/workflows/skyline-width.yml
++++ b/.github/workflows/skyline-width.yml
+@@ -83,6 +83,10 @@ jobs:
+         uses: mark1russell7/template/.github/actions/pnpm-install@88d867839b2a903ee8c988bdb51044a843fb070b # main
+         with:
+           args: --frozen-lockfile --dir .base
++      # The record gate-run/1 of the gate is an artifact of the job. A flip test writes no record (docs/BENCH.md "The record of a gate run").
++      - uses: mark1russell7/template/.github/actions/gate-record@88d867839b2a903ee8c988bdb51044a843fb070b # main
++        with:
++          mode: start
+       - name: Read the time against the width
+         env:
+           BASE_ARGS: ${{ github.event_name == 'pull_request' && format('--base {0}/.base', github.workspace) || '' }}
+@@ -90,6 +94,10 @@ jobs:
+           COUNTS: ${{ inputs.counts || '10,100,1000' }}
+         # BASE_ARGS has no space in its folder on a runner, so the shell splits it into 2 words.
+         run: node --no-warnings packages/packing/bench/skyline-width.ts --out "$RUNNER_TEMP/width/skyline-width.json" --summary "$GITHUB_STEP_SUMMARY" --deadline-minutes 45 --gate packages/packing/bench/gates/skyline-width.json --entries "$ENTRIES" --counts "$COUNTS" $BASE_ARGS
++      - uses: mark1russell7/template/.github/actions/gate-record@88d867839b2a903ee8c988bdb51044a843fb070b # main
++        if: always()
++        with:
++          mode: upload
+       - name: Flip test of the gate on the slope
+         if: ${{ !cancelled() }}
+         run: node packages/packing/bench/gate-flip.ts width --gate packages/packing/bench/gates/skyline-width.json --out "$RUNNER_TEMP/width/flip"
+diff --git a/.github/workflows/time-gate.yml b/.github/workflows/time-gate.yml
+index 251fac8..1dd986a 100644
+--- a/.github/workflows/time-gate.yml
++++ b/.github/workflows/time-gate.yml
+@@ -90,6 +90,10 @@ jobs:
+           node-version: 26
+       - name: Install
+         uses: mark1russell7/template/.github/actions/pnpm-install@88d867839b2a903ee8c988bdb51044a843fb070b # main
++      # The record gate-run/1 of the gate is an artifact of the job. A flip test writes no record (docs/BENCH.md "The record of a gate run").
++      - uses: mark1russell7/template/.github/actions/gate-record@88d867839b2a903ee8c988bdb51044a843fb070b # main
++        with:
++          mode: start
+       - name: Run the paired time test of the gate and apply the gate
+         id: gate
+         env:
+@@ -110,6 +114,10 @@ jobs:
+         env:
+           OUT: ${{ runner.temp }}/paired-time
+         run: node --no-warnings packages/packing/bench/no-read.ts gate "$OUT/gate.json"
++      - uses: mark1russell7/template/.github/actions/gate-record@88d867839b2a903ee8c988bdb51044a843fb070b # main
++        if: always()
++        with:
++          mode: upload
+       # The flip test reads a copy of the files of a run with a pass, so a noisy run reads it in the job retry
+       - name: Flip test of the time gate
+         if: ${{ steps.gate.outputs.status == '0' }}
+@@ -167,12 +175,20 @@ jobs:
+       - name: Install
+         if: ${{ steps.first.outputs.verdict == 'cannot-decide' }}
+         uses: mark1russell7/template/.github/actions/pnpm-install@88d867839b2a903ee8c988bdb51044a843fb070b # main
++      - uses: mark1russell7/template/.github/actions/gate-record@88d867839b2a903ee8c988bdb51044a843fb070b # main
++        if: ${{ steps.first.outputs.verdict == 'cannot-decide' }}
++        with:
++          mode: start
+       - name: Run the gate a second time, and fail a second noisy run
+         if: ${{ steps.first.outputs.verdict == 'cannot-decide' }}
+         env:
+           OUT: ${{ runner.temp }}/paired-time
+           RETRY: "1"
+         run: node packages/packing/bench/time-gate-run.ts
++      - uses: mark1russell7/template/.github/actions/gate-record@88d867839b2a903ee8c988bdb51044a843fb070b # main
++        if: ${{ always() && steps.first.outputs.verdict == 'cannot-decide' }}
++        with:
++          mode: upload
+       - name: Show a no read of the second run as a warning
+         if: ${{ always() && steps.first.outputs.verdict == 'cannot-decide' }}
+         env:
