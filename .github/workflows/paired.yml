@@ -62,18 +62,18 @@ jobs:
           ref: ${{ inputs.arm_b }}
           path: arm-b
           persist-credentials: false
-      - uses: mark1russell7/template/.github/actions/setup-pnpm@88d867839b2a903ee8c988bdb51044a843fb070b # main
+      - uses: mark1russell7/template/.github/actions/setup-pnpm@de98e2dd929b496b1feee16b4b6af58faf970670 # main
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 26
       - name: Install the tool
-        uses: mark1russell7/template/.github/actions/pnpm-install@88d867839b2a903ee8c988bdb51044a843fb070b # main
+        uses: mark1russell7/template/.github/actions/pnpm-install@de98e2dd929b496b1feee16b4b6af58faf970670 # main
       - name: Install the arm A
-        uses: mark1russell7/template/.github/actions/pnpm-install@88d867839b2a903ee8c988bdb51044a843fb070b # main
+        uses: mark1russell7/template/.github/actions/pnpm-install@de98e2dd929b496b1feee16b4b6af58faf970670 # main
         with:
           working-directory: arm-a
       - name: Install the arm B
-        uses: mark1russell7/template/.github/actions/pnpm-install@88d867839b2a903ee8c988bdb51044a843fb070b # main
+        uses: mark1russell7/template/.github/actions/pnpm-install@de98e2dd929b496b1feee16b4b6af58faf970670 # main
         with:
           working-directory: arm-b
       - name: Run the paired test
