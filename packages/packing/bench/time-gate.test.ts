@@ -290,6 +290,20 @@ describe("parseTimeGate", () => {
     expect(gate.checks.map((c) => [c.measure, c.max])).toEqual([["sum-median", 1.4546]]);
     expect(gate.aa.noise.every((n) => n <= gate.noise.cap)).toBe(true);
   });
+
+  it("reads the kept facts of k130: one line for each named run, and each run passes the gate", () => {
+    const gate = parseTimeGate(readFileSync(join(import.meta.dirname, "gates", "k130-time.json"), "utf8"));
+    const text = readFileSync(join(import.meta.dirname, "gates", "k130-time.facts.txt"), "utf8");
+    const runs = [...text.matchAll(/^run (\d+) /gm)].map((m) => m[1]);
+    const facts = parseRunFacts(gate, text);
+    expect(facts.length).toBeGreaterThan(0);
+    expect(runs).toHaveLength(facts.length);
+    expect(new Set(runs).size).toBe(runs.length);
+    for (const f of facts) {
+      expect(f.checks[0]).toBeLessThanOrEqual(gate.checks[0]!.max);
+      expect(f.aa.noise).toBeLessThanOrEqual(gate.noise.cap);
+    }
+  });
 });
 
 describe("pairedArgs", () => {

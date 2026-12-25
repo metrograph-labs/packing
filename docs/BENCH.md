@@ -1963,6 +1963,7 @@ The gate `k130-time` is the cost of the portfolio `portfolio-fill-rows-bl` again
 - Those 10 runs give 1.3227 to 1.3904, and each one passes the limit 1.4546. Their A/A noise is 0.017 to 0.041.
 - Their order effect is -0.0184 to 0.0077: 4 values above 0 and 6 below. Thus the order of the arms gives no lean, and the limit holds.
 - The 5 newest runs give a worst value of 1.3846 and a spread of 0.0478. A limit from them is approximately 1.4324. A new limit needs the exact values, and the line `Run facts:` of each later run gives them.
+- A job log expires. The file `bench/gates/k130-time.facts.txt` keeps the facts line of each run, with its run id. Add the line of each new run. With 5 lines, `paired-gate-derive --facts` makes the new record from this file.
 
 ### The time budget of a promotion
 

@@ -1,0 +1,6 @@
+The exact values of CI runs of the gate k130-time, in the balanced order of the arms. A job log expires, so this file keeps the facts line of each run.
+Each line is one job on one runner. The command "paired-gate-derive --facts" reads this file, and it needs 5 lines or more (docs/BENCH.md, "A time gate").
+
+run 51646832837 Run facts: {"gate":"k130-time","cpu":"Intel(R) Xeon(R) 6973P-C","aa":{"median":1.000733,"noise":0.070936},"checks":[1.331326],"reports":[1.33378,2.828716]}
+run 51693516598 Run facts: {"gate":"k130-time","cpu":"AMD EPYC 7763 64-Core Processor","aa":{"median":0.999537,"noise":0.021387},"checks":[1.336972],"reports":[1.336752,2.784808]}
+run 51704182373 Run facts: {"gate":"k130-time","cpu":"AMD EPYC 9V74 80-Core Processor","aa":{"median":1.002075,"noise":0.030345},"checks":[1.310456],"reports":[1.296131,2.724043]}
