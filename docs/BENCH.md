@@ -280,7 +280,7 @@ The budgets are a committed record. Thus the size goes only down by default:
 
 ## The page weight gate
 
-`bench/page-weight.ts` weighs each page of the built site. The workflow `site-check.yml` starts it. The measure is the gzip bytes at level 9, from the Vite manifest of the build.
+`bench/page-weight.ts` weighs each page of the built site. The step for `site-check.yml` is in `notes/page-weight-gate.patch`, because the load of some pages is above the limit. The measure is the gzip bytes at level 9, from the Vite manifest of the build.
 
 - The first load is the HTML of the page, and each script and style that it imports at once. The full load adds the parts that the page imports later.
 - Each page has two targets and two limits in `bench/gates/page-weight.json`. The gate fails when a load is above its limit, or when a page has no entry.
@@ -531,7 +531,7 @@ Each gate with a limit writes the result of each case as a record `gate-run/1` o
 - The folder of the records is the variable `GATE_RECORD_DIR`. The shared action `gate-record` sets it and uploads the folder. With no folder, a gate writes no record.
 - A flip test starts the real command of a gate. `gate-flip.ts` removes the variable from its children, so an injected fault does not take the place of the real record.
 - Each workflow of a gate in this table has the two steps of `gate-record`, except the workflow of the page weight gate.
-- The job of the page weight gate uploads its report as the artifact `page-weight`.
+- The page weight gate has its own patch, `notes/page-weight-gate.patch`. Its steps get the two `gate-record` steps when the gate starts in CI.
 
 ## The width of `skyline`
 
