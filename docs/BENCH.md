@@ -122,7 +122,7 @@ An entry is a strategy of the registry with some options. `packages/packing/benc
 - The value `all` of `--strategies` does not include them, because on each other cell the output is the output of the base.
 - The word `free-forms` names each one. This command packs them with a baseline: `--corpus pack-free-v1 --strategies rows,free-forms`.
 - The prediction `p-2026-12-22-free-forms` is for that run. No run has measured them yet.
-- `notes/free-forms-row.patch` adds the words `free-forms` and `rank-forms` to the weekly job `free` of `site-rerun.yml`. Then the results page has a row for each composition, under its own name.
+- The weekly job `free` of `site-rerun.yml` packs the words `free-forms` and `rank-forms` too. Thus the results page has a row for each composition, under its own name.
 
 This table names each refusal before the first run. The counts come from one pack of each of the 360 inputs with 10 items.
 
@@ -280,7 +280,7 @@ The budgets are a committed record. Thus the size goes only down by default:
 
 ## The page weight gate
 
-`bench/page-weight.ts` weighs each page of the built site. The step for `site-check.yml` is in `notes/page-weight-gate.patch`, because the load of some pages is above the limit. The measure is the gzip bytes at level 9, from the Vite manifest of the build.
+`bench/page-weight.ts` weighs each page of the built site. The workflow `site-check.yml` starts it. The measure is the gzip bytes at level 9, from the Vite manifest of the build.
 
 - The first load is the HTML of the page, and each script and style that it imports at once. The full load adds the parts that the page imports later.
 - Each page has two targets and two limits in `bench/gates/page-weight.json`. The gate fails when a load is above its limit, or when a page has no entry.
@@ -530,8 +530,8 @@ Each gate with a limit writes the result of each case as a record `gate-run/1` o
 - A bundle or a page under its record also blocks. It gets a second case with no limit, because it is not above its limit.
 - The folder of the records is the variable `GATE_RECORD_DIR`. The shared action `gate-record` sets it and uploads the folder. With no folder, a gate writes no record.
 - A flip test starts the real command of a gate. `gate-flip.ts` removes the variable from its children, so an injected fault does not take the place of the real record.
-- The steps of the workflows are in `notes/gate-record.patch`. Until they are in the workflows, no job uploads a record.
-- The page weight gate has its own patch, `notes/page-weight-gate.patch`. Its steps get the two `gate-record` steps when the gate starts in CI.
+- Each workflow of a gate in this table has the two steps of `gate-record`, except the workflow of the page weight gate.
+- The job of the page weight gate uploads its report as the artifact `page-weight`.
 
 ## The width of `skyline`
 

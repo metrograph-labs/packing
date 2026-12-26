@@ -73,7 +73,7 @@ jobs:
           ref: ${{ github.event.pull_request.base.sha }}
           path: .base
       - uses: mark1russell7/template/.github/actions/setup-pnpm@88d867839b2a903ee8c988bdb51044a843fb070b # main
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26
           cache: pnpm
@@ -83,6 +83,10 @@ jobs:
         uses: mark1russell7/template/.github/actions/pnpm-install@88d867839b2a903ee8c988bdb51044a843fb070b # main
         with:
           args: --frozen-lockfile --dir .base
+      # The record gate-run/1 of the gate is an artifact of the job. A flip test writes no record (docs/BENCH.md "The record of a gate run").
+      - uses: mark1russell7/template/.github/actions/gate-record@88d867839b2a903ee8c988bdb51044a843fb070b # main
+        with:
+          mode: start
       - name: Read the time against the width
         env:
           BASE_ARGS: ${{ github.event_name == 'pull_request' && format('--base {0}/.base', github.workspace) || '' }}
@@ -90,6 +94,10 @@ jobs:
           COUNTS: ${{ inputs.counts || '10,100,1000' }}
         # BASE_ARGS has no space in its folder on a runner, so the shell splits it into 2 words.
         run: node --no-warnings packages/packing/bench/skyline-width.ts --out "$RUNNER_TEMP/width/skyline-width.json" --summary "$GITHUB_STEP_SUMMARY" --deadline-minutes 45 --gate packages/packing/bench/gates/skyline-width.json --entries "$ENTRIES" --counts "$COUNTS" $BASE_ARGS
+      - uses: mark1russell7/template/.github/actions/gate-record@88d867839b2a903ee8c988bdb51044a843fb070b # main
+        if: always()
+        with:
+          mode: upload
       - name: Flip test of the gate on the slope
         if: ${{ !cancelled() }}
         run: node packages/packing/bench/gate-flip.ts width --gate packages/packing/bench/gates/skyline-width.json --out "$RUNNER_TEMP/width/flip"
@@ -121,7 +129,7 @@ jobs:
           ref: ${{ github.event.pull_request.base.sha }}
           path: .base
       - uses: mark1russell7/template/.github/actions/setup-pnpm@88d867839b2a903ee8c988bdb51044a843fb070b # main
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26
           cache: pnpm
