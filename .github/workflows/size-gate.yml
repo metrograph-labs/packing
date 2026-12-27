@@ -22,7 +22,7 @@ jobs:
         with:
           persist-credentials: false
       - uses: mark1russell7/template/.github/actions/setup-pnpm@88d867839b2a903ee8c988bdb51044a843fb070b # main
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26
           cache: pnpm
@@ -30,6 +30,10 @@ jobs:
       # The gate measures the published files in build/, so it builds them first
       - name: Build the package
         run: pnpm --filter @mark1russell7/packing build
+      # The record gate-run/1 of the gate is an artifact of the job. A flip test writes no record (docs/BENCH.md "The record of a gate run").
+      - uses: mark1russell7/template/.github/actions/gate-record@88d867839b2a903ee8c988bdb51044a843fb070b # main
+        with:
+          mode: start
       - name: Apply the size gate
         working-directory: packages/packing
         env:
@@ -39,6 +43,10 @@ jobs:
           node bench/main.ts size-gate --gate bench/gates/size.json --out "$OUT" || status=$?
           [ -f "$OUT/size.md" ] && cat "$OUT/size.md" >> "$GITHUB_STEP_SUMMARY"
           exit "$status"
+      - uses: mark1russell7/template/.github/actions/gate-record@88d867839b2a903ee8c988bdb51044a843fb070b # main
+        if: always()
+        with:
+          mode: upload
       # A clean copy passes, and a known fault fails: each bundle grows above its budget, and one export loses its entry
       - name: Flip test of the size gate
         working-directory: packages/packing
