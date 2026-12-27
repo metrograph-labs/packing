@@ -111,9 +111,13 @@ describe("page weight gate", () => {
     expect(pageWeightVerdict(gate, [], []).verdict).toBe("fail");
   });
 
-  it("keeps the targets at a derivation, and refuses a weight above a target", () => {
+  it("keeps the targets at a derivation, raises no limit, and refuses a weight above a target", () => {
     const next = derivePageWeight(gate, measures, "d");
-    expect(next.pages[1]).toEqual({ page: "index.html", target: { first: 340, full: 7000 }, measured: { first: 331, full: 6331 }, budget: { first: 340, full: 7000 } });
+    const heavy = { ...gate, pages: gate.pages.map((e) => ({ ...e, budget: e.target })) };
+    expect(derivePageWeight(heavy, measures, "d").pages[1]!.budget).toEqual({ first: 340, full: 7000 });
+    expect(derivePageWeight(heavy, [measures[0]!, { ...measures[1]!, full: 3000 }], "d").pages[1]!.budget.full).toBe(4096);
+    expect(next.pages[1]).toEqual({ page: "index.html", target: { first: 340, full: 7000 }, measured: { first: 331, full: 6331 }, budget: { first: 340, full: 6656 } });
+    expect(() => derivePageWeight(gate, [measures[0]!, { ...measures[1]!, missing: ["a.js"] }], "d")).toThrow("The start list of index.html does not have a.js");
     expect(() => derivePageWeight(gate, [measures[0]!, { ...measures[1]!, first: 341 }], "d")).toThrow("above its target of 340");
   });
 

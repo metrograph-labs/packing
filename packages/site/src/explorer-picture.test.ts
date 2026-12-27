@@ -20,6 +20,10 @@ it("paints the first view of the live explorer: its error, its points and its co
   expect(count(picture, 'class="rx-dot"')).toBe(2 * panel.slice.points.length);
   for (const m of record.measures) expect(picture).toContain(`<span>${esc(m.label)}</span>`);
   expect(count(picture, " checked")).toBeGreaterThan(0);
+  // The page keeps a choice by the key of its control, so each painted control has its key
+  const controls = picture.match(/<(select|input)[^>]*>/g)!;
+  expect(controls.length).toBeGreaterThan(5);
+  for (const control of controls) expect(control).toMatch(/ data-key="[^"]+"/);
 });
 
 it("has the chart one time for each width, and each chart is the chart of the explorer at that width", () => {

@@ -23,8 +23,11 @@ export const START_WINDOWS = [
   { width: 1280, height: 800 },
 ] as const;
 
-/** The quiet time in milliseconds before the list of a page ends. A load that a timer starts in this time is in the list, and a later one is not. */
+/** The quiet time in milliseconds before the list of a page ends. A load that starts in this time is in the list, and it starts the time again. */
 export const START_QUIET_MS = 3_000;
+
+/** The longest time in milliseconds for the start of a page. */
+const START_LIMIT_MS = 45_000;
 
 /** The start loads of each page: its files, relative to the built site, sorted. */
 export type StartLoads = Readonly<Record<string, readonly string[]>>;
@@ -40,6 +43,23 @@ export function watchFiles(tab: PlaywrightPage, prefix: string): () => string[] 
     if (response.ok() && file !== undefined) files.add(file);
   });
   return () => [...files].toSorted();
+}
+
+/** This function gives a function with the quiet time of a tab in milliseconds: the time from the last start or end of a request of the site. It is 0 while a request is open. */
+export function watchQuiet(tab: PlaywrightPage, prefix: string, now: () => number = () => performance.now()): () => number {
+  const open = new Set<unknown>();
+  let last = now();
+  tab.on("request", (request) => {
+    if (!request.url().startsWith(prefix)) return;
+    open.add(request);
+    last = now();
+  });
+  for (const end of ["requestfinished", "requestfailed"] as const) {
+    tab.on(end as "requestfinished", (request) => {
+      if (open.delete(request)) last = now();
+    });
+  }
+  return () => (open.size > 0 ? 0 : now() - last);
 }
 
 /** This function gives the file of the built site for a URL. A URL of another site gives `undefined`. The address of a folder gives its `index.html`. */
@@ -97,6 +117,22 @@ export async function readPictureTime(browser: Browser, url: string, selector: s
   return median(times);
 }
 
+/**
+ * This function opens a page in a tab with no action, waits until the site has no request for `START_QUIET_MS`, and gives the files of the start.
+ * A page that never gets quiet is a failure, because its list has no end.
+ */
+export async function openStart(tab: PlaywrightPage, url: string, prefix: string): Promise<string[]> {
+  const seen = watchFiles(tab, prefix);
+  const quiet = watchQuiet(tab, prefix);
+  await tab.goto(url, { waitUntil: "networkidle", timeout: START_LIMIT_MS });
+  const end = performance.now() + START_LIMIT_MS;
+  while (quiet() < START_QUIET_MS) {
+    if (performance.now() > end) throw new Error(`The page ${url} still loads files ${START_LIMIT_MS} ms after its start.`);
+    await tab.waitForTimeout(100);
+  }
+  return seen();
+}
+
 /** This function opens each page of a built site with no action, in each window of `START_WINDOWS`, and gives the files that each page loads. The base is the `SITE_BASE` of the build. */
 export async function readStartLoads(dist: string, siteBaseOfBuild: string | undefined): Promise<StartLoads> {
   const base = siteBase(siteBaseOfBuild);
@@ -112,11 +148,7 @@ export async function readStartLoads(dist: string, siteBaseOfBuild: string | und
       for (const viewport of START_WINDOWS) {
         const context = await browser.newContext({ viewport });
         const tab = await context.newPage();
-        const seen = watchFiles(tab, prefix);
-        await tab.goto(`${prefix}${page.path}`, { waitUntil: "networkidle", timeout: 45_000 });
-        await tab.waitForTimeout(START_QUIET_MS);
-        await tab.waitForLoadState("networkidle");
-        for (const file of seen()) files.add(file);
+        for (const file of await openStart(tab, `${prefix}${page.path}`, prefix)) files.add(file);
         await context.close();
       }
       loads[page.file] = [...files].toSorted();

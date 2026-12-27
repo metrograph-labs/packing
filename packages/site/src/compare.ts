@@ -415,7 +415,7 @@ function drawCards(): void {
   const ranks = new Map(ranked.flatMap((x) => (x.rank === undefined ? [] : [[x.result.entry.id, x.rank] as const])));
   const top = ranked[0]?.rank === undefined ? undefined : ranked[0].result.entry.id;
   $("summary").innerHTML = `
-    <div class="tile"><b>${done} of ${total}</b><span>strategies packed</span></div>
+    <div class="tile"><b>${live} of ${total}</b><span>strategies packed in this browser</span></div>
     <div class="tile better"><b class="tid">${top === undefined ? "–" : esc(top)}</b><span>first by the objective ${esc(label.toLowerCase())}</span></div>
     <div class="tile unmeasured"><b>${unsupported}</b><span>not supported for this input</span></div>
     ${failed > 0 ? `<div class="tile worse"><b>${failed}</b><span>stop with an error</span></div>` : ""}

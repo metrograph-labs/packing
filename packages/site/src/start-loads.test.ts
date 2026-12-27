@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 import { expect, it } from "vitest";
 import type { Page } from "playwright";
-import { fileOf, gzipBytes, watchFiles } from "../scripts/start-loads.ts";
+import { fileOf, gzipBytes, watchFiles, watchQuiet } from "../scripts/start-loads.ts";
 
 const prefix = "http://127.0.0.1:4000/packing/";
 
@@ -32,6 +32,29 @@ it("lists each good answer of the site one time, sorted", () => {
   answer(`${prefix}status/kpi.json`, false);
   answer("https://fonts.example/a.css");
   expect(seen()).toEqual(["a.js", "b.json", "index.html"]);
+});
+
+it("starts the quiet time again at each request of the site, and has none while a request is open", () => {
+  const listeners = new Map<string, (request: { url: () => string }) => void>();
+  const tab = { on: (name: string, listener: (request: { url: () => string }) => void) => void listeners.set(name, listener) } as unknown as Page;
+  let now = 0;
+  const quiet = watchQuiet(tab, prefix, () => now);
+  const request = { url: () => `${prefix}a.js` };
+  const font = { url: () => "https://fonts.example/a.css" };
+  now = 2_800;
+  expect(quiet()).toBe(2_800);
+  listeners.get("request")!(request);
+  now = 9_000;
+  expect(quiet()).toBe(0);
+  listeners.get("requestfinished")!(request);
+  now = 9_100;
+  expect(quiet()).toBe(100);
+  // A font of another site can stay open, and it is not a file of the build
+  listeners.get("request")!(font);
+  expect(quiet()).toBe(100);
+  listeners.get("request")!(request);
+  listeners.get("requestfailed")!(request);
+  expect(quiet()).toBe(0);
 });
 
 it("counts the gzip bytes of each file alone", () => {

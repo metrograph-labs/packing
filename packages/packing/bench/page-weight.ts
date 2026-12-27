@@ -201,7 +201,8 @@ export function derivePageWeight(gate: PageWeightGate, measures: readonly PageMe
       const m = measures.find((x) => x.page === e.page);
       if (m === undefined) throw new Error(`The page ${e.page} has no measure.`);
       for (const load of PAGE_LOADS) if (m[load] > e.target[load]) throw new Error(`The ${load} load of ${e.page} is ${m[load]} bytes, above its target of ${e.target[load]}.`);
-      const limit = (load: PageLoad): number => Math.min(sizeBudget(m[load]), e.target[load]);
+      if (m.missing.length > 0) throw new Error(`The start list of ${e.page} does not have ${m.missing.join(", ")}, so it is not of this build. Is SITE_BASE the base of the build?`);
+      const limit = (load: PageLoad): number => Math.min(sizeBudget(m[load]), e.budget[load]);
       return { page: e.page, target: e.target, measured: { first: m.first, full: m.full }, budget: { first: limit("first"), full: limit("full") } };
     }),
   };

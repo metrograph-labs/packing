@@ -1,6 +1,6 @@
 {
   "schema": "page-weight/1",
-  "rule": "The targets of the explorer and the results page are the weights of the served site on 2026-11-05. The target of the first load of the home page is its HTML, its styles and its page script on that date, and the target of its full load is its weight on that date. The target of the full load of the explorer is the limit of the build of 2026-12-22, because the page then loads each view of the record after the explorer. On 2026-12-24 the solved regions moved from the results page to the explorer, so 4,096 bytes of the target of the full load moved with them. The target of each other page is the limit of the first record. A limit is the measured gzip bytes plus 5 %, rounded up to a whole KiB, and it is never above the target. On 2026-12-27 each packer family got its own load, and the full load became each file that the page loads before the first action of a person, with its fetched records. Then each page got a new record. The first load of the home page keeps its older record, because a new record gives it a larger limit.",
+  "rule": "The targets of the explorer and the results page are the weights of the served site on 2026-11-05. The target of the first load of the home page is its HTML, its styles and its page script on that date, and the target of its full load is its weight on that date. The target of the full load of the explorer is the limit of the build of 2026-12-22, because the page then loads each view of the record after the explorer. On 2026-12-24 the solved regions moved from the results page to the explorer, so 4,096 bytes of the target of the full load moved with them. The target of each other page is the limit of the first record. A limit is the measured gzip bytes plus 5 %, rounded up to a whole KiB, and it is never above the target. On 2026-12-27 each packer family got its own load, and the full load became each file that the page loads before the first action of a person, with its fetched records. Then each page got a new record. A new record does not raise a limit, so the first load of the home page keeps its limit.",
   "build": "vite build with SITE_BASE=/packing, gzip level 9 of each file",
   "commit": "8d7d6f7",
   "pages": [
@@ -41,7 +41,7 @@
         "full": 128935
       },
       "measured": {
-        "first": 8602,
+        "first": 9074,
         "full": 96967
       },
       "budget": {

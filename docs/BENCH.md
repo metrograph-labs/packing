@@ -297,12 +297,12 @@ The budgets are a committed record. Thus the size goes only down by default:
 - On the same day the full load of the explorer went from 65,066 to 43,000 bytes. The build ranks the strategies of the record and writes the facts of the record into the page.
 - On the same day the packers got a load for each family. The home page went from 185,514 to 96,967 bytes, and the compare page from 186,081 to 132,613 bytes.
 - The explorer went from 183,867 to 19,836 bytes, with its record in the count. The build paints its first picture, and the record loads at the first action.
-- A limit is the measured bytes plus 5 %, rounded up to a whole KiB. The target is the largest limit.
+- A limit is the measured bytes plus 5 %, rounded up to a whole KiB. The target is the largest limit. The command `--derive` only lowers a limit, and a person raises one by hand.
 - A page more than 5 % under its record also fails. Then the same change lowers the limit with `--derive <commit>`.
 - The report names each file that a page can load after an action, with its bytes. Those files are not in the two loads. The fonts of another host are also not in them.
 - The flip test `gate-flip.ts pages` has four faults, and each fault goes red. They are a hidden record, a larger page script, the demo in the first load, and a page with no entry.
 
-To make the record again, build the site with `SITE_BASE=/packing`. Then start `SITE_BASE=/packing node bench/page-weight.ts --dist ../site/dist --derive <commit>` in `packages/packing`. The command needs the Chromium of Playwright. Keep the older limit of a load when the new limit is larger.
+To make the record again, build the site with `SITE_BASE=/packing`. Then start `SITE_BASE=/packing node bench/page-weight.ts --dist ../site/dist --derive <commit>` in `packages/packing`. The command needs the Chromium of Playwright.
 
 ## The output rows
 

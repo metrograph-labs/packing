@@ -20,7 +20,7 @@ import { fileURLToPath } from "node:url";
 import type { Browser, Page as PlaywrightPage } from "playwright";
 import { pictureDifference, readLivePicture, readSavedPicture, SAVED_PICTURES, watchSavedPicture } from "./start-picture.ts";
 import { findPages, serve, siteBase, type Page } from "./serve.ts";
-import { FIRST_PICTURES, gzipBytes, PICTURE_LOADS, readPictureTime, watchFiles } from "./start-loads.ts";
+import { FIRST_PICTURES, gzipBytes, openStart, PICTURE_LOADS, readPictureTime } from "./start-loads.ts";
 
 interface View {
   readonly name: string;
@@ -179,14 +179,12 @@ async function checkView(
     }
   });
 
-  const loaded = watchFiles(tab, `${origin}${base}`);
   let startFiles: readonly string[] = [];
   let screenshot: string | null = null;
   const picture = SAVED_PICTURES[page.file];
   try {
     if (picture !== undefined) await watchSavedPicture(tab, picture);
-    await tab.goto(url, { waitUntil: "networkidle", timeout: 45_000 });
-    startFiles = loaded();
+    startFiles = await openStart(tab, url, `${origin}${base}`);
     const saved = picture === undefined ? [] : await readSavedPicture(tab, picture);
     // The first action of a person: some parts wait for it
     await tab.mouse.wheel(0, 1);
