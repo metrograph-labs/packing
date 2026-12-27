@@ -5,6 +5,7 @@
 // A page and view fails on: a console error, a page error, a failed request or a 4xx/5xx response from the
 // site's own origin, a missing or empty `main`, a horizontal scroll at the phone width, and a part that does not load.
 // The report has the start of each page too: its files and bytes before the first action, and the time to its first picture (`start-loads.ts`).
+// A page that starts with a saved picture (`start-picture.ts`) also fails when the live run gives a different picture.
 // The check scrolls through the page first, so each part with a later load (`src/deferred.ts`) is in the screenshot.
 // A request to another origin (the fonts) is not a failure. The report shows it as a warning.
 //
@@ -17,6 +18,7 @@ import type { AddressInfo } from "node:net";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Browser, Page as PlaywrightPage } from "playwright";
+import { pictureDifference, readLivePicture, readSavedPicture, SAVED_PICTURES, watchSavedPicture } from "./start-picture.ts";
 import { findPages, serve, siteBase, type Page } from "./serve.ts";
 import { FIRST_PICTURES, gzipBytes, PICTURE_LOADS, readPictureTime, watchFiles } from "./start-loads.ts";
 
@@ -180,9 +182,18 @@ async function checkView(
   const loaded = watchFiles(tab, `${origin}${base}`);
   let startFiles: readonly string[] = [];
   let screenshot: string | null = null;
+  const picture = SAVED_PICTURES[page.file];
   try {
+    if (picture !== undefined) await watchSavedPicture(tab, picture);
     await tab.goto(url, { waitUntil: "networkidle", timeout: 45_000 });
     startFiles = loaded();
+    const saved = picture === undefined ? [] : await readSavedPicture(tab, picture);
+    // The first action of a person: some parts wait for it
+    await tab.mouse.wheel(0, 1);
+    if (picture !== undefined) {
+      const difference = pictureDifference(saved, await readLivePicture(tab, picture));
+      if (difference !== undefined) failures.push(difference);
+    }
     failures.push(...(await loadDeferred(tab)));
     const measured = await tab.evaluate(() => {
       const main = document.querySelector("main");
