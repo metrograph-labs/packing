@@ -5,7 +5,7 @@ import { allStrategies, packWith, sideAnchorsStrategy, strategies, shapeStrategi
 import { describe, expect, it, vi } from "vitest";
 import { BUILD_VALUES, valuesCode } from "../scripts/build-values.ts";
 import { boardInput, COMPARE_ENTRIES, COMPARE_START, drawingSvg, entriesFor, fromSaved, runEntry } from "./compare-model.ts";
-import { ACTION_EVENTS, onFirstAction } from "./deferred.ts";
+import { ACTION_EVENTS, onFirstAction } from "./first-action.ts";
 import { DEMO_START, makeItems, needOf, runPacking, startSettings, type Run } from "./model.ts";
 import { DEMO_IDS } from "./options.ts";
 import { createPackerLoads, EVERY_PACKER, PACKER_FAMILIES, packerLoadOf, type Pack } from "./pack-engine.ts";

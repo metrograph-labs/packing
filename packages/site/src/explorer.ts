@@ -1,15 +1,15 @@
-// The page of the response explorer (roadmap item k143). The record is a file of its own, so only this page loads it.
-// The build writes the facts of the record into the HTML of the page (`scripts/explorer-record.ts`).
+// The page of the response explorer (roadmap item k143). The build paints the first view and the facts of the record into the HTML
+// (`scripts/explorer-record.ts`). The record and the code that reads it load at the first action of a person, so the start of the page has neither.
 
-import { mountExplorer } from "@mark1russell7/site-pages/explorer";
 import "@mark1russell7/site-pages/explorer.css";
-import recordUrl from "../data/response-coverage.json?url";
 import { mountChrome } from "./chrome.ts";
-import { whenNear } from "./deferred.ts";
+import { browserHost, DEFERRED_ERROR, whenNear } from "./deferred.ts";
+import { onFirstAction } from "./first-action.ts";
 import { coverageLine } from "./coverage-line.ts";
 import "./style.css";
 import "./chrome.css";
 import "./pages.css";
+import "./explorer.css";
 
 const $ = <T extends HTMLElement>(id: string): T => {
   const el = document.getElementById(id);
@@ -27,21 +27,46 @@ async function showCoverage(): Promise<void> {
   if (line !== "") $("explorer-coverage").textContent = line;
 }
 
-/** This function loads the record, mounts the explorer, and then shows each view of the record. */
-async function main(): Promise<void> {
-  const response = await fetch(recordUrl);
-  if (!response.ok) throw new Error(`The record did not load: ${response.status}.`);
-  const text = await response.text();
-  mountExplorer($("explorer"), text, { initial: { x: "count" } });
-  const { mountViews } = await import("./views.ts");
-  mountViews($("explorer-views"), text);
-}
-
 showCoverage().catch(() => undefined);
 
-const record = main().catch((error: unknown) => {
-  $("explorer").textContent = String(error);
-});
+const host = $("explorer");
+/** The choices on the painted controls, by the key of the control. The live explorer starts with them. */
+const choices = new Map<string, string>();
+/** This function keeps a choice until the live explorer has it. The attribute `aria-busy` tells that the chart is not of this choice yet. */
+const keep = (event: Event): void => {
+  const control = event.target as HTMLInputElement | HTMLSelectElement;
+  const key = control.dataset["key"];
+  if (key === undefined) return;
+  // The last choice of a group must be the last one of the map
+  choices.delete(key);
+  choices.set(key, control.value);
+  host.setAttribute("aria-busy", "true");
+};
+host.addEventListener("change", keep, true);
 
-// The regions show with no wait for the record. A link to `#atlas` scrolls after the parts above it have their height.
-whenNear($("atlas"), () => Promise.all([import("./atlas.ts"), record]));
+/** This function puts the live explorer in the place of the painted one. The timeline gets the measure `explorer:live`. A failure keeps the painted view and shows a text. */
+async function goLive(): Promise<void> {
+  const start = performance.now();
+  host.dataset["explorer"] = "loading";
+  try {
+    const { mountLive } = await import("./explorer-live.ts");
+    await mountLive(host, $("explorer-views"), choices);
+    host.dataset["explorer"] = "live";
+    browserHost.measure("explorer:live", start);
+  } catch (error) {
+    host.dataset["explorer"] = "failed";
+    $("explorer-views").textContent = DEFERRED_ERROR;
+    reportError(error);
+  } finally {
+    host.removeEventListener("change", keep, true);
+    host.removeAttribute("aria-busy");
+  }
+}
+
+let loaded: Promise<void> | undefined;
+const live = (): Promise<void> => (loaded ??= goLive());
+onFirstAction(() => void live());
+
+// The regions load near the view after the first action, or at once for a link to them. The parts above them must have their height before the page scrolls.
+const near = (el: HTMLElement, load: () => void): void => void onFirstAction(() => browserHost.observe(el, load));
+whenNear($("atlas"), () => Promise.all([import("./atlas.ts"), live()]), { ...browserHost, observe: near });

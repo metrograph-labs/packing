@@ -48,7 +48,7 @@ import {
 } from "./corpus-input.ts";
 import { CORPUS_LABELS } from "./labels.ts";
 import { esc, msText } from "./format.ts";
-import { onFirstAction } from "./deferred.ts";
+import { onFirstAction } from "./first-action.ts";
 import { PRESETS, presetOf } from "./model.ts";
 import { createPackerLoads } from "./pack-engine.ts";
 import { SAVED_RESULTS } from "./saved-results.ts";

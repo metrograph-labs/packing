@@ -1,5 +1,5 @@
-// The Vite plugin of the explorer page. The build reads the committed record one time. It writes the facts of the record into the
-// HTML of the page, and an import of `virtual:record-rank` gives the ids of the strategies in the order of their rank. So the page
+// The Vite plugin of the explorer page. The build reads the committed record one time. It writes the first picture and the facts
+// of the record into the HTML of the page, and an import of `virtual:record-rank` gives the ids of the strategies in the order of their rank. So the page
 // loads no objective code, and no derived file goes stale.
 
 import { readFileSync } from "node:fs";
@@ -9,6 +9,7 @@ import type { Plugin } from "vite";
 import { withParts } from "../src/cards-html.ts";
 import { explorerParts } from "../src/explorer-html.ts";
 import { rankRecord } from "../src/record-rank.ts";
+import { explorerPicture } from "./explorer-picture.ts";
 
 /** The page of the explorer, relative to the root of the site */
 export const EXPLORER_PAGE = "/explorer/index.html";
@@ -26,6 +27,9 @@ export function coverageRecord(file: string = RECORD_FILE): ResponseRecord {
   return parsed.record;
 }
 
+/** This function gives each part of the page: the first picture of the explorer, and the facts of the record. */
+const partsOf = (record: ResponseRecord): Readonly<Record<string, string>> => ({ "explorer-picture": explorerPicture(record), ...explorerParts(record) });
+
 /** This function gives the plugin of the explorer page. The development server makes the parts again at each load of the page. */
 export function explorerRecord(file: string = RECORD_FILE): Plugin {
   const id = `\0${RANK_MODULE}`;
@@ -39,7 +43,7 @@ export function explorerRecord(file: string = RECORD_FILE): Plugin {
     },
     transformIndexHtml: {
       order: "pre",
-      handler: (html, { path }) => (path === EXPLORER_PAGE ? withParts(html, explorerParts(coverageRecord(file))) : html),
+      handler: (html, { path }) => (path === EXPLORER_PAGE ? withParts(html, partsOf(coverageRecord(file))) : html),
     },
   };
 }
