@@ -10,7 +10,7 @@
     "build": "vite build",
     "check:data": "node --no-warnings scripts/data-gate.ts",
     "preview": "vite preview",
-    "render-check": "node scripts/render-check.ts",
+    "render-check": "node scripts/zz-proof.ts",
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json"
