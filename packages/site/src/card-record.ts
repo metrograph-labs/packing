@@ -2,9 +2,10 @@
 // record from the snapshots (`scripts/card-record.ts`), and `strategies.ts` loads this file and the record after the cards.
 
 import recordUrl from "virtual:card-record";
-import { responseHtml, type CardDesign, type EntryResponse } from "./card-response.ts";
+import { fillCards } from "./card-places.ts";
+import type { CardDesign, EntryResponse } from "./card-response.ts";
 import type { OperatorParams } from "./data.ts";
-import { stripHtml, type CorpusStrip } from "./verdict-strip.ts";
+import type { CorpusStrip } from "./verdict-strip.ts";
 
 /** The record of the measured parts of the cards. Each part has the id that its place in the HTML names. */
 export interface CardRecord {
@@ -15,15 +16,6 @@ export interface CardRecord {
   readonly design: CardDesign;
 }
 
-const response = await fetch(recordUrl);
-if (!response.ok) throw new Error(`The record of the cards did not load: ${response.status}.`);
-const record = (await response.json()) as CardRecord;
+const places = (name: "verdicts" | "response"): HTMLElement[] => [...document.querySelectorAll<HTMLElement>(`[data-${name}]`)];
 
-for (const el of document.querySelectorAll<HTMLElement>("[data-verdicts]")) {
-  const entry = el.dataset["verdicts"]!;
-  el.innerHTML = stripHtml(entry, record.strips[entry] ?? []);
-}
-for (const el of document.querySelectorAll<HTMLElement>("[data-response]")) {
-  const { entries, operator } = record.responses[el.dataset["response"]!] ?? { entries: [] };
-  el.innerHTML = responseHtml(entries, operator, record.design);
-}
+await fillCards({ verdicts: places("verdicts"), responses: places("response") }, () => fetch(recordUrl));

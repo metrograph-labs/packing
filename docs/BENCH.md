@@ -288,8 +288,9 @@ The budgets are a committed record. Thus the size goes only down by default:
 - The targets of the explorer and the results page are their weights on the same day: 34,062 and 85,756 bytes.
 - The full load of the explorer has a target of 45,056 bytes. On 2026-12-22 the page got each view of the record, in a part that loads later.
 - On 2026-12-24 the solved regions moved from the results page to the explorer. Thus 4,096 bytes of the target of the full load moved too. The sum of the two targets is the same.
-- On 2026-12-27 the full load of the strategy page went from 210,325 to 56,698 bytes. Its verdicts and its measured responses are in a record that the page fetches after the cards.
-- On the same day the full load of the explorer went from 65,066 to 43,004 bytes. The build ranks the strategies of the record and writes the facts of the record into the page.
+- On 2026-12-27 the full load of the strategy page went from 210,325 to 56,699 bytes. Its verdicts and its measured responses are in a record that the page fetches after the cards.
+- The full load does not count a fetched record. That record has 16,432 bytes, and the record of the survey has 11,049 bytes. So a reader who reads the full strategy page gets 84,180 bytes in place of 210,325.
+- On the same day the full load of the explorer went from 65,066 to 43,000 bytes. The build ranks the strategies of the record and writes the facts of the record into the page.
 - The home page and the compare page hold the code of the packers, and no data record is in them. With only its own code, the smallest build has 174,570 bytes for the home page and 171,465 bytes for the compare page.
 - A limit is the measured bytes plus 5 %, rounded up to a whole KiB. The target is the largest limit.
 - A page more than 5 % under its record also fails. Then the same change lowers the limit with `--derive <commit>`.

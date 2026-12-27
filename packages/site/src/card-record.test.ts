@@ -5,7 +5,9 @@ import { ENTRIES } from "@mark1russell7/packing/bench/entries";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { CARD_RECORD_MODULE, cardRecord, cardRecordModule } from "../scripts/card-record.ts";
 import { strategyCardParts } from "../scripts/strategy-cards.ts";
+import { type CardPlaces, fillCards, NO_RECORD } from "./card-places.ts";
 import type { CardRecord } from "./card-record.ts";
+import { responseHtml } from "./card-response.ts";
 import { stripOf } from "./cards-model.ts";
 import { strategySnapshots } from "./strategy-snapshots.ts";
 import { STRIP_MEASURES, stripHtml, summaryOf } from "./verdict-strip.ts";
@@ -64,4 +66,29 @@ it("draws one row for each corpus and one cell for each measure, with the summar
   expect(html).toContain("The snapshot of other has no verdict of this entry.");
   expect(html).toContain("The verdicts of &lt;a&gt; against rows");
   expect(summaryOf({ label: "baseline", summary: null }, "Screen")).toBe("The baseline of the verdicts of Screen.");
+});
+
+/** The places of one named entry, one entry that the record does not have, and one strategy. */
+const placesOf = (): CardPlaces => ({
+  verdicts: ["rows", "gone"].map((verdicts) => ({ dataset: { verdicts }, innerHTML: "waits" })),
+  responses: [{ dataset: { response: "skyline" }, innerHTML: "waits" }],
+});
+
+it("fills each place from the record, and says it when the record has no verdict of an entry", async () => {
+  const places = placesOf();
+  await fillCards(places, async () => Response.json(record));
+  expect(places.verdicts[0]!.innerHTML).toBe(stripHtml("rows", record.strips["rows"]!));
+  expect(places.verdicts[1]!.innerHTML).toBe('<p class="hint">The record has no verdict of gone.</p>');
+  const { entries, operator } = record.responses["skyline"]!;
+  expect(places.responses[0]!.innerHTML).toBe(responseHtml(entries, operator, record.design));
+});
+
+it.each([
+  ["an answer that is not good", async () => new Response("", { status: 404 }), /404/],
+  ["a fetch that fails", async () => Promise.reject(new TypeError("no network")), /no network/],
+  ["a record that is not JSON", async () => new Response("<html>"), /JSON/],
+])("says in each place that the record did not load: %s", async (_name, read, fault) => {
+  const places = placesOf();
+  await expect(fillCards(places, read)).rejects.toThrow(fault);
+  expect([...places.verdicts, ...places.responses].map((p) => p.innerHTML)).toEqual([NO_RECORD, NO_RECORD, NO_RECORD]);
 });

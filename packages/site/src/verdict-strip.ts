@@ -35,8 +35,9 @@ export function summaryOf(cell: StripCell, corpus: string): string {
   return cell.label === "baseline" ? `The baseline of the verdicts of ${corpus}.` : `The snapshot of ${corpus} has no verdict of this entry.`;
 }
 
-/** This function gives the HTML of the verdict strip of an entry: one row for each corpus, one cell for each measure. */
+/** This function gives the HTML of the verdict strip of an entry: one row for each corpus, one cell for each measure. An entry with no corpus gets a sentence. */
 export function stripHtml(entry: string, strip: readonly CorpusStrip[]): string {
+  if (strip.length === 0) return `<p class="hint">The record has no verdict of ${esc(entry)}.</p>`;
   const names = STRIP_MEASURES.map((m) => MEASURE_LABELS[m]?.label ?? m);
   const head = names.map((name) => `<th scope="col">${esc(name)}</th>`).join("");
   const rows = strip

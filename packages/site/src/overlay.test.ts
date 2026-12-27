@@ -41,6 +41,12 @@ describe("the time of a record", () => {
     expect(originTime(text)).toBeUndefined();
   });
 
+  it("reads an entry with no run as the run 0, so it does not replace a record of the same day", () => {
+    const bare = record({ date: "2026-10-28" });
+    expect(originTime(bare)).toEqual({ date: "2026-10-28", run: 0 });
+    expect(overlayChoices(new Map([["a.json", bare]]), new Map([["a.json", record(at("2026-10-28", 5))]])).take.size).toBe(0);
+  });
+
   it("orders by the date, then by the run, and equal times are not later", () => {
     expect(isLater({ date: "2026-11-05", run: 1 }, { date: "2026-10-28", run: 9 })).toBe(true);
     expect(isLater({ date: "2026-10-28", run: 9 }, { date: "2026-10-28", run: 5 })).toBe(true);
