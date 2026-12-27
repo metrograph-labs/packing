@@ -147,7 +147,13 @@ export default defineConfig({
     // The gate on the weight of the pages reads which files each page loads (`packages/packing/bench/page-weight.ts`)
     manifest: true,
     target: "es2022",
+    // A browser that does not know `modulepreload` only loses the early load, so no page carries the replacement of Vite
+    modulePreload: { polyfill: false },
     rollupOptions: {
+      output: {
+        // The parts that each page needs at its start are one file. As five files they cost the home page more than 600 bytes.
+        codeSplitting: { groups: [{ name: "page", test: /\/src\/(?:chrome|deferred)\.ts$|vite\/preload-helper/ }] },
+      },
       input: {
         demo: page("./index.html"),
         compare: page("./compare/index.html"),
