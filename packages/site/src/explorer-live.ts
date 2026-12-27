@@ -17,7 +17,7 @@ async function listClosed(host: HTMLElement): Promise<void> {
 }
 
 /**
- * This function loads the record, mounts each view of it in `views`, and puts the live explorer in the place of the painted one in `host`.
+ * This function loads the record and mounts each view of it in `views`. Then it puts the live explorer in the place of the painted one in `host`.
  * The live explorer starts with the choices on the painted controls. The same parts are open, and the same control keeps the focus.
  */
 export async function mountLive(host: HTMLElement, views: HTMLElement, choices: ReadonlyMap<string, string>): Promise<void> {

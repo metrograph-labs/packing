@@ -160,8 +160,8 @@ export function measurePages(manifest: Manifest, starts: PageStarts, bytes: (fil
 /**
  * This function applies the limits. `htmlFiles` is each HTML file of the build.
  *
- * The gate fails closed on a page with no entry and on an entry with no page. It also fails on an HTML file that is not in the manifest,
- * and on a list of the browser that does not have a file of the first load.
+ * The gate fails closed on a page with no entry and on an entry with no page. It also fails on an HTML file that is not in the manifest.
+ * A list of the browser that does not have a file of the first load is a failure too.
  */
 export function pageWeightVerdict(gate: PageWeightGate, measures: readonly PageMeasure[], htmlFiles: readonly string[], drop: number = SIZE_HEADROOM): PageWeightResult {
   const reasons: string[] = [];

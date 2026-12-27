@@ -1,8 +1,8 @@
 {
   "schema": "page-weight/1",
-  "rule": "The targets of the explorer and the results page are the weights of the served site on 2026-11-05. The target of the first load of the home page is its HTML, its styles and its page script on that date, and the target of its full load is its weight on that date. The target of the full load of the explorer is the limit of the build of 2026-12-22, because the page then loads each view of the record after the explorer. On 2026-12-24 the solved regions moved from the results page to the explorer, so 4,096 bytes of the target of the full load moved with them. The target of each other page is the limit of the first record. A limit is the measured gzip bytes plus 5 %, rounded up to a whole KiB, and it is never above the target. On 2026-12-27 each page got a new record from commit b7e3660, except the home page and the compare page: their full loads are above their targets, so they keep the record of the commit in this file.",
+  "rule": "The targets of the explorer and the results page are the weights of the served site on 2026-11-05. The target of the first load of the home page is its HTML, its styles and its page script on that date, and the target of its full load is its weight on that date. The target of the full load of the explorer is the limit of the build of 2026-12-22, because the page then loads each view of the record after the explorer. On 2026-12-24 the solved regions moved from the results page to the explorer, so 4,096 bytes of the target of the full load moved with them. The target of each other page is the limit of the first record. A limit is the measured gzip bytes plus 5 %, rounded up to a whole KiB, and it is never above the target. On 2026-12-27 each packer family got its own load, and the full load became each file that the page loads before the first action of a person, with its fetched records. Then each page got a new record. The first load of the home page keeps its older record, because a new record gives it a larger limit.",
   "build": "vite build with SITE_BASE=/packing, gzip level 9 of each file",
-  "commit": "e2c68c1",
+  "commit": "05a5ec9",
   "pages": [
     {
       "page": "compare/index.html",
@@ -11,12 +11,12 @@
         "full": 158720
       },
       "measured": {
-        "first": 150668,
-        "full": 150668
+        "first": 132603,
+        "full": 132603
       },
       "budget": {
-        "first": 158720,
-        "full": 158720
+        "first": 139264,
+        "full": 139264
       }
     },
     {
@@ -26,12 +26,12 @@
         "full": 45056
       },
       "measured": {
-        "first": 33760,
-        "full": 43000
+        "first": 18279,
+        "full": 19870
       },
       "budget": {
-        "first": 34062,
-        "full": 45056
+        "first": 19456,
+        "full": 21504
       }
     },
     {
@@ -42,11 +42,11 @@
       },
       "measured": {
         "first": 8602,
-        "full": 123413
+        "full": 96953
       },
       "budget": {
         "first": 9216,
-        "full": 128935
+        "full": 102400
       }
     },
     {
@@ -56,12 +56,12 @@
         "full": 81660
       },
       "measured": {
-        "first": 58480,
-        "full": 66647
+        "first": 57581,
+        "full": 57581
       },
       "budget": {
         "first": 61440,
-        "full": 70656
+        "full": 61440
       }
     },
     {
@@ -71,8 +71,8 @@
         "full": 34816
       },
       "measured": {
-        "first": 31389,
-        "full": 31389
+        "first": 32139,
+        "full": 32139
       },
       "budget": {
         "first": 33792,
@@ -86,8 +86,8 @@
         "full": 202752
       },
       "measured": {
-        "first": 50210,
-        "full": 56699
+        "first": 50157,
+        "full": 57062
       },
       "budget": {
         "first": 53248,
@@ -101,8 +101,8 @@
         "full": 22528
       },
       "measured": {
-        "first": 21071,
-        "full": 21071
+        "first": 21871,
+        "full": 21871
       },
       "budget": {
         "first": 22528,

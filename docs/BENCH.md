@@ -280,24 +280,28 @@ The budgets are a committed record. Thus the size goes only down by default:
 
 ## The page weight gate
 
-`bench/page-weight.ts` weighs each page of the built site. The step for `site-check.yml` is in `notes/page-weight-gate.patch`, because the loads of the home page and of the compare page are above their limits. The measure is the gzip bytes at level 9, from the Vite manifest of the build.
+`bench/page-weight.ts` weighs each page of the built site. Each page is below its limits. The step for `site-check.yml` is in `notes/page-weight-gate.patch`, and a maintainer puts it into the workflow. The measure is the gzip bytes at level 9 of each file.
 
-- The first load is the HTML of the page, and each script and style that it imports at once. The full load adds the parts that the page imports later.
+- The first load is the HTML of the page, and each script and style that it imports at once. The gate reads it from the Vite manifest of the build.
+- The full load is each file that a person loads before the first action. It adds the chunks and the records that the page loads by itself.
+- The gate reads this list in a browser. It opens each page in a phone window and in a desktop window, and nobody scrolls, clicks or presses a key. So a dynamic import or a fetch cannot hide bytes.
+- With `--start <file>`, the list comes from a file, and no browser starts. The gate fails when the list does not have a file of the first load.
 - Each page has two targets and two limits in `bench/gates/page-weight.json`. The gate fails when a load is above its limit, or when a page has no entry.
 - The first load of the home page has a target of 10,369 bytes: its HTML, its styles and its page script on 2026-11-05. Its full load has a target of 128,935 bytes.
 - The targets of the explorer and the results page are their weights on the same day: 34,062 and 85,756 bytes.
 - The full load of the explorer has a target of 45,056 bytes. On 2026-12-22 the page got each view of the record, in a part that loads later.
 - On 2026-12-24 the solved regions moved from the results page to the explorer. Thus 4,096 bytes of the target of the full load moved too. The sum of the two targets is the same.
 - On 2026-12-27 the full load of the strategy page went from 210,325 to 56,699 bytes. Its verdicts and its measured responses are in a record that the page fetches after the cards.
-- The full load does not count a fetched record. That record has 16,432 bytes, and the record of the survey has 11,049 bytes. So a reader who reads the full strategy page gets 84,180 bytes in place of 210,325.
+- On the same day the record of the cards became two files. The page fetches the record of its first family at its start, and that record is in the full load. The other record and the survey load when a person comes near them.
 - On the same day the full load of the explorer went from 65,066 to 43,000 bytes. The build ranks the strategies of the record and writes the facts of the record into the page.
-- The home page and the compare page hold the code of the packers, and no data record is in them. With only its own code, the smallest build has 174,570 bytes for the home page and 171,465 bytes for the compare page.
+- On the same day the packers got a load for each family. The home page went from 185,528 to 96,953 bytes, and the compare page from 186,100 to 132,603 bytes.
+- The explorer went from 183,867 to 19,870 bytes, with its record in the count. The build paints its first picture, and the record loads at the first action.
 - A limit is the measured bytes plus 5 %, rounded up to a whole KiB. The target is the largest limit.
 - A page more than 5 % under its record also fails. Then the same change lowers the limit with `--derive <commit>`.
-- The report names each data file that a page fetches. Those files are not in the two loads. The fonts of another host are also not in them.
-- The flip test `gate-flip.ts pages` grows the page script, puts the demo in the first load, and adds a page with no entry. Each fault goes red.
+- The report names each file that a page can load after an action, with its bytes. Those files are not in the two loads. The fonts of another host are also not in them.
+- The flip test `gate-flip.ts pages` has four faults, and each fault goes red. They are a hidden record, a larger page script, the demo in the first load, and a page with no entry.
 
-To make the record again, build the site with `SITE_BASE=/packing`. Then start `node bench/page-weight.ts --dist ../site/dist --derive <commit>` in `packages/packing`.
+To make the record again, build the site with `SITE_BASE=/packing`. Then start `SITE_BASE=/packing node bench/page-weight.ts --dist ../site/dist --derive <commit>` in `packages/packing`. The command needs the Chromium of Playwright. Keep the older limit of a load when the new limit is larger.
 
 ## The output rows
 
