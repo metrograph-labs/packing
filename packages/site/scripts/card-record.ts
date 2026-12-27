@@ -13,7 +13,7 @@ import { operatorOf } from "../src/card-response.ts";
 import { stripOf } from "../src/cards-model.ts";
 import { parseParamResponse } from "../src/data.ts";
 import { entryResponses } from "./dimension-response.ts";
-import { readRecord, RECORD_FILE } from "./explorer-record.ts";
+import { coverageRecord, RECORD_FILE } from "./explorer-record.ts";
 import { readSnapshots, SNAPSHOTS } from "./strategy-cards.ts";
 
 /** The module of the strategy page: the address of the record of the cards */
@@ -28,7 +28,7 @@ export function cardRecord(): CardRecord {
   const snapshots = readSnapshots();
   const params = parseParamResponse(readFileSync(PARAMS, "utf8"));
   const strategyOf = new Map(ENTRIES.map((e) => [e.id, e.strategy]));
-  const measured = Map.groupBy(entryResponses(readRecord()), (r) => strategyOf.get(r.entry) ?? r.entry);
+  const measured = Map.groupBy(entryResponses(coverageRecord()), (r) => strategyOf.get(r.entry) ?? r.entry);
   return {
     strips: Object.fromEntries(ENTRIES.map((e) => [e.id, stripOf(e.id, snapshots)])),
     responses: Object.fromEntries(

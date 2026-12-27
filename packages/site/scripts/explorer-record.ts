@@ -20,7 +20,7 @@ export const RANK_MODULE = "virtual:record-rank";
 export const RECORD_FILE: string = fileURLToPath(new URL("../data/response-coverage.json", import.meta.url));
 
 /** This function reads the record. A record that does not read stops the build. */
-export function readRecord(file: string = RECORD_FILE): ResponseRecord {
+export function coverageRecord(file: string = RECORD_FILE): ResponseRecord {
   const parsed = parseResponseRecord(JSON.parse(readFileSync(file, "utf8")));
   if (!parsed.ok) throw new Error(`${file} does not read as a record.`);
   return parsed.record;
@@ -35,11 +35,11 @@ export function explorerRecord(file: string = RECORD_FILE): Plugin {
     load(source) {
       if (source !== id) return null;
       this.addWatchFile(file);
-      return { code: `export default ${JSON.stringify(rankRecord(readRecord(file)).map((s) => s.id))};`, map: null, moduleType: "js" };
+      return { code: `export default ${JSON.stringify(rankRecord(coverageRecord(file)).map((s) => s.id))};`, map: null, moduleType: "js" };
     },
     transformIndexHtml: {
       order: "pre",
-      handler: (html, { path }) => (path === EXPLORER_PAGE ? withParts(html, explorerParts(readRecord(file))) : html),
+      handler: (html, { path }) => (path === EXPLORER_PAGE ? withParts(html, explorerParts(coverageRecord(file))) : html),
     },
   };
 }
