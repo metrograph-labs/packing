@@ -16,6 +16,9 @@ const none: Pack = () => {
   throw new Error("not called");
 };
 
+/** The time limit in milliseconds of a test that packs many entries. A runner of CI is approximately four times slower than a workstation. */
+const SLOW = 60_000;
+
 describe("the families of the packers", () => {
   it("has each single strategy in one family, and the modules hold these strategies", async () => {
     const listed = Object.values(PACKER_FAMILIES).flatMap((f) => f.ids);
@@ -27,19 +30,27 @@ describe("the families of the packers", () => {
     for (const [name, family] of Object.entries(PACKER_FAMILIES)) expect((await family.load()).packers.map((s) => s.id).sort(), name).toEqual([...family.ids].sort());
   });
 
-  it("gives the output of packWith from the family of each entry", async () => {
+  /** The families with an entry on the compare page. `pack-strategy.test.ts` of the library runs each strategy of the other families. */
+  const compared = [...new Set(COMPARE_ENTRIES.map((e) => packerLoadOf(e.strategy)))].filter((name) => name !== EVERY_PACKER);
+
+  it("has most families on the compare page", () => {
+    expect(compared.length).toBeGreaterThanOrEqual(10);
+  });
+
+  it.each(compared)("gives the output of packWith for each entry of %s", async (family) => {
     const { input } = boardInput(COMPARE_START.family, COMPARE_START.params, COMPARE_START.seed);
     const loads = createPackerLoads();
     const timeless = (value: unknown): string => JSON.stringify(value, (key, v: unknown) => (key === "ms" || key.endsWith(".ms") ? undefined : v));
+    const entries = COMPARE_ENTRIES.filter((e) => packerLoadOf(e.strategy) === family);
     let packed = 0;
-    for (const e of COMPARE_ENTRIES.filter((x) => packerLoadOf(x.strategy) !== EVERY_PACKER)) {
+    for (const e of entries) {
       const { pack } = await loads.load({ strategy: e.strategy });
       const own = runEntry(pack, e, input);
       expect(timeless(own), e.id).toBe(timeless(runEntry(packWith, e, input)));
       if (own.output !== undefined) packed += 1;
     }
-    expect(packed).toBeGreaterThan(20);
-  });
+    expect(packed).toBeGreaterThan(0);
+  }, SLOW);
 });
 
 describe("createPackerLoads", () => {

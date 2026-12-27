@@ -294,8 +294,8 @@ The budgets are a committed record. Thus the size goes only down by default:
 - On 2026-12-27 the full load of the strategy page went from 210,325 to 56,699 bytes. Its verdicts and its measured responses are in a record that the page fetches after the cards.
 - On the same day the record of the cards became two files. The page fetches the record of its first family at its start, and that record is in the full load. The other record and the survey load when a person comes near them.
 - On the same day the full load of the explorer went from 65,066 to 43,000 bytes. The build ranks the strategies of the record and writes the facts of the record into the page.
-- On the same day the packers got a load for each family. The home page went from 185,528 to 96,953 bytes, and the compare page from 186,100 to 132,603 bytes.
-- The explorer went from 183,867 to 19,870 bytes, with its record in the count. The build paints its first picture, and the record loads at the first action.
+- On the same day the packers got a load for each family. The home page went from 185,514 to 96,967 bytes, and the compare page from 186,081 to 132,613 bytes.
+- The explorer went from 183,867 to 19,836 bytes, with its record in the count. The build paints its first picture, and the record loads at the first action.
 - A limit is the measured bytes plus 5 %, rounded up to a whole KiB. The target is the largest limit.
 - A page more than 5 % under its record also fails. Then the same change lowers the limit with `--derive <commit>`.
 - The report names each file that a page can load after an action, with its bytes. Those files are not in the two loads. The fonts of another host are also not in them.
