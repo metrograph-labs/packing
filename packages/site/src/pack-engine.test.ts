@@ -38,16 +38,20 @@ describe("the families of the packers", () => {
   });
 
   it.each(compared)("gives the output of packWith for each entry of %s", async (family) => {
-    const { input } = boardInput(COMPARE_START.family, COMPARE_START.params, COMPARE_START.seed);
+    const { input: fixed } = boardInput(COMPARE_START.family, COMPARE_START.params, COMPARE_START.seed);
+    // The start of the page has a fixed container, and many families support only an open height. So each entry packs the same items in a strip too.
+    const strip = { ...fixed, container: { fixed: "width" as const, w: 1000 } };
     const loads = createPackerLoads();
     const timeless = (value: unknown): string => JSON.stringify(value, (key, v: unknown) => (key === "ms" || key.endsWith(".ms") ? undefined : v));
     const entries = COMPARE_ENTRIES.filter((e) => packerLoadOf(e.strategy) === family);
     let packed = 0;
     for (const e of entries) {
       const { pack } = await loads.load({ strategy: e.strategy });
-      const own = runEntry(pack, e, input);
-      expect(timeless(own), e.id).toBe(timeless(runEntry(packWith, e, input)));
-      if (own.output !== undefined) packed += 1;
+      for (const input of [fixed, strip]) {
+        const own = runEntry(pack, e, input);
+        expect(timeless(own), e.id).toBe(timeless(runEntry(packWith, e, input)));
+        if (own.output !== undefined) packed += 1;
+      }
     }
     expect(packed).toBeGreaterThan(0);
   }, SLOW);
