@@ -284,7 +284,8 @@ The budgets are a committed record. Thus the size goes only down by default:
 
 - The first load is the HTML of the page, and each script and style that it imports at once. The gate reads it from the Vite manifest of the build.
 - The full load is each file that a person loads before the first action. It adds the chunks and the records that the page loads by itself.
-- The gate reads this list in a browser. It opens each page in a phone window and in a desktop window, and nobody scrolls, clicks or presses a key. So a dynamic import or a fetch cannot hide bytes.
+- The gate reads this list in a browser. It opens each page in a phone window and in a desktop window, and nobody scrolls, clicks or presses a key. So a dynamic import or a fetch at the start cannot hide bytes.
+- The browser waits three seconds after the page has no open request. A load that a timer starts after that time is not in the list.
 - With `--start <file>`, the list comes from a file, and no browser starts. The gate fails when the list does not have a file of the first load.
 - Each page has two targets and two limits in `bench/gates/page-weight.json`. The gate fails when a load is above its limit, or when a page has no entry.
 - The first load of the home page has a target of 10,369 bytes: its HTML, its styles and its page script on 2026-11-05. Its full load has a target of 128,935 bytes.

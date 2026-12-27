@@ -515,11 +515,11 @@ function flipPages(argv: readonly string[]): FlipRow[] {
   // The demo of the home page is in its first load again, as it was before the split
   const early = copy("demo-in-the-first-load");
   writeFileSync(manifestOf(early), JSON.stringify({ ...chunks, "index.html": { ...home, imports: [...(home.imports ?? []), ...(home.dynamicImports ?? [])], dynamicImports: [] } }));
-  // The home page fetches a record of 96 KiB by itself, and the manifest does not name it
+  // The home page fetches a record of 96 KiB by itself after a second and a half, and the manifest does not name it
   const hidden = copy("a-hidden-record");
   writeFileSync(join(hidden, "hidden.json"), JSON.stringify(randomBytes(72 << 10).toString("base64")));
   const homePage = join(hidden, "index.html");
-  writeFileSync(homePage, readFileSync(homePage, "utf8").replace("</body>", '<script type="module">await fetch("hidden.json");</script></body>'));
+  writeFileSync(homePage, readFileSync(homePage, "utf8").replace("</body>", '<script type="module">setTimeout(() => fetch("hidden.json"), 1500);</script></body>'));
   const extra = copy("new-page");
   writeFileSync(join(extra, "new.html"), "<main>new</main>");
   return [

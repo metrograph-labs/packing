@@ -23,6 +23,9 @@ export const START_WINDOWS = [
   { width: 1280, height: 800 },
 ] as const;
 
+/** The quiet time in milliseconds before the list of a page ends. A load that a timer starts in this time is in the list, and a later one is not. */
+export const START_QUIET_MS = 3_000;
+
 /** The start loads of each page: its files, relative to the built site, sorted. */
 export type StartLoads = Readonly<Record<string, readonly string[]>>;
 
@@ -111,6 +114,8 @@ export async function readStartLoads(dist: string, siteBaseOfBuild: string | und
         const tab = await context.newPage();
         const seen = watchFiles(tab, prefix);
         await tab.goto(`${prefix}${page.path}`, { waitUntil: "networkidle", timeout: 45_000 });
+        await tab.waitForTimeout(START_QUIET_MS);
+        await tab.waitForLoadState("networkidle");
         for (const file of seen()) files.add(file);
         await context.close();
       }
