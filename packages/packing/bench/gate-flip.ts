@@ -489,7 +489,10 @@ function flipTie(argv: readonly string[]): FlipRow[] {
   ];
 }
 
-/** This function gives the rows of the flip test of the page weight gate. Each fault is in a copy of the built site. */
+/**
+ * This function gives the rows of the flip test of the page weight gate. Each fault is in a copy of the built site.
+ * The first case and the hidden record open the pages in a browser. The other faults do not change the start of a page, so they use the list of the first case.
+ */
 function flipPages(argv: readonly string[]): FlipRow[] {
   const dist = optionOf(argv, "--dist");
   const out = optionOf(argv, "--out");
@@ -499,7 +502,9 @@ function flipPages(argv: readonly string[]): FlipRow[] {
     cpSync(dist, dir, { recursive: true });
     return dir;
   };
-  const gate = (dir: string): string[] => [process.execPath, "--no-warnings", join(here, "page-weight.ts"), "--dist", dir];
+  const live = (dir: string, ...more: readonly string[]): string[] => [process.execPath, "--no-warnings", join(here, "page-weight.ts"), "--dist", dir, ...more];
+  const read = join(out, "clean");
+  const gate = (dir: string): string[] => live(dir, "--start", join(read, "page-start.json"));
   const manifestOf = (dir: string): string => join(dir, ".vite", "manifest.json");
   type Chunks = Record<string, { file: string; imports?: string[]; dynamicImports?: string[] }>;
   const chunks = JSON.parse(readFileSync(manifestOf(dist), "utf8")) as Chunks;
@@ -510,10 +515,16 @@ function flipPages(argv: readonly string[]): FlipRow[] {
   // The demo of the home page is in its first load again, as it was before the split
   const early = copy("demo-in-the-first-load");
   writeFileSync(manifestOf(early), JSON.stringify({ ...chunks, "index.html": { ...home, imports: [...(home.imports ?? []), ...(home.dynamicImports ?? [])], dynamicImports: [] } }));
+  // The home page fetches a record of 96 KiB by itself, and the manifest does not name it
+  const hidden = copy("a-hidden-record");
+  writeFileSync(join(hidden, "hidden.json"), JSON.stringify(randomBytes(72 << 10).toString("base64")));
+  const homePage = join(hidden, "index.html");
+  writeFileSync(homePage, readFileSync(homePage, "utf8").replace("</body>", '<script type="module">await fetch("hidden.json");</script></body>'));
   const extra = copy("new-page");
   writeFileSync(join(extra, "new.html"), "<main>new</main>");
   return [
-    runCase("clean", 0, gate(dist), out, "gate: pass"),
+    runCase("clean", 0, live(dist, "--out", read), out, "gate: pass"),
+    runCase("a record that the page fetches at its start", 1, live(hidden), out, "The full load of index.html"),
     runCase("a page script that is 16 KiB larger", 1, gate(grown), out, "The first load of index.html"),
     runCase("the demo in the first load", 1, gate(early), out, "The first load of index.html"),
     runCase("a page with no entry", 1, gate(extra), out, "The page new.html has no entry"),

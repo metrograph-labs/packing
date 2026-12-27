@@ -8,7 +8,7 @@ import { gzipSync } from "node:zlib";
 import type { AddressInfo } from "node:net";
 import type { Browser, Page as PlaywrightPage } from "playwright";
 import { median } from "@mark1russell7/rigor-statistics";
-import { findPages, serve } from "./serve.ts";
+import { findPages, serve, siteBase } from "./serve.ts";
 
 /** The first picture of each page that draws a layout or a chart with a script: the selector of its first drawn element. */
 export const FIRST_PICTURES: Readonly<Record<string, string>> = {
@@ -94,8 +94,9 @@ export async function readPictureTime(browser: Browser, url: string, selector: s
   return median(times);
 }
 
-/** This function opens each page of a built site with no action, in each window of `START_WINDOWS`, and gives the files that each page loads. */
-export async function readStartLoads(dist: string, base: string): Promise<StartLoads> {
+/** This function opens each page of a built site with no action, in each window of `START_WINDOWS`, and gives the files that each page loads. The base is the `SITE_BASE` of the build. */
+export async function readStartLoads(dist: string, siteBaseOfBuild: string | undefined): Promise<StartLoads> {
+  const base = siteBase(siteBaseOfBuild);
   const pages = await findPages(dist);
   const server = await serve(dist, base);
   const prefix = `http://127.0.0.1:${(server.address() as AddressInfo).port}${base}`;

@@ -2,16 +2,19 @@
  * The page weight gate: the compressed bytes that each page of a built site loads, against a limit and a stated target.
  *
  * The gate has two loads for each page. The first load is the HTML, and each script and style that it imports with no wait.
- * The full load adds the parts that the page imports later. Files that a page fetches as data, and files of other hosts, are not in the two loads.
+ * The full load is each file that a person loads before the first action. It adds each chunk and each record that the page loads by itself.
+ * The gate reads this list from the built page in a browser (`packages/site/scripts/start-loads.ts`), so a split cannot hide bytes.
+ * A part that loads after an action is not in the two loads. The table has its bytes as a fact. Files of other hosts are not in the two loads.
  *
  * This module has no packing logic. A build is deterministic for one bundler version, so one build is the record.
  *
- *   node bench/page-weight.ts --dist <built site> [--gate <file>] [--out <folder>] [--derive <commit>]
+ *   node bench/page-weight.ts --dist <built site> [--start <file>] [--gate <file>] [--out <folder>] [--derive <commit>]
  *
- * The build needs the Vite manifest (`build.manifest`). The exit code is 0 when each page holds, and 1 when one does not.
+ * The build needs the Vite manifest (`build.manifest`) and the base of `SITE_BASE`. With `--start`, the list comes from a file and no browser starts.
+ * With `--out`, the folder gets the list too, as `page-start.json`. The exit code is 0 when each page holds, and 1 when one does not.
  */
 import { appendFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { gzipSync } from "node:zlib";
 import { keepGateRecord, pageCases } from "./gate-records.ts";
 import { SIZE_HEADROOM, sizeBudget } from "./size-gate.ts";
@@ -62,11 +65,16 @@ export interface ManifestChunk {
 }
 export type Manifest = Readonly<Record<string, ManifestChunk>>;
 
+/** The files that each page loads before the first action, from a browser: its scripts, its styles and its records. */
+export type PageStarts = Readonly<Record<string, readonly string[]>>;
+
 /** The measure of one page. */
 export interface PageMeasure extends PageBytes {
   readonly page: string;
-  /** The files that the page names by their address, with their gzip bytes. They are not in the two loads. */
-  readonly fetched: Readonly<Record<string, number>>;
+  /** The files that the page can load after an action, with their gzip bytes. They are not in the two loads. */
+  readonly later: Readonly<Record<string, number>>;
+  /** The files of the first load that the list of the browser does not have. A list with such a file is not of this build. */
+  readonly missing: readonly string[];
 }
 
 /** The outcome of one load of one page. */
@@ -85,7 +93,7 @@ export interface PageWeightResult {
   readonly schema: "page-weight-result/1";
   readonly verdict: "pass" | "fail";
   readonly rows: readonly PageRow[];
-  readonly fetched: Readonly<Record<string, Readonly<Record<string, number>>>>;
+  readonly later: Readonly<Record<string, Readonly<Record<string, number>>>>;
   readonly reasons: readonly string[];
 }
 
@@ -107,8 +115,8 @@ export function parsePageWeight(text: string): PageWeightGate {
   return g;
 }
 
-/** This function gives the files that a page loads: its HTML, its chunks and their styles. The full load follows the later imports too. */
-export function pageFiles(manifest: Manifest, page: string, load: PageLoad): string[] {
+/** This function gives the files that the manifest names for a page: its HTML, its chunks and their styles. With `later`, it follows the later imports too. */
+export function pageFiles(manifest: Manifest, page: string, later = false): string[] {
   const files = new Set([page]);
   const seen = new Set([page]);
   const queue = [page];
@@ -117,7 +125,7 @@ export function pageFiles(manifest: Manifest, page: string, load: PageLoad): str
     if (chunk === undefined) throw new Error(`The manifest has no chunk "${key}", which the page ${page} loads.`);
     files.add(chunk.file);
     for (const file of chunk.css ?? []) files.add(file);
-    for (const next of [...(chunk.imports ?? []), ...(load === "full" ? (chunk.dynamicImports ?? []) : [])]) {
+    for (const next of [...(chunk.imports ?? []), ...(later ? (chunk.dynamicImports ?? []) : [])]) {
       if (seen.has(next)) continue;
       seen.add(next);
       queue.push(next);
@@ -126,24 +134,34 @@ export function pageFiles(manifest: Manifest, page: string, load: PageLoad): str
   return [...files].sort();
 }
 
-/** This function gives the weight of each entry page of a manifest. The function `bytes` gives the gzip bytes of a file. */
-export function measurePages(manifest: Manifest, bytes: (file: string) => number): PageMeasure[] {
+/** This function gives the weight of each entry page of a manifest, with the files of its start. The function `bytes` gives the gzip bytes of a file. */
+export function measurePages(manifest: Manifest, starts: PageStarts, bytes: (file: string) => number): PageMeasure[] {
   const sum = (files: readonly string[]): number => files.reduce((total, file) => total + bytes(file), 0);
   return Object.keys(manifest)
     .filter((key) => manifest[key]!.isEntry === true)
     .sort()
     .map((page) => {
-      const full = pageFiles(manifest, page, "full");
-      const assets = Object.values(manifest).filter((chunk) => full.includes(chunk.file)).flatMap((chunk) => chunk.assets ?? []);
-      const fetched = Object.fromEntries([...new Set(assets)].sort().map((file) => [file, bytes(file)]));
-      return { page, first: sum(pageFiles(manifest, page, "first")), full: sum(full), fetched };
+      const first = pageFiles(manifest, page);
+      const start = starts[page] ?? [];
+      const full = new Set([...first, ...start]);
+      const each = pageFiles(manifest, page, true);
+      const assets = Object.values(manifest).filter((chunk) => each.includes(chunk.file)).flatMap((chunk) => chunk.assets ?? []);
+      const later = [...new Set([...each, ...assets])].filter((file) => !full.has(file)).sort();
+      return {
+        page,
+        first: sum(first),
+        full: sum([...full]),
+        later: Object.fromEntries(later.map((file) => [file, bytes(file)])),
+        missing: first.filter((file) => !start.includes(file)),
+      };
     });
 }
 
 /**
  * This function applies the limits. `htmlFiles` is each HTML file of the build.
  *
- * The gate fails closed on a page with no entry and on an entry with no page. It also fails on an HTML file that is not in the manifest.
+ * The gate fails closed on a page with no entry and on an entry with no page. It also fails on an HTML file that is not in the manifest,
+ * and on a list of the browser that does not have a file of the first load.
  */
 export function pageWeightVerdict(gate: PageWeightGate, measures: readonly PageMeasure[], htmlFiles: readonly string[], drop: number = SIZE_HEADROOM): PageWeightResult {
   const reasons: string[] = [];
@@ -159,6 +177,7 @@ export function pageWeightVerdict(gate: PageWeightGate, measures: readonly PageM
       reasons.push(`The entry ${e.page} is not a page of the build.`);
       continue;
     }
+    if (m.missing.length > 0) reasons.push(`The start of ${e.page} in the browser does not have ${m.missing.join(", ")}. The list is not of this build, or the page did not load.`);
     for (const load of PAGE_LOADS) {
       const bytes = m[load];
       const outcome = bytes > e.budget[load] ? "above" : bytes < e.measured[load] * (1 - drop) ? "below" : "within";
@@ -169,8 +188,8 @@ export function pageWeightVerdict(gate: PageWeightGate, measures: readonly PageM
       rows.push({ page: e.page, load, bytes, budget: e.budget[load], target: e.target[load], outcome });
     }
   }
-  const fetched = Object.fromEntries(measures.filter((m) => Object.keys(m.fetched).length > 0).map((m) => [m.page, m.fetched]));
-  return { schema: "page-weight-result/1", verdict: reasons.length === 0 ? "pass" : "fail", rows, fetched, reasons };
+  const later = Object.fromEntries(measures.filter((m) => Object.keys(m.later).length > 0).map((m) => [m.page, m.later]));
+  return { schema: "page-weight-result/1", verdict: reasons.length === 0 ? "pass" : "fail", rows, later, reasons };
 }
 
 /** This function gives the record with the new measures. A limit follows the rule of the size gate, up to the target. It throws when a weight is above its target. */
@@ -192,13 +211,13 @@ export function derivePageWeight(gate: PageWeightGate, measures: readonly PageMe
 export function pageWeightMarkdown(r: PageWeightResult): string {
   const lines = [`## Page weight gate: ${r.verdict}`, "", "| Page | Load | Gzip bytes | Limit | Target | Outcome |", "|---|---|---:|---:|---:|---|"];
   for (const x of r.rows) lines.push(`| \`${x.page}\` | ${x.load} | ${x.bytes} | ${x.budget} | ${x.target} | ${x.outcome} |`);
-  for (const [page, files] of Object.entries(r.fetched)) lines.push("", `The page \`${page}\` names these files by their address: ${Object.entries(files).map(([file, bytes]) => `\`${file}\` (${bytes} bytes gzip)`).join(", ")}.`);
+  for (const [page, files] of Object.entries(r.later)) lines.push("", `The page \`${page}\` can load these files after an action: ${Object.entries(files).map(([file, bytes]) => `\`${file}\` (${bytes} bytes gzip)`).join(", ")}.`);
   if (r.reasons.length > 0) lines.push("", ...r.reasons.map((s) => `- ${s}`));
   return `${lines.join("\n")}\n`;
 }
 
-/** This function measures the built site in `dist`: its pages and its HTML files. */
-export function readBuild(dist: string): { measures: PageMeasure[]; htmlFiles: string[] } {
+/** This function measures the built site in `dist` with the starts of its pages: its pages and its HTML files. */
+export function readBuild(dist: string, starts: PageStarts): { measures: PageMeasure[]; htmlFiles: string[] } {
   const manifest = JSON.parse(readFileSync(join(dist, ".vite", "manifest.json"), "utf8")) as Manifest;
   const known = new Map<string, number>();
   const bytes = (file: string): number => {
@@ -210,11 +229,20 @@ export function readBuild(dist: string): { measures: PageMeasure[]; htmlFiles: s
     .map((file) => file.replaceAll("\\", "/"))
     .filter((file) => file.endsWith(".html"))
     .sort();
-  return { measures: measurePages(manifest, bytes), htmlFiles };
+  return { measures: measurePages(manifest, starts, bytes), htmlFiles };
+}
+
+/** The module of the site that opens each page in a browser. It is out of this package, so the gate loads it only when it needs a browser. */
+const START_LOADS = new URL("../../site/scripts/start-loads.ts", import.meta.url).href;
+
+/** This function reads the starts of the pages of a built site in a browser. The base of the build comes from `SITE_BASE`. */
+async function browserStarts(dist: string): Promise<PageStarts> {
+  const { readStartLoads } = (await import(START_LOADS)) as { readStartLoads: (dist: string, base: string | undefined) => Promise<PageStarts> };
+  return readStartLoads(resolve(dist), process.env["SITE_BASE"]);
 }
 
 /** This function starts the gate for the arguments of the command line, and gives its exit code. */
-export function pageWeightMain(argv: readonly string[]): number {
+export async function pageWeightMain(argv: readonly string[]): Promise<number> {
   const option = (name: string): string | undefined => {
     const at = argv.indexOf(name);
     if (at < 0) return undefined;
@@ -225,7 +253,9 @@ export function pageWeightMain(argv: readonly string[]): number {
   const dist = option("--dist");
   if (dist === undefined) throw new Error("The page weight gate needs --dist, the folder of the built site.");
   const file = option("--gate") ?? join(import.meta.dirname, "gates", "page-weight.json");
-  const { measures, htmlFiles } = readBuild(dist);
+  const list = option("--start");
+  const starts = list === undefined ? await browserStarts(dist) : (JSON.parse(readFileSync(list, "utf8")) as PageStarts);
+  const { measures, htmlFiles } = readBuild(dist, starts);
   const commit = option("--derive");
   let gate = parsePageWeight(readFileSync(file, "utf8"));
   if (commit !== undefined) {
@@ -241,6 +271,7 @@ export function pageWeightMain(argv: readonly string[]): number {
     mkdirSync(out, { recursive: true });
     writeFileSync(join(out, "page-weight.json"), `${JSON.stringify(result, null, 2)}\n`);
     writeFileSync(join(out, "page-weight.md"), text);
+    writeFileSync(join(out, "page-start.json"), `${JSON.stringify(starts, null, 2)}\n`);
   }
   const summary = process.env["GITHUB_STEP_SUMMARY"];
   if (summary !== undefined) {
@@ -250,4 +281,4 @@ export function pageWeightMain(argv: readonly string[]): number {
   return result.verdict === "pass" ? 0 : 1;
 }
 
-if (process.argv[1]?.endsWith("page-weight.ts") === true) process.exitCode = pageWeightMain(process.argv.slice(2));
+if (process.argv[1]?.endsWith("page-weight.ts") === true) process.exitCode = await pageWeightMain(process.argv.slice(2));
