@@ -1,7 +1,7 @@
 // The numbers of the file `kpi.json` of the site (roadmap item k145). Each value comes from the registry or from a file of the site,
 // so no reader copies a number from a page. The build writes the file with `siteKpi` of `@mark1russell7/site-pages`.
 
-import { releaseReading } from "@mark1russell7/site-pages";
+import type { releaseReading } from "@mark1russell7/site-pages";
 import { LEFT_OUT_WORDS, type LeftOutWord } from "./data.ts";
 
 /** The name of the project in the file. */
@@ -155,6 +155,8 @@ export function spaceMeasures(facts: SpaceFacts, commitAt: string): SiteMeasure[
 export interface SiteKpi {
   readonly project: string;
   readonly at: string;
+  /** With `true`, a measure with no target and no reason stops the build of the site. */
+  readonly requireTargets: true;
   measures: SiteMeasure[];
 }
 
@@ -332,12 +334,14 @@ export function weeklyTrend(dates: readonly string[], now: number): boolean {
 /**
  * This function gives the data of the file from the facts. Each time is the time of the data of its measure, and not the time of the
  * build. The measures of the registry and the pages have the time of the commit. Only the test of a weekly trend and the age of a version in flight read the time `now`.
+ *
+ * The caller gives `releaseReading` of site-pages, because the pages use this module too and do not load that package for it.
  */
-export function kpiInput(facts: KpiFacts, now: number): SiteKpi {
+export function kpiInput(facts: KpiFacts, now: number, readReleases: typeof releaseReading): SiteKpi {
   const dates = facts.trend.flatMap((line) => line.dates);
   const weekly = facts.trend.filter((line) => weeklyTrend(line.dates, now)).sort((a, b) => (b.strategies ?? 0) - (a.strategies ?? 0))[0];
   const coverageAt = dates.length === 0 ? facts.coverageAt : `${[...dates].sort().at(-1)!}T00:00:00Z`;
-  const releases = releaseReading(facts.shownReleases, { changelog: facts.changelogReleases, current: facts.release, tags: facts.tags, versionAt: facts.versionAt }, now);
+  const releases = readReleases(facts.shownReleases, { changelog: facts.changelogReleases, current: facts.release, tags: facts.tags, versionAt: facts.versionAt }, now);
   const measures: SiteMeasure[] = [
     { id: "picker-strategies", value: facts.picker, unit: "strategies", at: facts.commitAt, targets: target(facts.strategies, TARGET_DATES.held) },
     { id: "operators", value: facts.operators, unit: "operators", at: facts.commitAt, notCounted: OPERATORS_NOT_COUNTED, targets: [...OPERATOR_TARGETS] },
@@ -384,5 +388,5 @@ export function kpiInput(facts: KpiFacts, now: number): SiteKpi {
         ]),
     { id: "explorer-live", value: facts.explorer ? 1 : 0, at: facts.commitAt, targets: target(1, TARGET_DATES.held) },
   ];
-  return { project: KPI_PROJECT, at: measures.map((m) => m.at).sort()[0]!, measures };
+  return { project: KPI_PROJECT, at: measures.map((m) => m.at).sort()[0]!, requireTargets: true, measures };
 }

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { releaseReading } from "@mark1russell7/site-pages";
 import { kpiInput, skipCounts, type KpiFacts } from "./kpi.ts";
 import { entriesNote, skipLine, skipsHtml, skipWordOf } from "./results-model.ts";
 
@@ -89,7 +90,7 @@ describe("the word of a skip on the page", () => {
 });
 
 describe("the skips of the KPI file", () => {
-  const of = (facts: KpiFacts, id: string) => kpiInput(facts, 0).measures.find((m) => m.id === id);
+  const of = (facts: KpiFacts, id: string) => kpiInput(facts, 0, releaseReading).measures.find((m) => m.id === id);
 
   it("counts a skip that the code can lift apart from a measured entry", () => {
     const facts: KpiFacts = { ...FACTS, skips: { owed: 7, composition: 4, otherAlgorithm: 5, noMeaning: 3, notRead: 6 }, skipsAt: "2026-01-02T00:00:00Z" };

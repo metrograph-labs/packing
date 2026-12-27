@@ -2,8 +2,9 @@
 // and a removed or a changed field of each real file gives a fault with its path.
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { NEW_FIELD_ORDER } from "@mark1russell7/site-pages/served-data";
 import { regionsOf } from "./atlas-model.ts";
-import { CORPORA_OF_FILE, DATA_READERS, gateLines, NEW_FIELD_ORDER, readDataFiles, replaceLine } from "./data-gate.ts";
+import { CORPORA_OF_FILE, DATA_READERS, gateLines, readDataFiles, replaceLine } from "./data-gate.ts";
 import { SNAPSHOT_SHAPES, VERDICT_COLUMNS } from "./data-shapes.ts";
 import { parseLawCover, parseSnapshot, parseSolvedRule, type GapSnapshot, type StrategyFile } from "./data.ts";
 import { DataFileError, faultsOf, fields, either, list, nullable, num, oneOf, optional, recordOf, text, type Shape } from "./data-shape.ts";
@@ -67,7 +68,7 @@ describe("the data gate on a folder", () => {
     expect(lines[0]).toBe(
       `FAULT ${KNOWN}: strategies[0].cells[0].atMargin is missing: a measured cell of a current measure needs its read at the margin (48 fields of this form)`,
     );
-    expect(lines[1]).toBe(`Data gate: ${Object.keys(DATA_READERS).length} files read, 48 faults.`);
+    expect(lines[1]).toBe(`Served data: ${Object.keys(DATA_READERS).length} files read, 48 faults.`);
   });
 
   it("stays green on a clean copy of that file", () => {
@@ -114,7 +115,7 @@ describe("the order of a new field", () => {
     const lines = gateLines(readDataFiles(new Map([...main(), [KNOWN, OLD_KNOWN]])));
     expect(lines).toContain(NEW_FIELD_ORDER);
     expect(lines).toContain('REPLACE gaps-pack-known-v1.json: gh workflow run site-data.yml -R metrograph-labs/packing --ref main -f runs="pack-known-v1=<id of a finished bench run on main>"');
-    expect(NEW_FIELD_ORDER).toMatch(/accepts a missing field as `not read`\. Merge, start the workflow `Site data`, and then make the reader require the field/);
+    expect(NEW_FIELD_ORDER).toMatch(/first accepts a file without the field\. Merge that change and write the data branch again\. Then make the field necessary/);
   });
 
   it("does not print the order with no fault", () => {
@@ -179,7 +180,7 @@ describe("the count of the fields with a value and the state not read", () => {
   });
 
   it("is zero for no count, and the line stays", () => {
-    expect(gateLines({ files: 1, faults: [], notRead: [] })).toEqual(["Data gate: 1 files read, 0 faults.", "Fields with a value and the state not read: 0."]);
+    expect(gateLines({ files: 1, faults: [], notRead: [] })).toEqual(["Served data: 1 files read, 0 faults.", "Fields with a value and the state not read: 0."]);
   });
 });
 
@@ -361,8 +362,8 @@ describe("the line that replaces a file with a fault", () => {
     expect(replaceLine("select-table.json")).toContain("pack-screen-v1=<id of a finished bench run on main> pack-free-v1=<id of a finished bench run on main> pack-select-v1=<id of a finished bench run on main> pack-select-v2=<id of a finished bench run on main>");
   });
 
-  it("sends a file of main to a pull request, and gives no line for a file with no reader", () => {
-    expect(replaceLine("solved-rule.json")).toBe("REPLACE solved-rule.json: this file lands from main, so a pull request replaces it.");
+  it("sends a file of main to a pull request, and gives no text for a file with no reader", () => {
+    expect(replaceLine("solved-rule.json")).toBe("this file lands from main, so a pull request replaces it.");
     expect(replaceLine("new.json")).toBeUndefined();
   });
 

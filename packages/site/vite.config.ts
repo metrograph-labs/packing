@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { allStrategies, packOperators, packSpace } from "@mark1russell7/packing";
-import { changelogVersions } from "@mark1russell7/site-pages";
+import { changelogVersions, releaseReading } from "@mark1russell7/site-pages";
 import { siteKpi, siteStamps } from "@mark1russell7/site-pages/vite";
 import { countOperators, spaceSize } from "@mark1russell7/strategy-space";
 import { defineConfig } from "vite";
@@ -127,7 +127,7 @@ const kpiData = () => {
     lawPairsAt: commitTime(page("./data/law-cover.json")),
     coverageAt: commitTime(page("./data/coverage.json")),
   };
-  return kpiInput(facts, Date.now());
+  return kpiInput(facts, Date.now(), releaseReading);
 };
 
 /** This function gives the full commit of a short commit, or "unknown" when the history of the build has no such commit. */
