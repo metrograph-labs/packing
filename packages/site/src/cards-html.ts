@@ -17,6 +17,7 @@ import {
   type Stage,
   type StrategyCard,
 } from "./cards-model.ts";
+import { CARD_GROUPS, type CardGroup } from "./card-places.ts";
 import { STRIP_LOOK, type StripLabel } from "./verdict-strip.ts";
 
 const CATALOG_URL = "https://github.com/metrograph-labs/packing/blob/main/docs/research/CATALOG.md";
@@ -140,9 +141,24 @@ function cardHtml(c: StrategyCard, taken: ReadonlySet<string>, bibliography: rea
 
 // ---- The parts of the page ----
 
-/** This function gives the HTML of the cards, in one section for each family. */
+/** This function gives the cards in the two groups of the page: the first family, and each other family. */
+export function cardGroups(cards: readonly StrategyCard[]): Readonly<Record<CardGroup, readonly StrategyCard[]>> {
+  const [first, ...rest] = byFamily(cards).map(([, list]) => list);
+  return { first: first ?? [], rest: rest.flat() };
+}
+
+/**
+ * This function gives the HTML of the cards, in one section for each family. The two groups are elements of their own,
+ * because the measured parts of a group load when the group comes near the view.
+ */
 export function cardsHtml(cards: readonly StrategyCard[], bibliography: readonly BibEntry[]): string {
   const taken = new Set(cards.map((c) => c.id));
+  const groups = cardGroups(cards);
+  return CARD_GROUPS.map((group) => `<div class="sc-group" id="cards-${group}">${sectionsHtml(groups[group], taken, bibliography)}</div>`).join("");
+}
+
+/** This function gives the HTML of some cards, in one section for each family. */
+function sectionsHtml(cards: readonly StrategyCard[], taken: ReadonlySet<string>, bibliography: readonly BibEntry[]): string {
   return byFamily(cards)
     .map(([family, list]) => `<section class="sc-family" data-family="${esc(family)}" aria-labelledby="family-${esc(family)}"><h2 id="family-${esc(family)}">Family <code>${esc(family)}</code></h2><div class="sc-grid">${list.map((c) => cardHtml(c, taken, bibliography)).join("")}</div></section>`)
     .join("");

@@ -78,7 +78,8 @@
 }
 
 /* The families and the cards */
-#cards {
+#cards,
+.sc-group {
   display: flex;
   flex-direction: column;
   gap: 24px;
