@@ -90,6 +90,27 @@ describe("the subpaths of the strategies (roadmap item k132)", () => {
     });
   }
 
+  // A page loads one family of the standalone strategies when its first run starts (k187). A bundler keeps a module whole, so one import of a hub or of
+  // another family brings each packer back.
+  const HELPERS = ["standalone/shared.ts", "standalone/levels.ts"];
+  // These strategies pack with a member of the registry, so the module reaches the registry.
+  const WITH_MEMBER = "standalone/member.ts";
+  const families = fs.readdirSync(path.join(src, "standalone")).map((f) => `standalone/${f}`);
+  for (const name of families.filter((f) => f !== WITH_MEMBER)) {
+    it(`gives the module ${name} no other family and no hub`, () => {
+      const reached = reach(path.join(src, name));
+      const other = families.filter((f) => f !== name && !HELPERS.includes(f));
+      expect([...reached].filter((m) => other.includes(m) || HUBS.includes(m) || m === "standalone-strategies.ts" || m === "strategy-list.ts")).toEqual([]);
+    });
+  }
+
+  for (const name of ["pack-strategy.ts", "measures.ts"]) {
+    it(`gives the module ${name} no strategy`, () => {
+      const reached = reach(path.join(src, name));
+      expect([...reached].filter((m) => Object.values(STRATEGY_MODULES).flat().includes(m) || HUBS.includes(m) || families.includes(m))).toEqual([]);
+    });
+  }
+
   it("lists each subpath in the exports of the source and of the build", () => {
     const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8")) as {
       exports: Record<string, string>;

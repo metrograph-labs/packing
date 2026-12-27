@@ -152,6 +152,7 @@ export {
 } from "./standalone-strategies.ts";
 export { allStrategies, INPUT_ORDER_STRATEGIES, packFrames, packWith, strategy } from "./strategy-list.ts";
 export { overflowReasons } from "./overflow-reasons.ts";
+export { packStrategy } from "./pack-strategy.ts";
 export { frameOfOutput, startOutputOf, type FrameCallback, type PackRun } from "./pack-run.ts";
 export { DEFAULT_STRATEGY, packDefault } from "./default.ts";
 export {
