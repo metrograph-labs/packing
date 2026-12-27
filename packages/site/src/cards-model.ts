@@ -1,5 +1,5 @@
 // The data of the strategy cards (roadmap item k74, part 1). Each card joins a strategy of the registry, its named entries
-// of the benchmark, its rows of `docs/research/CATALOG.md` and its verdicts of the committed snapshots. The page builds
+// of the benchmark and its rows of `docs/research/CATALOG.md`. Its verdicts of the committed snapshots load later. The build makes
 // the cards at build time, so a new strategy of the registry gets a card with no change to the site.
 
 import { escapeAttribute as escapeHtml } from "@mark1russell7/text";
@@ -45,8 +45,8 @@ import {
   type WalkStrategyOptions,
 } from "@mark1russell7/packing";
 import { passes, STAGES, type Stage } from "./cards-filter.ts";
-import { type Label, type StrategySnapshot } from "./data.ts";
-import { CORPUS_LABELS, MEASURE_LABELS } from "./labels.ts";
+import type { StrategySnapshot } from "./data.ts";
+import { STRIP_MEASURES, type CorpusStrip, type StripCell } from "./verdict-strip.ts";
 
 // ---- The stages ----
 
@@ -679,31 +679,16 @@ export function cellsOfStrategy(s: Strategy): CardCells[] {
 
 // ---- The verdicts ----
 
-/** The state of one verdict of a strip: a label of the snapshot, or `baseline` for the baseline of the corpus */
-export type StripLabel = Label | "baseline";
-
-/** The verdicts of one entry on one corpus */
-export interface CorpusStrip {
-  corpus: string;
-  label: string;
-  cells: { measure: string; label: StripLabel; summary: string }[];
-}
-
-/** The measures of a verdict strip, in order: fill, order, aspect, overflow */
-export const STRIP_MEASURES: readonly string[] = Object.keys(MEASURE_LABELS);
-
 /** This function gives the verdict strip of an entry: one row for each snapshot, one cell for each measure of `STRIP_MEASURES`. */
 export function stripOf(entry: string, snapshots: readonly StrategySnapshot[]): CorpusStrip[] {
   return snapshots.map((snap) => {
-    const label = CORPUS_LABELS[snap.corpus]?.label ?? snap.corpus;
     const s = snap.strategies.find((x) => x.strategy === entry);
-    const cells = STRIP_MEASURES.map((measure) => {
-      if (entry === snap.baseline) return { measure, label: "baseline" as const, summary: `The baseline of the verdicts of ${label}.` };
+    const cells = STRIP_MEASURES.map((measure): StripCell => {
+      if (entry === snap.baseline) return { label: "baseline", summary: null };
       const v = s?.verdicts.find((x) => x.measure === measure);
-      if (v === undefined) return { measure, label: "not measured" as const, summary: `The snapshot of ${label} has no verdict of this entry.` };
-      return { measure, label: v.label, summary: v.summary };
+      return v === undefined ? { label: "not measured", summary: null } : { label: v.label, summary: v.summary };
     });
-    return { corpus: snap.corpus, label, cells };
+    return { corpus: snap.corpus, cells };
   });
 }
 
@@ -725,7 +710,6 @@ export interface CardEntry {
   base: string | undefined;
   /** The catalog row with the id of the entry, or `undefined` */
   row: CatalogRow | undefined;
-  strip: CorpusStrip[];
 }
 
 /** The card of one strategy of the registry */
@@ -758,7 +742,6 @@ export interface CardInputs {
   composites: readonly Strategy[];
   entries: readonly EntryLike[];
   catalog: Catalog;
-  snapshots: readonly StrategySnapshot[];
 }
 
 /**
@@ -789,7 +772,7 @@ export function buildCards(input: CardInputs): StrategyCard[] {
       cells: cellsOfStrategy(s),
       entries: input.entries
         .filter((e) => e.strategy === s.id)
-        .map((e) => ({ id: e.id, options: JSON.stringify(e.options), base: e.base, row: input.catalog.rows.get(e.id), strip: stripOf(e.id, input.snapshots) })),
+        .map((e) => ({ id: e.id, options: JSON.stringify(e.options), base: e.base, row: input.catalog.rows.get(e.id) })),
     };
   });
 }

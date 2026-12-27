@@ -235,6 +235,8 @@ const output = maxrects.pack(input, { ...maxrects.defaults, rule: "bl" }, create
 - Each subpath exports the strategy, its options type, its packer function, `Rect` and `createContext`.
 - The subpath `default` exports `packDefault` and `DEFAULT_STRATEGY`. It gets only `select`, `rows` and `maxrects`.
 - The root import has the same names as before. Its npm build has one file for each module. Thus a bundler drops each strategy that you do not import.
+- That unbundled build of version 0.22.0 has 169 JavaScript files with 1,501,990 bytes. Each file compressed with gzip, the sum is 470,539 bytes.
+- An app gets only a part of these bytes. The import of `maxrects` from the root adds 14,249 bytes after minification and gzip.
 - The composite strategies and `packWith` find their members by id. Thus they get all strategies of the registry.
 
 ## The strategy space

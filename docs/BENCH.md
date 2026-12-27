@@ -280,7 +280,7 @@ The budgets are a committed record. Thus the size goes only down by default:
 
 ## The page weight gate
 
-`bench/page-weight.ts` weighs each page of the built site. The step for `site-check.yml` is in `notes/page-weight-gate.patch`, because the load of some pages is above the limit. The measure is the gzip bytes at level 9, from the Vite manifest of the build.
+`bench/page-weight.ts` weighs each page of the built site. The step for `site-check.yml` is in `notes/page-weight-gate.patch`, because the loads of the home page and of the compare page are above their limits. The measure is the gzip bytes at level 9, from the Vite manifest of the build.
 
 - The first load is the HTML of the page, and each script and style that it imports at once. The full load adds the parts that the page imports later.
 - Each page has two targets and two limits in `bench/gates/page-weight.json`. The gate fails when a load is above its limit, or when a page has no entry.
@@ -288,6 +288,10 @@ The budgets are a committed record. Thus the size goes only down by default:
 - The targets of the explorer and the results page are their weights on the same day: 34,062 and 85,756 bytes.
 - The full load of the explorer has a target of 45,056 bytes. On 2026-12-22 the page got each view of the record, in a part that loads later.
 - On 2026-12-24 the solved regions moved from the results page to the explorer. Thus 4,096 bytes of the target of the full load moved too. The sum of the two targets is the same.
+- On 2026-12-27 the full load of the strategy page went from 210,325 to 56,699 bytes. Its verdicts and its measured responses are in a record that the page fetches after the cards.
+- The full load does not count a fetched record. That record has 16,432 bytes, and the record of the survey has 11,049 bytes. So a reader who reads the full strategy page gets 84,180 bytes in place of 210,325.
+- On the same day the full load of the explorer went from 65,066 to 43,000 bytes. The build ranks the strategies of the record and writes the facts of the record into the page.
+- The home page and the compare page hold the code of the packers, and no data record is in them. With only its own code, the smallest build has 174,570 bytes for the home page and 171,465 bytes for the compare page.
 - A limit is the measured bytes plus 5 %, rounded up to a whole KiB. The target is the largest limit.
 - A page more than 5 % under its record also fails. Then the same change lowers the limit with `--derive <commit>`.
 - The report names each data file that a page fetches. Those files are not in the two loads. The fonts of another host are also not in them.
@@ -1363,7 +1367,7 @@ The page `explorer/` draws each measure against each dimension for all strategie
 - The record has 2 specs for each pair of a class and a count. Thus a win there is a description of the record, not a test.
 - A front shows each pair of measures over the means of the strategies.
 - The rank uses tiers: the excess area, then the fill, then the time. The compare page ranks with the same function, `rankByObjective` of `@mark1russell7/layout-contract`.
-- Each objective is a document of the format `layout-objective/1`. `src/objective-model.ts` has the presets, and `RECORD_OBJECTIVE` in `src/views-model.ts` has the rank of the record.
+- Each objective is a document of the format `layout-objective/1`. `src/objective-model.ts` has the presets, and `RECORD_OBJECTIVE` in `src/record-rank.ts` has the rank of the record.
 - A tier compares losses from 0 to 1. A measure with a range has the same loss in each set. A measure with no range, for example a time, has a loss relative to the set.
 - The fill of the compare page is `pack.shapeFill`. On circles, `pack.fill` reads the boxes and can pass 1, and the contract refuses a value out of its range.
 

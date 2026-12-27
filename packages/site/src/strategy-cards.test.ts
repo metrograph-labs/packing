@@ -2,6 +2,8 @@ import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { composites, shapeStrategies, sideAnchorsStrategy, standaloneStrategies, strategies } from "@mark1russell7/packing";
 import { expect, it } from "vitest";
+import { ENTRIES } from "@mark1russell7/packing/bench/entries";
+import { CARD_RECORD_MODULE } from "../scripts/card-record.ts";
 import { CARDS_PAGE, strategyCardParts, strategyCards, VERDICT_MODULE, verdictCorpora } from "../scripts/strategy-cards.ts";
 import { withParts } from "./cards-html.ts";
 import { strategySnapshots } from "./strategy-snapshots.ts";
@@ -28,9 +30,10 @@ function importsOf(file: string, seen: Set<string> = new Set(), outside: Set<str
   return { files: seen, outside };
 }
 
-/** This function gives the names of the files that a page script imports at once, and its packages. */
-const loads = (script: string): string[] => {
-  const { files, outside } = importsOf(join(src, script));
+/** This function gives the names of the files that the page scripts import at once, and their packages. */
+const loads = (...scripts: string[]): string[] => {
+  const [files, outside] = [new Set<string>(), new Set<string>()];
+  for (const script of scripts) importsOf(join(src, script), files, outside);
   return [...[...files].map((f) => f.slice(dirname(src).length + 1)), ...outside];
 };
 
@@ -42,6 +45,12 @@ it("writes one card for each strategy into the page of the cards", () => {
   for (const id of ids) expect(count(page, `<article class="sc-card" id="${id}"`), id).toBe(1);
   for (const name of Object.keys(parts)) expect(page, name).not.toContain(`<!-- ${name} -->`);
   expect(handler(template, { path: "/index.html" })).toBe(template);
+});
+
+it("keeps the verdicts out of the page of the cards, with a place for the strip of each entry", () => {
+  const cards = parts["cards"]!;
+  expect(cards).not.toContain("sc-strip");
+  for (const e of ENTRIES) expect(count(cards, `data-verdicts="${e.id}"`), e.id).toBe(1);
 });
 
 it("throws when the page does not have the comment of a part one time", () => {
@@ -70,9 +79,14 @@ it("gives the compare page the same link to a verdict as the whole snapshots", (
   expect(load.call(context, "./other.ts")).toBeNull();
 });
 
-it("keeps the packers, the catalog and the snapshots out of the first load of the strategy page", () => {
-  const list = loads("strategies.ts");
+it("keeps the packers, the catalog and the snapshots out of the strategy page", () => {
+  // The parts that load later have no packer and no data file too: their data comes from the address of a record (k187)
+  const later = [...readFileSync(join(src, "strategies.ts"), "utf8").matchAll(/import\("\.\/([^"]+)"\)/g)].map((m) => m[1]!);
+  expect(later).toEqual(["card-record.ts", "survey-page.ts"]);
+  const list = loads("strategies.ts", ...later);
   expect(list).toContain("src/cards-filter.ts");
+  expect(list).toContain(CARD_RECORD_MODULE);
+  for (const file of ["card-record.ts", "survey-page.ts"]) expect(readFileSync(join(src, file), "utf8")).not.toMatch(/\?raw"/);
   expect(list.filter((f) => /@mark1russell7\/packing|CATALOG|^data\/|src\/(data|cards-model|cards-html|strategy-snapshots)\.ts/.test(f))).toEqual([]);
 });
 

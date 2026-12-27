@@ -1,12 +1,8 @@
 // The rule of the overlay of the branch `site-data`. A file of the branch replaces the file of `main` only if its own record is later.
 // A trend keeps the points of both sides, so a file that lost points gets them back.
 // The data gate (`data-gate.ts`) stays necessary, because a later file of the branch can still lack a new field.
-
-/** The time of a record: the start date of its latest run, and the run id for two runs of one day. */
-export interface RecordTime {
-  readonly date: string;
-  readonly run: number;
-}
+// The time of a record and its order come from the entry served-data of site-pages. The join of the trends is a rule of this site only.
+import { isLater, originTime, type RecordTime } from "@mark1russell7/site-pages/served-data";
 
 /** The files that the overlay writes with their text, one line for each file of the branch, and the faults. */
 export interface OverlayChoices {
@@ -15,8 +11,6 @@ export interface OverlayChoices {
   readonly faults: readonly string[];
 }
 
-const DAY = /^\d{4}-\d{2}-\d{2}$/;
-
 const parsed = (text: string): unknown => {
   try {
     return JSON.parse(text) as unknown;
@@ -24,30 +18,6 @@ const parsed = (text: string): unknown => {
     return undefined;
   }
 };
-
-/** This function tells if `a` comes after `b`. Equal times do not. */
-export function isLater(a: RecordTime, b: RecordTime): boolean {
-  return a.date === b.date ? a.run > b.run : a.date > b.date;
-}
-
-/**
- * This function gives the time of the latest run in the field `origin` of a data file. A run with no id has the id 0.
- * The result is `undefined` for a file with no origin, with a date that does not read, or with text that is not JSON.
- */
-export function timeOfRecord(text: string): RecordTime | undefined {
-  const origin = (parsed(text) as { origin?: unknown } | null | undefined)?.origin;
-  if (!Array.isArray(origin) || origin.length === 0) return undefined;
-  let latest: RecordTime | undefined;
-  for (const entry of origin as ({ date?: unknown; run?: unknown } | null)[]) {
-    const date = entry?.date;
-    const run = entry?.run;
-    if (typeof date !== "string" || !DAY.test(date) || Number.isNaN(Date.parse(date))) return undefined;
-    if (run !== null && typeof run !== "number") return undefined;
-    const time = { date, run: run ?? 0 };
-    if (latest === undefined || isLater(time, latest)) latest = time;
-  }
-  return latest;
-}
 
 /** One point of a trend, as the overlay reads it: its date, its run and its corpus. */
 interface TrendPoint {
@@ -90,7 +60,7 @@ export function overlayChoices(branch: ReadonlyMap<string, string>, main: Readon
   const lines: string[] = [];
   const faults: string[] = [];
   for (const [file, text] of [...branch].sort(([a], [b]) => a.localeCompare(b))) {
-    const time = timeOfRecord(text);
+    const time = originTime(text);
     if (time === undefined) {
       faults.push(`${file}: the file of the branch has no readable time in its origin.`);
       continue;
@@ -101,7 +71,7 @@ export function overlayChoices(branch: ReadonlyMap<string, string>, main: Readon
       lines.push(`${file}: from the branch, ${words(time)}. The file is not on main.`);
       continue;
     }
-    const mainTime = timeOfRecord(own);
+    const mainTime = originTime(own);
     if (mainTime === undefined) {
       faults.push(`${file}: the file of main has no readable time in its origin.`);
     } else if (isLater(time, mainTime)) {

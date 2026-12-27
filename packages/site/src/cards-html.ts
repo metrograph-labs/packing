@@ -1,5 +1,6 @@
 // The HTML of the page of the strategy cards (roadmap item k74, part 1). The build writes it into the page
-// (`scripts/strategy-cards.ts`), so the page loads no packer, no catalog and no snapshot. No function here reads the DOM.
+// (`scripts/strategy-cards.ts`), so the page loads no packer, no catalog and no snapshot.
+// The verdicts and the measured response are in the record of the cards (`scripts/card-record.ts`). No function here reads the DOM.
 
 import {
   bibText,
@@ -10,16 +11,13 @@ import {
   sourcesOf,
   STAGE_LABELS,
   STAGES,
-  STRIP_MEASURES,
   type BibEntry,
   type CardEntry,
   type CatalogRow,
   type Stage,
   type StrategyCard,
-  type StripLabel,
 } from "./cards-model.ts";
-import { CORPUS_LABELS, MEASURE_LABELS } from "./labels.ts";
-import { LABEL_LOOK } from "./format.ts";
+import { STRIP_LOOK, type StripLabel } from "./verdict-strip.ts";
 
 const CATALOG_URL = "https://github.com/metrograph-labs/packing/blob/main/docs/research/CATALOG.md";
 
@@ -27,12 +25,6 @@ const CATALOG_URL = "https://github.com/metrograph-labs/packing/blob/main/docs/r
 const md = (text: string): string => cellHtml(text, CATALOG_URL);
 
 // ---- The parts of a card ----
-
-/** The look of each state of a verdict strip */
-const STRIP_LOOK: Record<StripLabel, { mark: string; word: string; cls: string }> = {
-  ...LABEL_LOOK,
-  baseline: { mark: "◎", word: "Baseline", cls: "base" },
-};
 
 /** This function gives the HTML of a source cell, with a link to the URL of each entry of the bibliography that it names. */
 function sourceHtml(source: string, bibliography: readonly BibEntry[]): string {
@@ -107,24 +99,6 @@ function cellsHtml(c: StrategyCard): string {
   return `<dl class="sc-cells">${c.cells.map(one).join("")}</dl>`;
 }
 
-/** This function gives the HTML of the verdict strip of an entry: one row for each corpus, one cell for each measure. */
-function stripHtml(e: CardEntry): string {
-  const head = STRIP_MEASURES.map((m) => `<th scope="col">${esc(MEASURE_LABELS[m]?.label ?? m)}</th>`).join("");
-  const rows = e.strip
-    .map((r) => {
-      const cells = r.cells
-        .map((x) => {
-          const look = STRIP_LOOK[x.label];
-          const name = MEASURE_LABELS[x.measure]?.label ?? x.measure;
-          return `<td class="sc-v ${look.cls}" title="${esc(`${name}: ${look.word}. ${x.summary}`)}"><span aria-hidden="true">${look.mark}</span><span class="sr">${esc(name)}: ${esc(look.word)}</span></td>`;
-        })
-        .join("");
-      return `<tr><th scope="row" title="${esc(CORPUS_LABELS[r.corpus]?.note ?? r.corpus)}">${esc(r.label)}</th>${cells}</tr>`;
-    })
-    .join("");
-  return `<table class="sc-strip"><caption class="sr">The verdicts of ${esc(e.id)} against rows on each corpus</caption><thead><tr><th scope="col"><span class="sr">Corpus</span></th>${head}</tr></thead><tbody>${rows}</tbody></table>`;
-}
-
 /** This function gives the HTML of the named entries of a card. An entry with the id of a card has no anchor of its own. */
 function entriesHtml(c: StrategyCard, taken: ReadonlySet<string>): string {
   if (c.entries.length === 0) return `<p class="hint">No entry of the benchmark uses this strategy.</p>`;
@@ -136,7 +110,7 @@ function entriesHtml(c: StrategyCard, taken: ReadonlySet<string>): string {
     return `<li class="sc-entry"${id}>
       <div class="sc-ehead"><a href="#${esc(e.id)}"><code>${esc(e.id)}</code></a></div>
       <p class="sc-emeta">Options: ${opts}${base}${row}</p>
-      ${stripHtml(e)}
+      <div class="sc-verdicts" data-verdicts="${esc(e.id)}"><p class="hint">The verdicts load after the cards.</p></div>
     </li>`;
   };
   return `<ul class="sc-entries">${c.entries.map(one).join("")}</ul>`;

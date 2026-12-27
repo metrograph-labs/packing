@@ -16,18 +16,19 @@ export const CARDS_PAGE = "/strategies/index.html";
 
 const file = (path: string): string => fileURLToPath(new URL(path, import.meta.url));
 const CATALOG = file("../../../docs/research/CATALOG.md");
-const SNAPSHOTS = STRATEGY_CORPORA.map((corpus) => file(`../data/strategies-${corpus}.json`));
+/** The files of the strategy snapshots, in the order of `STRATEGY_CORPORA` */
+export const SNAPSHOTS: readonly string[] = STRATEGY_CORPORA.map((corpus) => file(`../data/strategies-${corpus}.json`));
 
 /** The module of the compare page: the baseline and the entries of each snapshot */
 export const VERDICT_MODULE = "virtual:verdict-corpora";
 
 /** This function reads the strategy snapshots, in the order of `STRATEGY_CORPORA`. */
-const readSnapshots = (): StrategySnapshot[] => SNAPSHOTS.map((path) => parseSnapshot(readFileSync(path, "utf8"), "strategies"));
+export const readSnapshots = (): StrategySnapshot[] => SNAPSHOTS.map((path) => parseSnapshot(readFileSync(path, "utf8"), "strategies"));
 
-/** This function gives the HTML of each part of the page of the cards, from the registry, the entries, the catalog and the snapshots. */
+/** This function gives the HTML of each part of the page of the cards, from the registry, the entries and the catalog. */
 export function strategyCardParts(): Readonly<Record<string, string>> {
   const catalog = parseCatalog(readFileSync(CATALOG, "utf8"));
-  const cards = buildCards({ strategies: [...strategies, ...shapeStrategies, ...standaloneStrategies], composites: [...composites, sideAnchorsStrategy], entries: ENTRIES, catalog, snapshots: readSnapshots() });
+  const cards = buildCards({ strategies: [...strategies, ...shapeStrategies, ...standaloneStrategies], composites: [...composites, sideAnchorsStrategy], entries: ENTRIES, catalog });
   return cardParts(cards, catalog.bibliography);
 }
 

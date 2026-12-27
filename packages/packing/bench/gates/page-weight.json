@@ -1,6 +1,6 @@
 {
   "schema": "page-weight/1",
-  "rule": "The targets of the explorer and the results page are the weights of the served site on 2026-11-05. The target of the first load of the home page is its HTML, its styles and its page script on that date, and the target of its full load is its weight on that date. The target of the full load of the explorer is the limit of the build of 2026-12-22, because the page then loads each view of the record after the explorer. On 2026-12-24 the solved regions moved from the results page to the explorer, so 4,096 bytes of the target of the full load moved with them. The target of each other page is the limit of the first record. A limit is the measured gzip bytes plus 5 %, rounded up to a whole KiB, and it is never above the target.",
+  "rule": "The targets of the explorer and the results page are the weights of the served site on 2026-11-05. The target of the first load of the home page is its HTML, its styles and its page script on that date, and the target of its full load is its weight on that date. The target of the full load of the explorer is the limit of the build of 2026-12-22, because the page then loads each view of the record after the explorer. On 2026-12-24 the solved regions moved from the results page to the explorer, so 4,096 bytes of the target of the full load moved with them. The target of each other page is the limit of the first record. A limit is the measured gzip bytes plus 5 %, rounded up to a whole KiB, and it is never above the target. On 2026-12-27 each page got a new record from commit b7e3660, except the home page and the compare page: their full loads are above their targets, so they keep the record of the commit in this file.",
   "build": "vite build with SITE_BASE=/packing, gzip level 9 of each file",
   "commit": "e2c68c1",
   "pages": [
@@ -26,8 +26,8 @@
         "full": 45056
       },
       "measured": {
-        "first": 33012,
-        "full": 42401
+        "first": 33760,
+        "full": 43000
       },
       "budget": {
         "first": 34062,
@@ -56,12 +56,12 @@
         "full": 81660
       },
       "measured": {
-        "first": 61726,
-        "full": 69885
+        "first": 58480,
+        "full": 66647
       },
       "budget": {
-        "first": 65536,
-        "full": 73728
+        "first": 61440,
+        "full": 70656
       }
     },
     {
@@ -71,12 +71,12 @@
         "full": 34816
       },
       "measured": {
-        "first": 32708,
-        "full": 32708
+        "first": 31389,
+        "full": 31389
       },
       "budget": {
-        "first": 34816,
-        "full": 34816
+        "first": 33792,
+        "full": 33792
       }
     },
     {
@@ -86,12 +86,12 @@
         "full": 202752
       },
       "measured": {
-        "first": 65696,
-        "full": 79218
+        "first": 50210,
+        "full": 56699
       },
       "budget": {
-        "first": 69632,
-        "full": 83968
+        "first": 53248,
+        "full": 60416
       }
     },
     {
@@ -101,8 +101,8 @@
         "full": 22528
       },
       "measured": {
-        "first": 21164,
-        "full": 21164
+        "first": 21071,
+        "full": 21071
       },
       "budget": {
         "first": 22528,

@@ -4,10 +4,10 @@ declare module "*.md?html" {
   export default html;
 }
 
-/** The measured response of each entry of the record. `scripts/entry-responses.ts` makes it at the build. */
-declare module "virtual:entry-responses" {
-  const responses: readonly import("./card-response.ts").EntryResponse[];
-  export default responses;
+/** The address of the record of the strategy cards: a `CardRecord` as JSON. `scripts/card-record.ts` makes it at the build. */
+declare module "virtual:card-record" {
+  const url: string;
+  export default url;
 }
 
 /** The HTML of the solved regions. `scripts/solved-regions.ts` makes it at the build, so the page loads no snapshot and no parser. */
@@ -20,4 +20,10 @@ declare module "virtual:solved-regions" {
 declare module "virtual:verdict-corpora" {
   const corpora: readonly import("./verdicts.ts").VerdictCorpus[];
   export default corpora;
+}
+
+/** The ids of the strategies of the response record, the best first. `scripts/explorer-record.ts` ranks them at the build, so the page loads no objective code. */
+declare module "virtual:record-rank" {
+  const ids: readonly string[];
+  export default ids;
 }

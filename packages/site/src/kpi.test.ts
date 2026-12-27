@@ -1,7 +1,10 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { changelogFaults, changelogVersions, kpiProblems } from "@mark1russell7/site-pages";
-import { emittedCells, fullEntries, kpiInput, OPERATOR_TARGETS, SCREENED_TARGETS, segmentOf, staleText, TARGET_DATES, trendLines, trendSegments, weeklyTrend, type KpiFacts, type SegmentedPoint, type SpaceFacts } from "./kpi.ts";
+import { changelogFaults, changelogVersions, kpiProblems, releaseReading } from "@mark1russell7/site-pages";
+import { emittedCells, fullEntries, kpiInput as kpiInputWith, OPERATOR_TARGETS, SCREENED_TARGETS, segmentOf, staleText, TARGET_DATES, trendLines, trendSegments, weeklyTrend, type KpiFacts, type SegmentedPoint, type SiteKpi, type SpaceFacts } from "./kpi.ts";
+
+/** This function gives the data of the file as the build does: with the release reader of site-pages. */
+const kpiInput = (facts: KpiFacts, now: number): SiteKpi => kpiInputWith(facts, now, releaseReading);
 
 const at = (date: string): number => Date.parse(`${date}T12:00:00Z`);
 
@@ -281,6 +284,15 @@ describe("the measures of the space of strategies", () => {
   it("gives a file that the format kpi/1 accepts", () => {
     const file = kpiInput({ ...FACTS, space }, 0);
     expect(kpiProblems({ format: "kpi/1", commit: "0".repeat(40), ...file })).toEqual([]);
+  });
+
+  it("stops the build for a measure with no target and no reason", () => {
+    const { requireTargets, ...file } = kpiInput({ ...FACTS, space }, 0);
+    const problems = (measures: SiteKpi["measures"]): string[] => kpiProblems({ format: "kpi/1", commit: "0".repeat(40), ...file, measures }, at("2026-11-05"), { requireTargets });
+    expect(problems(file.measures)).toEqual([]);
+    const index = file.measures.findIndex((m) => m.targets !== undefined);
+    const { targets: _targets, ...bare } = file.measures[index]!;
+    expect(problems(file.measures.with(index, bare)).join(" ")).toContain("target");
   });
 
   it("counts an entry as fully measured only with each owed record in each row", () => {

@@ -4,7 +4,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
-import { isLater, overlayChoices, readDataBranch, timeOfRecord, withPointsOf, type GitResult } from "./overlay.ts";
+import { isLater, originTime } from "@mark1russell7/site-pages/served-data";
+import { overlayChoices, readDataBranch, withPointsOf, type GitResult } from "./overlay.ts";
 
 const KNOWN = "gaps-pack-known-v1.json";
 const known = readFileSync(new URL(`../data/${KNOWN}`, import.meta.url), "utf8");
@@ -21,8 +22,8 @@ const at = (date: string, run: number | null): { date: string; run: number | nul
 
 describe("the time of a record", () => {
   it("reads the latest run of the origin", () => {
-    expect(timeOfRecord(record(at("2026-10-28", 5), at("2026-10-28", 9), at("2026-10-27", 12)))).toEqual({ date: "2026-10-28", run: 9 });
-    expect(timeOfRecord(record(at("2026-10-28", null)))).toEqual({ date: "2026-10-28", run: 0 });
+    expect(originTime(record(at("2026-10-28", 5), at("2026-10-28", 9), at("2026-10-27", 12)))).toEqual({ date: "2026-10-28", run: 9 });
+    expect(originTime(record(at("2026-10-28", null)))).toEqual({ date: "2026-10-28", run: 0 });
   });
 
   it.each([
@@ -37,7 +38,13 @@ describe("the time of a record", () => {
     ["JSON that is null", "null"],
     ["text that is not JSON", "{"],
   ])("does not read %s", (_name, text) => {
-    expect(timeOfRecord(text)).toBeUndefined();
+    expect(originTime(text)).toBeUndefined();
+  });
+
+  it("reads an entry with no run as the run 0, so it does not replace a record of the same day", () => {
+    const bare = record({ date: "2026-10-28" });
+    expect(originTime(bare)).toEqual({ date: "2026-10-28", run: 0 });
+    expect(overlayChoices(new Map([["a.json", bare]]), new Map([["a.json", record(at("2026-10-28", 5))]])).take.size).toBe(0);
   });
 
   it("orders by the date, then by the run, and equal times are not later", () => {
@@ -54,7 +61,7 @@ describe("the choice of each file", () => {
 
   it("serves the file of main on a tie: the old known file has the same run and no margin", () => {
     expect(oldKnown()).not.toContain("atMargin");
-    expect(timeOfRecord(oldKnown())).toEqual(timeOfRecord(known));
+    expect(originTime(oldKnown())).toEqual(originTime(known));
     const choices = overlayChoices(new Map([[KNOWN, oldKnown()]]), new Map([[KNOWN, known]]));
     expect(choices.take.size).toBe(0);
     expect(choices.faults).toEqual([]);

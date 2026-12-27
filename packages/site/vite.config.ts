@@ -2,11 +2,12 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { allStrategies, packOperators, packSpace } from "@mark1russell7/packing";
-import { changelogVersions } from "@mark1russell7/site-pages";
+import { changelogVersions, releaseReading } from "@mark1russell7/site-pages";
 import { siteKpi, siteStamps } from "@mark1russell7/site-pages/vite";
 import { countOperators, spaceSize } from "@mark1russell7/strategy-space";
 import { defineConfig } from "vite";
-import { entryResponsesModule } from "./scripts/entry-responses.ts";
+import { cardRecordModule } from "./scripts/card-record.ts";
+import { explorerRecord } from "./scripts/explorer-record.ts";
 import { markdownHtml } from "./scripts/markdown-html.ts";
 import { solvedRegions } from "./scripts/solved-regions.ts";
 import { strategyCards, verdictCorpora } from "./scripts/strategy-cards.ts";
@@ -127,7 +128,7 @@ const kpiData = () => {
     lawPairsAt: commitTime(page("./data/law-cover.json")),
     coverageAt: commitTime(page("./data/coverage.json")),
   };
-  return kpiInput(facts, Date.now());
+  return kpiInput(facts, Date.now(), releaseReading);
 };
 
 /** This function gives the full commit of a short commit, or "unknown" when the history of the build has no such commit. */
@@ -140,7 +141,7 @@ const dataStamps = () => siteDataStamps((file) => readFileSync(page(`./data/${fi
 export default defineConfig({
   base,
   define: { __SITE_BUILD__: JSON.stringify(build) },
-  plugins: [markdownHtml(), entryResponsesModule(page("./data/response-coverage.json")), strategyCards(), verdictCorpora(), solvedRegions(), siteKpi(kpiData, env), siteStamps(dataStamps)],
+  plugins: [markdownHtml(), cardRecordModule(), explorerRecord(), strategyCards(), verdictCorpora(), solvedRegions(), siteKpi(kpiData, env), siteStamps(dataStamps)],
   build: {
     // The gate on the weight of the pages reads which files each page loads (`packages/packing/bench/page-weight.ts`)
     manifest: true,
