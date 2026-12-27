@@ -5,8 +5,10 @@ import aboutHtml from "../content/about.md?html";
 import {
   ASPECT_PRESETS,
   DEFAULT_TARGET,
+  DEMO_START as DEFAULTS,
   makeItem,
   makeItems,
+  needOf,
   offeredStrategies,
   PRESETS,
   presetOf,
@@ -14,6 +16,7 @@ import {
   runPacking,
   sceneOf,
   searchChart,
+  startSettings,
   strategyFor,
   WIDTH_MODES,
   type FreeTarget,
@@ -45,7 +48,9 @@ import {
   type DimensionValues,
   type FrameChoice,
 } from "./corpus-input.ts";
+import { createPackerLoads } from "./pack-engine.ts";
 import { regionSvg } from "./region.ts";
+import { SAVED_RUN } from "./saved-run.ts";
 import { DEMO_STRATEGIES, isCompositeId, isDemoId, optionControls, startValues, type OptionControl, type OptionValues } from "./options.ts";
 import { escapeAttribute as esc } from "@mark1russell7/text";
 
@@ -235,8 +240,6 @@ interface State {
   nextKey: number;
 }
 
-const DEFAULTS = { preset: "cards", count: 24, seed: 7, width: 640 } as const;
-
 // The state of the page. The hash of the URL keeps the settings, but not the edits of the items.
 const state: State = {
   ...DEFAULTS,
@@ -247,15 +250,17 @@ const state: State = {
   frame: { ...PLAIN_FRAME },
   genError: undefined,
   compare: false,
-  settings: [
-    { strategy: "rows", options: startValues("rows"), mode: "fixed" },
-    { strategy: "skyline", options: startValues("skyline"), mode: "fixed" },
-  ],
+  settings: startSettings(),
   target: { ...DEFAULT_TARGET },
   items: [],
   selected: undefined,
   nextKey: 0,
 };
+
+/** This function gives the text of the fields of the state that make the first layout. */
+const inputText = (): string => JSON.stringify([state.source, state.frame, state.preset, state.count, state.seed, state.width, state.settings[0], state.target]);
+/** The text of the start of the demo. `SAVED_RUN` is the run of this state. */
+const START_TEXT = inputText();
 
 const clamp = (v: number, min: number, max: number): number => Math.min(max, Math.max(min, v));
 const isMode = (s: string | undefined): s is WidthMode => WIDTH_MODES.includes(s as WidthMode);
@@ -817,7 +822,7 @@ function drawMetrics(panel: Panel, run: Run, base: Run | undefined): void {
     const own = FREE_MEASURES.has(m.label) ? " free" : "";
     return [`<div class="m${own}"><dt>${m.label}</dt><dd><b>${m.text(v)}</b>${delta}${meter}<small>${note}</small></dd></div>`];
   });
-  rows.push(`<div class="m time"><dt>Packing time</dt><dd><b>${timeText(run.ms)}</b><small>This browser, this run. One call of <code>packWith</code>.</small></dd></div>`);
+  rows.push(`<div class="m time"><dt>Packing time</dt><dd><b>${run.ms === undefined ? "–" : timeText(run.ms)}</b><small>${run.ms === undefined ? "This picture is a saved run. The time comes with the run in this browser." : "This browser, this run. One call of the packer."}</small></dd></div>`);
   panel.metrics.innerHTML = rows.join("");
 }
 
@@ -1131,30 +1136,65 @@ function statusText(run: Run): string {
 
 // ---- Draw ----
 
+const packers = createPackerLoads();
+/** The count of the waits for a packer. Only the newest wait draws. */
+let waits = 0;
+
+/** This function draws a run in its panel: the picture, the status, the chart of the search and the measures. */
+function drawRun(panel: Panel, run: Run, base?: Run): void {
+  panel.run = run;
+  drawPanel(panel, run);
+  panel.status.textContent = statusText(run);
+  panel.status.classList.toggle("unsupported", run.unsupported === true);
+  drawSearch(panel, run);
+  drawMetrics(panel, run, base);
+}
+
+/**
+ * This function draws the page. A packer that did not load yet starts its load here, and the page draws again at the end of the load.
+ * The old pictures stay in that time. The start of the demo has no old picture, so it shows the saved run.
+ */
 function render(): void {
   const active = state.compare ? panels : panels.slice(0, 1);
   stagesEl.classList.toggle("two", state.compare);
   panels[1]!.root.hidden = !state.compare;
-  let base: Run | undefined;
   const offered = new Set(offeredStrategies(state.items, state.scene));
   for (const [i, panel] of active.entries()) {
     // The select offers only the strategies that support the shape of the items
     for (const o of panel.strategy.options) o.disabled = !offered.has(o.value);
     const setting = state.settings[i]!;
-    const run = runPacking(state.items, state.width, setting, undefined, state.target, 0, state.scene);
-    panel.run = run;
     panel.root.querySelector(".tag")!.classList.toggle("on", state.compare);
     panel.strategy.value = setting.strategy;
     drawOptions(panel, setting);
     for (const b of panel.mode.querySelectorAll<HTMLElement>("[data-mode]")) b.setAttribute("aria-checked", String(b.dataset["mode"] === (setting.mode ?? "fixed")));
-    drawPanel(panel, run);
-    panel.status.textContent = statusText(run);
-    panel.status.classList.toggle("unsupported", run.unsupported === true);
-    drawSearch(panel, run);
-    drawMetrics(panel, run, i === 1 ? base : undefined);
-    base ??= run;
   }
   drawEditor();
+  const needs = active.map((_, i) => needOf(state.settings[i]!));
+  const engines = needs.flatMap((need) => packers.ready(need) ?? []);
+  const wait = ++waits;
+  if (engines.length < needs.length) {
+    stagesEl.dataset["packers"] = "loading";
+    const first = panels[0]!;
+    if (first.run === undefined && inputText() === START_TEXT) drawRun(first, SAVED_RUN);
+    Promise.all(needs.map((need) => packers.load(need))).then(
+      () => {
+        if (wait === waits) render();
+      },
+      () => {
+        if (wait !== waits) return;
+        stagesEl.dataset["packers"] = "failed";
+        for (const panel of active) panel.status.textContent = "The packer did not load. Change a setting to try one more time.";
+      },
+    );
+    return;
+  }
+  stagesEl.dataset["packers"] = "ready";
+  let base: Run | undefined;
+  for (const [i, panel] of active.entries()) {
+    const run = runPacking(engines[i]!, state.items, state.width, state.settings[i]!, undefined, state.target, 0, state.scene);
+    drawRun(panel, run, base);
+    base ??= run;
+  }
 }
 
 function update(): void {

@@ -40,6 +40,22 @@ export const browserHost: DeferredHost = {
   now: () => performance.now(),
 };
 
+/** The events of a first action of a person on a page: a pointer, a key, a wheel, a touch or a scroll. */
+export const ACTION_EVENTS = ["pointerdown", "keydown", "wheel", "touchstart", "scroll"] as const;
+
+/** This function calls `run` one time, at the first action of a person on the page. It gives the function that stops the wait. */
+export function onFirstAction(run: () => void, target: Pick<EventTarget, "addEventListener" | "removeEventListener"> = window): () => void {
+  const stop = (): void => {
+    for (const name of ACTION_EVENTS) target.removeEventListener(name, start, true);
+  };
+  const start = (): void => {
+    stop();
+    run();
+  };
+  for (const name of ACTION_EVENTS) target.addEventListener(name, start, { capture: true, passive: true });
+  return stop;
+}
+
 /** The text of a part that did not load. */
 export const DEFERRED_ERROR = "This part of the page did not load. Load the page again to try one more time.";
 

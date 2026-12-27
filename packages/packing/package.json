@@ -40,6 +40,7 @@
     "./skyline": "./src/entry/skyline.ts",
     "./strategy-catalog": "./src/entry/strategy-catalog.ts",
     "./strategy-catalog.json": "./strategy-catalog.json",
+    "./standalone/*": "./src/standalone/*.ts",
     "./bench/coverage": "./bench/coverage.ts",
     "./bench/entries": "./bench/entries.ts",
     "./bench/outside-entries": "./bench/outside-entries.ts",

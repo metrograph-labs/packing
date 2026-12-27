@@ -18,13 +18,12 @@ import {
   PARTNER_BASELINE,
   partnerReference,
   presetInput,
-  runAll,
-  runEntry,
   SHAPE_ENTRIES,
   sortResults,
   valueText,
   type EntryResult,
 } from "./compare-model.ts";
+import { runAll, runEntry } from "./fixtures/full-engine.ts";
 import { familyKey, familyOf } from "./corpus-input.ts";
 import { parseSnapshot } from "./data.ts";
 import { parseVerdictHash, verdictHash, verdictSnapshot } from "./results-model.ts";
@@ -38,7 +37,7 @@ describe("the partner of the fill on the compare page (k154)", () => {
     entry: { ...COMPARE_ENTRIES[index]!, id },
     index,
     ms: 0,
-    output: { placements: [], overflow: [], size: { w: 1, h: 1 }, moved: [] },
+    output: { placements: [], size: { w: 1, h: 1 }, moved: [] },
     measures: { "pack.fill": fill, "pack.balance.side.right": right },
   });
   const list = [r(PARTNER_BASELINE, 0, 0.7, 0.25), r("trick", 1, 0.876, 0.849), r("maxrects-bl", 2, 0.8, 0.199)];
@@ -130,7 +129,7 @@ describe("the runs of the compare page", () => {
       ms: index,
       ...(fill === undefined
         ? { unsupported: true, error: "x" }
-        : { output: { placements: [], overflow: [], size: { w: 1, h: 1 }, moved: [] }, measures: { "pack.fill": fill, "pack.order.inversions": inversions } }),
+        : { output: { placements: [], size: { w: 1, h: 1 }, moved: [] }, measures: { "pack.fill": fill, "pack.order.inversions": inversions } }),
     });
     const list = [r("a", 0, 0.5, 0.3), r("b", 1, undefined), r("c", 2, 0.9, 0.1), r("d", 3, 0.9, 0.2)];
     expect(sortResults(list, "pack.fill").map((x) => x.entry.id)).toEqual(["c", "d", "a", "b"]);
