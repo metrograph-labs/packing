@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.22.1
+
+### Patch Changes
+
+- 37d3389: The README states the bytes of the unbundled npm build, and the bytes that one import adds to an app.
+
 ## 0.22.0
 
 ### Minor Changes
