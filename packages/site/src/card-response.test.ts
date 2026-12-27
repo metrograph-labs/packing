@@ -1,7 +1,6 @@
 import { readFileSync } from "node:fs";
 import { parseResponseRecord, type ResponseRecord } from "@mark1russell7/rigor-statistics";
 import { expect, it } from "vitest";
-import { entryResponsesModule } from "../scripts/entry-responses.ts";
 import { barsSvg, entryResponseHtml, CARD_PAIRS, growthText, operatorOf, pairsHtml, paramsHtml, responseHtml, shareText } from "./card-response.ts";
 import { parseParamResponse } from "./data.ts";
 import { CARD_MEASURES, entryResponses } from "../scripts/dimension-response.ts";
@@ -39,16 +38,6 @@ it("gives a response for each measured entry of the committed record", () => {
     expect(r.measures.map((m) => m.measure)).toEqual(CARD_MEASURES);
     for (const d of r.measures.flatMap((m) => m.dimensions)) expect(d.index >= 0 && d.index <= 1 && d.levels.length > 0, `${r.entry} ${d.dimension}`).toBe(true);
   }
-}, 60_000);
-
-it("gives the module only for its own name", () => {
-  const plugin = entryResponsesModule(file.pathname) as unknown as { resolveId(id: string): string | null; load(this: { addWatchFile(f: string): void }, id: string): { code: string } | null };
-  expect(plugin.resolveId("virtual:other")).toBeNull();
-  const watched: string[] = [];
-  const out = plugin.load.call({ addWatchFile: (f) => void watched.push(f) }, plugin.resolveId("virtual:entry-responses")!);
-  expect(JSON.parse(out!.code.replace(/^export default /, "").replace(/;$/, "")).length).toBeGreaterThan(20);
-  expect(watched).toEqual([file.pathname]);
-  expect(plugin.load.call({ addWatchFile: () => {} }, "virtual:other")).toBeNull();
 }, 60_000);
 
 it("writes each number of a response with its name", () => {

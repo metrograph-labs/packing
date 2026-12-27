@@ -2,7 +2,8 @@ import { readFileSync } from "node:fs";
 import { checkRegistry, type Objective, OBJECTIVE_SCHEMA, objectiveProblems } from "@mark1russell7/layout-contract";
 import { parseResponseRecord, type ResponseDimension, type ResponseMeasure, type ResponsePoint } from "@mark1russell7/rigor-statistics";
 import { describe, expect, it } from "vitest";
-import { bestAt, BINS, everyFront, everyView, everyWinMap, levelsOf, unitValue, RECORD_OBJECTIVE, rankHtml, rankRecord, recordRegistry, strategyMeans, viewNote, viewsHtml, viewSvg, winMap, winMapHtml, type ViewData } from "./views-model.ts";
+import { bestAt, BINS, everyFront, everyView, everyWinMap, levelsOf, meansInOrder, unitValue, rankHtml, strategyMeans, viewNote, viewsHtml, viewSvg, winMap, winMapHtml, type ViewData } from "./views-model.ts";
+import { RECORD_OBJECTIVE, rankRecord, recordRegistry } from "./record-rank.ts";
 
 const file = parseResponseRecord(JSON.parse(readFileSync(new URL("../data/response-coverage.json", import.meta.url), "utf8")));
 if (!file.ok) throw new Error("The record has faults.");
@@ -143,6 +144,11 @@ describe("the fronts and the rank of a record", () => {
     expect(ranked.map((s) => s.id)).not.toContain("push");
     expect(objectiveProblems(RECORD_OBJECTIVE, recordRegistry(record))).toEqual([]);
     expect(strategyMeans(record)).toHaveLength(30);
+  });
+
+  it("gives the means in the order of a list of ids, and refuses an id that the record does not have", () => {
+    expect(meansInOrder(small, ["b", "a"])).toEqual([strategyMeans(small)[1], strategyMeans(small)[0]]);
+    expect(() => meansInOrder(small, ["b", "gone"])).toThrow('the strategy "gone"');
   });
 
   it("makes a registry of the measures with a direction, and refuses an objective over another measure", () => {

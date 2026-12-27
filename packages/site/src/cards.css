@@ -408,6 +408,11 @@
   color: var(--muted);
 }
 
+/* The height of a strip, so a card keeps its place when the verdicts load */
+.sc-verdicts {
+  min-height: 10.5rem;
+}
+
 .sc-strip {
   border-collapse: separate;
   border-spacing: 3px;

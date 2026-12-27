@@ -23,11 +23,14 @@ The first load of a page has only the parts that the first view shows. The funct
 
 - The home page shows its header and its first text, and then loads the demo with the library.
 - The results page loads the corpus coverage with its data files near its section.
-- The strategy page loads the survey near its section.
+- The strategy page loads the verdicts and the measured responses after the cards, as one record. It loads the survey near its section.
+- The explorer loads each view of the record after the chart.
 
-The build also writes parts, so a page does not load the code and the data that make them (`scripts/strategy-cards.ts`):
+The build also writes parts, so a page does not load the code and the data that make them:
 
-- The strategy page gets its cards, its legend and its filter buttons as HTML. It loads no packer, no catalog and no snapshot.
+- The strategy page gets its cards, its legend and its filter buttons as HTML. It loads no packer, no catalog and no snapshot (`scripts/strategy-cards.ts`).
+- The record of the cards has the verdicts of each entry and the measured response of each strategy (`scripts/card-record.ts`).
+- The explorer gets the facts of its record as HTML, and the rank of the strategies as a list of ids (`scripts/explorer-record.ts`).
 - The compare page gets only the baseline and the entries of each snapshot, for its links to the verdicts.
 
 An import of `<file>.md?html` gives the HTML of a text at the build (`scripts/markdown-html.ts`). So no page loads a Markdown parser.

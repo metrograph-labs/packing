@@ -2,8 +2,8 @@
 // of each dimension of the input, and the loss at each level of each param. The build derives the first two from
 // `data/response-coverage.json` (`scripts/dimension-response.ts`). The script `bench/param-response.ts` writes the third.
 
-import { escapeHtml as esc } from "./cards-model.ts";
 import type { OperatorParams, ParamResponseDoc } from "./data.ts";
+import { esc } from "./format.ts";
 
 /** The response of one measure of an entry to one dimension of the input */
 export interface DimensionShare {
@@ -26,6 +26,9 @@ export interface EntryResponse {
   readonly counts: readonly [min: number, max: number];
   readonly measures: readonly { readonly measure: string; readonly dimensions: readonly DimensionShare[] }[];
 }
+
+/** The part of the design of the sweep that a card shows */
+export type CardDesign = Pick<ParamResponseDoc["design"], "maxItems">;
 
 /** The names of the measures and of the dimensions on a card */
 const NAMES: Readonly<Record<string, string>> = { "pack.fill": "Fill", "pack.overflow.excessArea": "Excess area", ms: "Time", class: "Class", containerSize: "Container", count: "Boxes" };
@@ -86,7 +89,7 @@ export function pairsHtml(o: OperatorParams): string {
 }
 
 /** This function gives the HTML of the response of an operator to its params. It has the levels with their loss, the index of each param and the pairs. */
-export function paramsHtml(o: OperatorParams, design: ParamResponseDoc["design"]): string {
+export function paramsHtml(o: OperatorParams, design: CardDesign): string {
   const sample = o.grid > o.configs + o.leftOut ? `a seeded sample of ${o.configs + o.leftOut} of ${o.grid} configs` : `all ${o.grid} configs of the grid`;
   const out = o.leftOut === 0 ? "" : ` ${o.leftOut} configs have no output on an input, and the means leave them out.`;
   const flat = o.low === o.high ? ` No param changes the loss on these inputs.` : ` The loss goes from ${numberText(o.low)} to ${numberText(o.high)}, and the defaults have ${numberText(o.base)}.`;
@@ -106,7 +109,7 @@ export function paramsHtml(o: OperatorParams, design: ParamResponseDoc["design"]
 export const operatorOf = (operators: readonly OperatorParams[], id: string): OperatorParams | undefined => operators.find((o) => o.id === id && o.stage !== "local-search");
 
 /** This function gives the HTML of the measured response of a card, from the entries and the operator that have its strategy. */
-export function responseHtml(entries: readonly EntryResponse[], operator: OperatorParams | undefined, design: ParamResponseDoc["design"]): string {
+export function responseHtml(entries: readonly EntryResponse[], operator: OperatorParams | undefined, design: CardDesign): string {
   if (entries.length === 0 && operator === undefined) return `<p class="hint">No measured response: the record has no entry of this strategy, and the sweep has no param of it.</p>`;
   return `${entries.map(entryResponseHtml).join("")}${operator === undefined ? "" : paramsHtml(operator, design)}`;
 }

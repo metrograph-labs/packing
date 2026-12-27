@@ -1,17 +1,24 @@
 // The part of the explorer page with each view of the record (roadmap item k216). The page imports it after the explorer.
 
-import type { ResponseRecord } from "@mark1russell7/rigor-statistics";
+import { parseResponseRecord } from "@mark1russell7/rigor-statistics";
 import "@mark1russell7/site-pages/scroll-cue.css";
+import rank from "virtual:record-rank";
 import { esc } from "./format.ts";
 import { frontChart } from "./front.ts";
-import { everyFront, everyView, everyWinMap, rankHtml, rankRecord, viewsHtml, winMapHtml } from "./views-model.ts";
+import { everyFront, everyView, everyWinMap, meansInOrder, rankHtml, viewsHtml, winMapHtml } from "./views-model.ts";
 
-/** This function draws each view, each win map, each front and the rank of a record in `host`. The strategy with rank 1 has the strong color first. */
-export function mountViews(host: HTMLElement, record: ResponseRecord): void {
+/**
+ * This function draws each view, each win map, each front and the rank of a record in `host`, from the text of its file.
+ * The strategy with rank 1 has the strong color first. A text that is no record gives no view, because the explorer shows its faults.
+ */
+export function mountViews(host: HTMLElement, text: string): void {
+  const parsed = parseResponseRecord(JSON.parse(text));
+  if (!parsed.ok) return;
+  const { record } = parsed;
   const views = everyView(record);
   const maps = everyWinMap(record);
   const fronts = everyFront(record);
-  const ranked = rankRecord(record);
+  const ranked = meansInOrder(record, rank);
   const first = ranked[0]?.id;
   if (first === undefined) return;
   const shown = [...new Set(maps.map((m) => m.measure))];
