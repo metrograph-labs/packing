@@ -328,9 +328,12 @@ function errorsBeside(records: string): readonly BenchError[] | undefined {
   return existsSync(file) ? (JSON.parse(readFileSync(file, "utf8")) as Pick<BenchRun, "errors">).errors : undefined;
 }
 
-/** This function gives the tables of `--write`. A run without the time or the memory of the ladder gives an `Error`, so it does not replace good tables. */
+/**
+ * This function gives the tables of `--write`. A paired report, and a run without the time or the memory of the ladder, give an `Error`.
+ * It does not compare the entries with the tables of the document. Thus a run of some entries gives tables of only these entries.
+ */
 export function tablesOf(reports: readonly ScalingReport[]): string {
-  if (reports.length < 2 || reports.some((r) => r.fits.length === 0)) throw new Error("The document takes only a run on the ladder with the time and the memory of its entries.");
+  if (reports.length < 2 || reports[0]!.missed === undefined || reports.some((r) => r.fits.length === 0)) throw new Error("The document takes only a run on the ladder with the time and the memory of its entries.");
   return reports.map(scalingMarkdown).join("\n");
 }
 

@@ -285,10 +285,12 @@ describe("withTables", () => {
   });
 
   it("takes only a run on the ladder with the time and the memory", () => {
-    const report = scalingReport("1", "Time", [{ arm: "a", n: 10, value: 1 }]);
+    const paired = scalingReport("1", "Time", [{ arm: "a", n: 10, value: 1 }]);
+    const report = { ...paired, missed: [] };
     expect(tablesOf([report, report])).toContain("| `a` |");
     expect(() => tablesOf([report])).toThrow("only a run on the ladder");
-    expect(() => tablesOf([scalingReport("1", "Time", []), report])).toThrow("only a run on the ladder");
+    expect(() => tablesOf([paired, paired])).toThrow("only a run on the ladder");
+    expect(() => tablesOf([{ ...scalingReport("1", "Time", []), missed: [] }, report])).toThrow("only a run on the ladder");
   });
 
   it("finds the marks in the document of the benchmark", () => {
