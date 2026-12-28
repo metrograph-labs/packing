@@ -84,14 +84,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: mark1russell7/template/.github/actions/setup-pnpm@a55d71a690c38429fdaee0ec15e8863f1df45970 # main
+      - uses: mark1russell7/template/.github/actions/setup-pnpm@d36f86a31d405049591addf92d7fdc0384cfbaaf # main
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26
       - name: Install
-        uses: mark1russell7/template/.github/actions/pnpm-install@a55d71a690c38429fdaee0ec15e8863f1df45970 # main
+        uses: mark1russell7/template/.github/actions/pnpm-install@d36f86a31d405049591addf92d7fdc0384cfbaaf # main
       # The record gate-run/1 of the gate is an artifact of the job. A flip test writes no record (docs/BENCH.md "The record of a gate run").
-      - uses: mark1russell7/template/.github/actions/gate-record@a55d71a690c38429fdaee0ec15e8863f1df45970 # main
+      - uses: mark1russell7/template/.github/actions/gate-record@d36f86a31d405049591addf92d7fdc0384cfbaaf # main
         with:
           mode: start
       - name: Run the paired time test of the gate and apply the gate
@@ -114,7 +114,7 @@ jobs:
         env:
           OUT: ${{ runner.temp }}/paired-time
         run: node --no-warnings packages/packing/bench/no-read.ts gate "$OUT/gate.json"
-      - uses: mark1russell7/template/.github/actions/gate-record@a55d71a690c38429fdaee0ec15e8863f1df45970 # main
+      - uses: mark1russell7/template/.github/actions/gate-record@d36f86a31d405049591addf92d7fdc0384cfbaaf # main
         if: always()
         with:
           mode: upload
@@ -166,7 +166,7 @@ jobs:
         if: ${{ steps.first.outputs.verdict == 'cannot-decide' }}
         with:
           persist-credentials: false
-      - uses: mark1russell7/template/.github/actions/setup-pnpm@a55d71a690c38429fdaee0ec15e8863f1df45970 # main
+      - uses: mark1russell7/template/.github/actions/setup-pnpm@d36f86a31d405049591addf92d7fdc0384cfbaaf # main
         if: ${{ steps.first.outputs.verdict == 'cannot-decide' }}
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: ${{ steps.first.outputs.verdict == 'cannot-decide' }}
@@ -174,8 +174,8 @@ jobs:
           node-version: 26
       - name: Install
         if: ${{ steps.first.outputs.verdict == 'cannot-decide' }}
-        uses: mark1russell7/template/.github/actions/pnpm-install@a55d71a690c38429fdaee0ec15e8863f1df45970 # main
-      - uses: mark1russell7/template/.github/actions/gate-record@a55d71a690c38429fdaee0ec15e8863f1df45970 # main
+        uses: mark1russell7/template/.github/actions/pnpm-install@d36f86a31d405049591addf92d7fdc0384cfbaaf # main
+      - uses: mark1russell7/template/.github/actions/gate-record@d36f86a31d405049591addf92d7fdc0384cfbaaf # main
         if: ${{ steps.first.outputs.verdict == 'cannot-decide' }}
         with:
           mode: start
@@ -185,7 +185,7 @@ jobs:
           OUT: ${{ runner.temp }}/paired-time
           RETRY: "1"
         run: node packages/packing/bench/time-gate-run.ts
-      - uses: mark1russell7/template/.github/actions/gate-record@a55d71a690c38429fdaee0ec15e8863f1df45970 # main
+      - uses: mark1russell7/template/.github/actions/gate-record@d36f86a31d405049591addf92d7fdc0384cfbaaf # main
         if: ${{ always() && steps.first.outputs.verdict == 'cannot-decide' }}
         with:
           mode: upload
@@ -216,7 +216,7 @@ jobs:
     timeout-minutes: 10
     permissions: {}
     steps:
-      - uses: mark1russell7/template/.github/actions/gate-summary@a55d71a690c38429fdaee0ec15e8863f1df45970 # main
+      - uses: mark1russell7/template/.github/actions/gate-summary@d36f86a31d405049591addf92d7fdc0384cfbaaf # main
         with:
           needs: ${{ toJSON(needs) }}
           # The kind of the gate for the readers of the gates: the paired time test k130-time is a speed gate.
