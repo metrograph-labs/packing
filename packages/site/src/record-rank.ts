@@ -36,3 +36,27 @@ export function rankRecord(data: ViewData, objective: Objective = RECORD_OBJECTI
   const means = strategyMeans(data).filter((s) => objective.tiers.every((tier) => tier.terms.every((t) => s.means.has(t.measure))));
   return rankByObjective(means.map((s) => ({ measures: Object.fromEntries(s.means) })), objective, recordRegistry(data)).map((r) => means[r.index]!);
 }
+
+/** This function joins words as a list: "a", "a and b", or "a, b and c". */
+const listed = (words: readonly string[]): string => (words.length < 2 ? words.join("") : `${words.slice(0, -1).join(", ")} and ${words.at(-1)!}`);
+
+/** This function gives the text of an objective over a record: its tiers in their order, and the tie of each tier. The page shows this text, so no text copies the tiers. */
+export function ruleText(data: ViewData, objective: Objective = RECORD_OBJECTIVE): string {
+  const measureOf = (id: string): ViewData["measures"][number] => {
+    const m = data.measures.find((x) => x.id === id);
+    if (m === undefined) throw new RangeError(`The record has no measure ${id}.`);
+    return m;
+  };
+  const goal = ({ measure, target }: Objective["tiers"][number]["terms"][number]): string => {
+    const { label, direction } = measureOf(measure);
+    if (target !== undefined) return `a ${label} near ${target}`;
+    return `the ${direction === "higher" ? "most" : "least"} ${label}`;
+  };
+  const order = objective.tiers.map((tier) => listed(tier.terms.map(goal))).join(", then ");
+  const steps = [...new Set(objective.tiers.flatMap((tier) => tier.tolerance ?? []))];
+  const ties = steps.map((step) => {
+    const names = objective.tiers.filter((tier) => tier.tolerance === step).flatMap((tier) => tier.terms.map((t) => measureOf(t.measure).label));
+    return ` For ${listed(names)}, a step of ${Number((step * 100).toPrecision(3))} % of the range is a tie.`;
+  });
+  return `The order is ${order}.${ties.join("")}`;
+}

@@ -3,7 +3,7 @@
 
 import { mean, type ResponseDimension, type ResponseInputValue, type ResponseMeasure, type ResponsePoint, type ResponseRecord } from "@mark1russell7/rigor-statistics";
 import { esc } from "./format.ts";
-import { pointsOfFront, type FrontAxis, type FrontPoint } from "./front.ts";
+import { frontChart, pointsOfFront, type FrontAxis, type FrontPoint } from "./front.ts";
 
 /** The dimension whose levels are the lines of each view. */
 export const SERIES = "strategy";
@@ -347,4 +347,50 @@ export function rankHtml(data: ViewData, ranked: readonly StrategyMeans[], pick:
     return `<tr${s.id === pick ? ' class="on"' : ""}><td class="num">${i + 1}</td><th scope="row"><code>${esc(s.id)}</code></th>${cells.join("")}</tr>`;
   });
   return `<div class="scroll scroll-cue" tabindex="0" aria-label="The rank of the strategies"><table class="vtable"><thead><tr><th scope="col">Rank</th><th scope="col">Strategy</th>${head}</tr></thead><tbody>${rows.join("")}</tbody></table></div>`;
+}
+
+/** The parts of the views that follow the strategy in color, as HTML. */
+export interface PickedViews {
+  readonly charts: string;
+  /** The win maps of each measure with a direction, in the order of the record. */
+  readonly wins: readonly string[];
+  readonly rank: string;
+}
+
+/** All the views of a record: the frame, and the parts of a strategy. */
+export interface RecordViews {
+  /** The HTML of the frame. The parts of `at` go into `#views-all`, each `.winmaps` and `#views-rank`. */
+  readonly frame: string;
+  readonly at: (pick: string) => PickedViews;
+}
+
+/**
+ * This function gives all the views of a record, from its measures, its dimensions and its points only. Thus a new measure
+ * or a new dimension in the file gets its charts with no change of the code. The list `ids` is the rank of the strategies,
+ * the best first, and `rule` is its text. A rank with no strategy gives no views.
+ */
+export function recordViews(data: ViewData, ids: readonly string[], rule: string): RecordViews | undefined {
+  const ranked = meansInOrder(data, ids);
+  if (ranked.length === 0) return undefined;
+  const views = everyView(data);
+  const maps = everyWinMap(data);
+  const fronts = everyFront(data);
+  const shown = [...new Set(maps.map((m) => m.measure))];
+  const options = ranked.map((s, i) => `<option value="${esc(s.id)}">${i + 1}. ${esc(s.id)}</option>`).join("");
+  return {
+    frame: `<div class="prose"><h2 id="views-title">Each measure against each dimension</h2><p>Each chart has the ${ranked.length} strategies with a measured point, with the mean at each level. A time has a log scale and a geometric mean.</p></div>
+<label class="field views-pick"><span>Strategy in color</span><select id="views-pick">${options}</select></label>
+<div id="views-all"></div>
+<div class="prose"><h2>Which strategy wins where</h2><p>Each cell names the strategy with the best mean. In a clear win, no other strategy is better on a spec of the cell, and the winner beats each of them on one spec or more. The fill does not count the overflow, so read it with the excess area.</p></div>
+${shown.map((m, i) => `<details class="win-measure"${i === 0 ? " open" : ""}><summary>${esc(m.label)}</summary><div class="winmaps"></div></details>`).join("")}
+<div class="prose"><h2>The front of each pair of measures</h2><p>A strategy on the line has no other strategy that is better on one measure and not worse on the other.</p></div>
+<div class="views-grid wide">${fronts.map((f) => `<figure class="view fchart"><figcaption><b>${esc(f.y.label)}</b> against ${esc(f.x.label)}: ${f.points.filter((p) => p.front).length} of ${f.points.length} strategies on the line.</figcaption>${frontChart(f.points, f.x, f.y)}</figure>`).join("")}</div>
+<div class="prose"><h2>The rank under one objective</h2><p>${esc(rule)}</p></div>
+<div id="views-rank"></div>`,
+    at: (pick) => ({
+      charts: viewsHtml(views, pick),
+      wins: shown.map((measure) => maps.filter((m) => m.measure === measure).map((m) => winMapHtml(m, pick)).join("")),
+      rank: rankHtml(data, ranked, pick),
+    }),
+  };
 }

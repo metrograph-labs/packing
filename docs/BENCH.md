@@ -1394,13 +1394,15 @@ The file keeps each point, each model and the error of each fold. It leaves out 
 
 The page `explorer/` draws each measure against each dimension for all strategies, with no choice. The code is in `packages/site/src/views-model.ts`. The lists come from the record, so a new measure or dimension gets its views with no change of the page.
 
+`recordViews` gives the HTML of all the views from the text of the record, and `src/views.ts` puts it into the page. `src/record-views.test.ts` adds a measure and a dimension to a small record and finds each new chart.
+
 - A dimension with an order gives one line for each strategy. A dimension with no order gives one mark for each strategy at each level.
 - A measure with a log scale in its model gets the geometric mean.
 - A win map names the strategy with the best mean at each pair of levels. A strategy without a value on each spec of the cell cannot win it.
 - A win is clear when no other strategy beats the winner on a spec of the cell. The winner also beats each other strategy on one spec or more.
 - The record has 2 specs for each pair of a class and a count. Thus a win there is a description of the record, not a test.
 - A front shows each pair of measures over the means of the strategies.
-- The rank uses tiers: the excess area, then the fill, then the time. The compare page ranks with the same function, `rankByObjective` of `@mark1russell7/layout-contract`.
+- The rank uses tiers: the excess area, then the fill, then the time. The text of the page comes from the objective (`ruleText`), so a new tier changes the text too. The compare page ranks with the same function, `rankByObjective` of `@mark1russell7/layout-contract`.
 - Each objective is a document of the format `layout-objective/1`. `src/objective-model.ts` has the presets, and `RECORD_OBJECTIVE` in `src/record-rank.ts` has the rank of the record.
 - A tier compares losses from 0 to 1. A measure with a range has the same loss in each set. A measure with no range, for example a time, has a loss relative to the set.
 - The fill of the compare page is `pack.shapeFill`. On circles, `pack.fill` reads the boxes and can pass 1, and the contract refuses a value out of its range.
