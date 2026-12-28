@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { buildLine, navLinks } from "./chrome.ts";
 import { coverageLine, NO_COVERAGE_LINE } from "./coverage-line.ts";
 import { explorerFacts, RECORD_ORIGIN } from "./explorer-model.ts";
-import { byDate, COVERAGE_LABELS, entryShares, FILL_CLAIMS, fillClaimOf, NEWS, newsByDate, parseSnapshot, SNAPSHOT_SCHEMA, stopsEarly, type GapCell, type GapSnapshot, type GapStrategy, type CoverageSnapshot, type MeasuredRow, type MeasuredSnapshot, type Release, type Snapshot, type StrategySummary, type StrategySnapshot } from "./data.ts";
+import { byDate, COVERAGE_LABELS, entryShares, FILL_CLAIMS, fillClaimOf, gapFilesOf, NEWS, newsByDate, parseSnapshot, SNAPSHOT_SCHEMA, stopsEarly, type GapCell, type GapSnapshot, type GapStrategy, type CoverageSnapshot, type MeasuredRow, type MeasuredSnapshot, type Release, type Snapshot, type StrategySummary, type StrategySnapshot } from "./data.ts";
 import { diffText, esc, inline } from "./format.ts";
 import {
   COVERAGE_SCOPES,
@@ -61,8 +61,8 @@ const read = (name: string): string => readFileSync(new URL(name, DATA), "utf8")
 const OWN_SCHEMA = ["corpus-cover.json", "distinct-variants.json", "law-cover.json", "param-response.json", "response-coverage.json", "solved-rule.json"];
 const KINDS: Record<string, Snapshot["kind"]> = {
   "coverage.json": "coverage",
-  "gaps-pack-known-v1.json": "gaps",
-  "gaps-pack-select-v2.json": "gaps",
+  // The pages read each gap snapshot of the folder
+  ...Object.fromEntries(gapFilesOf(readdirSync(DATA)).map((name) => [name, "gaps" as const])),
   "measured-entries.json": "measured",
   "paired-k67.json": "paired",
   "releases.json": "releases",

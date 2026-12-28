@@ -502,7 +502,7 @@ A gate that has not gone red on a known fault is not known to work. `packages/pa
 | Equality of the runs of `skyline` | A break rule with no breaks of the limit, a break rule with no falling breaks, and a search that takes the last of equal windows. See "The width of `skyline`". |
 | Slope of `skyline` | The search reads each cell of the width again. The output does not change. Each cell of the read must go over its limit. |
 | Output rows | Half a position in each output of a strategy with whole rows, and half a size. The output must name the property. The table does not change. |
-| Data files of the site | The old `gaps-pack-known-v1.json` of the branch `site-data` must fail, name that file and `atMargin`, and print the order of a new field. A file with no reader must fail with its name. A clean copy must pass. |
+| Data files of the site | The old `gaps-pack-known-v1.json` of the branch `site-data` must fail, name that file and `atMargin`, and print the order of a new field. A file with no reader must fail with its name. A clean copy must pass. A new `gaps-<corpus>.json` has a reader from its name. |
 | Tie moves | A move of 100 on each change of a strategy. The output must name the arm. The table does not change. |
 | Time test of the win test | The records have one CPU model and the floor is the usual one. `maxrects-bl` over `maxrects-cp` gives a pass. A copy with a candidate 10 times slower gives a fail, and the only failed part is the time test. |
 
@@ -2426,6 +2426,8 @@ The workflow `site-rerun.yml` reruns the other six corpora of the site each Wedn
 ## The solved regions
 
 The explorer page shows each cell of a gap snapshot as a region (roadmap items k109 and k216). The build makes the HTML of the section, so the page loads no snapshot and no parser (`packages/site/scripts/solved-regions.ts`). The results page links to the section. `packages/site/data/solved-rule.json` holds the floor, the margins, the words and the search reads as data. This file is a rule and not a result, so a person edits it and `bench/snapshot.ts` only reads it. The page and this section tell the rule in one wording, and a test compares them.
+
+The build reads each file `gaps-<corpus>.json` of `packages/site/data/` (`gapFilesOf` in `src/data.ts`). So a new gap snapshot gets its regions, its table and its run in the stamp with no change of the code.
 
 - The test reads the share of inputs at or under the margin. The 95 % Wilson lower bound of this share must be 0.90 or more.
 - The bound of all inputs at the margin decides the smallest count. Thus 35 inputs can pass, and a cell with fewer inputs reads `too few inputs`, with the count.

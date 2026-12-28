@@ -1,11 +1,13 @@
 // The tests of the data stamps. The freshness gate of pages.yml reads the stamps that `siteDataStamps` gives.
 
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { parseDataStamps } from "@mark1russell7/site-pages";
 import { describe, expect, it } from "vitest";
 import type { Origin } from "./data.ts";
-import { CURRENT_LIMIT, ENGINE, runOf, siteDataStamps, STAMPED_PAGES } from "./stamps.ts";
+import { CURRENT_LIMIT, ENGINE, runOf, siteDataStamps, stampedPages } from "./stamps.ts";
 
+/** The names of the files of `data/` */
+const NAMES = readdirSync(new URL("../data/", import.meta.url));
 const FULL = "441bb21aa7c3e0d9f5b6c2e4a8d1f3b5c7e9a0b2";
 const origin = (run: number | null, commit = "441bb21", date = "2026-11-05", release = "0.8.0"): Origin => ({ release, commit, date, run, source: "x" });
 const known = (commit: string): string => (FULL.startsWith(commit) ? FULL : "unknown");
@@ -50,8 +52,8 @@ describe("siteDataStamps", () => {
   const read = (name: string): string => files[name] ?? file(origin(2), origin(1, "441bb21", "2026-10-28"));
 
   it("gives each run of a page once, from the oldest to the newest, with the current limit", () => {
-    const stamps = siteDataStamps(read, known);
-    expect(stamps.pages.map((p) => p.page)).toEqual(Object.keys(STAMPED_PAGES));
+    const stamps = siteDataStamps(NAMES, read, known);
+    expect(stamps.pages.map((p) => p.page)).toEqual(Object.keys(stampedPages(NAMES)));
     const results = stamps.pages.find((p) => p.page === "results/index.html");
     expect(results?.runs.map((r) => r.id)).toEqual(["1", "2", "3"]);
     expect(results?.limit).toBe(CURRENT_LIMIT);
@@ -59,29 +61,38 @@ describe("siteDataStamps", () => {
   });
 
   it("gives the explorer the runs of its solved regions, and not the run of its record", () => {
-    expect(siteDataStamps(read, known).pages.find((p) => p.page === "explorer/index.html")?.runs.map((r) => r.id)).toEqual(["1", "2"]);
-    expect(STAMPED_PAGES["explorer/index.html"]).toEqual(["gaps-pack-known-v1.json", "gaps-pack-select-v2.json"]);
+    expect(siteDataStamps(NAMES, read, known).pages.find((p) => p.page === "explorer/index.html")?.runs.map((r) => r.id)).toEqual(["1", "2"]);
+    expect(stampedPages(NAMES)["explorer/index.html"]).toEqual(["gaps-pack-known-v1.json", "gaps-pack-select-v2.json"]);
+  });
+
+  it("gives the explorer and the results page the run of a new gap snapshot, and no other file of the folder", () => {
+    const names = [...NAMES, "gaps-a-new-corpus.json"];
+    const wide = (name: string): string => (name === "gaps-a-new-corpus.json" ? file(origin(9, "441bb21", "2026-11-07")) : read(name));
+    const runs = new Map(siteDataStamps(names, wide, known).pages.map((p) => [p.page, p.runs.map((r) => r.id)]));
+    expect(runs.get("explorer/index.html")).toEqual(["1", "2", "9"]);
+    expect(runs.get("results/index.html")).toEqual(["1", "2", "3", "9"]);
+    expect(runs.get("strategies/index.html")).toEqual(["1", "2"]);
   });
 
   it("gives stamps that the gate reads with no fault", () => {
-    expect(parseDataStamps(siteDataStamps(read, known))).toMatchObject({ ok: true });
+    expect(parseDataStamps(siteDataStamps(NAMES, read, known))).toMatchObject({ ok: true });
   });
 
   it("stops the build on a file with no list of origins, and on a page with no run of CI", () => {
-    expect(() => siteDataStamps(() => "{}", known)).toThrow(/has no list of origins/);
-    expect(() => siteDataStamps(() => file(origin(null)), known)).toThrow(/shows no data of a CI run/);
+    expect(() => siteDataStamps(NAMES, () => "{}", known)).toThrow(/has no list of origins/);
+    expect(() => siteDataStamps(NAMES, () => file(origin(null)), known)).toThrow(/shows no data of a CI run/);
   });
 
   it("reads the committed files of data/ with no fault", () => {
     const committed = (name: string): string => readFileSync(new URL(`../data/${name}`, import.meta.url), "utf8");
-    expect(parseDataStamps(siteDataStamps(committed, known))).toMatchObject({ ok: true });
+    expect(parseDataStamps(siteDataStamps(NAMES, committed, known))).toMatchObject({ ok: true });
   });
 });
 
 describe("the pages with a stamp", () => {
   it("each have one stamp mark, and the fixed studies have none", () => {
     const marks = (path: string): number => readFileSync(new URL(`../${path}`, import.meta.url), "utf8").split("<!-- data-stamp -->").length - 1;
-    for (const page of Object.keys(STAMPED_PAGES)) expect(marks(page), page).toBe(1);
+    for (const page of Object.keys(stampedPages(NAMES))) expect(marks(page), page).toBe(1);
     for (const page of ["results/studies/index.html", "compare/index.html", "index.html"]) expect(marks(page), page).toBe(0);
   });
 

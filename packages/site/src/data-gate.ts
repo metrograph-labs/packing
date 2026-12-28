@@ -8,18 +8,21 @@ import { parseResponseRecord } from "@mark1russell7/rigor-statistics";
 import { readServedSet, servedSetLines, throwingReader, type DataReader, type FileFault, type ServedSet } from "@mark1russell7/site-pages/served-data";
 import { regionsOf, type SolvedRule } from "./atlas-model.ts";
 import { parseCorpusCover } from "./corpus-cover-model.ts";
-import { parseLawCover, parseParamResponse, parseSnapshot, parseSolvedRule, parseVariants, type CoverageSnapshot, type GapSnapshot, type StrategySnapshot } from "./data.ts";
+import { gapCorpusOf, parseLawCover, parseParamResponse, parseSnapshot, parseSolvedRule, parseVariants, type CoverageSnapshot, type GapSnapshot, type StrategySnapshot } from "./data.ts";
 import { DataFileError } from "./data-shape.ts";
 import { onOldMeasure } from "./gap-definition.ts";
 import { isBudgetReason, skipCounts } from "./kpi.ts";
 
-/** The reader of each data file. It is the reader that the page uses. */
+/** The reader of a gap snapshot */
+const readGaps = (t: string): GapSnapshot => parseSnapshot(t, "gaps");
+
+/** The reader of each data file that the folder must hold. It is the reader that the page uses. A new gap snapshot needs no row (`readerOf`). */
 export const DATA_READERS: Readonly<Record<string, (text: string) => unknown>> = {
   "corpus-cover.json": parseCorpusCover,
   "coverage.json": (t) => parseSnapshot(t, "coverage"),
   "distinct-variants.json": parseVariants,
-  "gaps-pack-known-v1.json": (t) => parseSnapshot(t, "gaps"),
-  "gaps-pack-select-v2.json": (t) => parseSnapshot(t, "gaps"),
+  "gaps-pack-known-v1.json": readGaps,
+  "gaps-pack-select-v2.json": readGaps,
   "law-cover.json": parseLawCover,
   "measured-entries.json": (t) => parseSnapshot(t, "measured"),
   "param-response.json": parseParamResponse,
@@ -51,8 +54,18 @@ export interface DataRead extends ServedSet {
   readonly notRead: readonly NotReadCount[];
 }
 
-/** The readers of the gate. An error of a page reader gives each fault of its list. */
-const GATE_READERS: Readonly<Record<string, DataReader>> = Object.fromEntries(Object.entries(DATA_READERS).map(([file, read]) => [file, throwingReader(read)]));
+/** This function gives the reader of a data file, or undefined for a file that no page reads. The pages read each gap snapshot of the folder. */
+const readerOf = (file: string): ((text: string) => unknown) | undefined => DATA_READERS[file] ?? (gapCorpusOf(file) === undefined ? undefined : readGaps);
+
+/** This function gives the readers of the gate for a folder. An error of a page reader gives each fault of its list. */
+function gateReaders(names: Iterable<string>): Record<string, DataReader> {
+  const readers: Record<string, DataReader> = {};
+  for (const name of new Set([...Object.keys(DATA_READERS), ...names])) {
+    const read = readerOf(name);
+    if (read !== undefined) readers[name] = throwingReader(read);
+  }
+  return readers;
+}
 
 /** This function gives a fault for each row of a current measure that the atlas does not read. An old run of `pack.gap` has no such fault. */
 function regionFaults(file: string, snap: GapSnapshot, rule: SolvedRule): FileFault[] {
@@ -120,19 +133,19 @@ export function replaceLine(file: string): string | undefined {
     const runs = corpora.map((corpus) => `${corpus}=<id of a finished bench run on main>`).join(" ");
     return `gh workflow run site-data.yml -R metrograph-labs/packing --ref main -f runs="${runs}"`;
   }
-  return DATA_READERS[file] === undefined ? undefined : "this file lands from main, so a pull request replaces it.";
+  return readerOf(file) === undefined ? undefined : "this file lands from main, so a pull request replaces it.";
 }
 
 /** This function reads a folder of data files: the text of each file by its name. */
 export function readDataFiles(files: ReadonlyMap<string, string>): DataRead {
-  const set = readServedSet(files, GATE_READERS);
+  const set = readServedSet(files, gateReaders(files.keys()));
   const faults: FileFault[] = [...set.faults];
   const faulty = new Set(faults.map((f) => f.file));
   const notRead: NotReadCount[] = [];
   const ruleText = files.get("solved-rule.json");
   const rule = ruleText === undefined || faulty.has("solved-rule.json") ? undefined : parseSolvedRule(ruleText);
   for (const [name, text] of files) {
-    if (DATA_READERS[name] === undefined || faulty.has(name) || name === "response-coverage.json") continue;
+    if (readerOf(name) === undefined || faulty.has(name) || name === "response-coverage.json") continue;
     const value = JSON.parse(text) as { kind?: string };
     if (value.kind === "gaps" && rule !== undefined) {
       faults.push(...regionFaults(name, value as GapSnapshot, rule));
