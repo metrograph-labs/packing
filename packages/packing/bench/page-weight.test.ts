@@ -1,7 +1,7 @@
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { derivePageWeight, measurePages, pageFiles, pageWeightMain, pageWeightMarkdown, pageWeightVerdict, parsePageWeight, type Manifest, type PageStarts, type PageWeightGate } from "./page-weight.ts";
 
 const manifest: Manifest = {
@@ -70,6 +70,8 @@ describe("page weight gate", () => {
 
   it("reads the list of --start with no browser, and writes it into the output folder", async () => {
     const dist = mkdtempSync(join(tmpdir(), "page-weight-"));
+    // The verdicts of this test do not go into the job summary of CI
+    vi.stubEnv("GITHUB_STEP_SUMMARY", join(dist, "summary.md"));
     try {
       mkdirSync(join(dist, ".vite"));
       writeFileSync(join(dist, ".vite", "manifest.json"), JSON.stringify({ "index.html": { file: "home.js", isEntry: true, dynamicImports: ["demo.ts"] }, "demo.ts": { file: "demo.js" } }));
@@ -84,7 +86,9 @@ describe("page weight gate", () => {
       expect(await start(10_000)).toBe(0);
       expect(JSON.parse(readFileSync(join(dist, "out", "page-start.json"), "utf8"))).toEqual(starts);
       expect(await start(10)).toBe(1);
+      expect(readFileSync(join(dist, "summary.md"), "utf8")).toContain("Page weight gate: fail");
     } finally {
+      vi.unstubAllEnvs();
       rmSync(dist, { recursive: true, force: true });
     }
   });

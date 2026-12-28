@@ -1,8 +1,8 @@
 diff --git a/.github/workflows/site-check.yml b/.github/workflows/site-check.yml
-index d142780..4727902 100644
+index d142780..d940408 100644
 --- a/.github/workflows/site-check.yml
 +++ b/.github/workflows/site-check.yml
-@@ -101,6 +101,30 @@ jobs:
+@@ -101,6 +101,26 @@ jobs:
          run: node --no-warnings packages/packing/bench/gate-flip.ts data --site packages/site --out "$RUNNER_TEMP/data-flip"
        - name: Build the site
          run: pnpm --filter @packing/site run build
@@ -11,11 +11,7 @@ index d142780..4727902 100644
 +        with:
 +          mode: start
 +      - name: The page weight gate
-+        run: |
-+          status=0
-+          node --no-warnings packages/packing/bench/page-weight.ts --dist packages/site/dist --out "$RUNNER_TEMP/page-weight" || status=$?
-+          if [ -f "$RUNNER_TEMP/page-weight/page-weight.md" ]; then cat "$RUNNER_TEMP/page-weight/page-weight.md" >> "$GITHUB_STEP_SUMMARY"; fi
-+          exit "$status"
++        run: node --no-warnings packages/packing/bench/page-weight.ts --dist packages/site/dist --out "$RUNNER_TEMP/page-weight"
 +      - uses: mark1russell7/template/.github/actions/gate-record@d36f86a31d405049591addf92d7fdc0384cfbaaf # main
 +        if: always()
 +        with:
