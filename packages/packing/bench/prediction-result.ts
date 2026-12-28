@@ -8,8 +8,9 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { checkPrediction, isMeasured, parsePredictions, type BenchPrediction, type BenchRecord, type BenchRun, type PredictionResult } from "./run.ts";
+import { checkPrediction, parsePredictions, predictionPairs, type BenchPrediction, type BenchRecord, type BenchRun, type PredictionResult } from "./run.ts";
 import { optionOf } from "./sample-space.ts";
+import { readJsonLines } from "./snapshot.ts";
 
 /** The place of a run in time: its id in the CI and its date. */
 export interface RunPlace {
@@ -31,15 +32,7 @@ export function predictionResult(p: BenchPrediction, records: readonly BenchReco
   if (p.set === undefined && run.prediction !== p.id) throw new Error(`The prediction ${p.id} names no corpus, and the run is for ${run.prediction}.`);
   const { measured, met } = checkPrediction(p, records, run);
   if (measured === undefined || met === undefined) throw new Error(`The run ${at.run} has no value of ${p.measure ?? "a measure"} for the prediction ${p.id}.`);
-  return { run: at.run, date: at.date, ...(run.commit === undefined ? {} : { commit: run.commit }), measured, ...pairsOf(p, records, run), met };
-}
-
-/** This function gives the count of the measured pairs of a prediction, and the count of its pairs with no measured value. */
-function pairsOf(p: BenchPrediction, records: readonly BenchRecord[], run: BenchRun): { records: number; missed: number } {
-  const own = (x: { readonly strategy: string; readonly input: string }): boolean => (p.strategy === undefined || x.strategy === p.strategy) && (p.input === undefined || x.input === p.input);
-  const mine = records.filter(own);
-  const measured = mine.filter(isMeasured).length;
-  return { records: measured, missed: mine.length - measured + run.errors.filter(own).length };
+  return { run: at.run, date: at.date, ...(run.commit === undefined ? {} : { commit: run.commit }), measured, ...predictionPairs(p, records, run), met };
 }
 
 /**
@@ -69,10 +62,7 @@ export function predictionResultMain(argv: readonly string[]): string {
   if (folder === undefined || folder.startsWith("--") || date === undefined) throw new Error("The command needs <run folder> --run <id> --date YYYY-MM-DD.");
   const file = optionOf(argv, "--predictions") ?? fileURLToPath(new URL("predictions.jsonl", import.meta.url));
   const run = JSON.parse(readFileSync(join(folder, "run.json"), "utf8")) as BenchRun;
-  const records = readFileSync(join(folder, "records.jsonl"), "utf8")
-    .split("\n")
-    .filter((line) => line !== "")
-    .map((line) => JSON.parse(line) as BenchRecord);
+  const records = readJsonLines<BenchRecord>(readFileSync(join(folder, "records.jsonl"), "utf8"));
   const id = optionOf(argv, "--id") ?? run.prediction;
   const text = readFileSync(file, "utf8");
   const at = { run: Number(optionOf(argv, "--run")), date };
@@ -80,7 +70,7 @@ export function predictionResultMain(argv: readonly string[]): string {
   writeFileSync(file, next);
   return parsePredictions(next)
     .filter((p) => p.id === id)
-    .map((p) => `${id}${p.strategy === undefined ? "" : ` on ${p.strategy}`}: ${p.measure} is ${p.result!.measured}, and the expected value is ${p.op === undefined ? "" : `${p.op} `}${p.expected}: ${p.result!.met ? "met" : "not met"} (${p.result!.records} measured pairs, ${p.result!.missed} with no value)`)
+    .map((p) => `${id}${p.strategy === undefined ? "" : ` on ${p.strategy}`}: ${p.measure} is ${p.result!.measured}, and the expected value is ${p.op === undefined ? "" : `${p.op} `}${p.expected}: ${p.result!.met ? "met" : "not met"} (${p.result!.records} pairs with a value, ${p.result!.missed} without)`)
     .join("\n");
 }
 

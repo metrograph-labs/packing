@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { predictionResult, predictionResultMain, withResult } from "./prediction-result.ts";
-import { parsePredictions, recordLines, runBench, type BenchPrediction, type PredictionResult } from "./run.ts";
+import { parsePredictions, recordLines, runBench, type BenchPrediction, type MeasuredRecord, type PredictionResult } from "./run.ts";
 
 const env = { node: process.version, os: "test", arch: process.arch, runner: "local", cpu: "test", cpus: 1 };
 const specs = [{ generator: "rect-grid", version: 1, params: { count: 5 }, seeds: [1, 2] }];
@@ -33,7 +33,20 @@ describe("predictionResult", () => {
   it("counts the pairs with no value: a skipped record and an error", () => {
     const skipped = { ...records.find((r) => r.strategy === "rows")!, skipped: "over budget" } as (typeof records)[number];
     const errors = [{ strategy: "rows", input: "result-v1/x", message: "no" }, { strategy: "shelf", input: "result-v1/x", message: "no" }];
-    expect(predictionResult(cover, [...records, skipped], { ...run, errors }, at)).toMatchObject({ records: 2, missed: 2 });
+    const fill: BenchPrediction = { ...cover, measure: "pack.fill", expected: 0 };
+    expect(predictionResult(fill, [...records, skipped], { ...run, errors }, at)).toMatchObject({ records: 2, missed: 2 });
+  });
+
+  it("counts a record without the measure as a pair with no value", () => {
+    const [first, ...others] = records.filter((r) => r.strategy === "rows") as MeasuredRecord[];
+    const { "pack.fill": _, ...measures } = first!.measures;
+    expect(predictionResult({ ...cover, measure: "pack.fill", expected: 0 }, [{ ...first!, measures }, ...others], run, at)).toMatchObject({ records: 1, missed: 1 });
+  });
+
+  it("counts only the container shape of the prediction for the coverage", () => {
+    const shapes = { circle: { measured: 3, inputs: 4, coverage: 0.75 }, rectangle: { measured: 0, inputs: 50, coverage: 0 } };
+    const other = { ...run, coverage: { rows: { measured: 3, inputs: 54, coverage: 0.056, shapes } } };
+    expect(predictionResult({ ...cover, cell: { containerShape: "circle" } }, records, other, at)).toMatchObject({ measured: 0.75, records: 3, missed: 1, met: false });
   });
 
   it.each([
@@ -80,7 +93,7 @@ describe("predictionResultMain", () => {
     writeFileSync(join(dir, "run.json"), JSON.stringify(run));
     writeFileSync(join(dir, "records.jsonl"), recordLines(records));
     const args = [dir, "--run", "7", "--date", "2026-12-30", "--predictions", file];
-    expect(predictionResultMain(args)).toBe("p-cover on rows: pack.coverage is 1, and the expected value is >= 1: met (2 measured pairs, 0 with no value)");
+    expect(predictionResultMain(args)).toBe("p-cover on rows: pack.coverage is 1, and the expected value is >= 1: met (2 pairs with a value, 0 without)");
     predictionResultMain([...args, "--id", "p-other"]);
     expect(parsePredictions(readFileSync(file, "utf8")).map((p) => p.result)).toEqual([result, result]);
     expect(() => predictionResultMain([...args, "--id", "p-none"])).toThrow("no prediction p-none");
@@ -92,7 +105,8 @@ describe("the file of the predictions", () => {
   it("has a complete result on each line with a result", () => {
     const rows = parsePredictions(readFileSync(new URL("predictions.jsonl", import.meta.url), "utf8"));
     expect(rows.length).toBeGreaterThan(90);
-    for (const { id, result: r } of rows) {
+    // The first row is the shape of the script, so the check has a line before the first run writes one
+    for (const { id, result: r } of [{ id: "sample", result }, ...rows]) {
       if (r === undefined) continue;
       expect(r, id).toMatchObject({ run: expect.any(Number), date: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/), measured: expect.any(Number), records: expect.any(Number), missed: expect.any(Number), met: expect.any(Boolean) });
     }

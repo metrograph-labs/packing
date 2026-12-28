@@ -1296,9 +1296,9 @@ node bench/prediction-result.ts <run folder> --run <id> --date YYYY-MM-DD [--id 
 - The folder is the artifact `bench-<corpus>` of the run, with `run.json` and `records.jsonl`.
 - The default of `--id` is the prediction that the run names. A weekly run can also test another prediction of the same corpus. Then give its id.
 - `met` comes from the comparison of the summary (`checkPrediction`).
-- `records` is the count of the measured pairs, and `missed` is the count of the pairs with no value. The measured value does not hold a missed pair.
+- `records` is the count of the pairs that gave the value, and `missed` is the count of the pairs without one. The value does not hold a missed pair.
 - A prediction with no `set` gets a result only from a run that names it.
-- An id can be on many lines, one for each measure or strategy. Each line gets its own result.
+- An id can be on many lines, one for each measure or strategy. Each line gets its own result, or no line gets one.
 - The script stops when the run packed another corpus, or when the run has no value of the measure. Then it writes nothing.
 - A line that has the result of another run stays as it is. With `--replace`, the script writes the new result.
 
