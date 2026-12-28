@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import { normalCdf, random } from "@mark1russell7/rigor-generators";
+import { wilson } from "@mark1russell7/rigor-statistics";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { checkConfig } from "@mark1russell7/layout-contract";
@@ -48,6 +51,45 @@ describe("the schedule of a screen", () => {
     expect(() => checkSchedule({ rungs: [4], eta: 1, keep: 1 }, 64)).toThrow(RangeError);
     expect(() => checkSchedule({ rungs: [4], eta: 2, keep: 0 }, 64)).toThrow(RangeError);
     expect(() => checkSchedule(DEFAULT_SCHEDULE, 64)).not.toThrow();
+  });
+});
+
+describe("the chance that the best config survives", () => {
+  // The configs of one group, and a gap of 1 standard deviation of the paired difference on one input
+  const n = DEFAULT_CONFIGS / GROUPS;
+  const GAP = 1;
+
+  /** This function gives the lower bound of the chance that the best config is one of the finalists of its group. */
+  function bound(): number {
+    const counts = liveCounts(n, DEFAULT_SCHEDULE);
+    // The best config drops only when as many others as the next rung keeps have a better mean. The Markov inequality limits that chance
+    const lost = counts.slice(1).map((kept, r) => ((n - 1) * normalCdf(-GAP * Math.sqrt(DEFAULT_SCHEDULE.rungs[r]!))) / kept);
+    return 1 - lost.reduce((sum, p) => sum + p, 0);
+  }
+
+  /** This function gives the count of the seeded groups that keep their best config. The gap of each other config is `gap`. */
+  function survivals(gap: number, trials: number): number {
+    const ids = Array.from({ length: n }, (_, i) => `c${i}`);
+    let kept = 0;
+    for (let trial = 0; trial < trials; trial++) {
+      const r = random(`the best config survives ${trial}`);
+      const best = ids[r.int(0, n - 1)]!;
+      // Two cells with a standard deviation of √½ have a difference with a standard deviation of 1
+      const { live } = halve(ids, (id, input) => cellOf((id === best ? 0 : gap) + r.normal(0, Math.SQRT1_2), `${id}|${input}`), DEFAULT_SCHEDULE);
+      if (live.some((s) => s.id === best)) kept++;
+    }
+    return kept;
+  }
+
+  it("is 94 % or more, as docs/BENCH.md states", () => {
+    expect(bound()).toBeCloseTo(0.9466, 3);
+    const trials = 600;
+    expect(wilson(survivals(GAP, trials), trials).low).toBeGreaterThanOrEqual(bound());
+    expect(readFileSync(new URL("../../../docs/BENCH.md", import.meta.url), "utf8")).toContain("is a finalist of its group with a chance of 94 % or more");
+  });
+
+  it("goes down to a draw of the lot when the gap is 0", () => {
+    expect(survivals(0, 200) / 200).toBeLessThan(0.2);
   });
 });
 

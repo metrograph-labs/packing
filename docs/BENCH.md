@@ -745,6 +745,18 @@ node bench/halving.ts join --plan <plan.json> --out <dir> <shard dir>...
 - `run` writes `cells.jsonl` and `shard.json`. `join` writes `screen.json` and `screen.md`. It stops on a missing group, and its exit code is 1 when a config has an error or breaks a hard rule.
 - The mean loss of a finalist is too low, because the same inputs selected the finalist. Measure the finalists with `bench.yml` on another corpus before a claim.
 
+A rung with few inputs can drop the best config. The chance of this depends on the gap of the best config to the others:
+
+- The gap is in standard deviations of the difference of two losses on one input.
+- The figures below are for differences with a normal distribution. `halving.test.ts` draws such losses.
+- With a gap of 1 or more, the best config is a finalist of its group with a chance of 94 % or more. The test holds this on 600 seeded groups.
+- Real losses are not normal, because a refusal has the loss 1. Thus the figures do not give the chance of a real screen.
+- The bound adds the limits of the four drops: the expected count of better configs over the count that the next rung keeps.
+- With a gap of 0.5, the bound is only 21 %. Thus two configs that are near each other need a paired run and not this screen.
+- The gaps of the real configs are not known before the first run.
+
+The rule of the halving moves to `strategy-search`. The patch `notes/halving-from-strategy-search.patch` uses it, and it waits for the release that has `halve`. On 2026-12-28, the tests of `halving.test.ts` passed with the patch and a local build of that change. Start them again with the released version.
+
 The workflow `halving.yml` has the jobs `plan`, `screen` and `join`. A person starts it.
 
 The joined screen has the cost of each round: its inputs, its configs, its cells and the seconds of one pack of each cell. A cell belongs to the first round that needs its input, so the rounds add up to the screen.
