@@ -126,10 +126,10 @@ describe("the frame of the views", () => {
 
   it("tells the rule of the rank from the objective, and not from a text of the page", async () => {
     const { views } = await pageOf(small());
-    expect(views.frame).toContain("<p>The order is the least pack.overflow.excessArea, then the most pack.fill, then the least time. For pack.overflow.excessArea and pack.fill, a step of 5 % of the range is a tie.</p>");
+    expect(views.frame).toContain("<p>The order is the least overflow (pack.overflow.excessArea), then the most fill (pack.fill), then the least time. For overflow and fill, a step of 5 % of the range is a tie.</p>");
     const other: Objective = { schema: OBJECTIVE_SCHEMA, id: "other", tiers: [{ terms: [{ measure: "ms", target: 3 }, { measure: "pack.fill" }], tolerance: 0.1 }] };
     const record = coverageRecord(join(folder, "record.json"));
-    expect(ruleText(record, other)).toBe("The order is a time near 3 and the most pack.fill. For time and pack.fill, a step of 10 % of the range is a tie.");
+    expect(ruleText(record, other)).toBe("The order is a time near 3 ms and the most fill (pack.fill). For time and fill, a step of 10 % of the range is a tie.");
     expect(() => ruleText(record, { ...other, tiers: [{ terms: [{ measure: "gone" }] }] })).toThrow("The record has no measure gone.");
   });
 });

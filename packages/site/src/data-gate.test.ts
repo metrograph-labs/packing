@@ -84,14 +84,14 @@ describe("the data gate on a folder", () => {
     expect(readDataFiles(new Map([...main(), [KNOWN, "{"]])).faults[0]).toMatchObject({ file: KNOWN, field: "the file" });
   });
 
-  it("reads a new gap snapshot by its name, and its fault names the file and the pull request", () => {
+  it("reads a new gap snapshot by its name, and its fault names the file and the command that writes it", () => {
     const added = "gaps-a-new-corpus.json";
     const clean = readDataFiles(new Map([...main(), [added, main().get(KNOWN)!]]));
     expect(clean.faults).toEqual([]);
     expect(clean.files).toBe(main().size + 1);
     const lines = gateLines(readDataFiles(new Map([...main(), [added, OLD_KNOWN]])));
     expect(lines[0]).toContain(`FAULT ${added}: strategies[0].cells[0].atMargin is missing`);
-    expect(lines).toContain(`REPLACE ${added}: this file lands from main, so a pull request replaces it.`);
+    expect(lines).toContain(`REPLACE ${added}: gh workflow run site-data.yml -R metrograph-labs/packing --ref main -f runs="a-new-corpus=<id of a finished bench run on main>"`);
   });
 
   it("goes red on a margin that is not the margin of the rule, and on a measure with no margin", () => {

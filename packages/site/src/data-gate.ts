@@ -108,7 +108,7 @@ function notReadOthers(file: string, snap: CoverageSnapshot): NotReadCount[] {
   return reasons.length === 0 ? [] : [{ file, what: `reasons of entries with no word, over ${reasons.reduce((n, r) => n + r.records, 0)} records`, fields: reasons.length }];
 }
 
-/** The corpora of each file that a run of `Site data` writes. The table of the selector needs four runs. */
+/** The corpora of each file that a run of `Site data` writes. The table of the selector needs four runs. A new gap snapshot has its corpus in its name. */
 export const CORPORA_OF_FILE: Readonly<Record<string, readonly string[]>> = {
   "coverage.json": ["pack-classes-v1"],
   "gaps-pack-known-v1.json": ["pack-known-v1"],
@@ -128,7 +128,8 @@ export const CORPORA_OF_FILE: Readonly<Record<string, readonly string[]>> = {
  * A file with no such run lands from `main`, so a pull request replaces it. A file with no reader gets no text.
  */
 export function replaceLine(file: string): string | undefined {
-  const corpora = CORPORA_OF_FILE[file];
+  const gapCorpus = gapCorpusOf(file);
+  const corpora = CORPORA_OF_FILE[file] ?? (gapCorpus === undefined ? undefined : [gapCorpus]);
   if (corpora !== undefined) {
     const runs = corpora.map((corpus) => `${corpus}=<id of a finished bench run on main>`).join(" ");
     return `gh workflow run site-data.yml -R metrograph-labs/packing --ref main -f runs="${runs}"`;
