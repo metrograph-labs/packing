@@ -22,8 +22,9 @@ declare module "virtual:verdict-corpora" {
   export default corpora;
 }
 
-/** The ids of the strategies of the response record, the best first. `scripts/explorer-record.ts` ranks them at the build, so the page loads no objective code. */
+/** The ids of the strategies of the response record, the best first, and the text of the rule. `scripts/explorer-record.ts` ranks them at the build, so the page loads no objective code. */
 declare module "virtual:record-rank" {
   const ids: readonly string[];
   export default ids;
+  export const rule: string;
 }

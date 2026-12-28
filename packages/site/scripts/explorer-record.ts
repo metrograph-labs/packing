@@ -8,21 +8,21 @@ import { parseResponseRecord, type ResponseRecord } from "@mark1russell7/rigor-s
 import type { Plugin } from "vite";
 import { withParts } from "../src/cards-html.ts";
 import { explorerParts } from "../src/explorer-html.ts";
-import { rankRecord } from "../src/record-rank.ts";
+import { rankRecord, ruleText } from "../src/record-rank.ts";
 
 /** The page of the explorer, relative to the root of the site */
 export const EXPLORER_PAGE = "/explorer/index.html";
 
-/** The module of the explorer page: the ids of the strategies of the record, the best first */
+/** The module of the explorer page: the ids of the strategies of the record, the best first, and the text of the rule */
 export const RANK_MODULE = "virtual:record-rank";
 
 /** The record of the explorer page */
 export const RECORD_FILE: string = fileURLToPath(new URL("../data/response-coverage.json", import.meta.url));
 
-/** This function reads the record. A record that does not read stops the build. */
+/** This function reads the record. A record that does not read stops the build, and the error has each fault. */
 export function coverageRecord(file: string = RECORD_FILE): ResponseRecord {
   const parsed = parseResponseRecord(JSON.parse(readFileSync(file, "utf8")));
-  if (!parsed.ok) throw new Error(`${file} does not read as a record.`);
+  if (!parsed.ok) throw new Error(`${file} does not read as a record: ${parsed.faults.map((f) => `${f.path}: ${f.message}`).join(" ")}`);
   return parsed.record;
 }
 
@@ -35,7 +35,8 @@ export function explorerRecord(file: string = RECORD_FILE): Plugin {
     load(source) {
       if (source !== id) return null;
       this.addWatchFile(file);
-      return { code: `export default ${JSON.stringify(rankRecord(coverageRecord(file)).map((s) => s.id))};`, map: null, moduleType: "js" };
+      const record = coverageRecord(file);
+      return { code: `export default ${JSON.stringify(rankRecord(record).map((s) => s.id))};\nexport const rule = ${JSON.stringify(ruleText(record))};`, map: null, moduleType: "js" };
     },
     transformIndexHtml: {
       order: "pre",

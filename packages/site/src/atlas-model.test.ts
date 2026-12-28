@@ -1,12 +1,14 @@
-import { readFileSync } from "node:fs";
+import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { wilson } from "@mark1russell7/rigor-statistics";
 import { describe, expect, it } from "vitest";
 import { solvedRegionsHtml } from "../scripts/solved-regions.ts";
 import { showState, type AtlasPart } from "./atlas-filter.ts";
 import { atlasFilter, atlasTable, atlasTiles, BRANCH_RUNS, branchRunLines, canPass, limitOf, regionsOf, ruleLine, SOLVED_RULE_SCHEMA, stateCounts, STATE_WORDS, type SearchRead, type SolvedRule } from "./atlas-model.ts";
-import { parseSnapshot, type GapCell, type GapSnapshot } from "./data.ts";
+import { gapFilesOf, parseSnapshot, type GapCell, type GapSnapshot } from "./data.ts";
 import { LAST_RUN_OLD_GAP } from "./gap-definition.ts";
-import { GAP_FILES } from "./stamps.ts";
 
 const TOLERANCE = 1e-9;
 
@@ -202,13 +204,34 @@ describe("the committed files of the atlas", () => {
 describe("the section on the explorer page (k216)", () => {
   const read = (name: string): string => readFileSync(new URL(`../${name}`, import.meta.url), "utf8");
   const html = solvedRegionsHtml();
+  const gapFiles = gapFilesOf(readdirSync(new URL("../data/", import.meta.url)));
 
   it("has one row for each cell of the gap snapshots, with the text, the rule and the runs", () => {
-    const cells = GAP_FILES.map((name) => parseSnapshot(read(`data/${name}`), "gaps")).flatMap((snap) => snap.cells);
+    expect(gapFiles.length).toBeGreaterThan(1);
+    const cells = gapFiles.map((name) => parseSnapshot(read(`data/${name}`), "gaps")).flatMap((snap) => snap.cells);
     expect(html.match(/<tr data-state=/g)).toHaveLength(cells.length);
     expect(html).toContain("<h2>Solved regions</h2>");
     expect(html).toContain("The floor is 0.9.");
-    for (const name of GAP_FILES) for (const o of parseSnapshot(read(`data/${name}`), "gaps").origin) expect(html).toContain(String(o.run));
+    for (const name of gapFiles) for (const o of parseSnapshot(read(`data/${name}`), "gaps").origin) expect(html).toContain(String(o.run));
+  });
+
+  it("shows the regions of a new gap snapshot in the folder, with no change of the code", () => {
+    const folder = mkdtempSync(join(tmpdir(), "solved-regions-"));
+    try {
+      cpSync(fileURLToPath(new URL("../data/", import.meta.url)), folder, { recursive: true });
+      const known = JSON.parse(read("data/gaps-pack-known-v1.json")) as GapSnapshot;
+      const added = known.cells.slice(0, 1).map((c) => ({ ...c, cell: "a-new-cell" }));
+      const strategies = known.strategies.map((s) => ({ ...s, cells: s.cells.filter((c) => c.cell === known.cells[0]!.cell).map((c) => ({ ...c, cell: "a-new-cell" })) }));
+      writeFileSync(join(folder, "gaps-a-new-corpus.json"), JSON.stringify({ ...known, corpus: "a-new-corpus", cells: added, strategies }));
+      const wide = solvedRegionsHtml(folder);
+      const rows = (text: string): number => text.match(/<tr data-state=/g)!.length;
+      expect(html).not.toContain("a-new-corpus");
+      expect(wide).toContain("a-new-corpus");
+      expect(wide).toContain("a-new-cell");
+      expect(rows(wide)).toBe(rows(html) + 1);
+    } finally {
+      rmSync(folder, { recursive: true, force: true });
+    }
   });
 
   it("is on the explorer page only, and the results page links to it", () => {
@@ -220,6 +243,8 @@ describe("the section on the explorer page (k216)", () => {
     // An old link to results/#atlas still finds a line with the new address
     expect(results).toContain(`id="atlas"`);
     expect(read("src/results.ts")).not.toContain("atlas-model");
+    // The stamp of the results page names each gap snapshot, so the page lists the folder too
+    expect(read("src/results.ts")).toContain(`import.meta.glob<string>("../data/gaps-*.json"`);
   });
 
   it("filters the rows by their state, and shows the empty row only with no other row", () => {

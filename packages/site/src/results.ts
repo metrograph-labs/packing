@@ -6,8 +6,6 @@
 import { oldGapNote } from "./gap-definition.ts";
 import strategiesHtml from "../content/results-strategies.md?html";
 import gapsHtml from "../content/results-gaps.md?html";
-import gapsKnownJson from "../data/gaps-pack-known-v1.json?raw";
-import gapsSelectJson from "../data/gaps-pack-select-v2.json?raw";
 import coverageHtml from "../content/results-coverage.md?html";
 import coverageJson from "../data/coverage.json?raw";
 import measuredJson from "../data/measured-entries.json?raw";
@@ -70,7 +68,9 @@ const $ = <T extends HTMLElement>(id: string): T => {
 };
 
 const snapshots = strategySnapshots;
-const gapSnaps = [gapsKnownJson, gapsSelectJson].map((t) => parseSnapshot(t, "gaps"));
+// The build lists the gap snapshots of the folder, in the order of their names. So a new file needs no change here.
+const gapTexts = import.meta.glob<string>("../data/gaps-*.json", { query: "?raw", import: "default", eager: true });
+const gapSnaps = Object.values(gapTexts).map((t) => parseSnapshot(t, "gaps"));
 const cover = parseSnapshot(coverageJson, "coverage");
 const measuredEntries = parseSnapshot(measuredJson, "measured");
 

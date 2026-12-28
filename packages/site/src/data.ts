@@ -1020,6 +1020,15 @@ export function newsByDate(releases: readonly Release[], news: readonly NewsEntr
  */
 export const STRATEGY_CORPORA = ["pack-select-v2", "pack-select-v1", "pack-screen-v1", "pack-free-v1", "pack-classes-free-v1"] as const;
 
+/** The name of a gap snapshot in `data/`: `gaps-<corpus>.json` */
+const GAP_FILE = /^gaps-(.+)\.json$/;
+
+/** This function gives the corpus of a gap snapshot from the name of its file, or undefined for another file. */
+export const gapCorpusOf = (file: string): string | undefined => GAP_FILE.exec(file)?.[1];
+
+/** This function gives the gap snapshots of a folder, in the order of their names. So a new file needs no change of the code. */
+export const gapFilesOf = (names: readonly string[]): string[] => names.filter((name) => gapCorpusOf(name) !== undefined).sort();
+
 /** The names and the notes of the gap measures */
 export const GAP_LABELS: Record<GapSnapshot["measure"], { label: string; note: string }> = {
   "pack.gap": {

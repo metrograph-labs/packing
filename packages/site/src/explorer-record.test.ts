@@ -18,7 +18,7 @@ it("gives the page the ids of the strategies in the order of their rank", () => 
   const watched: string[] = [];
   const context = { addWatchFile: (f: string): void => void watched.push(f) };
   const { code } = load.call(context, resolveId(RANK_MODULE)!)!;
-  const ids = JSON.parse(code.replace(/^export default /, "").replace(/;$/, "")) as string[];
+  const ids = JSON.parse(/^export default (.+);$/m.exec(code)![1]!) as string[];
   expect(ids).toEqual(rankRecord(coverageRecord()).map((s) => s.id));
   expect(ids).toHaveLength(29);
   expect(watched).toEqual([RECORD_FILE]);
