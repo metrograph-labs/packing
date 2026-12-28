@@ -75,8 +75,12 @@ A page view fails on each of these conditions:
 - A horizontal scroll at the phone width: `scrollWidth` is more than `innerWidth + 1`.
 - A later part of the page that does not load in 15 seconds after a scroll to it.
 - A first picture that is different from the picture of the live run, or a live run that does not come.
+- A part of the home page, the compare page or the explorer with no text while the scripts of the page load.
+- A demo that does not tell that a packer loads, or a packer family that draws no picture at its first start.
 
 A failed request to a different origin is a warning, not a failure. The fonts come from a different origin. The script does not follow the links to `status/` and `releases/`.
+
+The last two conditions are in `scripts/wait-check.ts`. It holds each script of the page, so the page is as a person sees it on a slow line.
 
 The script writes a full-page screenshot of each page view, `report.json` and `summary.md` to `render-out/`. In CI, the artifact `site-render` holds this folder. The job summary shows the table of `summary.md`.
 

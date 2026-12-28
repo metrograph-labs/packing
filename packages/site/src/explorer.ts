@@ -48,6 +48,7 @@ host.addEventListener("change", keep, true);
 async function goLive(): Promise<void> {
   const start = performance.now();
   host.dataset["explorer"] = "loading";
+  $("explorer-views").textContent = "The other views of the record load now.";
   try {
     const { mountLive } = await import("./explorer-live.ts");
     await mountLive(host, $("explorer-views"), choices);

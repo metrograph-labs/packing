@@ -607,6 +607,8 @@ interface Panel {
 }
 
 const stagesEl = $("stages");
+// The page has a text here until the demo loads
+stagesEl.replaceChildren();
 const panels: Panel[] = [0, 1].map((i) => {
   const root = document.createElement("article");
   root.className = "stage";
@@ -1152,7 +1154,7 @@ function drawRun(panel: Panel, run: Run, base?: Run): void {
 
 /**
  * This function draws the page. A packer that did not load yet starts its load here, and the page draws again at the end of the load.
- * The old pictures stay in that time. The start of the demo has no old picture, so it shows the saved run.
+ * The old pictures stay in that time, and the status of each panel tells it. The start of the demo has no old picture, so it shows the saved run.
  */
 function render(): void {
   const active = state.compare ? panels : panels.slice(0, 1);
@@ -1176,6 +1178,10 @@ function render(): void {
     stagesEl.dataset["packers"] = "loading";
     const first = panels[0]!;
     if (first.run === undefined && inputText() === START_TEXT) drawRun(first, SAVED_RUN);
+    else {
+      stagesEl.setAttribute("aria-busy", "true");
+      for (const panel of active) panel.status.textContent = panel.run === undefined ? "The packer loads." : "The packer loads. The picture is from before your change.";
+    }
     Promise.all(needs.map((need) => packers.load(need))).then(
       () => {
         if (wait === waits) render();
@@ -1183,12 +1189,14 @@ function render(): void {
       () => {
         if (wait !== waits) return;
         stagesEl.dataset["packers"] = "failed";
+        stagesEl.removeAttribute("aria-busy");
         for (const panel of active) panel.status.textContent = "The packer did not load. Change a setting to try one more time.";
       },
     );
     return;
   }
   stagesEl.dataset["packers"] = "ready";
+  stagesEl.removeAttribute("aria-busy");
   let base: Run | undefined;
   for (const [i, panel] of active.entries()) {
     const run = runPacking(engines[i]!, state.items, state.width, state.settings[i]!, undefined, state.target, 0, state.scene);

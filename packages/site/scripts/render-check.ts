@@ -6,6 +6,7 @@
 // site's own origin, a missing or empty `main`, a horizontal scroll at the phone width, and a part that does not load.
 // The report has the start of each page too: its files and bytes before the first action, and the time to its first picture (`start-loads.ts`).
 // A page that starts with a saved picture (`start-picture.ts`) also fails when the live run gives a different picture.
+// A part that waits for a script must tell it, and each packer family must pack at its first start (`wait-check.ts`).
 // The check scrolls through the page first, so each part with a later load (`src/deferred.ts`) is in the screenshot.
 // A request to another origin (the fonts) is not a failure. The report shows it as a warning.
 //
@@ -21,6 +22,7 @@ import type { Browser, Page as PlaywrightPage } from "playwright";
 import { pictureDifference, readLivePicture, readSavedPicture, SAVED_PICTURES, watchSavedPicture } from "./start-picture.ts";
 import { findPages, serve, siteBase, type Page } from "./serve.ts";
 import { FIRST_PICTURES, gzipBytes, openStart, PICTURE_LOADS, readPictureTime } from "./start-loads.ts";
+import { checkWaits } from "./wait-check.ts";
 
 interface View {
   readonly name: string;
@@ -216,6 +218,8 @@ async function checkView(
   } finally {
     await context.close();
   }
+  // The waits do not depend on the colors, so one check for each width is sufficient
+  if (view.colorScheme === "light") failures.push(...(await checkWaits(browser, page.file, url, { width: view.width, height: view.height })));
   return { page: page.file, url, view, checks, failures, warnings, screenshot, startFiles };
 }
 
