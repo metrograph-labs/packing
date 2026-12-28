@@ -3012,6 +3012,7 @@ The headline of `coverage.json` is the corpus `pack-classes-v1`. The command `sn
 - The chart shows the line of a second corpus with dashes, and the note under the chart names its corpus.
 - The measure `coverage-shown` reads only the lines of the headline corpus.
 - A step in `site-data.yml` starts the command.
+- One run gives a dot, and the second run with the same corpus, method and family set draws the line. `measured-rows.test.ts` of the site shows both on 20 inputs.
 
 #### The first CI run
 
