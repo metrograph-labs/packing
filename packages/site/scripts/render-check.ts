@@ -313,12 +313,16 @@ async function main(): Promise<number> {
       }
       const files = [...new Set(results.filter((r) => r.page === page.file).flatMap((r) => r.startFiles))].toSorted();
       const picture = FIRST_PICTURES[page.file];
-      const start: PageStart = {
-        page: page.file,
-        files,
-        bytes: gzipBytes(dist, files),
-        ...(picture === undefined ? {} : { pictureMs: await readPictureTime(browser, url, picture, false), pictureSlowMs: await readPictureTime(browser, url, picture, true) }),
-      };
+      let times: Pick<PageStart, "pictureMs" | "pictureSlowMs"> = {};
+      try {
+        if (picture !== undefined) times = { pictureMs: await readPictureTime(browser, url, picture, false), pictureSlowMs: await readPictureTime(browser, url, picture, true) };
+      } catch (error) {
+        // One page with no first picture does not stop the check of the later pages, and the report has the failure
+        const failure = `the page has no first picture: ${error instanceof Error ? error.message : String(error)}`;
+        results.at(-1)?.failures.push(failure);
+        console.log(`FAIL ${page.file} first picture\n  - ${failure}`);
+      }
+      const start: PageStart = { page: page.file, files, bytes: gzipBytes(dist, files), ...times };
       starts.push(start);
       console.log(`start ${JSON.stringify({ ...start, files: files.map((file) => [file, gzipBytes(dist, [file])]) })}`);
     }

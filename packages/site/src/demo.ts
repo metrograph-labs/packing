@@ -1177,16 +1177,22 @@ function render(): void {
   if (engines.length < needs.length) {
     stagesEl.dataset["packers"] = "loading";
     const first = panels[0]!;
-    if (first.run === undefined && inputText() === START_TEXT) drawRun(first, SAVED_RUN);
-    else {
-      stagesEl.setAttribute("aria-busy", "true");
-      for (const panel of active) panel.status.textContent = panel.run === undefined ? "The packer loads." : "The packer loads. The picture is from before your change.";
+    // The saved run is the picture of the start settings, so it is not from before a change. The page can draw two times before the load ends.
+    // It is only for the first panel, so a second panel that is open at the start tells its wait.
+    const saved = (first.run === undefined || first.run === SAVED_RUN) && inputText() === START_TEXT;
+    if (saved) {
+      drawRun(first, SAVED_RUN);
+      stagesEl.removeAttribute("aria-busy");
+    } else stagesEl.setAttribute("aria-busy", "true");
+    for (const panel of active) {
+      if (!saved || panel !== first) panel.status.textContent = panel.run === undefined ? "The packer loads." : "The packer loads. The picture is from before your change.";
     }
     Promise.all(needs.map((need) => packers.load(need))).then(
       () => {
         if (wait === waits) render();
       },
-      () => {
+      (error: unknown) => {
+        reportError(error);
         if (wait !== waits) return;
         stagesEl.dataset["packers"] = "failed";
         stagesEl.removeAttribute("aria-busy");

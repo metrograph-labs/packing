@@ -2,7 +2,7 @@
 //
 // It holds each script of a page, so the page is as a person sees it on a slow line. A part that waits must have a text.
 // On the home page it then starts one strategy of each packer family, and each family must load and pack at its first start.
-import type { Browser, Page as PlaywrightPage } from "playwright";
+import type { Browser, Page as PlaywrightPage, Route } from "playwright";
 import { EVERY_PACKER, PACKER_FAMILIES, packerLoadOf } from "../src/pack-engine.ts";
 
 /** The parts of each page that a script fills after the first paint. Each one must have a text while the scripts load. */
@@ -60,6 +60,10 @@ async function emptyParts(tab: PlaywrightPage, parts: readonly string[]): Promis
 /** This function waits until the demo has the packers of its settings. */
 const demoReady = (tab: PlaywrightPage): Promise<unknown> => tab.waitForSelector('#stages[data-packers="ready"]', { timeout: STEP_LIMIT_MS });
 
+/** This function gives the status of each open panel of the demo. A panel with no status has an empty text. */
+const panelStates = (tab: PlaywrightPage): Promise<string[]> =>
+  tab.locator("#stages .stage:not([hidden])").evaluateAll((els) => els.map((el) => el.querySelector(".status")?.textContent ?? ""));
+
 /** This function changes the strategy and opens the second panel while a packer waits. Each panel must tell the wait, and it must stop telling it after the load. */
 async function packerWait(tab: PlaywrightPage, gate: ScriptGate): Promise<string[]> {
   await demoReady(tab);
@@ -67,14 +71,43 @@ async function packerWait(tab: PlaywrightPage, gate: ScriptGate): Promise<string
   await tab.locator("#stages select.strategy").first().selectOption("skyline");
   await tab.locator("#compare").check();
   const busy = await tab.locator("#stages").getAttribute("aria-busy");
-  const states = await textsOf(tab, "#stages .stage:not([hidden]) .status");
+  const states = await panelStates(tab);
   gate.open();
   await demoReady(tab);
-  const after = await textsOf(tab, "#stages .stage:not([hidden]) .status");
+  const after = await panelStates(tab);
   return [
     ...(busy === "true" && states.length === 2 && states.every((text) => text.startsWith("The packer loads.")) ? [] : [`the demo does not tell that a packer loads: ${JSON.stringify(states)}`]),
     ...(after.some((text) => text.includes("The packer loads.")) || (await tab.locator("#stages").getAttribute("aria-busy")) !== null ? ["the demo still tells that a packer loads after its load"] : []),
   ];
+}
+
+/** The chunks of the packer families in the build. */
+const FAMILY_CHUNK = new RegExp(`/(?:${Object.keys(PACKER_FAMILIES).join("|")})-[^/]+\\.js$`);
+
+/** This function opens the page with its second panel while the packers wait. The first panel has the saved picture of its settings, so it tells no wait. The second one must tell it. */
+async function secondPanelStart(tab: PlaywrightPage, url: string): Promise<string[]> {
+  let open = (): void => undefined;
+  const gate = new Promise<void>((done) => (open = done));
+  const hold = async (route: Route): Promise<void> => {
+    await gate;
+    await route.continue().catch(() => undefined);
+  };
+  await tab.goto("about:blank");
+  await tab.route(FAMILY_CHUNK, hold);
+  try {
+    await tab.goto(`${url}#c=1`, { waitUntil: "commit" });
+    await tab.waitForSelector('#stages[data-packers="loading"]', { timeout: STEP_LIMIT_MS });
+    const states = await panelStates(tab);
+    const busy = await tab.locator("#stages").getAttribute("aria-busy");
+    return [
+      ...(states.length === 2 && states[1]!.startsWith("The packer loads.") ? [] : [`the second panel does not tell at the start that its packer loads: ${JSON.stringify(states)}`]),
+      ...(busy === null && !states[0]!.includes("The packer loads.") ? [] : [`the first panel tells a wait at the start, but its picture is of its settings: ${JSON.stringify(states)}`]),
+    ];
+  } finally {
+    open();
+    await demoReady(tab);
+    await tab.unroute(FAMILY_CHUNK, hold);
+  }
 }
 
 /**
@@ -125,7 +158,7 @@ export async function checkWaits(browser: Browser, file: string, url: string, vi
     await tab.waitForSelector("footer");
     const failures = await emptyParts(tab, parts);
     gate.open();
-    if (file === "index.html") failures.push(...(await packerWait(tab, gate)), ...(await firstStarts(tab, url)));
+    if (file === "index.html") failures.push(...(await packerWait(tab, gate)), ...(await secondPanelStart(tab, url)), ...(await firstStarts(tab, url)));
     return failures;
   } catch (error) {
     return [`the wait check failed: ${error instanceof Error ? error.message : String(error)}`];
