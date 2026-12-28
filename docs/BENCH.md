@@ -2095,7 +2095,7 @@ The option `--write` puts the two tables of a run between the marks of this sect
 node bench/scaling.ts --records <records.jsonl> --run <id> --out <dir> --write ../../docs/BENCH.md
 ```
 
-The errors come from the `run.json` beside the records. Without that file, the report tells that it does not know them.
+The errors come from the `run.json` beside the records. Without that file, the report tells that it does not know them. The option refuses a run without the time or the memory of the ladder.
 
 The step for `bench.yml` is in `notes/bench-scaling-step.patch`, because a change of a workflow has its own review. Until then, start the script on the artifact of the run.
 

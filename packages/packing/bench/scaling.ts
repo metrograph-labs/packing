@@ -328,6 +328,12 @@ function errorsBeside(records: string): readonly BenchError[] | undefined {
   return existsSync(file) ? (JSON.parse(readFileSync(file, "utf8")) as Pick<BenchRun, "errors">).errors : undefined;
 }
 
+/** This function gives the tables of `--write`. A run without the time or the memory of the ladder gives an `Error`, so it does not replace good tables. */
+export function tablesOf(reports: readonly ScalingReport[]): string {
+  if (reports.length < 2 || reports.some((r) => r.fits.length === 0)) throw new Error("The document takes only a run on the ladder with the time and the memory of its entries.");
+  return reports.map(scalingMarkdown).join("\n");
+}
+
 /** This function gives the reports of the source that the arguments name. */
 export function reportsOf(argv: readonly string[]): ScalingReport[] {
   const run = optionOf(argv, "--run");
@@ -355,6 +361,6 @@ if (process.argv[1]?.endsWith("scaling.ts") === true) {
   writeFileSync(join(out, "scaling.json"), `${JSON.stringify(reports, null, 2)}\n`);
   writeFileSync(join(out, "scaling.md"), reports.map(scalingMarkdown).join("\n"));
   const doc = optionOf(argv, "--write");
-  if (doc !== undefined) writeFileSync(doc, withTables(readFileSync(doc, "utf8"), reports.map(scalingMarkdown).join("\n")));
+  if (doc !== undefined) writeFileSync(doc, withTables(readFileSync(doc, "utf8"), tablesOf(reports)));
   console.log(`${join(out, "scaling.md")}: ${reports.map((r) => `${r.fits.length} arms`).join(", ")}`);
 }

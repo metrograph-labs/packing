@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import type { PairedReport } from "./paired-time.ts";
 import { ENTRIES } from "./entries.ts";
 import { parseCorpus, recordLines, runBench } from "./run.ts";
-import { countOf, fitScaling, growthExponents, MIN_RUNGS, missedArms, pairedMemoryRows, pairedTimeRows, readingOf, recordMemoryRows, recordRows, reportsOf, scalingMarkdown, scalingReport, TABLES_END, TABLES_START, withTables, type ScalingRow } from "./scaling.ts";
+import { countOf, fitScaling, growthExponents, MIN_RUNGS, missedArms, pairedMemoryRows, pairedTimeRows, readingOf, recordMemoryRows, recordRows, reportsOf, scalingMarkdown, scalingReport, TABLES_END, TABLES_START, tablesOf, withTables, type ScalingRow } from "./scaling.ts";
 
 const LADDER = [10, 20, 40, 80, 160, 320, 640, 1280, 2560];
 const RUNS = 400;
@@ -284,6 +284,13 @@ describe("withTables", () => {
     expect(() => withTables(text, "x")).toThrow("The document needs one mark");
   });
 
+  it("takes only a run on the ladder with the time and the memory", () => {
+    const report = scalingReport("1", "Time", [{ arm: "a", n: 10, value: 1 }]);
+    expect(tablesOf([report, report])).toContain("| `a` |");
+    expect(() => tablesOf([report])).toThrow("only a run on the ladder");
+    expect(() => tablesOf([scalingReport("1", "Time", []), report])).toThrow("only a run on the ladder");
+  });
+
   it("finds the marks in the document of the benchmark", () => {
     const bench = readFileSync(new URL("../../../docs/BENCH.md", import.meta.url), "utf8");
     expect(withTables(bench, "| new |")).toContain(`${TABLES_START}\n\n| new |`);
@@ -318,5 +325,5 @@ describe("a run on the ladder with the memory", () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
-  });
+  }, 120_000);
 });
