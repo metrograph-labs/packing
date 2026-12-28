@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { siteCorporaLines } from "./site-corpora.ts";
+import { SITE_STEPS, siteCorporaLines } from "./site-corpora.ts";
 
 const workflow = (name: string): string => readFileSync(new URL(`../../../.github/workflows/${name}`, import.meta.url), "utf8");
 const rerun = workflow("site-rerun.yml");
@@ -35,12 +35,16 @@ describe("the weekly rerun of the corpora of the site", () => {
     expect([...jobs.map((job) => value(job, "corpus")!), "pack-classes-v1"].sort()).toEqual([...siteCorporaLines(["list"])].sort());
   });
 
-  it("names the corpora of the registry in site-data.yml", () => {
-    const body = siteData.slice(siteData.indexOf('case "$corpus" in'), siteData.indexOf("esac"));
-    const cases = [...body.matchAll(/^ +((?:pack-[a-z0-9-]+)(?: \| pack-[a-z0-9-]+)*)\)$/gm)].flatMap((m) => m[1]!.split(" | "));
-    expect(cases.sort()).toEqual([...siteCorporaLines(["list"])].sort());
-    const listed = /^ +SITE_CORPORA: (.+)$/m.exec(siteData)?.[1]?.split(" ");
-    expect(listed?.sort()).toEqual([...cases].sort());
+  it("names no corpus in site-data.yml, which reads the corpora and their steps from the registry", () => {
+    expect(siteData.match(/\bpack-[a-z0-9-]*-v[0-9]+\b/g)).toBeNull();
+    expect(siteData).toContain('corpora="$(node --no-warnings packages/packing/bench/site-corpora.ts list)"');
+    expect(siteData).toContain('steps="$(node --no-warnings bench/site-corpora.ts steps "$corpus")"');
+  });
+
+  it("has a case in site-data.yml for each step of the registry", () => {
+    const body = siteData.slice(siteData.indexOf('case "$kind" in'), siteData.indexOf("esac"));
+    const cases = [...body.matchAll(/^ +([a-z-]+(?: \| [a-z-]+)*)\)$/gm)].flatMap((m) => m[1]!.split(" | "));
+    expect(cases.sort()).toEqual([...new Set(SITE_STEPS.map((step) => step.split(" ")[0]!))].sort());
   });
 
   it("packs one corpus at a time, and a failed corpus does not stop the next one", () => {

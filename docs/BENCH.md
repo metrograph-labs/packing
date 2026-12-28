@@ -282,7 +282,7 @@ The budgets are a committed record. Thus the size goes only down by default:
 
 ## The page weight gate
 
-`bench/page-weight.ts` weighs each page of the built site. Each page is below its limits. The steps for `site-check.yml` are in `notes/site-workflows.patch`. A maintainer starts `git apply notes/site-workflows.patch`, removes the patch file and commits the two changes together. The measure is the gzip bytes at level 9 of each file.
+`bench/page-weight.ts` weighs each page of the built site. Each page is below its limits. `site-check.yml` starts the gate on each change of the site. The measure is the gzip bytes at level 9 of each file.
 
 - The first load is the HTML of the page, and each script and style that it imports at once. The gate reads it from the Vite manifest of the build.
 - The full load is each file that a person loads before the first action. It adds the chunks and the records that the page loads by itself.
@@ -542,7 +542,7 @@ Each gate with a limit writes the result of each case as a record `gate-run/1` o
 - The folder of the records is the variable `GATE_RECORD_DIR`. The shared action `gate-record` sets it and uploads the folder. With no folder, a gate writes no record.
 - A flip test starts the real command of a gate. `gate-flip.ts` removes the variable from its children, so an injected fault does not take the place of the real record.
 - Each workflow of a gate in this table has the two steps of `gate-record`, except the workflow of the page weight gate.
-- The steps of the page weight gate are in `notes/site-workflows.patch`, with their two `gate-record` steps. They start in CI when a maintainer applies the patch.
+- The page weight gate has its steps in `site-check.yml`, with two `gate-record` steps.
 
 ## The width of `skyline`
 
@@ -2392,7 +2392,7 @@ The file `bench/site-corpora.json` is the registry of the corpora of the site. E
 - A corpus with no step has only its row in the count of the entries.
 - `bench/site-corpora.ts list` prints the corpora, and `list --with <step>` prints the corpora of one step. `steps <corpus>` prints the steps, and it fails on a corpus with no row.
 - For a new corpus of the site, add its manifest to `bench/corpora` and its row to the registry. Then add its weekly job to `site-rerun.yml`. A test fails while the registry and the weekly jobs differ.
-- `site-data.yml` still names each corpus by hand, and a test compares its two lists with the registry. The patch `notes/site-workflows.patch` makes the workflow read the registry, and it replaces that test. After the patch, a new corpus needs no change in `site-data.yml`.
+- `site-data.yml` reads the registry, so a new corpus needs no change in the workflow. A test holds this.
 
 - A point of the coverage trend has its corpus, its list of strategies and its method. The method is the timed runs, the warm-up runs and the wall budget. A line of the trend joins only points with one corpus and one method.
 - A newly measured entry does not restart a line. The snapshot also fits the records of the run over each earlier list with the same method. That share continues the line of the list. The page states the count, for example `54 common of 55`, and the new entry starts its own line.
