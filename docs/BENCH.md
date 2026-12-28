@@ -123,6 +123,8 @@ An entry is a strategy of the registry with some options. `packages/packing/benc
 - The word `free-forms` names each one. This command packs them with a baseline: `--corpus pack-free-v1 --strategies rows,free-forms`.
 - The prediction `p-2026-12-22-free-forms` is for that run. No run has measured them yet.
 - The weekly job `free` of `site-rerun.yml` packs the words `free-forms` and `rank-forms` too. Thus the results page has a row for each composition, under its own name.
+- `measured-rows.test.ts` of the site walks this path on one input of each container shape. Each composition gets a row there, with its measures or with the reason of each refusal.
+- After the run, `bench/prediction-result.ts` writes the result on the line of the prediction ("The result of a prediction").
 
 This table names each refusal before the first run. The counts come from one pack of each of the 360 inputs with 10 items.
 
@@ -1271,6 +1273,9 @@ The file `packages/packing/bench/predictions.jsonl` keeps the predictions of thi
 | `cell` | Only for `pack.coverage`: `{ "containerShape": "circle" }` uses the coverage of one container shape. |
 | `expected`, `op` | The expected value and the comparison. Without `op`, a measure where lower is better gets `<=`, and the others get `>=`. |
 | `reason` | The reason for the prediction. |
+| `result` | The result of the run that tested the prediction: `run`, `date`, `commit`, `measured`, `records`, `missed` and `met`. A script writes it after the run. |
+
+The script that writes the field `result` is in [The result of a prediction](#the-result-of-a-prediction).
 
 Without `input`, the summary compares the median of the measure over the records with the expected value.
 
@@ -1279,6 +1284,23 @@ The measure `pack.coverage` does not come from the records. It comes from the fi
 ```json
 { "schema": "layout-prediction/1", "id": "p-2026-10-28-circle", "strategy": "skyline", "measure": "pack.coverage", "cell": { "containerShape": "circle" }, "expected": 1, "reason": "The container layer packs each circle container." }
 ```
+
+### The result of a prediction
+
+`bench/prediction-result.ts` reads the folder of a finished run, and writes the field `result` on each line of the prediction. It does not change another line.
+
+```sh
+node bench/prediction-result.ts <run folder> --run <id> --date YYYY-MM-DD [--id <prediction>] [--predictions <file>] [--replace]
+```
+
+- The folder is the artifact `bench-<corpus>` of the run, with `run.json` and `records.jsonl`.
+- The default of `--id` is the prediction that the run names. A weekly run can also test another prediction of the same corpus. Then give its id.
+- `met` comes from the comparison of the summary (`checkPrediction`).
+- `records` is the count of the measured pairs, and `missed` is the count of the pairs with no value. The measured value does not hold a missed pair.
+- A prediction with no `set` gets a result only from a run that names it.
+- An id can be on many lines, one for each measure or strategy. Each line gets its own result.
+- The script stops when the run packed another corpus, or when the run has no value of the measure. Then it writes nothing.
+- A line that has the result of another run stays as it is. With `--replace`, the script writes the new result.
 
 ## The artifacts
 

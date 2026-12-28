@@ -3,7 +3,7 @@
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { ENTRIES } from "@mark1russell7/packing/bench/entries";
+import { ENTRIES, FREE_FORM_ENTRIES } from "@mark1russell7/packing/bench/entries";
 import { parseCorpus, recordLines, runBench, strategyIds, type BenchCorpus } from "@mark1russell7/packing/bench/run";
 import { snapshotMain } from "@mark1russell7/packing/bench/snapshot";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -105,4 +105,52 @@ describe("the entries of masonry, treemap and columns", () => {
     expect(new Set(two)).toEqual(new Set([2]));
     expect(trendNote(second.trend)).toMatch(new RegExp(`<code>${CORPUS}</code> on ${strategies.length} strategies [^:]*: 2026-12-23,.*2026-12-30`));
   }, PACK_LIMIT);
+});
+
+describe("the compositions of the free forms", () => {
+  const CORPUS_FREE = "pack-free-v1";
+  const baseOf = new Map(FREE_FORM_ENTRIES.map((e) => [e.id, e.base!]));
+  // One input of each container shape that the corpus has, with the fewest boxes
+  const byShape = new Map<string, BenchCorpus["specs"][number]>();
+  for (const spec of specsOf(CORPUS_FREE)) {
+    const shape = String(spec.params?.["containerShape"] ?? "rectangle");
+    const smallest = byShape.get(shape);
+    if (smallest === undefined || Number(spec.params?.["count"]) < Number(smallest.params?.["count"])) byShape.set(shape, { ...spec, seeds: spec.seeds.slice(0, 1) });
+  }
+  let rows: StrategySnapshot;
+
+  beforeAll(async () => {
+    const strategies = ["rows", ...new Set([...baseOf].flat())];
+    rows = await pageRows(runFolder("free-forms", CORPUS_FREE, [...byShape.values()], strategies), 51_309_773_062);
+  }, PACK_LIMIT);
+
+  it("are in the weekly run", () => {
+    const strategies = strategyIds(weekly(CORPUS_FREE, "strategies"));
+    expect(strategies).toEqual(expect.arrayContaining([...baseOf.keys()]));
+  });
+
+  it("have one row each on the results page, with measures or with the reason of the refusal", () => {
+    const shown = shownRows(rows);
+    for (const id of baseOf.keys()) {
+      const row = shown.get(id);
+      expect(row, id).toBeDefined();
+      expect(row, id).toMatchObject({ records: rows.inputs, hardBreaks: 0 });
+      // Each input without an output has its reason
+      expect((row!.reasons ?? []).reduce((sum, r) => sum + r.count, 0), id).toBe(row!.skipped);
+      for (const r of row!.reasons ?? []) expect(r.reason, id).toMatch(/^(?:unsupported \w+: \w+|refused: .+)$/);
+    }
+  });
+
+  it("have a name apart from their base, and each base has its own row", () => {
+    const shown = shownRows(rows);
+    for (const [id, base] of baseOf) {
+      expect(id).toBe(`aspect-fit-${base}`);
+      expect(shown.get(base), base).toBeDefined();
+      expect(shown.get(base)).not.toBe(shown.get(id));
+    }
+    // A composition takes a free size that its base refuses
+    const free = "aspect-fit-overlap-min-skyline-k8192";
+    expect(shown.get(free)!.skipped).toBe(0);
+    expect(shown.get(baseOf.get(free)!)!.skipped).toBe(rows.inputs);
+  });
 });

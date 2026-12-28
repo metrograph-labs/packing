@@ -294,6 +294,25 @@ export interface BenchPrediction {
   /** The cell of the measure `pack.coverage`. Without it, the prediction uses the coverage over all the inputs. */
   cell?: { containerShape?: string };
   reason?: string;
+  /** The result of the run that tested the prediction. `bench/prediction-result.ts` writes it. */
+  result?: PredictionResult;
+}
+
+/** The result of a prediction: the run, the measured value and the comparison with the expected value. */
+export interface PredictionResult {
+  /** The id of the CI run. */
+  run: number;
+  /** The date of the run, as `YYYY-MM-DD`. */
+  date: string;
+  /** The commit of the run. */
+  commit?: string;
+  measured: number;
+  /** The count of the measured records that gave the value. */
+  records: number;
+  /** The count of the pairs with no measured value: a refusal, a pair over its budget, or an error. The value does not hold them. */
+  missed: number;
+  /** The value `true` tells that the measured value keeps the prediction. */
+  met: boolean;
 }
 
 /** The options of `runBench`. */
