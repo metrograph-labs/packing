@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { siteCorporaLines } from "./site-corpora.ts";
 
 const workflow = (name: string): string => readFileSync(new URL(`../../../.github/workflows/${name}`, import.meta.url), "utf8");
 const rerun = workflow("site-rerun.yml");
@@ -30,10 +31,14 @@ describe("the weekly rerun of the corpora of the site", () => {
     for (const job of jobs) expect(value(job, "corpus")).toMatch(/^pack-[a-z0-9-]+$/);
   });
 
-  it("packs the same corpora as the files of site-data.yml, with the weekly coverage run as the eighth", () => {
+  it("packs the corpora of the registry, with the weekly coverage run as the eighth", () => {
+    expect([...jobs.map((job) => value(job, "corpus")!), "pack-classes-v1"].sort()).toEqual([...siteCorporaLines(["list"])].sort());
+  });
+
+  it("names the corpora of the registry in site-data.yml", () => {
     const body = siteData.slice(siteData.indexOf('case "$corpus" in'), siteData.indexOf("esac"));
     const cases = [...body.matchAll(/^ +((?:pack-[a-z0-9-]+)(?: \| pack-[a-z0-9-]+)*)\)$/gm)].flatMap((m) => m[1]!.split(" | "));
-    expect(cases.sort()).toEqual([...jobs.map((job) => value(job, "corpus")!), "pack-classes-v1"].sort());
+    expect(cases.sort()).toEqual([...siteCorporaLines(["list"])].sort());
     const listed = /^ +SITE_CORPORA: (.+)$/m.exec(siteData)?.[1]?.split(" ");
     expect(listed?.sort()).toEqual([...cases].sort());
   });
