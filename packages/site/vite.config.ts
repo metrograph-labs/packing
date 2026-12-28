@@ -13,9 +13,9 @@ import { markdownHtml } from "./scripts/markdown-html.ts";
 import { solvedRegions } from "./scripts/solved-regions.ts";
 import { strategyCards, verdictCorpora } from "./scripts/strategy-cards.ts";
 import { regionsOf, stateCounts } from "./src/atlas-model.ts";
-import { entryShares, LEFT_OUT_WORDS, parseSnapshot, parseSolvedRule, parseVariants, stopsEarly, UNDER_HALF } from "./src/data.ts";
+import { entryShares, gapFilesOf, LEFT_OUT_WORDS, parseSnapshot, parseSolvedRule, parseVariants, stopsEarly, UNDER_HALF } from "./src/data.ts";
 import { emittedCells, fullEntries, kpiInput, skipCounts, trendLines, type LawCell, type SegmentedPoint, type SkipSummary, type SpaceFacts } from "./src/kpi.ts";
-import { GAP_FILES, siteDataStamps } from "./src/stamps.ts";
+import { siteDataStamps } from "./src/stamps.ts";
 import { STRATEGY_FACTS } from "./src/strategy-facts.ts";
 
 // The Pages workflow sets SITE_BASE to "/packing". A local build uses the root.
@@ -73,7 +73,8 @@ const spaceFacts = (): SpaceFacts => {
   const fill = latest.measures.find((m) => m.id === "pack.fill")!;
   const response = JSON.parse(text("response-coverage.json")) as { measures: readonly unknown[]; dimensions: readonly unknown[] };
   const rule = parseSolvedRule(text("solved-rule.json"));
-  const states = stateCounts(GAP_FILES.flatMap((name) => regionsOf(parseSnapshot(text(name), "gaps"), rule)));
+  const gapFiles = gapFilesOf(readdirSync(page("./data")));
+  const states = stateCounts(gapFiles.flatMap((name) => regionsOf(parseSnapshot(text(name), "gaps"), rule)));
   return {
     byStage: countOperators(packOperators).byStage,
     grammar: { configs: Number(spaceSize(packSpace, { levels: GRAMMAR_LEVELS }).base), levels: GRAMMAR_LEVELS },
@@ -82,7 +83,7 @@ const spaceFacts = (): SpaceFacts => {
     full: { ...fullEntries(measured.rows), at: `${measured.rows.map((row) => row.date).sort().at(-1)!}T00:00:00Z` },
     model: { records: fill.share, space: fill.strata?.share ?? null, tolerance: fill.tolerance, at: `${latest.date}T00:00:00Z` },
     views: { measures: response.measures.length, dimensions: response.dimensions.length, at: timeOf("response-coverage.json") },
-    regions: { solved: states.solved, read: states.solved + states.holds + states.open, at: commitTime(...GAP_FILES.map((name) => page(`./data/${name}`))) },
+    regions: { solved: states.solved, read: states.solved + states.holds + states.open, at: commitTime(...gapFiles.map((name) => page(`./data/${name}`))) },
   };
 };
 
@@ -136,7 +137,7 @@ const kpiData = () => {
 const fullCommit = (commit: string): string => git("rev-parse", "--verify", "--quiet", `${commit}^{commit}`);
 
 /** The data stamps of the measured pages, from the files of `data/` at the time of the build (`src/stamps.ts`). */
-const dataStamps = () => siteDataStamps((file) => readFileSync(page(`./data/${file}`), "utf8"), fullCommit);
+const dataStamps = () => siteDataStamps(readdirSync(page("./data")), (file) => readFileSync(page(`./data/${file}`), "utf8"), fullCommit);
 
 // The site has seven pages: the live demo, the compare page, the strategy cards, the measured results, the fixed studies, the response explorer and the news. The deploy adds `status/` and `releases/`.
 export default defineConfig({

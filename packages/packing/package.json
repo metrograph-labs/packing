@@ -44,7 +44,9 @@
     "./bench/coverage": "./bench/coverage.ts",
     "./bench/entries": "./bench/entries.ts",
     "./bench/outside-entries": "./bench/outside-entries.ts",
+    "./bench/run": "./bench/run.ts",
     "./bench/scaling": "./bench/scaling.ts",
+    "./bench/snapshot": "./bench/snapshot.ts",
     "./package.json": "./package.json"
   },
   "files": [

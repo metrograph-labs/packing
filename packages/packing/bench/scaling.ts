@@ -4,16 +4,18 @@
 //
 //   node bench/scaling.ts --records <records.jsonl> --run <id> --out <dir>      from the artifact `bench-pack-worst-v1`
 //   node bench/scaling.ts --paired <paired-time.json> --run <id> --out <dir>    from a paired run of mode `fresh`
+//   With `--write <file.md>`, the script also puts its tables between the two marks of that file.
 //
 // The inputs are the rungs of `ladder.count`. Only the count moves there, from 10 to 2560 boxes. Other corpora move other axes too.
 // The fit is the slope of log value on log n. The interval resamples whole rungs, because the rows of one rung share a place in the
 // process and a curve of the data acts on all of them. Thus a curve makes the interval wider, and the reading says "cannot tell".
 
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { ladderRung } from "@mark1russell7/packing";
 import { bootstrapClusters, leastSquares, median, type Interval } from "@mark1russell7/rigor-statistics";
 import type { PairedReport } from "./paired-time.ts";
+import type { BenchError, BenchRun } from "./run.ts";
 import { optionOf } from "./sample-space.ts";
 
 /** The schema of the report. */
@@ -93,6 +95,20 @@ export interface ScalingReport {
   run: string;
   measure: string;
   fits: ScalingFit[];
+  /** The entries with a pair on the ladder that has no measured value. A paired report does not have it. */
+  missed?: MissedArm[];
+  /** The value `false` tells that no `run.json` was beside the records. Then `missed` has no pair with an error. */
+  errorsKnown?: boolean;
+}
+
+/** An entry of a run with a pair on the ladder that has no measured value, because the entry skipped it or gave an error. */
+export interface MissedArm {
+  arm: string;
+  /** The count of the measured pairs on the ladder. An entry with 0 has no fit. */
+  measured: number;
+  /** The count of the pairs with no measured value. */
+  missed: number;
+  reasons: string[];
 }
 
 /** This function gives the box count of an input of `ladder.count`, and `undefined` for each other input. */
@@ -123,6 +139,35 @@ export function recordMemoryRows(text: string): ScalingRow[] {
     if (n !== undefined && record.allocBytes !== undefined) rows.push({ arm: record.strategy, n, value: record.allocBytes });
   }
   return rows;
+}
+
+/**
+ * This function gives each entry of a `records.jsonl` with a pair on the ladder that has no measured value, in order of the names.
+ * A pair with an error has no record, so the `errors` of the `run.json` give these pairs. An entry with no pair on the ladder is in the list too.
+ */
+export function missedArms(text: string, errors: readonly BenchError[] = []): MissedArm[] {
+  const arms = new Map<string, { measured: number; missed: number; reasons: Set<string> }>();
+  const add = (strategy: string, input: string, reason: string | undefined): void => {
+    const own = arms.get(strategy) ?? { measured: 0, missed: 0, reasons: new Set<string>() };
+    arms.set(strategy, own);
+    if (countOf(input) === undefined) return;
+    if (reason === undefined) own.measured++;
+    else {
+      own.missed++;
+      own.reasons.add(reason);
+    }
+  };
+  for (const line of text.split("\n")) {
+    if (line.trim() === "") continue;
+    const record = JSON.parse(line) as { strategy: string; input: string; skipped?: string };
+    add(record.strategy, record.input, record.skipped);
+  }
+  // The report puts each reason in a code span of one line
+  for (const { strategy, input, message } of errors) add(strategy, input, `error: ${message.split("\n")[0]!.replaceAll("`", "'")}`);
+  return [...arms]
+    .filter(([, own]) => own.missed > 0 || own.measured === 0)
+    .map(([arm, { measured, missed, reasons }]) => ({ arm, measured, missed, reasons: reasons.size === 0 ? ["no pair on the ladder"] : [...reasons].toSorted() }))
+    .toSorted((a, b) => (a.arm < b.arm ? -1 : 1));
 }
 
 /** This function gives the time rows of a paired report. The value is the median time of the rounds of an input. */
@@ -253,7 +298,43 @@ export function scalingMarkdown(report: ScalingReport): string {
   for (const f of report.fits) {
     lines.push(`| \`${f.arm}\` | ${f.rows} | ${f.rungs} | ${f.nMin} to ${f.nMax} | ${round(f.exponent?.estimate ?? null)} | ${span(f.exponent)} | ${round(f.low)} | ${span(f.high)} | ${round(f.top)} | ${readingText(f.reading)} |`);
   }
+  const missed = report.missed ?? [];
+  const list = (title: string, arms: readonly MissedArm[], count: (a: MissedArm) => string): void => {
+    if (arms.length > 0) lines.push("", title, "", ...arms.map((a) => `- \`${a.arm}\`${count(a)}: ${a.reasons.map((r) => `\`${r}\``).join(", ")}`));
+  };
+  list("These entries of the run have no measured pair on the ladder:", missed.filter((a) => a.measured === 0), () => "");
+  list("These entries have a row, but some of their pairs have no measured value:", missed.filter((a) => a.measured > 0), (a) => `, ${a.missed} of ${a.measured + a.missed} pairs`);
+  if (report.errorsKnown === false) lines.push("", "No `run.json` was beside the records, so this report does not name the pairs with an error.");
   return `${lines.join("\n")}\n`;
+}
+
+/** The mark before the tables of `--write`. */
+export const TABLES_START = "<!-- scaling tables: start -->";
+
+/** The mark after the tables of `--write`. */
+export const TABLES_END = "<!-- scaling tables: end -->";
+
+/** This function puts tables between the two marks of a document. The other text does not change. A document without one pair of marks gives an `Error`. */
+export function withTables(doc: string, tables: string): string {
+  const parts = doc.split(TABLES_START);
+  const rest = parts[1]?.split(TABLES_END);
+  if (parts.length !== 2 || rest?.length !== 2) throw new Error(`The document needs one mark ${TABLES_START}, and one mark ${TABLES_END} after it.`);
+  return `${parts[0]}${TABLES_START}\n\n${tables.trim()}\n\n${TABLES_END}${rest[1]}`;
+}
+
+/** This function gives the errors of the `run.json` in the folder of a `records.jsonl`, and `undefined` for a folder without that file. */
+function errorsBeside(records: string): readonly BenchError[] | undefined {
+  const file = join(dirname(records), "run.json");
+  return existsSync(file) ? (JSON.parse(readFileSync(file, "utf8")) as Pick<BenchRun, "errors">).errors : undefined;
+}
+
+/**
+ * This function gives the tables of `--write`. A paired report, and a run without the time or the memory of the ladder, give an `Error`.
+ * It does not compare the entries with the tables of the document. Thus a run of some entries gives tables of only these entries.
+ */
+export function tablesOf(reports: readonly ScalingReport[]): string {
+  if (reports.length < 2 || reports[0]!.missed === undefined || reports.some((r) => r.fits.length === 0)) throw new Error("The document takes only a run on the ladder with the time and the memory of its entries.");
+  return reports.map(scalingMarkdown).join("\n");
 }
 
 /** This function gives the reports of the source that the arguments name. */
@@ -265,7 +346,9 @@ export function reportsOf(argv: readonly string[]): ScalingReport[] {
     const text = readFileSync(records, "utf8");
     const memory = recordMemoryRows(text);
     // A run without --heap has no memory, so it gives only the time report
-    return [scalingReport(run, "Time in ms, in order", recordRows(text)), ...(memory.length === 0 ? [] : [scalingReport(run, "Bytes that one pass allocates", memory)])];
+    const errors = errorsBeside(records);
+    const time: ScalingReport = { ...scalingReport(run, "Time in ms, in order", recordRows(text)), missed: missedArms(text, errors), errorsKnown: errors !== undefined };
+    return [time, ...(memory.length === 0 ? [] : [scalingReport(run, "Bytes that one pass allocates", memory)])];
   }
   const paired = optionOf(argv, "--paired");
   if (paired === undefined) throw new Error("The report needs --records <file> or --paired <file>.");
@@ -280,5 +363,7 @@ if (process.argv[1]?.endsWith("scaling.ts") === true) {
   mkdirSync(out, { recursive: true });
   writeFileSync(join(out, "scaling.json"), `${JSON.stringify(reports, null, 2)}\n`);
   writeFileSync(join(out, "scaling.md"), reports.map(scalingMarkdown).join("\n"));
+  const doc = optionOf(argv, "--write");
+  if (doc !== undefined) writeFileSync(doc, withTables(readFileSync(doc, "utf8"), tablesOf(reports)));
   console.log(`${join(out, "scaling.md")}: ${reports.map((r) => `${r.fits.length} arms`).join(", ")}`);
 }

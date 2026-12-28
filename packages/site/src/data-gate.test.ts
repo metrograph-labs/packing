@@ -56,7 +56,7 @@ function faultFields(read: (t: string) => unknown, text: string): string[] {
 describe("the data gate on a folder", () => {
   it("reads each file of main with no fault", () => {
     const read = readDataFiles(main());
-    expect(read.files).toBe(Object.keys(DATA_READERS).length);
+    expect(read.files).toBe(main().size);
     expect(read.faults).toEqual([]);
   });
 
@@ -68,7 +68,7 @@ describe("the data gate on a folder", () => {
     expect(lines[0]).toBe(
       `FAULT ${KNOWN}: strategies[0].cells[0].atMargin is missing: a measured cell of a current measure needs its read at the margin (48 fields of this form)`,
     );
-    expect(lines[1]).toBe(`Served data: ${Object.keys(DATA_READERS).length} files read, 48 faults.`);
+    expect(lines[1]).toBe(`Served data: ${main().size} files read, 48 faults.`);
   });
 
   it("stays green on a clean copy of that file", () => {
@@ -82,6 +82,16 @@ describe("the data gate on a folder", () => {
     expect(readDataFiles(files).faults).toContainEqual({ file: KNOWN, field: "the file", reason: "is missing" });
     expect(readDataFiles(new Map([...main(), ["new.json", "{}"]])).faults).toContainEqual({ file: "new.json", field: "the file", reason: "has no reader, so no page reads it" });
     expect(readDataFiles(new Map([...main(), [KNOWN, "{"]])).faults[0]).toMatchObject({ file: KNOWN, field: "the file" });
+  });
+
+  it("reads a new gap snapshot by its name, and its fault names the file and the command that writes it", () => {
+    const added = "gaps-a-new-corpus.json";
+    const clean = readDataFiles(new Map([...main(), [added, main().get(KNOWN)!]]));
+    expect(clean.faults).toEqual([]);
+    expect(clean.files).toBe(main().size + 1);
+    const lines = gateLines(readDataFiles(new Map([...main(), [added, OLD_KNOWN]])));
+    expect(lines[0]).toContain(`FAULT ${added}: strategies[0].cells[0].atMargin is missing`);
+    expect(lines).toContain(`REPLACE ${added}: gh workflow run site-data.yml -R metrograph-labs/packing --ref main -f runs="a-new-corpus=<id of a finished bench run on main>"`);
   });
 
   it("goes red on a margin that is not the margin of the rule, and on a measure with no margin", () => {

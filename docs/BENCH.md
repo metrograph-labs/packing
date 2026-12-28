@@ -123,6 +123,8 @@ An entry is a strategy of the registry with some options. `packages/packing/benc
 - The word `free-forms` names each one. This command packs them with a baseline: `--corpus pack-free-v1 --strategies rows,free-forms`.
 - The prediction `p-2026-12-22-free-forms` is for that run. No run has measured them yet.
 - The weekly job `free` of `site-rerun.yml` packs the words `free-forms` and `rank-forms` too. Thus the results page has a row for each composition, under its own name.
+- `measured-rows.test.ts` of the site walks this path on one input of each container shape. Each composition gets a row there, with its measures or with the reason of each refusal.
+- After the run, `bench/prediction-result.ts` writes the result on the line of the prediction ("The result of a prediction").
 
 This table names each refusal before the first run. The counts come from one pack of each of the 360 inputs with 10 items.
 
@@ -505,7 +507,7 @@ A gate that has not gone red on a known fault is not known to work. `packages/pa
 | Equality of the runs of `skyline` | A break rule with no breaks of the limit, a break rule with no falling breaks, and a search that takes the last of equal windows. See "The width of `skyline`". |
 | Slope of `skyline` | The search reads each cell of the width again. The output does not change. Each cell of the read must go over its limit. |
 | Output rows | Half a position in each output of a strategy with whole rows, and half a size. The output must name the property. The table does not change. |
-| Data files of the site | The old `gaps-pack-known-v1.json` of the branch `site-data` must fail, name that file and `atMargin`, and print the order of a new field. A file with no reader must fail with its name. A clean copy must pass. |
+| Data files of the site | The old `gaps-pack-known-v1.json` of the branch `site-data` must fail, name that file and `atMargin`, and print the order of a new field. A file with no reader must fail with its name. A clean copy must pass. A new `gaps-<corpus>.json` has a reader from its name. |
 | Tie moves | A move of 100 on each change of a strategy. The output must name the arm. The table does not change. |
 | Time test of the win test | The records have one CPU model and the floor is the usual one. `maxrects-bl` over `maxrects-cp` gives a pass. A copy with a candidate 10 times slower gives a fail, and the only failed part is the time test. |
 
@@ -749,6 +751,18 @@ node bench/halving.ts join --plan <plan.json> --out <dir> <shard dir>...
 - `plan` packs a pilot of 5 configs of each placement option. `runCost` of `@mark1russell7/rigor-bench` gives the minutes of each group from it, and the minutes give the count of the jobs.
 - `run` writes `cells.jsonl` and `shard.json`. `join` writes `screen.json` and `screen.md`. It stops on a missing group, and its exit code is 1 when a config has an error or breaks a hard rule.
 - The mean loss of a finalist is too low, because the same inputs selected the finalist. Measure the finalists with `bench.yml` on another corpus before a claim.
+
+A rung with few inputs can drop the best config. The chance of this depends on the gap of the best config to the others:
+
+- The gap is in standard deviations of the difference of two losses on one input.
+- The figures below are for differences with a normal distribution. `halving.test.ts` draws such losses.
+- With a gap of 1 or more, the best config is a finalist of its group with a chance of 94 % or more. The test holds this on 600 seeded groups.
+- Real losses are not normal, because a refusal has the loss 1. Thus the figures do not give the chance of a real screen.
+- The bound adds the limits of the four drops: the expected count of better configs over the count that the next rung keeps.
+- With a gap of 0.5, the bound is only 21 %. Thus two configs that are near each other need a paired run and not this screen.
+- The gaps of the real configs are not known before the first run.
+
+The rule of the halving moves to `strategy-search`. The patch `notes/halving-from-strategy-search.patch` uses it, and it waits for the release that has `halve`. On 2026-12-28, the tests of `halving.test.ts` passed with the patch and a local build of that change. Start them again with the released version.
 
 The workflow `halving.yml` has the jobs `plan`, `screen` and `join`. A person starts it.
 
@@ -1264,6 +1278,9 @@ The file `packages/packing/bench/predictions.jsonl` keeps the predictions of thi
 | `cell` | Only for `pack.coverage`: `{ "containerShape": "circle" }` uses the coverage of one container shape. |
 | `expected`, `op` | The expected value and the comparison. Without `op`, a measure where lower is better gets `<=`, and the others get `>=`. |
 | `reason` | The reason for the prediction. |
+| `result` | The result of the run that tested the prediction: `run`, `date`, `commit`, `measured`, `records`, `missed` and `met`. A script writes it after the run. |
+
+The script that writes the field `result` is in [The result of a prediction](#the-result-of-a-prediction).
 
 Without `input`, the summary compares the median of the measure over the records with the expected value.
 
@@ -1272,6 +1289,23 @@ The measure `pack.coverage` does not come from the records. It comes from the fi
 ```json
 { "schema": "layout-prediction/1", "id": "p-2026-10-28-circle", "strategy": "skyline", "measure": "pack.coverage", "cell": { "containerShape": "circle" }, "expected": 1, "reason": "The container layer packs each circle container." }
 ```
+
+### The result of a prediction
+
+`bench/prediction-result.ts` reads the folder of a finished run, and writes the field `result` on each line of the prediction. It does not change another line.
+
+```sh
+node bench/prediction-result.ts <run folder> --run <id> --date YYYY-MM-DD [--id <prediction>] [--predictions <file>] [--replace]
+```
+
+- The folder is the artifact `bench-<corpus>` of the run, with `run.json` and `records.jsonl`.
+- The default of `--id` is the prediction that the run names. A weekly run can also test another prediction of the same corpus. Then give its id.
+- `met` comes from the comparison of the summary (`checkPrediction`).
+- `records` is the count of the pairs that gave the value, and `missed` is the count of the pairs without one. The value does not hold a missed pair.
+- A prediction with no `set` gets a result only from a run that names it.
+- An id can be on many lines, one for each measure or strategy. Each line gets its own result, or no line gets one.
+- The script stops when the run packed another corpus, or when the run has no value of the measure. Then it writes nothing.
+- A line that has the result of another run stays as it is. With `--replace`, the script writes the new result.
 
 ## The artifacts
 
@@ -1365,13 +1399,15 @@ The file keeps each point, each model and the error of each fold. It leaves out 
 
 The page `explorer/` draws each measure against each dimension for all strategies, with no choice. The code is in `packages/site/src/views-model.ts`. The lists come from the record, so a new measure or dimension gets its views with no change of the page.
 
+`recordViews` gives the HTML of all the views from the text of the record, and `src/views.ts` puts it into the page. `src/record-views.test.ts` adds a measure and a dimension to a small record and finds each new chart.
+
 - A dimension with an order gives one line for each strategy. A dimension with no order gives one mark for each strategy at each level.
 - A measure with a log scale in its model gets the geometric mean.
 - A win map names the strategy with the best mean at each pair of levels. A strategy without a value on each spec of the cell cannot win it.
 - A win is clear when no other strategy beats the winner on a spec of the cell. The winner also beats each other strategy on one spec or more.
 - The record has 2 specs for each pair of a class and a count. Thus a win there is a description of the record, not a test.
 - A front shows each pair of measures over the means of the strategies.
-- The rank uses tiers: the excess area, then the fill, then the time. The compare page ranks with the same function, `rankByObjective` of `@mark1russell7/layout-contract`.
+- The rank uses tiers: the excess area, then the fill, then the time. The text of the page comes from the objective (`ruleText`), so a new tier changes the text too. The compare page ranks with the same function, `rankByObjective` of `@mark1russell7/layout-contract`.
 - Each objective is a document of the format `layout-objective/1`. `src/objective-model.ts` has the presets, and `RECORD_OBJECTIVE` in `src/record-rank.ts` has the rank of the record.
 - A tier compares losses from 0 to 1. A measure with a range has the same loss in each set. A measure with no range, for example a time, has a loss relative to the set.
 - The fill of the compare page is `pack.shapeFill`. On circles, `pack.fill` reads the boxes and can pass 1, and the contract refuses a value out of its range.
@@ -2058,6 +2094,26 @@ A fit is `curved` when two conditions are true. The interval of the coefficient 
 
 The interval is a little narrow. On 300 made-up sets at each of 4 noise levels, it holds the true exponent in 91 % to 93 % of the sets. A power law gets the reading `curved` in at most 1 % of the sets.
 
+### The tables of the last run
+
+The option `--write` puts the two tables of a run between the marks of this section: the time and the memory of each measured entry. It also names each entry with a pair that has no measured value, with the reason or the error.
+
+```sh
+node bench/scaling.ts --records <records.jsonl> --run <id> --out <dir> --write ../../docs/BENCH.md
+```
+
+The errors come from the `run.json` beside the records. Without that file, the report tells that it does not know them. The option refuses a paired report, and a run without the time or the memory of the ladder.
+
+Give the option only a run of all the entries. A run of some entries gives tables of only these entries.
+
+The step for `bench.yml` is in `notes/bench-scaling-step.patch`, because a change of a workflow has its own review. Until then, start the script on the artifact of the run.
+
+<!-- scaling tables: start -->
+
+No run has the ladder with 5 repeats and the memory yet. The table below comes from an earlier run.
+
+<!-- scaling tables: end -->
+
 ### The first result
 
 The records of run 40789873220 (`bench-pack-worst-v1`, commit `dce931a`, EPYC 7763) give this table. The times are in milliseconds.
@@ -2375,6 +2431,8 @@ The workflow `site-rerun.yml` reruns the other six corpora of the site each Wedn
 ## The solved regions
 
 The explorer page shows each cell of a gap snapshot as a region (roadmap items k109 and k216). The build makes the HTML of the section, so the page loads no snapshot and no parser (`packages/site/scripts/solved-regions.ts`). The results page links to the section. `packages/site/data/solved-rule.json` holds the floor, the margins, the words and the search reads as data. This file is a rule and not a result, so a person edits it and `bench/snapshot.ts` only reads it. The page and this section tell the rule in one wording, and a test compares them.
+
+The build reads each file `gaps-<corpus>.json` of `packages/site/data/` (`gapFilesOf` in `src/data.ts`). So a new gap snapshot gets its regions, its table and its run in the stamp with no change of the code.
 
 - The test reads the share of inputs at or under the margin. The 95 % Wilson lower bound of this share must be 0.90 or more.
 - The bound of all inputs at the margin decides the smallest count. Thus 35 inputs can pass, and a cell with fewer inputs reads `too few inputs`, with the count.
@@ -3017,6 +3075,7 @@ The headline of `coverage.json` is the corpus `pack-classes-v1`. The command `sn
 - The chart shows the line of a second corpus with dashes, and the note under the chart names its corpus.
 - The measure `coverage-shown` reads only the lines of the headline corpus.
 - A step in `site-data.yml` starts the command.
+- One run gives a dot, and the second run with the same corpus, method and family set draws the line. `measured-rows.test.ts` of the site shows both on 20 inputs.
 
 #### The first CI run
 
