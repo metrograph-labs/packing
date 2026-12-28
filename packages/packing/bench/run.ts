@@ -294,6 +294,25 @@ export interface BenchPrediction {
   /** The cell of the measure `pack.coverage`. Without it, the prediction uses the coverage over all the inputs. */
   cell?: { containerShape?: string };
   reason?: string;
+  /** The result of the run that tested the prediction. `bench/prediction-result.ts` writes it. */
+  result?: PredictionResult;
+}
+
+/** The result of a prediction: the run, the measured value and the comparison with the expected value. */
+export interface PredictionResult {
+  /** The id of the CI run. */
+  run: number;
+  /** The date of the run, as `YYYY-MM-DD`. */
+  date: string;
+  /** The commit of the run. */
+  commit?: string;
+  measured: number;
+  /** The count of the pairs that gave the value. */
+  records: number;
+  /** The count of the pairs with no value: a refusal, a pair over its budget, an error, or a record without the measure. */
+  missed: number;
+  /** The value `true` tells that the measured value keeps the prediction. */
+  met: boolean;
 }
 
 /** The options of `runBench`. */
@@ -1181,22 +1200,49 @@ const breaksOf = (r: MeasuredRecord): number => Object.values(r.hard).reduce((su
 /** This function writes a number for a table: at most 3 decimals. */
 const num = (v: number | undefined): string => (v === undefined ? "-" : String(round3(v)));
 
-/** This function gives the median of a measure over records. Skipped records and records without the measure do not count. */
-function medianOrZero(records: readonly BenchRecord[], id: string): number | undefined {
-  const values = records
+/** This function gives the values of a measure over records. Skipped records and records without the measure give no value. */
+const valuesOf = (records: readonly BenchRecord[], id: string): number[] =>
+  records
     .filter(isMeasured)
     .map((r) => (id === "ms" ? r.ms : r.measures[id]))
     .filter((v): v is number => v !== undefined);
+
+/** This function gives the median of a measure over records. Skipped records and records without the measure do not count. */
+function medianOrZero(records: readonly BenchRecord[], id: string): number | undefined {
+  const values = valuesOf(records, id);
   return values.length === 0 ? undefined : median(values);
+}
+
+/** This function gives the count of the inputs that the coverage of a prediction reads, and the count of the measured ones. */
+function coverageCounts(p: BenchPrediction, run: BenchRun | undefined): { inputs: number; measured: number } {
+  const all = Object.entries(run?.coverage ?? {}).filter(([id]) => p.strategy === undefined || id === p.strategy);
+  const shape = p.cell?.containerShape;
+  const counts = all.map(([, c]) => (shape === undefined ? c : c.shapes[shape])).filter((c): c is BenchCount => c !== undefined);
+  return { inputs: counts.reduce((sum, c) => sum + c.inputs, 0), measured: counts.reduce((sum, c) => sum + c.measured, 0) };
 }
 
 /** This function gives the coverage of a prediction from the coverage of a run, or `undefined` when the run has no count for it. */
 function coverageOf(p: BenchPrediction, run: BenchRun | undefined): number | undefined {
-  const all = Object.entries(run?.coverage ?? {}).filter(([id]) => p.strategy === undefined || id === p.strategy);
-  const shape = p.cell?.containerShape;
-  const counts = all.map(([, c]) => (shape === undefined ? c : c.shapes[shape])).filter((c): c is BenchCount => c !== undefined);
-  const inputs = counts.reduce((sum, c) => sum + c.inputs, 0);
-  return inputs === 0 ? undefined : round3(counts.reduce((sum, c) => sum + c.measured, 0) / inputs);
+  const { inputs, measured } = coverageCounts(p, run);
+  return inputs === 0 ? undefined : round3(measured / inputs);
+}
+
+/** This function gives the records that a prediction is about: its strategy, its set and its input. */
+const recordsOf = (p: BenchPrediction, records: readonly BenchRecord[]): BenchRecord[] => records.filter((r) => (p.strategy === undefined || r.strategy === p.strategy) && (p.set === undefined || r.set === p.set) && (p.input === undefined || r.input === p.input));
+
+/**
+ * This function gives the count of the pairs that gave the value of `checkPrediction`, and the count of the pairs with no value.
+ * A pair has no value after a refusal, over its budget, with an error, or when its record does not have the measure.
+ */
+export function predictionPairs(p: BenchPrediction, records: readonly BenchRecord[], run: BenchRun): { records: number; missed: number } {
+  if (p.measure === "pack.coverage") {
+    const { inputs, measured } = coverageCounts(p, run);
+    return { records: measured, missed: inputs - measured };
+  }
+  const own = recordsOf(p, records);
+  const values = p.measure === undefined ? 0 : valuesOf(own, p.measure).length;
+  const errors = run.errors.filter((e) => (p.strategy === undefined || e.strategy === p.strategy) && (p.input === undefined || e.input === p.input)).length;
+  return { records: values, missed: own.length - values + errors };
 }
 
 /**
@@ -1210,8 +1256,7 @@ export function checkPrediction(p: BenchPrediction, records: readonly BenchRecor
     if (measured === undefined) return {};
     return { measured, met: compare(measured, p.op ?? ">=", p.expected) };
   }
-  const match = records.filter((r) => isMeasured(r) && (p.strategy === undefined || r.strategy === p.strategy) && (p.set === undefined || r.set === p.set) && (p.input === undefined || r.input === p.input));
-  const measured = medianOrZero(match, p.measure);
+  const measured = medianOrZero(recordsOf(p, records), p.measure);
   if (measured === undefined) return {};
   const spec = MEASURE_SPECS[p.measure as MeasureId] as (typeof MEASURE_SPECS)[MeasureId] | undefined;
   const op = p.op ?? (spec?.direction === "higher" ? ">=" : "<=");

@@ -123,6 +123,8 @@ An entry is a strategy of the registry with some options. `packages/packing/benc
 - The word `free-forms` names each one. This command packs them with a baseline: `--corpus pack-free-v1 --strategies rows,free-forms`.
 - The prediction `p-2026-12-22-free-forms` is for that run. No run has measured them yet.
 - The weekly job `free` of `site-rerun.yml` packs the words `free-forms` and `rank-forms` too. Thus the results page has a row for each composition, under its own name.
+- `measured-rows.test.ts` of the site walks this path on one input of each container shape. Each composition gets a row there, with its measures or with the reason of each refusal.
+- After the run, `bench/prediction-result.ts` writes the result on the line of the prediction ("The result of a prediction").
 
 This table names each refusal before the first run. The counts come from one pack of each of the 360 inputs with 10 items.
 
@@ -745,6 +747,18 @@ node bench/halving.ts join --plan <plan.json> --out <dir> <shard dir>...
 - `run` writes `cells.jsonl` and `shard.json`. `join` writes `screen.json` and `screen.md`. It stops on a missing group, and its exit code is 1 when a config has an error or breaks a hard rule.
 - The mean loss of a finalist is too low, because the same inputs selected the finalist. Measure the finalists with `bench.yml` on another corpus before a claim.
 
+A rung with few inputs can drop the best config. The chance of this depends on the gap of the best config to the others:
+
+- The gap is in standard deviations of the difference of two losses on one input.
+- The figures below are for differences with a normal distribution. `halving.test.ts` draws such losses.
+- With a gap of 1 or more, the best config is a finalist of its group with a chance of 94 % or more. The test holds this on 600 seeded groups.
+- Real losses are not normal, because a refusal has the loss 1. Thus the figures do not give the chance of a real screen.
+- The bound adds the limits of the four drops: the expected count of better configs over the count that the next rung keeps.
+- With a gap of 0.5, the bound is only 21 %. Thus two configs that are near each other need a paired run and not this screen.
+- The gaps of the real configs are not known before the first run.
+
+The rule of the halving moves to `strategy-search`. The patch `notes/halving-from-strategy-search.patch` uses it, and it waits for the release that has `halve`. On 2026-12-28, the tests of `halving.test.ts` passed with the patch and a local build of that change. Start them again with the released version.
+
 The workflow `halving.yml` has the jobs `plan`, `screen` and `join`. A person starts it.
 
 The joined screen has the cost of each round: its inputs, its configs, its cells and the seconds of one pack of each cell. A cell belongs to the first round that needs its input, so the rounds add up to the screen.
@@ -1259,6 +1273,9 @@ The file `packages/packing/bench/predictions.jsonl` keeps the predictions of thi
 | `cell` | Only for `pack.coverage`: `{ "containerShape": "circle" }` uses the coverage of one container shape. |
 | `expected`, `op` | The expected value and the comparison. Without `op`, a measure where lower is better gets `<=`, and the others get `>=`. |
 | `reason` | The reason for the prediction. |
+| `result` | The result of the run that tested the prediction: `run`, `date`, `commit`, `measured`, `records`, `missed` and `met`. A script writes it after the run. |
+
+The script that writes the field `result` is in [The result of a prediction](#the-result-of-a-prediction).
 
 Without `input`, the summary compares the median of the measure over the records with the expected value.
 
@@ -1267,6 +1284,23 @@ The measure `pack.coverage` does not come from the records. It comes from the fi
 ```json
 { "schema": "layout-prediction/1", "id": "p-2026-10-28-circle", "strategy": "skyline", "measure": "pack.coverage", "cell": { "containerShape": "circle" }, "expected": 1, "reason": "The container layer packs each circle container." }
 ```
+
+### The result of a prediction
+
+`bench/prediction-result.ts` reads the folder of a finished run, and writes the field `result` on each line of the prediction. It does not change another line.
+
+```sh
+node bench/prediction-result.ts <run folder> --run <id> --date YYYY-MM-DD [--id <prediction>] [--predictions <file>] [--replace]
+```
+
+- The folder is the artifact `bench-<corpus>` of the run, with `run.json` and `records.jsonl`.
+- The default of `--id` is the prediction that the run names. A weekly run can also test another prediction of the same corpus. Then give its id.
+- `met` comes from the comparison of the summary (`checkPrediction`).
+- `records` is the count of the pairs that gave the value, and `missed` is the count of the pairs without one. The value does not hold a missed pair.
+- A prediction with no `set` gets a result only from a run that names it.
+- An id can be on many lines, one for each measure or strategy. Each line gets its own result, or no line gets one.
+- The script stops when the run packed another corpus, or when the run has no value of the measure. Then it writes nothing.
+- A line that has the result of another run stays as it is. With `--replace`, the script writes the new result.
 
 ## The artifacts
 
@@ -2052,6 +2086,26 @@ The inputs are the rungs of `ladder.count` in `pack-worst-v1`. Only the count mo
 A fit is `curved` when two conditions are true. The interval of the coefficient of the square of log n does not hold 0. The two halves also differ by more than 0.25, because a smaller difference changes no growth. A curve that goes up gives a local growth, and the true growth at larger n is that growth or more.
 
 The interval is a little narrow. On 300 made-up sets at each of 4 noise levels, it holds the true exponent in 91 % to 93 % of the sets. A power law gets the reading `curved` in at most 1 % of the sets.
+
+### The tables of the last run
+
+The option `--write` puts the two tables of a run between the marks of this section: the time and the memory of each measured entry. It also names each entry with a pair that has no measured value, with the reason or the error.
+
+```sh
+node bench/scaling.ts --records <records.jsonl> --run <id> --out <dir> --write ../../docs/BENCH.md
+```
+
+The errors come from the `run.json` beside the records. Without that file, the report tells that it does not know them. The option refuses a paired report, and a run without the time or the memory of the ladder.
+
+Give the option only a run of all the entries. A run of some entries gives tables of only these entries.
+
+The step for `bench.yml` is in `notes/bench-scaling-step.patch`, because a change of a workflow has its own review. Until then, start the script on the artifact of the run.
+
+<!-- scaling tables: start -->
+
+No run has the ladder with 5 repeats and the memory yet. The table below comes from an earlier run.
+
+<!-- scaling tables: end -->
 
 ### The first result
 
@@ -3012,6 +3066,7 @@ The headline of `coverage.json` is the corpus `pack-classes-v1`. The command `sn
 - The chart shows the line of a second corpus with dashes, and the note under the chart names its corpus.
 - The measure `coverage-shown` reads only the lines of the headline corpus.
 - A step in `site-data.yml` starts the command.
+- One run gives a dot, and the second run with the same corpus, method and family set draws the line. `measured-rows.test.ts` of the site shows both on 20 inputs.
 
 #### The first CI run
 
