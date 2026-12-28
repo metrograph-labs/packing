@@ -1,10 +1,12 @@
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { random } from "@mark1russell7/rigor-generators";
 import { describe, expect, it } from "vitest";
 import type { PairedReport } from "./paired-time.ts";
-import { countOf, fitScaling, growthExponents, MIN_RUNGS, pairedMemoryRows, pairedTimeRows, readingOf, recordMemoryRows, recordRows, reportsOf, scalingMarkdown, scalingReport, type ScalingRow } from "./scaling.ts";
+import { ENTRIES } from "./entries.ts";
+import { parseCorpus, recordLines, runBench } from "./run.ts";
+import { countOf, fitScaling, growthExponents, MIN_RUNGS, missedArms, pairedMemoryRows, pairedTimeRows, readingOf, recordMemoryRows, recordRows, reportsOf, scalingMarkdown, scalingReport, TABLES_END, TABLES_START, withTables, type ScalingRow } from "./scaling.ts";
 
 const LADDER = [10, 20, 40, 80, 160, 320, 640, 1280, 2560];
 const RUNS = 400;
@@ -223,6 +225,96 @@ describe("reportsOf", () => {
       writeFileSync(records, `${JSON.stringify({ strategy: "rows", input: "c/ladder.count.r1/s1", ms: 2, allocBytes: 9 })}\n`);
       expect(reportsOf(["--run", "1", "--records", records]).map((r) => r.measure)).toEqual(["Time in ms, in order", "Bytes that one pass allocates"]);
       expect(reportsOf(["--run", "2", "--paired", paired]).map((r) => r.measure)).toEqual(["Time in ms, paired", "Peak memory over the smallest rung, in bytes"]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("missedArms", () => {
+  it("names each entry with a pair that has no measured value, with its counts and reasons", () => {
+    const lines = [
+      { strategy: "rows", input: "c/ladder.count.r1/s1", ms: 2 },
+      { strategy: "rows", input: "c/ladder.count.r2/s1", skipped: "over budget" },
+      { strategy: "push", input: "c/ladder.count.r2/s1", skipped: "unsupported mode: offline" },
+      { strategy: "push", input: "c/ladder.count.r1/s1", skipped: "over budget" },
+      { strategy: "other", input: "c/tall-row.r1.fixed.n100/s1", ms: 3 },
+    ];
+    expect(missedArms(lines.map((l) => JSON.stringify(l)).join("\n"))).toEqual([
+      { arm: "other", measured: 0, missed: 0, reasons: ["no pair on the ladder"] },
+      { arm: "push", measured: 0, missed: 2, reasons: ["over budget", "unsupported mode: offline"] },
+      { arm: "rows", measured: 1, missed: 1, reasons: ["over budget"] },
+    ]);
+  });
+});
+
+describe("the errors of a run", () => {
+  it("name each entry with an error, because such a pair has no record", () => {
+    const dir = mkdtempSync(join(tmpdir(), "scaling-errors-"));
+    try {
+      const records = join(dir, "records.jsonl");
+      writeFileSync(records, `${JSON.stringify({ strategy: "rows", input: "c/ladder.count.r1/s1", ms: 2 })}\n`);
+      const errors = ["rows", "push"].map((strategy) => ({ strategy, input: "c/ladder.count.r2/s1", message: "`x` is not a function\nat pack" }));
+      writeFileSync(join(dir, "run.json"), JSON.stringify({ errors }));
+      const [time] = reportsOf(["--run", "1", "--records", records]);
+      const reasons = ["error: 'x' is not a function"];
+      expect(time!.missed).toEqual([{ arm: "push", measured: 0, missed: 1, reasons }, { arm: "rows", measured: 1, missed: 1, reasons }]);
+      expect(time!.errorsKnown).toBe(true);
+      expect(scalingMarkdown(time!)).toContain("- `push`: `error: 'x' is not a function`");
+      expect(scalingMarkdown(time!)).toContain("- `rows`, 1 of 2 pairs: `error: 'x' is not a function`");
+      expect(scalingMarkdown(time!)).not.toContain("No `run.json`");
+      rmSync(join(dir, "run.json"));
+      expect(scalingMarkdown(reportsOf(["--run", "1", "--records", records])[0]!)).toContain("No `run.json` was beside the records");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("withTables", () => {
+  const doc = `before\n${TABLES_START}\nold\n${TABLES_END}\nafter\n`;
+
+  it("replaces only the text between the marks, and a second write changes nothing", () => {
+    const next = withTables(doc, "\n| a |\n");
+    expect(next).toBe(`before\n${TABLES_START}\n\n| a |\n\n${TABLES_END}\nafter\n`);
+    expect(withTables(next, "| a |")).toBe(next);
+  });
+
+  it.each(["no marks", TABLES_START, `${TABLES_END} ${TABLES_START}`, `${doc}${doc}`])("refuses the document %j", (text) => {
+    expect(() => withTables(text, "x")).toThrow("The document needs one mark");
+  });
+
+  it("finds the marks in the document of the benchmark", () => {
+    const bench = readFileSync(new URL("../../../docs/BENCH.md", import.meta.url), "utf8");
+    expect(withTables(bench, "| new |")).toContain(`${TABLES_START}\n\n| new |`);
+  });
+});
+
+describe("a run on the ladder with the memory", () => {
+  it("gives each entry a row in the time table and in the memory table, or its reason", () => {
+    const corpus = parseCorpus(readFileSync(new URL("corpora/pack-worst-v1.json", import.meta.url), "utf8"), "pack-worst-v1");
+    // The rungs with 10 to 160 boxes and one seed keep the test short. A run of the CI has 9 rungs with 5 seeds
+    const specs = corpus.specs.filter((x) => x.params?.["axis"] === "count" && Number(x.params?.["rung"]) < MIN_RUNGS).map((x) => ({ ...x, seeds: x.seeds.slice(0, 1) }));
+    const strategies = ["rows", "maxrects-bl", "skyline", "shelf", "push", "exact-strip"];
+    expect(ENTRIES.map((e) => e.id)).toEqual(expect.arrayContaining(strategies));
+    const env = { node: process.version, os: "test", arch: process.arch, runner: "local", cpu: "test", cpus: 1 };
+    const { records } = runBench({ corpus: { schema: corpus.schema, corpus: corpus.corpus, specs }, prediction: "p-test", strategies, repeats: 1, warmup: 0, heap: true, env });
+    const dir = mkdtempSync(join(tmpdir(), "scaling-run-"));
+    try {
+      const file = join(dir, "records.jsonl");
+      writeFileSync(file, recordLines(records));
+      const [time, memory] = reportsOf(["--run", "1", "--records", file]);
+      const measured = [...new Set(records.filter((r) => r.skipped === undefined).map((r) => r.strategy))].toSorted();
+      expect(measured).toEqual(expect.arrayContaining(["maxrects-bl", "rows", "shelf", "skyline"]));
+      expect(time!.fits.map((f) => f.arm)).toEqual(measured);
+      expect(memory!.fits.map((f) => f.arm)).toEqual(measured);
+      expect([...measured, ...time!.missed!.filter((a) => a.measured === 0).map((a) => a.arm)].toSorted()).toEqual(strategies.toSorted());
+      for (const fit of memory!.fits.filter((f) => f.rungs === MIN_RUNGS)) {
+        expect(fit.exponent!.low, fit.arm).toBeLessThanOrEqual(fit.exponent!.estimate);
+        expect(fit.exponent!.high, fit.arm).toBeGreaterThanOrEqual(fit.exponent!.estimate);
+      }
+      const text = scalingMarkdown(time!);
+      for (const id of strategies) expect(text).toContain(`\`${id}\``);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

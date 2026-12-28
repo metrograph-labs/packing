@@ -2087,6 +2087,24 @@ A fit is `curved` when two conditions are true. The interval of the coefficient 
 
 The interval is a little narrow. On 300 made-up sets at each of 4 noise levels, it holds the true exponent in 91 % to 93 % of the sets. A power law gets the reading `curved` in at most 1 % of the sets.
 
+### The tables of the last run
+
+The option `--write` puts the two tables of a run between the marks of this section: the time and the memory of each measured entry. It also names each entry with a pair that has no measured value, with the reason or the error.
+
+```sh
+node bench/scaling.ts --records <records.jsonl> --run <id> --out <dir> --write ../../docs/BENCH.md
+```
+
+The errors come from the `run.json` beside the records. Without that file, the report tells that it does not know them.
+
+The step for `bench.yml` is in `notes/bench-scaling-step.patch`, because a change of a workflow has its own review. Until then, start the script on the artifact of the run.
+
+<!-- scaling tables: start -->
+
+No run has the ladder with 5 repeats and the memory yet. The table below comes from an earlier run.
+
+<!-- scaling tables: end -->
+
 ### The first result
 
 The records of run 40789873220 (`bench-pack-worst-v1`, commit `dce931a`, EPYC 7763) give this table. The times are in milliseconds.
