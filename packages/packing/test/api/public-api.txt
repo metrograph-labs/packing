@@ -2361,6 +2361,8 @@ export interface MaxRectsOptions {
   bandHeight?: number;
   turnable?: ReadonlySet<unknown>;
   turned?: Set<unknown>;
+  orbits?: ReadonlyMap<unknown, RectOrbit>;
+  orbitCost?: number;
 }
 
 ### .#MaxRectsRule
@@ -2374,6 +2376,7 @@ export interface MaxRectsStrategyOptions extends LayoutStrategyOptions {
   rule: MaxRectsRule;
   rotate: boolean;
   bandHeight?: number;
+  orbitCost?: number;
 }
 
 ### .#MeasureFamily
@@ -2588,6 +2591,8 @@ export interface PackLayoutOptions extends PackOptions {
   merge?: boolean;
   turnable?: ReadonlySet<unknown>;
   turned?: Set<unknown>;
+  orbits?: ReadonlyMap<unknown, RectOrbit>;
+  orbitCost?: number;
   tooLarge?: Set<unknown>;
 }
 

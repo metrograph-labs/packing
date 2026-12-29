@@ -53,7 +53,7 @@ function assertContainer(container: LayoutContainer): void {
  * This function throws a `RangeError` for the first number of an input that a packer cannot use. The error names the field.
  *
  * - A size is finite and 0 or more. An item with a size of 0 is legal here, and `checkInput` of the contract reports it.
- * - A position, a margin, a gap, an inset, a rank and a link weight are finite. The `aspect` is above 0.
+ * - A position, a margin, an orbit, a gap, an inset, a rank and a link weight are finite. The `aspect` is above 0.
  * - The function does not examine the ids and the references. `checkInput` examines them.
  */
 export function assertInputNumbers(input: PackInput): void {
@@ -67,6 +67,7 @@ export function assertInputNumbers(input: PackInput): void {
     if (item.y !== undefined && !Number.isFinite(item.y)) refuse(`y of the item "${item.id}"`, item.y, FINITE_RULE);
     if (item.rank !== undefined && !Number.isFinite(item.rank)) refuse(`rank of the item "${item.id}"`, item.rank, FINITE_RULE);
     if (item.margin !== undefined && badMargin(item.margin)) refuse(`margin of the item "${item.id}"`, JSON.stringify(item.margin), FINITE_RULE);
+    if (item.orbit !== undefined && badMargin(item.orbit)) refuse(`orbit of the item "${item.id}"`, JSON.stringify(item.orbit), FINITE_RULE);
     if (item.shape !== undefined && badRegion(item.shape)) refuse(`shape of the item "${item.id}"`, JSON.stringify(item.shape), "a region with finite numbers");
   }
   for (const o of input.obstacles ?? []) {

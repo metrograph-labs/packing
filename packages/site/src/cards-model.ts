@@ -500,6 +500,7 @@ export const OPTION_INFO: Readonly<Record<keyof AnyOptions, OptionInfo>> = {
   rule: { type: oneOf(MAXRECTS_RULES), note: "The rule to choose a free rectangle." },
   rotate: { type: "boolean", note: "The value `true` lets each turnable box turn by 90 degrees." },
   bandHeight: { type: "number", note: "The largest band height of the approximation of a container that is not a rectangle." },
+  orbitCost: { type: "number", note: "The cost of one unit of depth in the orbit of a box, against one unit of free length. The default is 2." },
   maxShovesPerItem: { type: "number", note: "The most shoves for each box. The cascade stops at this limit." },
   k: { type: "2 | 3", note: "The size of the set of the cell." },
   maxMembers: { type: "number", note: "The largest count of the members that the strategy starts." },
@@ -593,7 +594,7 @@ export const STRATEGY_OPTION_INFO: Readonly<Record<string, Readonly<Record<strin
 /** The options of each strategy that have no default. The types of the package make sure that each name is an option of the strategy. */
 export const OPTIONAL_OPTIONS: Readonly<Record<string, readonly (keyof AnyOptions)[]>> = {
   shelf: ["fit"] satisfies (keyof LayoutStrategyOptions)[],
-  maxrects: ["bandHeight"] satisfies (keyof MaxRectsStrategyOptions)[],
+  maxrects: ["bandHeight", "orbitCost"] satisfies (keyof MaxRectsStrategyOptions)[],
   portfolio: ["k", "maxMembers", "budgetMs", "budgetWork", "members", "key"] satisfies (keyof PortfolioStrategyOptions)[],
   "aspect-fit": ["strategy", "options", "targetAspect"] satisfies (keyof AspectFitStrategyOptions)[],
   select: ["members", "table"] satisfies (keyof SelectStrategyOptions)[],

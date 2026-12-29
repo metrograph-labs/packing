@@ -1,9 +1,11 @@
 // The MaxRects family of roadmap item k24 (docs/PACKER.md, "The MaxRects family"). The packer keeps a list of the
 // maximal free rectangles. Each box goes to the top-left corner of one free rectangle. A rule chooses the free rectangle.
 // The rule `wire` also tries the other three corners, for a box with a link to a placed box.
+// Near an orbit, a box also tries three places a little to the right or lower. An orbit is a cost and not a rule.
 // Then the box cuts each free rectangle that it hits into at most four parts, and the list loses each part that is in another.
 
 import { countMove, MOVES } from "./moves.ts";
+import { ORBIT_COST, orbitLength, OrbitToll, type RectOrbit } from "./orbit-cost.ts";
 import { orderRects, type ItemLink, type ItemOrder } from "./order.ts";
 import type { Rect } from "./rect.ts";
 import { spaceParts, type FreeSpace, type FreeSpan, type SpaceRect } from "./space.ts";
@@ -77,6 +79,13 @@ export interface MaxRectsOptions {
    * set. Thus a size search can pack the same rectangles many times.
    */
   turned?: Set<unknown>;
+  /**
+   * The orbits of the boxes in the rectangles. Without them, or with a `score`, the packing is the packing of a list with no orbit.
+   * The place of a box then costs `orbitCost` for each unit of its mean depth in an orbit. A rectangle with no value has no cost.
+   */
+  orbits?: ReadonlyMap<unknown, RectOrbit>;
+  /** The cost of one unit of depth in an orbit, against one unit of free length. The default is 2. The value 0 ignores the orbits. */
+  orbitCost?: number;
 }
 
 /** A rectangle with its four edges, in the coordinates of the outer rectangle. The waste map of `packSkyline` also uses it. */
@@ -353,6 +362,9 @@ export function wallsOf<T>(rects: readonly Rect<T>[], outer: Rect<T>, space: Fre
 export function runMaxRects<T>(rects: Rect<T>[], outer: Rect<T>, options: MaxRectsOptions = {}): MaxRectsRun<T> {
   const rule = options.rule ?? "bssf";
   if (!(MAXRECTS_RULES as readonly string[]).includes(rule)) throw new RangeError(`The rule of maxrects is one of ${MAXRECTS_RULES.join(", ")}, not "${String(rule)}".`);
+  if (!(options.orbitCost === undefined || (options.orbitCost >= 0 && options.orbitCost < Infinity))) {
+    throw new RangeError(`The orbit cost of maxrects is a finite number of 0 or more, not ${String(options.orbitCost)}.`);
+  }
   const turned = options.turned;
   if (turned !== undefined) {
     for (const r of rects) if (turned.has(r)) r.size.set(r.size.y, r.size.x);
@@ -381,6 +393,11 @@ export function runMaxRects<T>(rects: Rect<T>[], outer: Rect<T>, options: MaxRec
     minH = Math.min(minH, turns ? short : r.size.y);
     heights += turns ? Math.max(r.size.x, r.size.y) : r.size.y;
   }
+  const { orbits, orbitCost = ORBIT_COST } = options;
+  const more = orbits !== undefined && orbitCost > 0 && options.score === undefined ? orbitLength(rects, orbits) : 0;
+  const toll = more > 0 ? new OrbitToll() : undefined;
+  // A strip without an end needs the height for the orbits too, because a box can stand below the ring of the box above it.
+  heights += more;
 
   const { H, walls } = wallsOf(rects, outer, space, heights, options.bandHeight);
   let free: Box[] = [{ x0: 0, y0: 0, x1: W, y1: H }];
@@ -412,6 +429,12 @@ export function runMaxRects<T>(rects: Rect<T>[], outer: Rect<T>, options: MaxRec
   const check = space !== undefined && !space.plain;
   let bottom = 0;
   for (const wall of walls) bottom = Math.max(bottom, wall.y1);
+  if (toll !== undefined) {
+    for (const r of rects) {
+      const of = orbits!.get(r);
+      if (r.wasPacked && of !== undefined) toll.add(of, r.position.x - ox, r.position.y - oy, r.size.x, r.size.y);
+    }
+  }
 
   for (const rect of sorted) {
     const w = rect.size.x;
@@ -426,6 +449,7 @@ export function runMaxRects<T>(rects: Rect<T>[], outer: Rect<T>, options: MaxRec
     let depth = 0;
     if (!fixed) for (const p of pulls) depth += WIRE_DEPTH * p.weight;
     const banned = new Set<number>();
+    const own = toll === undefined ? undefined : orbits!.get(rect);
     let best: Choice | undefined;
     let low: Choice | undefined;
     for (;;) {
@@ -441,13 +465,20 @@ export function runMaxRects<T>(rects: Rect<T>[], outer: Rect<T>, options: MaxRec
           if (f.x0 + bw > f.x1 || f.y0 + bh > f.y1) continue;
           const lw = f.x1 - f.x0 - bw;
           const lh = f.y1 - f.y0 - bh;
+          const ring = t === 1 ? (own?.turned ?? own) : own;
+          const shift = ring === undefined ? undefined : toll!.shift(ring, f.x0, f.y0, bw, bh);
           // The corners are 0 top left, 1 top right, 2 bottom left and 3 bottom right. A side with no leftover has one corner.
-          for (let c = 0; c < corners; c++) {
-            const right = c % 2 === 1;
-            const under = c >= 2;
-            if ((right && lw === 0) || (under && lh === 0) || (banned.size > 0 && banned.has(8 * i + 2 * c + t))) continue;
-            const x = right ? f.x1 - bw : f.x0;
-            const y = under ? f.y1 - bh : f.y0;
+          // The places 4, 5 and 6 are the top left corner after a shift out of the orbits: to the right, down, and the two.
+          for (let c = 0; c < (shift === undefined ? corners : 7); c++) {
+            if (c >= corners && c < 4) continue;
+            const right = c < 4 && c % 2 === 1;
+            const under = c === 2 || c === 3;
+            if ((right && lw === 0) || (under && lh === 0) || (banned.size > 0 && banned.has(16 * i + 2 * c + t))) continue;
+            const sx = c === 4 || c === 6 ? shift!.x : 0;
+            const sy = c === 5 || c === 6 ? shift!.y : 0;
+            if (c >= 4 && (sx > lw || sy > lh || (c !== 5 && sx === 0) || (c !== 4 && sy === 0))) continue;
+            const x = right ? f.x1 - bw : f.x0 + sx;
+            const y = under ? f.y1 - bh : f.y0 + sy;
             let s1: number;
             let s2: number;
             if (score !== undefined) {
@@ -471,13 +502,19 @@ export function runMaxRects<T>(rects: Rect<T>[], outer: Rect<T>, options: MaxRec
                 s2 = x;
                 break;
               case "cp":
-                s1 = -contact(x, y, bw, bh);
+                s1 = -contact(x - sx, y - sy, bw, bh);
                 s2 = y + bh;
                 break;
               case "wire":
                 s1 = pulls.length > 0 ? wireLength(pulls, x + bw / 2, y + bh / 2) + depth * Math.max(0, y + bh - bottom) : y + bh;
                 s2 = pulls.length > 0 ? y + bh : x;
                 break;
+            }
+            // The cost is not less than 0. Thus a place that loses without it does not need it. The rules `bl` and `wire` read a shift in the place.
+            if (ring !== undefined && (best === undefined || s1 <= best.s1)) {
+              const side = Math.min(bw, bh);
+              const moved = rule === "bl" || rule === "wire" ? 0 : sx + sy;
+              s1 += (moved + (orbitCost * toll!.area(ring, x, y, bw, bh)) / side) * (rule === "baf" ? side : 1);
             }
             // A choice object comes only for a better place
             if (best === undefined || s1 < best.s1 || (s1 === best.s1 && (s2 < best.s2 || (s2 === best.s2 && (y < best.y || (y === best.y && x < best.x)))))) {
@@ -491,7 +528,7 @@ export function runMaxRects<T>(rects: Rect<T>[], outer: Rect<T>, options: MaxRec
         }
       }
       if (best === undefined || !check || space.fits({ x: best.x + ox, y: best.y + oy, w: best.w, h: best.h })) break;
-      banned.add(8 * best.index + 2 * best.corner + (best.turn ? 1 : 0));
+      banned.add(16 * best.index + 2 * best.corner + (best.turn ? 1 : 0));
     }
 
     let place: Box;
@@ -514,6 +551,7 @@ export function runMaxRects<T>(rects: Rect<T>[], outer: Rect<T>, options: MaxRec
     free = result.free;
     if (result.hits >= 2) countMove(MOVES.split);
     mark(place);
+    if (own !== undefined) toll!.add(best?.turn === true ? (own.turned ?? own) : own, place.x0, place.y0, place.x1 - place.x0, place.y1 - place.y0);
     if (!fixed) outer.size.y = Math.max(outer.size.y, place.y1);
   }
   return { outer, free: free.map((f) => ({ x: f.x0 + ox, y: f.y0 + oy, w: f.x1 - f.x0, h: f.y1 - f.y0 })) };
@@ -530,6 +568,7 @@ export function runMaxRects<T>(rects: Rect<T>[], outer: Rect<T>, options: MaxRec
  * - Without `fixedSize`, the height of the outer rectangle grows to the content. With `fixedSize`, a box that does not fit
  *   is not packed: its `wasPacked` stays `false`.
  * - The default sort order is `height-desc`. The order of the array of the caller stays.
+ * - With `orbits`, a place in an orbit has a cost, and a box can stand away from its corner. A list with no orbit gives the same places as without the option.
  */
 export function packMaxRects<T>(rects: Rect<T>[], outer: Rect<T>, options: MaxRectsOptions = {}): Rect<T> {
   return runMaxRects(rects, outer, options).outer;

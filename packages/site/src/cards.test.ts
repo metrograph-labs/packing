@@ -134,6 +134,7 @@ describe("the parts of a card", () => {
       ["rule", "\"bssf\""],
       ["rotate", "false"],
       ["bandHeight", null],
+      ["orbitCost", null],
     ]);
     expect(optionsOf(strategies.find((s) => s.id === "rows")!).every((o) => o.type !== "")).toBe(true);
   });
