@@ -136,6 +136,7 @@ This table names each refusal before the first run. The counts come from one pac
 | the 41 other entries | 60 of 360, each `rect` | `unsupported containerShape` for `convex`, `polygon`, `circle`, `ellipse` and `holes`. The base refuses these shapes also on a strip. |
 
 - Each of these outputs has 0 hard breaks and no overflow.
+- `bench/fuzz.test.ts` holds this rule on random inputs for each of the 45 compositions. No two items overlap, and each item stays in the size that the output states.
 - The inputs with 100 items have the same cells. `aspect-fit-beam`, `aspect-fit-raster-nofit`, `aspect-fit-phi-nlp` and `aspect-fit-polygon-gls` are slow there, so use a run with a budget.
 
 ## The ranks by composition
@@ -242,6 +243,7 @@ The fuzzer (`packages/packing/bench/fuzz.ts`, roadmap item k49) packs random inp
 ```sh
 node bench/fuzz.ts --strategies all --runs 600 --seed 77
 node bench/fuzz.ts --strategies side-anchors-first-left --seed 1 --path 3:0:0:0
+node bench/fuzz.ts --strategies free-forms --runs 40 --max-items 8
 ```
 
 | Property | It breaks when |
@@ -255,8 +257,9 @@ node bench/fuzz.ts --strategies side-anchors-first-left --seed 1 --path 3:0:0:0
 
 - The inputs come from `fast-check`. They have from 0 to 12 items, with sizes in whole numbers or in tenths.
 - An entry gets only the cells of its `supports`. An input can have a gap, an inset, margins, ranks, obstacles, locked items or a shape.
+- An entry of `FREE_FORM_ENTRIES` gets the other cells of its base, and only a free area or a free aspect. Thus the width search makes each output.
 - An entry can refuse an input. A refusal is not a failure, and it does not count as one of the `--runs` inputs.
-- The test `bench/fuzz.test.ts` runs 40 inputs for each entry. It also gives the fuzzer 8 faulty packs, one for each property that a small change can break.
+- The test `bench/fuzz.test.ts` runs 40 inputs for each entry. Four slow compositions get 8 to 20 inputs. The test also gives the fuzzer 8 faulty packs, one for each property that a small change can break.
 - A failure prints the smallest input, its seed and its path. With `--seed` and `--path`, the run starts at that input.
 
 The first run found one fault. `side-anchors` locked an item that was taller than the container, so a part of the item was out of it. Such an item goes to the overflow. A run of 600 inputs for each entry with the seed 77 found no other fault.
@@ -1925,7 +1928,7 @@ The time gates of `time-gate.yml` run in one job, as their limits do. No shard c
 
 Schema `paired-time/4` is `paired-time/3` with the turn by the input (R13). Each input keeps the order of the arms of each round in `orders`. A pair reader reads the first arm of a pair from `orders`. A stored report of schema 3 has no turn, so a reader uses `armOrder` of its arms for it.
 
-Schema `paired-time/3` is `paired-time/2` in the order of `armOrder` (k165). A pair reader refuses a report of schema 1 or 2, because it cannot read which arm of a pair started first. Schema `paired-time/2` is `paired-time/1` with three more fields (k130).
+Schema `paired-time/3` is `paired-time/2` in the order of `armOrder` (k165). A pair reader refuses a report of schema 1 or 2, because it cannot read which arm of a pair started first. Only `bench/order-read.ts` reads schema 2, with the rotation of the old code. Schema `paired-time/2` is `paired-time/1` with three more fields (k130).
 
 - `wallMs` is the time of all the rounds of the job.
 - `passes` is the count of timed passes of each child of mode `fresh`.
@@ -2012,8 +2015,45 @@ The gate `k130-time` is the cost of the portfolio `portfolio-fill-rows-bl` again
 - On all the inputs, the portfolio costs 1.35 times the sum of its members (the mean of the 5 old jobs). The mean of the 6 new runs is 1.33.
 - The 5 old jobs used the old order of the arms. Ten later runs (50290275764 to 50806516991) used the mirrored order of `armOrder` with the turn by the input.
 - Those 10 runs give 1.3227 to 1.3904, and each one passes the limit 1.4127. Their A/A noise is 0.017 to 0.041. Their exact values are gone with their logs, so they are not in the derivation.
-- Their order effect is -0.0184 to 0.0077: 4 values above 0 and 6 below. Thus the order of the arms gives no lean.
+- The order effect of those 10 runs gave no lean. The 85 kept runs of the next section have one, and it is small.
 - A job log expires. The file `bench/gates/k130-time.facts.txt` keeps the facts line of each run, with its run id. Add the line of each new run. With 5 lines, `paired-gate-derive --facts` makes the new record from this file.
+
+### The order effect of the kept runs
+
+The order effect is the log ratio of the arm to the base with the arm first, less the same ratio with the base first. `bench/order-read.ts` reads it from the reports of finished CI runs.
+
+```sh
+node bench/order-read.ts --gate bench/gates/k130-time.json --runs <folder> --keep bench/gates/k130-time.order.json
+node bench/order-read.ts --write ../../docs/BENCH.md
+```
+
+The folder has one folder for each run, with the `paired-time.json` and the `run.json` of its artifact. A kept file `bench/gates/<gate>.order.json` has one row for each run. A test compares this table with the kept files. The reader refuses a run that the gate refuses.
+
+<!-- order effect: start -->
+
+| Gate | Order of the arms | Runs | Records with the base first and with the arm first | Order effect, 95 % interval | Runs above and below 0 | p | Largest shift | Verdicts that change |
+|---|---|---|---|---|---|---|---|---|
+| `k130-time` | mirrored | 85 | 42500 and 21250 | -0.0030 (-0.0048 to -0.0020) | 28 and 57 | 0.002 | 0.0159 | 0 |
+| `k66-time` | rotated | 5 | 30375 and 20250 | 0.0036 (0.0006 to 0.0092) | 5 and 0 | 0.063 | 0.0092 | 0 |
+
+<!-- order effect: end -->
+
+- The column `Largest shift` is the largest change of a value on a log scale when the two orders of each input get the same weight.
+- The runs of `k130-time` are all kept artifacts from 2026-12-22 to 2026-12-29. They use `armOrder` of rigor-bench.
+- With the arm first, the portfolio is 0.3 % faster. The effect is below 0 in 57 of 85 runs, so the lean is real, and it is small.
+- The base side of `k130-time` is two members. One of them starts before the arm in 2 of 3 rounds, in each fair order. Each single pair of arms is balanced within one round.
+- The margin rule reads the order effect, 0.0030. The highest quiet run is 1.3743, so the margin to the limit 1.4127 is 0.0276 on a log scale. That is 9 times the effect, and the rule asks for 3 times.
+- `Largest shift` is not the order effect. It is the one run with the largest change, and other weights of the noisy rounds also move a value.
+- The runs of `k66-time` are the 5 runs of its limit. They are older than `armOrder`, so `rows` goes first in 3 of 5 rounds on each input.
+- No verdict changes in the two gates. The limit of `k66-time` still needs 5 runs in the mirrored order.
+
+This command starts those 5 runs. One run takes 91 to 105 minutes, so only a person starts it.
+
+```sh
+gh workflow run paired-time.yml -f arms=rows,select-rows-bl -f corpus=pack-select-v2 -f prediction=p-2026-12-29-select-rows-mirrored -f mode=fresh -f repeats=5 -f runs=5 -f shards=1 -f gate=k66-time
+```
+
+After the runs, `paired-gate-derive` gives the new record, and `order-read.ts` gives the new rows.
 
 ### The time budget of a promotion
 
@@ -2096,63 +2136,78 @@ The interval is a little narrow. On 300 made-up sets at each of 4 noise levels, 
 
 ### The tables of the last run
 
-The option `--write` puts the two tables of a run between the marks of this section: the time and the memory of each measured entry. It also names each entry with a pair that has no measured value, with the reason or the error.
+The tables below come from `bench/fixtures/ladder-count.json`. That file keeps the values of one CI run on the ladder, because the artifact of a run expires. A test compares this document with the file, so no person edits a number here.
+
+The first command keeps the values of a run. The second command writes the tables between the two marks of this section.
 
 ```sh
-node bench/scaling.ts --records <records.jsonl> --run <id> --out <dir> --write ../../docs/BENCH.md
+node bench/scaling.ts --records <records.jsonl> --run <id> --out <dir> --keep bench/fixtures/ladder-count.json
+node bench/scaling.ts --kept bench/fixtures/ladder-count.json --write ../../docs/BENCH.md
 ```
 
-The errors come from the `run.json` beside the records. Without that file, the report tells that it does not know them. The option refuses a paired report, and a run without the time or the memory of the ladder.
+- The time table has a row for each measured entry. It also names each entry with a pair that has no measured value, with the reason or the error.
+- The table of the memory comes from the same run. A run without the memory gives a line that tells it.
+- A run without the memory does not replace a kept run that has it. A run without an entry of the kept run does not replace it.
+- The errors come from the `run.json` beside the records. Without that file, the report tells that it does not know them.
 
-Give the option only a run of all the entries. A run of some entries gives tables of only these entries.
+Keep only a run of all the entries. A run of some entries gives tables of only these entries.
 
 The step for `bench.yml` is in `notes/bench-scaling-step.patch`, because a change of a workflow has its own review. Until then, start the script on the artifact of the run.
 
 <!-- scaling tables: start -->
 
-No run has the ladder with 5 repeats and the memory yet. The table below comes from an earlier run.
+- The commit of the records: `dce931a`.
+- The timed passes of each input: 1.
+- The CPU models of the 27 entries: 6. Compare the exponents, and not the times of two entries.
+- The run has no `allocBytes`, so it gives no table of the memory.
+
+#### Time in ms, in order, run 40789873220
+
+| Arm | Rows | Rungs | n | Exponent | 95 % interval | Lower half | Upper half | Largest rung | Reading |
+|---|---|---|---|---|---|---|---|---|---|
+| `aspect-fit-maxrects-bl` | 45 | 9 | 10 to 2560 | 0.66 | 0.07 to 1.23 | -0.28 | 1.25 to 1.84 | 48.23 | curved, upper half: `n^1.5` |
+| `aspect-fit-maxrects-bssf` | 45 | 9 | 10 to 2560 | 0.75 | 0.22 to 1.51 | -0.27 | 1.34 to 1.83 | 29.99 | curved, upper half: `n^1.5` |
+| `aspect-fit-portfolio-k2` | 45 | 9 | 10 to 2560 | 0.99 | 0.41 to 1.53 | -0.01 | 1.71 to 2.15 | 719.52 | curved, upper half: `n^2` |
+| `bbox-maxrects-bl` | 45 | 9 | 10 to 2560 | 0.91 | 0.82 to 0.99 | 0.91 | 0.84 to 1.08 | 2.65 | between the growths |
+| `bbox-skyline` | 45 | 9 | 10 to 2560 | 0.90 | 0.80 to 0.98 | 0.85 | 0.81 to 0.96 | 21.49 | between the growths |
+| `maxrects-baf` | 45 | 9 | 10 to 2560 | 0.98 | 0.93 to 1.07 | 0.89 | 0.77 to 1.07 | 2.99 | `n` |
+| `maxrects-bl` | 45 | 9 | 10 to 2560 | 0.92 | 0.80 to 1.01 | 1.15 | 0.33 to 1.01 | 2.56 | `n` |
+| `maxrects-blsf` | 45 | 9 | 10 to 2560 | 1.06 | 1.00 to 1.13 | 0.97 | 1.01 to 1.12 | 4.55 | between the growths |
+| `maxrects-bssf` | 45 | 9 | 10 to 2560 | 1.01 | 0.94 to 1.09 | 0.85 | 0.98 to 1.22 | 3.23 | `n` |
+| `maxrects-cp` | 45 | 9 | 10 to 2560 | 1.84 | 1.72 to 1.98 | 1.68 | 1.95 to 2.12 | 439.27 | curved, upper half: `n^2` |
+| `portfolio-area-rows-bl` | 45 | 9 | 10 to 2560 | 1.41 | 1.22 to 1.60 | 1.13 | 1.50 to 1.89 | 126.50 | curved, upper half: `n^1.5` |
+| `portfolio-k2` | 45 | 9 | 10 to 2560 | 1.42 | 1.11 to 1.72 | 0.89 | 1.78 to 2.16 | 658.67 | curved, upper half: `n^2` |
+| `portfolio-k3` | 45 | 9 | 10 to 2560 | 1.36 | 1.04 to 1.67 | 0.87 | 1.55 to 2.16 | 666.32 | curved, upper half: `n^2`, `n^2 log n` |
+| `restarts-maxrects-bl-k16` | 45 | 9 | 10 to 2560 | 1.38 | 1.20 to 1.55 | 1.11 | 1.47 to 1.83 | 1324.39 | curved, upper half: `n^1.5` |
+| `restarts-maxrects-bl-shuffle-k16` | 45 | 9 | 10 to 2560 | 1.38 | 1.18 to 1.57 | 1.07 | 1.52 to 1.82 | 1276.55 | curved, upper half: between the growths |
+| `restarts-rows-k16` | 45 | 9 | 10 to 2560 | 1.38 | 1.19 to 1.58 | 1.05 | 1.54 to 1.84 | 1102.94 | curved, upper half: between the growths |
+| `rows` | 45 | 9 | 10 to 2560 | 0.94 | 0.75 to 1.13 | 0.56 | 1.05 to 1.52 | 4.17 | curved, upper half: `n log n`, `n^1.5` |
+| `select-rows-bl` | 45 | 9 | 10 to 2560 | 1.07 | 0.84 to 1.29 | 0.72 | 1.18 to 1.56 | 4.12 | curved, upper half: `n^1.5` |
+| `shelf` | 45 | 9 | 10 to 2560 | 0.94 | 0.80 to 1.07 | 0.73 | 1.02 to 1.25 | 1.06 | curved, upper half: `n log n` |
+| `shelf-best` | 45 | 9 | 10 to 2560 | 1.77 | 1.59 to 1.93 | 1.50 | 1.87 to 2.07 | 158.16 | curved, upper half: `n^2` |
+| `shelf-first` | 45 | 9 | 10 to 2560 | 1.68 | 1.46 to 1.92 | 1.28 | 1.88 to 1.98 | 86.61 | curved, upper half: between the growths |
+| `shelf-first-input` | 45 | 9 | 10 to 2560 | 1.62 | 1.40 to 1.85 | 1.25 | 1.77 to 1.94 | 44.90 | curved, upper half: between the growths |
+| `shelf-next` | 45 | 9 | 10 to 2560 | 0.98 | 0.92 to 1.10 | 0.91 | 0.63 to 1.34 | 1.43 | `n` |
+| `skyline` | 45 | 9 | 10 to 2560 | 0.83 | 0.74 to 0.94 | 0.69 | 0.78 to 1.07 | 12.25 | between the growths |
+| `skyline-bl-waste` | 45 | 9 | 10 to 2560 | 0.96 | 0.87 to 1.00 | 1.06 | 0.81 to 1.08 | 49.32 | between the growths |
+| `skyline-mw` | 45 | 9 | 10 to 2560 | 0.99 | 0.91 to 1.04 | 1.05 | 0.93 to 1.14 | 54.55 | `n` |
+| `skyline-mw-waste` | 45 | 9 | 10 to 2560 | 0.96 | 0.87 to 1.00 | 1.02 | 0.99 to 1.06 | 28.44 | between the growths |
+
+These entries of the run have no measured pair on the ladder:
+
+- `push`: `unsupported mode: offline`
 
 <!-- scaling tables: end -->
 
 ### The first result
 
-The records of run 40789873220 (`bench-pack-worst-v1`, commit `dce931a`, EPYC 7763) give this table. The times are in milliseconds.
-
-| Entry | Exponent | 95 % interval | Lower half | Upper half | Time at 2560 | Reading |
-|---|---|---|---|---|---|---|
-| `aspect-fit-maxrects-bl` | 0.66 | 0.07 to 1.23 | -0.28 | 1.25 to 1.84 | 48.23 | curved, upper half: `n^1.5` |
-| `aspect-fit-maxrects-bssf` | 0.75 | 0.22 to 1.51 | -0.27 | 1.34 to 1.83 | 29.99 | curved, upper half: `n^1.5` |
-| `aspect-fit-portfolio-k2` | 0.99 | 0.41 to 1.53 | -0.01 | 1.71 to 2.15 | 719.52 | curved, upper half: `n^2` |
-| `bbox-maxrects-bl` | 0.91 | 0.82 to 0.99 | 0.91 | 0.84 to 1.08 | 2.65 | between the growths |
-| `bbox-skyline` | 0.90 | 0.80 to 0.98 | 0.85 | 0.81 to 0.96 | 21.49 | between the growths |
-| `maxrects-baf` | 0.98 | 0.93 to 1.07 | 0.89 | 0.77 to 1.07 | 2.99 | `n` |
-| `maxrects-bl` | 0.92 | 0.80 to 1.01 | 1.15 | 0.33 to 1.01 | 2.56 | `n` |
-| `maxrects-blsf` | 1.06 | 1.00 to 1.13 | 0.97 | 1.01 to 1.12 | 4.55 | between the growths |
-| `maxrects-bssf` | 1.01 | 0.94 to 1.09 | 0.85 | 0.98 to 1.22 | 3.23 | `n` |
-| `maxrects-cp` | 1.84 | 1.72 to 1.98 | 1.68 | 1.95 to 2.12 | 439.27 | curved, upper half: `n^2` |
-| `portfolio-area-rows-bl` | 1.41 | 1.22 to 1.60 | 1.13 | 1.50 to 1.89 | 126.50 | curved, upper half: `n^1.5` |
-| `portfolio-k2` | 1.42 | 1.11 to 1.72 | 0.89 | 1.78 to 2.16 | 658.67 | curved, upper half: `n^2` |
-| `portfolio-k3` | 1.36 | 1.04 to 1.67 | 0.87 | 1.55 to 2.16 | 666.32 | curved, upper half: `n^2`, `n^2 log n` |
-| `restarts-maxrects-bl-k16` | 1.38 | 1.20 to 1.55 | 1.11 | 1.47 to 1.83 | 1324.39 | curved, upper half: `n^1.5` |
-| `restarts-maxrects-bl-shuffle-k16` | 1.38 | 1.18 to 1.57 | 1.07 | 1.52 to 1.82 | 1276.55 | curved, upper half: between the growths |
-| `restarts-rows-k16` | 1.38 | 1.19 to 1.58 | 1.05 | 1.54 to 1.84 | 1102.94 | curved, upper half: between the growths |
-| `rows` | 0.94 | 0.75 to 1.13 | 0.56 | 1.05 to 1.52 | 4.17 | curved, upper half: `n log n`, `n^1.5` |
-| `select-rows-bl` | 1.07 | 0.84 to 1.29 | 0.72 | 1.18 to 1.56 | 4.12 | curved, upper half: `n^1.5` |
-| `shelf` | 0.94 | 0.80 to 1.07 | 0.73 | 1.02 to 1.25 | 1.06 | curved, upper half: `n log n` |
-| `shelf-best` | 1.77 | 1.59 to 1.93 | 1.50 | 1.87 to 2.07 | 158.16 | curved, upper half: `n^2` |
-| `shelf-first` | 1.68 | 1.46 to 1.92 | 1.28 | 1.88 to 1.98 | 86.61 | curved, upper half: between the growths |
-| `shelf-first-input` | 1.62 | 1.40 to 1.85 | 1.25 | 1.77 to 1.94 | 44.90 | curved, upper half: between the growths |
-| `shelf-next` | 0.98 | 0.92 to 1.10 | 0.91 | 0.63 to 1.34 | 1.43 | `n` |
-| `skyline` | 0.83 | 0.74 to 0.94 | 0.69 | 0.78 to 1.07 | 12.25 | between the growths |
-| `skyline-bl-waste` | 0.96 | 0.87 to 1.00 | 1.06 | 0.81 to 1.08 | 49.32 | between the growths |
-| `skyline-mw` | 0.99 | 0.91 to 1.04 | 1.05 | 0.93 to 1.14 | 54.55 | `n` |
-| `skyline-mw-waste` | 0.96 | 0.87 to 1.00 | 1.02 | 0.99 to 1.06 | 28.44 | between the growths |
+The table comes from run 40789873220, the only run of the ladder. The times are in milliseconds.
 
 Read the table with these limits:
 
-- The run has 1 timed pass, in order, so it has no check of the noise of a rung. A later dispatch with 5 repeats replaces this table.
+- The run has 1 timed pass, in order, so it has no check of the noise of a rung. A later dispatch with 5 repeats replaces this table, and it also gives the memory.
 - The run is older than the current code. It has 27 entries, and `push` is skipped. It has none of the later entries.
-- Each entry has its own job, so compare the exponents and not the times (k127). Each of the 243 cells of an entry and a rung has 5 rows. The records have 0 overflow and 0 hard breaks.
+- Each entry has its own job, and the jobs had 6 CPU models. So compare the exponents and not the times (k127). Each of the 243 cells of an entry and a rung has 5 rows. The records have 0 overflow and 0 hard breaks.
 - The exponent of the top 5 rungs differs from the exponent of all rungs by more than 0.3 for 9 of the 27 entries. The cost of the order in the process is thus not small on some entries. `aspect-fit-maxrects-bl` takes 0.92 ms on rung 0 and 0.39 ms on rung 3. A paired run of mode `fresh` measures this cost.
 
 The main results:
@@ -2170,7 +2225,7 @@ The flag `--heap` of `run` gives `allocBytes` to each measured record: the bytes
 - `bench/heap.ts` reads the counter `total_allocated_bytes` of `node:v8` around a window of passes, after the timed passes. So a time does not change.
 - A window starts with 1 pass. The count doubles until the window has 8 MiB, 64 passes or 500 ms of passes. A pass over 500 ms gets 1 pass.
 - The value counts each allocated byte, also a byte that the garbage collector takes back. It is not the peak of the live heap.
-- `bench/scaling.ts --records` fits the growth of `allocBytes` with the count of the items when the records have it. No CI run has the flag yet, so this document has no table of it.
+- `bench/scaling.ts --records` fits the growth of `allocBytes` with the count of the items when the records have it. No CI run on the ladder has the flag yet, so this document has no table of it.
 - The prediction `p-2026-12-24-ladder-heap` is for that run. Start `bench.yml` with the corpus `pack-worst-v1`, 5 repeats, `sample` 0, `budget` and `heap`.
 
 A report of mode `fresh` has `peakRss`, the highest memory peak of a child.
