@@ -430,10 +430,13 @@ export function tablesOf(kept: KeptLadder): string {
   return [`${facts.join("\n")}\n`, ...reportsOfKept(kept).map((r) => scalingMarkdown(r).replace(/^###/, "####"))].join("\n");
 }
 
-/** This function writes a kept file. A run without the memory does not replace a run that has it. */
+/** This function writes a kept file. A run without the memory does not replace a run that has it. A run must have each entry of the kept run. */
 export function writeKept(file: string, kept: KeptLadder): void {
   const before = existsSync(file) ? parseKept(readFileSync(file, "utf8")) : undefined;
   if (before !== undefined && Object.keys(before.allocBytes).length > 0 && Object.keys(kept.allocBytes).length === 0) throw new Error(`The run ${kept.run} has no memory, and the kept run ${before.run} has it. Start the ladder with the flag --heap.`);
+  const known = new Set([...Object.keys(kept.ms), ...kept.missed.map((m) => m.arm)]);
+  const absent = Object.keys(before?.ms ?? {}).filter((id) => !known.has(id));
+  if (absent.length > 0) throw new Error(`The run ${kept.run} does not have these entries of the kept run: ${absent.join(", ")}. Delete the kept file only when the bench has no such entry.`);
   writeFileSync(file, keptText(kept));
 }
 

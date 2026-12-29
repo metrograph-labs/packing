@@ -333,13 +333,15 @@ describe("the kept values of the ladder", () => {
     expect(tablesOf(kept)).toContain("so their exponents are not reliable: `a`.");
   });
 
-  it("stay when a run without the memory comes after a run with it", () => {
+  it("stay when a run without the memory, or without an entry, comes after a full run", () => {
     const dir = mkdtempSync(join(tmpdir(), "scaling-kept-"));
     try {
       const file = join(dir, "kept.json");
       writeKept(file, keepLadder("1", lines(false)));
       writeKept(file, keepLadder("2", lines(true)));
       expect(() => writeKept(file, keepLadder("3", lines(false)))).toThrow("The run 3 has no memory");
+      const some = lines(true).split("\n").filter((l) => !l.includes('"strategy":"b"')).join("\n");
+      expect(() => writeKept(file, keepLadder("4", some))).toThrow("The run 4 does not have these entries of the kept run: b.");
       expect(parseKept(readFileSync(file, "utf8")).run).toBe("2");
     } finally {
       rmSync(dir, { recursive: true, force: true });

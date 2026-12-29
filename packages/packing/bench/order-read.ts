@@ -4,16 +4,16 @@
 //   node bench/order-read.ts --gate <gate record> --runs <folder> --keep <file.json>      the rows of the runs
 //   node bench/order-read.ts --write <file.md>                                            the table, from the kept files
 //
-// The folder has one folder for each run, with the id of the run as its name. Each one has the `paired-time.json` of its artifact.
+// The folder has one folder for each run, with the id of the run as its name. Each one has the `paired-time.json` and the `run.json` of its artifact.
 
-import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { orderSize } from "@mark1russell7/rigor-bench";
 import { bootstrapMedian, mean, median, signTest, type Interval } from "@mark1russell7/rigor-statistics";
 import { PAIRED_SCHEMA, type PairedReport } from "./paired-time.ts";
 import { optionOf } from "./sample-space.ts";
 import { withTables } from "./scaling.ts";
-import { aaNoise, gateRecords, gateValue, parseTimeGate, roundTo, type TimeGate } from "./time-gate.ts";
+import { aaNoise, checkTimeGate, gateRecords, gateValue, parseTimeGate, roundTo, type TimeGate } from "./time-gate.ts";
 
 /** The schema of a kept file. */
 export const ORDER_READ_SCHEMA = "packing-order-read/1";
@@ -53,7 +53,7 @@ export interface OrderRead {
  * This function gives a report of schema 2 the orders of its rounds, so that a pair reader can read it.
  *
  * Mode `fresh` of schema 2 turned the arms by the round, with no reverse and no turn by the input. Thus with 3 arms, one arm
- * of a pair starts first in 2 of 3 rounds.
+ * of a pair starts first in 2 of 3 rounds. The formula is `armOrder` of `bench/paired-time.ts` before the commit `4569e8c`.
  */
 export function withRotatedOrders(report: Omit<PairedReport, "schema"> & { schema: string }): PairedReport {
   const { arms, base, mode, schema } = report;
@@ -62,8 +62,19 @@ export function withRotatedOrders(report: Omit<PairedReport, "schema"> & { schem
   return { ...report, schema: PAIRED_SCHEMA, inputs: report.inputs.map((input) => ({ ...input, orders: input.ms[base]!.map((_, round) => turned(round)) })) };
 }
 
-/** This function gives the order read of one report on the first check of a gate. A run with one order only gives a `RangeError`. */
-export function orderRow(run: string, gate: TimeGate, report: PairedReport): OrderRow {
+/** This function gives the reasons why a gate refuses a report. The corpus and the filter come from the ids of the inputs. The caller gives the warm-up. */
+function refusals(gate: TimeGate, report: PairedReport, warmup: number | undefined): string[] {
+  const other = report.inputs.filter((i) => !i.id.startsWith(`${gate.corpus}/`) || (gate.only !== undefined && !i.id.includes(gate.only)));
+  return [...checkTimeGate(gate, report, gate.corpus, gate.only, warmup).refused, ...(other.length === 0 ? [] : [`${other.length} inputs are not inputs of the gate, for example ${other[0]!.id}`])];
+}
+
+/**
+ * This function gives the order read of one report on the first check of a gate. A report that the gate refuses, and a run
+ * with one order only, give a `RangeError`. The `warmup` comes from the `run.json` of the run, because a report does not state it.
+ */
+export function orderRow(run: string, gate: TimeGate, report: PairedReport, warmup?: number): OrderRow {
+  const refused = refusals(gate, report, warmup);
+  if (refused.length > 0) throw new RangeError(`The gate ${gate.id} refuses the run ${run}: ${refused.join(", ")}.`);
   const { measure, steady } = gate.checks[0]!;
   // Without `steady` on the check, the gate reads all inputs, and not only the steady ones
   const options = { ...(gate.members === undefined ? {} : { members: gate.members }), ...(steady === true && gate.steady !== undefined ? { steady: gate.steady } : {}) };
@@ -90,6 +101,27 @@ export function orderRow(run: string, gate: TimeGate, report: PairedReport): Ord
     balanced: roundTo(Math.exp(median(both.map((c) => (mean(c.a) + mean(c.b)) / 2)))),
     noise: roundTo(noise),
   };
+}
+
+/**
+ * This function reads the runs of a folder for a gate. Each run has a folder with its `paired-time.json`.
+ * A folder with no run, a run without its report and runs of two orders give an `Error`. Thus a kept file has all the runs of the folder.
+ */
+export function readRuns(gate: TimeGate, dir: string): OrderRead {
+  const runs = readdirSync(dir).toSorted();
+  if (runs.length === 0) throw new Error(`The folder ${dir} has no run.`);
+  const absent = runs.filter((run) => !existsSync(join(dir, run, "paired-time.json")));
+  if (absent.length > 0) throw new Error(`These runs have no paired-time.json: ${absent.join(", ")}. Take their folders away.`);
+  const reports = runs.map((run) => ({ run, report: JSON.parse(readFileSync(join(dir, run, "paired-time.json"), "utf8")) as PairedReport }));
+  const old = reports.filter(({ report }) => (report.schema as string) === "paired-time/2");
+  if (old.length > 0 && old.length < reports.length) throw new Error(`These runs have the old order, and the others do not: ${old.map((o) => o.run).join(", ")}. Read each order alone.`);
+  return { schema: ORDER_READ_SCHEMA, gate: gate.id, order: old.length > 0 ? "rotated" : "mirrored", rows: reports.map(({ run, report }) => orderRow(run, gate, old.length > 0 ? withRotatedOrders(report) : report, warmupOf(join(dir, run)))) };
+}
+
+/** This function gives the warm-up of the `run.json` in a folder, and `undefined` for a folder without that file. */
+function warmupOf(dir: string): number | undefined {
+  const file = join(dir, "run.json");
+  return existsSync(file) ? (JSON.parse(readFileSync(file, "utf8")) as { warmup?: number }).warmup : undefined;
 }
 
 /** The summary of the rows of a gate. */
@@ -155,12 +187,8 @@ if (process.argv[1]?.endsWith("order-read.ts") === true) {
   const argv = process.argv.slice(2);
   const [record, runs, keep, doc] = ["--gate", "--runs", "--keep", "--write"].map((name) => optionOf(argv, name));
   if (record !== undefined && runs !== undefined && keep !== undefined) {
-    const gate = parseTimeGate(readFileSync(record, "utf8"));
-    const reports = readdirSync(runs).toSorted().map((run) => ({ run, report: JSON.parse(readFileSync(join(runs, run, "paired-time.json"), "utf8")) as PairedReport }));
-    const old = reports.every(({ report }) => (report.schema as string) === "paired-time/2");
-    const rows = reports.map(({ run, report }) => orderRow(run, gate, old ? withRotatedOrders(report) : report));
-    const read: OrderRead = { schema: ORDER_READ_SCHEMA, gate: gate.id, order: old ? "rotated" : "mirrored", rows };
-    writeFileSync(keep, `{\n"schema": ${JSON.stringify(read.schema)},\n"gate": ${JSON.stringify(read.gate)},\n"order": ${JSON.stringify(read.order)},\n"rows": [\n${rows.map((r) => JSON.stringify(r)).join(",\n")}\n]\n}\n`);
+    const read = readRuns(parseTimeGate(readFileSync(record, "utf8")), runs);
+    writeFileSync(keep, `{\n"schema": ${JSON.stringify(read.schema)},\n"gate": ${JSON.stringify(read.gate)},\n"order": ${JSON.stringify(read.order)},\n"rows": [\n${read.rows.map((r) => JSON.stringify(r)).join(",\n")}\n]\n}\n`);
   } else if (doc !== undefined) {
     writeFileSync(doc, withTables(readFileSync(doc, "utf8"), orderTable(ORDER_READ_GATES.map((g) => readKept(g))), ORDER_MARKS));
   } else throw new Error("The read needs --gate, --runs and --keep, or --write <file.md>.");

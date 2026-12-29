@@ -1928,7 +1928,7 @@ The time gates of `time-gate.yml` run in one job, as their limits do. No shard c
 
 Schema `paired-time/4` is `paired-time/3` with the turn by the input (R13). Each input keeps the order of the arms of each round in `orders`. A pair reader reads the first arm of a pair from `orders`. A stored report of schema 3 has no turn, so a reader uses `armOrder` of its arms for it.
 
-Schema `paired-time/3` is `paired-time/2` in the order of `armOrder` (k165). A pair reader refuses a report of schema 1 or 2, because it cannot read which arm of a pair started first. Schema `paired-time/2` is `paired-time/1` with three more fields (k130).
+Schema `paired-time/3` is `paired-time/2` in the order of `armOrder` (k165). A pair reader refuses a report of schema 1 or 2, because it cannot read which arm of a pair started first. Only `bench/order-read.ts` reads schema 2, with the rotation of the old code. Schema `paired-time/2` is `paired-time/1` with three more fields (k130).
 
 - `wallMs` is the time of all the rounds of the job.
 - `passes` is the count of timed passes of each child of mode `fresh`.
@@ -2027,7 +2027,7 @@ node bench/order-read.ts --gate bench/gates/k130-time.json --runs <folder> --kee
 node bench/order-read.ts --write ../../docs/BENCH.md
 ```
 
-The folder has one folder for each run, with the `paired-time.json` of its artifact. A kept file `bench/gates/<gate>.order.json` has one row for each run. A test compares this table with the kept files.
+The folder has one folder for each run, with the `paired-time.json` and the `run.json` of its artifact. A kept file `bench/gates/<gate>.order.json` has one row for each run. A test compares this table with the kept files. The reader refuses a run that the gate refuses.
 
 <!-- order effect: start -->
 
@@ -2042,7 +2042,8 @@ The folder has one folder for each run, with the `paired-time.json` of its artif
 - The runs of `k130-time` are all kept artifacts from 2026-12-22 to 2026-12-29. They use `armOrder` of rigor-bench.
 - With the arm first, the portfolio is 0.3 % faster. The effect is below 0 in 57 of 85 runs, so the lean is real, and it is small.
 - The base side of `k130-time` is two members. One of them starts before the arm in 2 of 3 rounds, in each fair order. Each single pair of arms is balanced within one round.
-- Unequal counts can move the mean of an input by one sixth of the effect, 0.0005. The highest quiet run is 1.3743, and the limit is 1.4127.
+- The margin rule reads the order effect, 0.0030. The highest quiet run is 1.3743, so the margin to the limit 1.4127 is 0.0276 on a log scale. That is 9 times the effect, and the rule asks for 3 times.
+- `Largest shift` is not the order effect. It is the one run with the largest change, and other weights of the noisy rounds also move a value.
 - The runs of `k66-time` are the 5 runs of its limit. They are older than `armOrder`, so `rows` goes first in 3 of 5 rounds on each input.
 - No verdict changes in the two gates. The limit of `k66-time` still needs 5 runs in the mirrored order.
 
@@ -2146,7 +2147,7 @@ node bench/scaling.ts --kept bench/fixtures/ladder-count.json --write ../../docs
 
 - The time table has a row for each measured entry. It also names each entry with a pair that has no measured value, with the reason or the error.
 - The table of the memory comes from the same run. A run without the memory gives a line that tells it.
-- A run without the memory does not replace a kept run that has it.
+- A run without the memory does not replace a kept run that has it. A run without an entry of the kept run does not replace it.
 - The errors come from the `run.json` beside the records. Without that file, the report tells that it does not know them.
 
 Keep only a run of all the entries. A run of some entries gives tables of only these entries.

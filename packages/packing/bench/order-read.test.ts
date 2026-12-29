@@ -1,8 +1,9 @@
-import { readFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { armOrder } from "@mark1russell7/rigor-bench";
 import { describe, expect, it } from "vitest";
-import { ORDER_MARKS, ORDER_READ_GATES, orderRow, orderSummary, orderTable, readKept, withRotatedOrders, type OrderRow } from "./order-read.ts";
+import { ORDER_MARKS, ORDER_READ_GATES, orderRow, orderSummary, orderTable, readKept, readRuns, withRotatedOrders, type OrderRow } from "./order-read.ts";
 import type { PairedReport } from "./paired-time.ts";
 import { withTables } from "./scaling.ts";
 import { parseRunFacts, type TimeGate } from "./time-gate.ts";
@@ -15,7 +16,7 @@ function report(ratio: number, slow: number, rounds: number, over: object = {}):
   const inputs = Array.from({ length: 12 }, (_, i) => {
     const orders = Array.from({ length: rounds }, (_, round) => [...armOrder([...ARMS.slice(i % 3), ...ARMS.slice(0, i % 3)], round)]);
     const b = orders.map((order) => 10 * ratio * (order.indexOf("a") < order.indexOf("b") ? slow : 1));
-    return { id: `i${i}`, ms: { a: orders.map(() => 10), b, "a~aa": orders.map(() => 10) }, median: {}, ratio: {}, orders };
+    return { id: `${GATE.corpus}/i${i}`, ms: { a: orders.map(() => 10), b, "a~aa": orders.map(() => 10) }, median: {}, ratio: {}, orders };
   });
   return { schema: "paired-time/4", mode: "fresh", env: { cpu: "Test CPU" }, base: "a", arms: ARMS, inputs, ratios: {}, noiseFloor: null, ...over } as unknown as PairedReport;
 }
@@ -38,6 +39,46 @@ describe("orderRow", () => {
 
   it("refuses a run that has only one order of each input", () => {
     expect(() => orderRow("7", GATE, report(1.5, 1.2, 1))).toThrow("The run 7 has no input with both orders");
+  });
+});
+
+describe("a run with other settings than its gate", () => {
+  // The bug: a dispatch with another corpus or filter gets a row, and it moves the order effect of the gate
+  it.each([
+    ["the mode", { mode: "process" }, GATE, "the mode is process"],
+    ["the base", { base: "b" }, GATE, "the base is b"],
+    ["the passes", { passes: 1 }, { ...GATE, passes: 200 }, "the timed passes are 1, not 200"],
+    ["the filter", {}, { ...GATE, only: ".fixed." }, "12 inputs are not inputs of the gate"],
+    ["the corpus", {}, { ...GATE, corpus: "other" }, "12 inputs are not inputs of the gate"],
+  ])("gives no row for another value of %s", (_name, over, gate, reason) => {
+    expect(() => orderRow("7", gate, report(1.5, 1.2, 3, over))).toThrow(reason);
+  });
+});
+
+describe("readRuns", () => {
+  it("reads each run of a folder, and refuses an empty folder, a run without a report and two orders", () => {
+    const dir = mkdtempSync(join(tmpdir(), "order-read-"));
+    const add = (run: string, r?: object): void => {
+      mkdirSync(join(dir, run));
+      if (r !== undefined) writeFileSync(join(dir, run, "paired-time.json"), JSON.stringify(r));
+    };
+    try {
+      expect(() => readRuns(GATE, dir)).toThrow("has no run");
+      add("2", report(1.5, 1.2, 3));
+      add("1", report(1.5, 1, 3));
+      const read = readRuns(GATE, dir);
+      expect([read.order, read.rows.map((r) => r.run)]).toEqual(["mirrored", ["1", "2"]]);
+      writeFileSync(join(dir, "2", "run.json"), JSON.stringify({ warmup: 2 }));
+      expect(() => readRuns({ ...GATE, warmup: 5000 }, dir)).toThrow("refuses the run 1: the warm-up is undefined, not 5000");
+      writeFileSync(join(dir, "1", "run.json"), JSON.stringify({ warmup: 5000 }));
+      expect(() => readRuns({ ...GATE, warmup: 5000 }, dir)).toThrow("refuses the run 2: the warm-up is 2, not 5000");
+      add("3", { ...report(1, 1, 3), schema: "paired-time/2" });
+      expect(() => readRuns(GATE, dir)).toThrow("These runs have the old order, and the others do not: 3.");
+      add("4");
+      expect(() => readRuns(GATE, dir)).toThrow("These runs have no paired-time.json: 4.");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
 
