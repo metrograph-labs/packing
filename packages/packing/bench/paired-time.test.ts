@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { armOrder } from "@mark1russell7/rigor-bench";
 import type { StartChild } from "@mark1russell7/rigor-bench/fresh";
-import { aaId, armPosition, assertPairedOrder, firstSide, measureIsolated, pairedMarkdown, quantileOf, warmRule, type PairedEnv } from "./paired-time.ts";
+import { aaId, armPosition, assertPairedOrder, firstSide, measureIsolated, pairedMarkdown, quantileOf, warmRule, type PairedEnv, type PairedReport } from "./paired-time.ts";
 import { pairRecords as budgetPairs } from "./time-budget.ts";
 import { pairRecords as gatePairs } from "./time-gate.ts";
 
@@ -289,6 +289,52 @@ describe("the first arm of a pair (R13)", () => {
     expect([0, 1, 2, 3].map((r) => armPosition(three, { id: "x" }, r, "b"))).toEqual([0, 1, 2, 3].map((r) => armOrder(three.arms, r).indexOf("b")));
     expect(() => armPosition({ schema: "paired-time/4", arms: three.arms }, { id: "x" }, 0, "b")).toThrow("The input x of the report has no order of the round 0.");
     expect(armPosition({ schema: "paired-time/4", arms: three.arms }, { id: "x", orders: [["b", "base"]] }, 0, "base~aa")).toBe(-1);
+  });
+});
+
+describe("the balanced order of the arms", () => {
+  // The bug: a plain rotation of the arms by the round, the order before the mirrored order. With 3 arms, one arm of a pair
+  // then goes first in 2 of 3 rounds, on each input.
+  /** This function gives each pair of arms and input where the two orders differ by more than 1, and the counts of each pair over all inputs. */
+  function read(report: Pick<PairedReport, "arms" | "inputs">) {
+    const faults: string[] = [];
+    const totals: number[] = [];
+    for (const [i, a] of report.arms.entries()) {
+      for (const b of report.arms.slice(i + 1)) {
+        let total = 0;
+        for (const input of report.inputs) {
+          const first = input.orders!.filter((o) => o.indexOf(a) < o.indexOf(b)).length;
+          const lead = 2 * first - input.orders!.length;
+          if (Math.abs(lead) > 1) faults.push(`${a} before ${b} in ${first} of ${input.orders!.length} rounds on ${input.id}`);
+          total += lead;
+        }
+        totals.push(total);
+      }
+    }
+    return { faults, totals };
+  }
+
+  it.each(["fresh", "process"] as const)("gives each arm of each pair the first place in half of the rounds in mode %s, within one round", async (mode) => {
+    for (const count of [1, 2, 3]) {
+      const arms = ["base", "b", "c"].slice(0, count).map((id) => ({ id, command: ["child", "--arm", id], run: () => 0 }));
+      for (let repeats = 1; repeats <= 7; repeats++) {
+        const { clock, spend } = fakeClock();
+        const timed = arms.map((a) => ({ ...a, run: () => (spend(1), 0) }));
+        const inputs = Array.from({ length: 4 }, (_, i) => ({ id: `i${i}` }));
+        const report = await measureIsolated({ mode, repeats, env: ENV, inputs, arms: timed, clock, start: fakeStart(() => ({ ms: 1 })).start });
+        const { faults, totals } = read(report);
+        expect(faults, `${count + 1} arms, ${repeats} rounds`).toEqual([]);
+        // An even count of rounds is exactly half
+        if (repeats % 2 === 0) expect(totals.every((t) => t === 0)).toBe(true);
+      }
+    }
+  });
+
+  it("finds a plain rotation of the 3 arms", () => {
+    const arms = ["base", "b", "base~aa"];
+    const orders = Array.from({ length: 6 }, (_, round) => arms.map((_id, at) => arms[(at + round) % 3]!));
+    const { faults } = read({ arms, inputs: [{ id: "x", ms: {}, median: {}, ratio: {}, orders }] });
+    expect(faults).toEqual(["base before b in 4 of 6 rounds on x", "base before base~aa in 2 of 6 rounds on x", "b before base~aa in 4 of 6 rounds on x"]);
   });
 });
 

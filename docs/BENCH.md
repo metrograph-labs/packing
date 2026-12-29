@@ -2012,8 +2012,44 @@ The gate `k130-time` is the cost of the portfolio `portfolio-fill-rows-bl` again
 - On all the inputs, the portfolio costs 1.35 times the sum of its members (the mean of the 5 old jobs). The mean of the 6 new runs is 1.33.
 - The 5 old jobs used the old order of the arms. Ten later runs (50290275764 to 50806516991) used the mirrored order of `armOrder` with the turn by the input.
 - Those 10 runs give 1.3227 to 1.3904, and each one passes the limit 1.4127. Their A/A noise is 0.017 to 0.041. Their exact values are gone with their logs, so they are not in the derivation.
-- Their order effect is -0.0184 to 0.0077: 4 values above 0 and 6 below. Thus the order of the arms gives no lean.
+- The order effect of those 10 runs gave no lean. The 85 kept runs of the next section have one, and it is small.
 - A job log expires. The file `bench/gates/k130-time.facts.txt` keeps the facts line of each run, with its run id. Add the line of each new run. With 5 lines, `paired-gate-derive --facts` makes the new record from this file.
+
+### The order effect of the kept runs
+
+The order effect is the log ratio of the arm to the base with the arm first, less the same ratio with the base first. `bench/order-read.ts` reads it from the reports of finished CI runs.
+
+```sh
+node bench/order-read.ts --gate bench/gates/k130-time.json --runs <folder> --keep bench/gates/k130-time.order.json
+node bench/order-read.ts --write ../../docs/BENCH.md
+```
+
+The folder has one folder for each run, with the `paired-time.json` of its artifact. A kept file `bench/gates/<gate>.order.json` has one row for each run. A test compares this table with the kept files.
+
+<!-- order effect: start -->
+
+| Gate | Order of the arms | Runs | Records with the base first and with the arm first | Order effect, 95 % interval | Runs above and below 0 | p | Largest shift | Verdicts that change |
+|---|---|---|---|---|---|---|---|---|
+| `k130-time` | mirrored | 85 | 42500 and 21250 | -0.0030 (-0.0048 to -0.0020) | 28 and 57 | 0.002 | 0.0159 | 0 |
+| `k66-time` | rotated | 5 | 30375 and 20250 | 0.0036 (0.0006 to 0.0092) | 5 and 0 | 0.063 | 0.0092 | 0 |
+
+<!-- order effect: end -->
+
+- The column `Largest shift` is the largest change of a value on a log scale when the two orders of each input get the same weight.
+- The runs of `k130-time` are all kept artifacts from 2026-12-22 to 2026-12-29. They use `armOrder` of rigor-bench.
+- With the arm first, the portfolio is 0.3 % faster. The effect is below 0 in 57 of 85 runs, so the lean is real, and it is small.
+- The base side of `k130-time` is two members. One of them starts before the arm in 2 of 3 rounds, in each fair order. Each single pair of arms is balanced within one round.
+- Unequal counts can move the mean of an input by one sixth of the effect, 0.0005. The highest quiet run is 1.3743, and the limit is 1.4127.
+- The runs of `k66-time` are the 5 runs of its limit. They are older than `armOrder`, so `rows` goes first in 3 of 5 rounds on each input.
+- No verdict changes in the two gates. The limit of `k66-time` still needs 5 runs in the mirrored order.
+
+This command starts those 5 runs. One run takes 91 to 105 minutes, so only a person starts it.
+
+```sh
+gh workflow run paired-time.yml -f arms=rows,select-rows-bl -f corpus=pack-select-v2 -f prediction=p-2026-12-29-select-rows-mirrored -f mode=fresh -f repeats=5 -f runs=5 -f shards=1 -f gate=k66-time
+```
+
+After the runs, `paired-gate-derive` gives the new record, and `order-read.ts` gives the new rows.
 
 ### The time budget of a promotion
 

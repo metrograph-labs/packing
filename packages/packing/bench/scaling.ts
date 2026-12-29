@@ -314,12 +314,18 @@ export const TABLES_START = "<!-- scaling tables: start -->";
 /** The mark after the tables of `--write`. */
 export const TABLES_END = "<!-- scaling tables: end -->";
 
+/** Two marks of a document. A script writes the text between them. */
+export interface TableMarks {
+  readonly start: string;
+  readonly end: string;
+}
+
 /** This function puts tables between the two marks of a document. The other text does not change. A document without one pair of marks gives an `Error`. */
-export function withTables(doc: string, tables: string): string {
-  const parts = doc.split(TABLES_START);
-  const rest = parts[1]?.split(TABLES_END);
-  if (parts.length !== 2 || rest?.length !== 2) throw new Error(`The document needs one mark ${TABLES_START}, and one mark ${TABLES_END} after it.`);
-  return `${parts[0]}${TABLES_START}\n\n${tables.trim()}\n\n${TABLES_END}${rest[1]}`;
+export function withTables(doc: string, tables: string, { start, end }: TableMarks = { start: TABLES_START, end: TABLES_END }): string {
+  const parts = doc.split(start);
+  const rest = parts[1]?.split(end);
+  if (parts.length !== 2 || rest?.length !== 2) throw new Error(`The document needs one mark ${start}, and one mark ${end} after it.`);
+  return `${parts[0]}${start}\n\n${tables.trim()}\n\n${end}${rest[1]}`;
 }
 
 /** This function gives the errors of the `run.json` in the folder of a `records.jsonl`, and `undefined` for a folder without that file. */
