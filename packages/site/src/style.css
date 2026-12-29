@@ -441,6 +441,11 @@ select {
   gap: 16px;
 }
 
+/* The picture of the old settings, while the packer of the new ones loads */
+.stages[aria-busy="true"] .canvas {
+  opacity: 0.5;
+}
+
 @media (min-width: 900px) {
   .stages.two {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -455,6 +460,8 @@ select {
   min-width: 0;
 }
 
+/* The text of a wait has no meaning after the demo failed to load */
+[data-deferred="failed"] > .stages,
 .stage[hidden] {
   display: none;
 }

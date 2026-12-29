@@ -4,6 +4,9 @@
 //
 // A page and view fails on: a console error, a page error, a failed request or a 4xx/5xx response from the
 // site's own origin, a missing or empty `main`, a horizontal scroll at the phone width, and a part that does not load.
+// The report has the start of each page too: its files and bytes before the first action, and the time to its first picture (`start-loads.ts`).
+// A page that starts with a saved picture (`start-picture.ts`) also fails when the live run gives a different picture.
+// A part that waits for a script must tell it, and each packer family must pack at its first start (`wait-check.ts`).
 // The check scrolls through the page first, so each part with a later load (`src/deferred.ts`) is in the screenshot.
 // A request to another origin (the fonts) is not a failure. The report shows it as a warning.
 //
@@ -11,13 +14,15 @@
 //   SITE_BASE=/packing pnpm --filter @packing/site render-check [--out <folder>] [--list]
 //
 // `--list` writes the pages and their URLs, and opens no browser.
-import { createReadStream } from "node:fs";
-import { mkdir, readdir, rm, stat, writeFile } from "node:fs/promises";
-import { createServer, type Server } from "node:http";
+import { mkdir, rm, stat, writeFile } from "node:fs/promises";
 import type { AddressInfo } from "node:net";
-import { extname, join, relative, resolve, sep } from "node:path";
+import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Browser, Page as PlaywrightPage } from "playwright";
+import { pictureDifference, readLivePicture, readSavedPicture, SAVED_PICTURES, watchSavedPicture } from "./start-picture.ts";
+import { findPages, serve, siteBase, type Page } from "./serve.ts";
+import { FIRST_PICTURES, gzipBytes, openStart, PICTURE_LOADS, readPictureTime } from "./start-loads.ts";
+import { checkWaits } from "./wait-check.ts";
 
 interface View {
   readonly name: string;
@@ -26,15 +31,6 @@ interface View {
   readonly colorScheme: "light" | "dark";
   /** The check of the horizontal scroll applies only at the phone width. */
   readonly phone: boolean;
-}
-
-interface Page {
-  /** The HTML file, relative to `dist/`, with forward slashes. */
-  readonly file: string;
-  /** The path of the page under the base, for example "results/". */
-  readonly path: string;
-  /** A name for the screenshot files, for example "results". */
-  readonly slug: string;
 }
 
 interface Checks {
@@ -57,6 +53,8 @@ interface Result {
   readonly failures: string[];
   readonly warnings: string[];
   readonly screenshot: string | null;
+  /** The files of the site that the page loads before the first action. */
+  readonly startFiles: readonly string[];
 }
 
 const VIEWS: readonly View[] = [
@@ -69,85 +67,7 @@ const VIEWS: readonly View[] = [
 /** The deploy adds these pages. A local or pull request build does not have them, so the check skips them. */
 const DEPLOY_ONLY = ["status/", "releases/"];
 
-const MIME: Record<string, string> = {
-  ".html": "text/html; charset=utf-8",
-  ".js": "text/javascript; charset=utf-8",
-  ".mjs": "text/javascript; charset=utf-8",
-  ".css": "text/css; charset=utf-8",
-  ".json": "application/json; charset=utf-8",
-  ".svg": "image/svg+xml",
-  ".png": "image/png",
-  ".jpg": "image/jpeg",
-  ".webp": "image/webp",
-  ".ico": "image/x-icon",
-  ".woff2": "font/woff2",
-  ".txt": "text/plain; charset=utf-8",
-  ".map": "application/json; charset=utf-8",
-  ".md": "text/markdown; charset=utf-8",
-};
-
 const siteRoot = resolve(fileURLToPath(new URL("..", import.meta.url)));
-
-/** The base of the build, as vite.config.ts makes it from SITE_BASE: "/" or "/packing/". */
-export function siteBase(env: string | undefined): string {
-  return env ? `${env.replace(/\/$/, "")}/` : "/";
-}
-
-/** The pages of the build: each HTML file under `dist/`, sorted. A new page needs no edit of this script. */
-export async function findPages(dist: string): Promise<Page[]> {
-  const files: string[] = [];
-  const walk = async (dir: string): Promise<void> => {
-    for (const entry of await readdir(dir, { withFileTypes: true })) {
-      const full = join(dir, entry.name);
-      if (entry.isDirectory()) await walk(full);
-      else if (entry.isFile() && entry.name.endsWith(".html")) files.push(relative(dist, full).split(sep).join("/"));
-    }
-  };
-  await walk(dist);
-  return files.sort().map((file) => {
-    const path = file === "index.html" ? "" : file.endsWith("/index.html") ? file.slice(0, -"index.html".length) : file;
-    const slug = path === "" ? "index" : path.replace(/\/$/, "").replace(/\.html$/, "").replace(/[^a-zA-Z0-9-]+/g, "_");
-    return { file, path, slug };
-  });
-}
-
-/** A static server of `dist/` under `base`. A path out of `dist/` or a missing file gets 404. */
-export function serve(dist: string, base: string): Promise<Server> {
-  const server = createServer((req, res) => {
-    void (async () => {
-      const url = new URL(req.url ?? "/", "http://localhost");
-      let pathname: string;
-      try {
-        pathname = decodeURIComponent(url.pathname);
-      } catch {
-        res.writeHead(400).end("bad path");
-        return;
-      }
-      if (!pathname.startsWith(base)) {
-        res.writeHead(404).end("not under the base");
-        return;
-      }
-      let file = resolve(dist, `.${sep}${pathname.slice(base.length)}`);
-      if (file !== dist && !file.startsWith(dist + sep)) {
-        res.writeHead(404).end("not in dist");
-        return;
-      }
-      try {
-        if ((await stat(file)).isDirectory()) file = join(file, "index.html");
-        await stat(file);
-      } catch {
-        res.writeHead(404).end("not found");
-        return;
-      }
-      res.writeHead(200, { "content-type": MIME[extname(file).toLowerCase()] ?? "application/octet-stream" });
-      createReadStream(file).pipe(res);
-    })();
-  });
-  return new Promise((done, fail) => {
-    server.once("error", fail);
-    server.listen(0, "127.0.0.1", () => done(server));
-  });
-}
 
 function parseArgs(argv: readonly string[]): { out: string; list: boolean } {
   let out = join(siteRoot, "render-out");
@@ -195,6 +115,7 @@ async function loadDeferred(tab: PlaywrightPage): Promise<string[]> {
 async function checkView(
   browser: Browser,
   origin: string,
+  base: string,
   url: string,
   page: Page,
   view: View,
@@ -260,9 +181,19 @@ async function checkView(
     }
   });
 
+  let startFiles: readonly string[] = [];
   let screenshot: string | null = null;
+  const picture = SAVED_PICTURES[page.file];
   try {
-    await tab.goto(url, { waitUntil: "networkidle", timeout: 45_000 });
+    if (picture !== undefined) await watchSavedPicture(tab, picture);
+    startFiles = await openStart(tab, url, `${origin}${base}`);
+    const saved = picture === undefined ? [] : await readSavedPicture(tab, picture);
+    // The first action of a person: some parts wait for it
+    await tab.mouse.wheel(0, 1);
+    if (picture !== undefined) {
+      const difference = pictureDifference(saved, await readLivePicture(tab, picture));
+      if (difference !== undefined) failures.push(difference);
+    }
     failures.push(...(await loadDeferred(tab)));
     const measured = await tab.evaluate(() => {
       const main = document.querySelector("main");
@@ -287,7 +218,34 @@ async function checkView(
   } finally {
     await context.close();
   }
-  return { page: page.file, url, view, checks, failures, warnings, screenshot };
+  // The waits do not depend on the colors, so one check for each width is sufficient
+  if (view.colorScheme === "light") failures.push(...(await checkWaits(browser, page.file, url, { width: view.width, height: view.height })));
+  return { page: page.file, url, view, checks, failures, warnings, screenshot, startFiles };
+}
+
+/** The start of a page: its files before the first action over each view, their gzip bytes, and the times to its first picture in milliseconds. */
+interface PageStart {
+  readonly page: string;
+  readonly files: readonly string[];
+  readonly bytes: number;
+  readonly pictureMs?: number;
+  readonly pictureSlowMs?: number;
+}
+
+/** This function gives the table of the page starts for the summary. */
+function startTable(starts: readonly PageStart[]): string {
+  const ms = (v: number | undefined): string => (v === undefined ? "–" : `${v.toFixed(0)} ms`);
+  return [
+    "",
+    "## The start of each page",
+    "",
+    `The bytes count each file that the page loads before the first action. The time to the first picture is the median of ${PICTURE_LOADS} cold loads at the phone width.`,
+    "",
+    "| Page | Files | gzip bytes | First picture | First picture, slow line |",
+    "| --- | ---: | ---: | ---: | ---: |",
+    ...starts.map((s) => `| ${s.page} | ${s.files.length} | ${s.bytes.toLocaleString("en-US")} | ${ms(s.pictureMs)} | ${ms(s.pictureSlowMs)} |`),
+    "",
+  ].join("\n");
 }
 
 function summary(results: readonly Result[]): string {
@@ -341,17 +299,32 @@ async function main(): Promise<number> {
   const { chromium } = await import("playwright");
   const browser = await chromium.launch();
   const results: Result[] = [];
+  const starts: PageStart[] = [];
   try {
     for (const page of pages) {
       const url = `${origin}${base}${page.path}`;
       for (const view of VIEWS) {
-        const result = await checkView(browser, origin, url, page, view, out);
+        const result = await checkView(browser, origin, base, url, page, view, out);
         results.push(result);
         const state = result.failures.length === 0 ? "pass" : "FAIL";
         console.log(`${state} ${page.file} ${view.name}`);
         for (const f of result.failures) console.log(`  - ${f}`);
         for (const w of result.warnings) console.log(`  ~ ${w}`);
       }
+      const files = [...new Set(results.filter((r) => r.page === page.file).flatMap((r) => r.startFiles))].toSorted();
+      const picture = FIRST_PICTURES[page.file];
+      let times: Pick<PageStart, "pictureMs" | "pictureSlowMs"> = {};
+      try {
+        if (picture !== undefined) times = { pictureMs: await readPictureTime(browser, url, picture, false), pictureSlowMs: await readPictureTime(browser, url, picture, true) };
+      } catch (error) {
+        // One page with no first picture does not stop the check of the later pages, and the report has the failure
+        const failure = `the page has no first picture: ${error instanceof Error ? error.message : String(error)}`;
+        results.at(-1)?.failures.push(failure);
+        console.log(`FAIL ${page.file} first picture\n  - ${failure}`);
+      }
+      const start: PageStart = { page: page.file, files, bytes: gzipBytes(dist, files), ...times };
+      starts.push(start);
+      console.log(`start ${JSON.stringify({ ...start, files: files.map((file) => [file, gzipBytes(dist, [file])]) })}`);
     }
   } finally {
     await browser.close();
@@ -359,9 +332,9 @@ async function main(): Promise<number> {
   }
 
   const ok = results.every((r) => r.failures.length === 0);
-  const report = { base, pages: pages.map((p) => p.file), views: VIEWS, ok, results };
+  const report = { base, pages: pages.map((p) => p.file), views: VIEWS, ok, starts, results };
   await writeFile(join(out, "report.json"), `${JSON.stringify(report, null, 2)}\n`);
-  const md = summary(results);
+  const md = `${summary(results)}${startTable(starts)}`;
   await writeFile(join(out, "summary.md"), md);
   const stepSummary = process.env["GITHUB_STEP_SUMMARY"];
   if (stepSummary) await writeFile(stepSummary, md, { flag: "a" });

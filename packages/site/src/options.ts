@@ -1,50 +1,38 @@
 // The strategies of the demo and the controls of their options. The lists come from the registry and from the entries of
-// the benchmark. The sync test `sync.test.ts` fails when a list on a page differs from them.
+// the benchmark, as facts that the build reads (`strategy-facts.ts`), so this module loads no packer. The sync test
+// `sync.test.ts` fails when a list on a page differs from them.
 
-import { BEST_FIT_SIDES, BOTTOM_LEFT_RULES, COMPACT_DIRECTIONS, composites, EVOLVED_SCORE_IDS, FLEX_ALIGN, FLEX_JUSTIFY, FRONT_CHAIN_ORDERS, GUILLOTINE_CHOICES, GUILLOTINE_SPLITS, JUSTIFIED_METHODS, LEGALIZE_ORDERS, MASONRY_METHOD_IDS, MAXRECTS_RULES, RESTART_PERTURBS, RUIN_KINDS, shapeStrategies, SHELF_FITS, sideAnchorsStrategy, SKYLINE_RULES, SORT_ORDERS, standaloneStrategies, strategies, strategy, TREEMAP_METHOD_IDS, WALK_ACCEPTS, WALK_MOVES, WALK_RESTARTS, type AnchorSide, type Strategy } from "@mark1russell7/packing";
-import { ENTRIES, isComposite, STANDALONE_IDS, type BenchEntry } from "@mark1russell7/packing/bench/entries";
+import type { AnchorSide } from "@mark1russell7/packing";
+import type { BenchEntry } from "@mark1russell7/packing/bench/entries";
+import { STRATEGY_FACTS as facts, type StrategyFact } from "./strategy-facts.ts";
 
 /** This constant lists each strategy of `allStrategies`: the single strategies, the strategies of one shape kind, the standalone strategies, then the composite strategies. */
-export const DEMO_STRATEGIES: readonly Strategy[] = [...strategies, ...shapeStrategies, ...standaloneStrategies, ...composites, sideAnchorsStrategy];
+export const DEMO_STRATEGIES: readonly StrategyFact[] = facts.strategies;
 
 /** This constant lists the id of each strategy of the demo. */
 export const DEMO_IDS: readonly string[] = DEMO_STRATEGIES.map((s) => s.id);
 
+/** This constant lists each named entry of the benchmark, in its order. */
+export const NAMED_ENTRIES: readonly BenchEntry[] = facts.entries;
+
 /** This function tells if an id is a strategy of the registry. */
 export const isDemoId = (id: string | undefined): id is string => id !== undefined && DEMO_IDS.includes(id);
 
+/** This function gives the facts of a strategy. An unknown id throws a `RangeError`. */
+export function factOf(id: string): StrategyFact {
+  const fact = DEMO_STRATEGIES.find((s) => s.id === id);
+  if (fact === undefined) throw new RangeError(`"${id}" is not a strategy.`);
+  return fact;
+}
+
 /** This function tells if a strategy is a composite strategy of the registry. */
-export const isCompositeId = (id: string): boolean => id === sideAnchorsStrategy.id || composites.some((s) => s.id === id);
+export const isCompositeId = (id: string): boolean => DEMO_STRATEGIES.some((s) => s.id === id && s.composite === true);
 
 /** The known values of each option with a string value, by the name of the option. */
-export const KNOWN_SETS: Readonly<Record<string, readonly string[]>> = {
-  sortOrder: SORT_ORDERS,
-  rule: MAXRECTS_RULES,
-  score: EVOLVED_SCORE_IDS,
-  fit: SHELF_FITS,
-  perturb: RESTART_PERTURBS,
-  ruin: RUIN_KINDS,
-  choice: GUILLOTINE_CHOICES,
-  split: GUILLOTINE_SPLITS,
-  side: BEST_FIT_SIDES,
-  accept: WALK_ACCEPTS,
-  move: WALK_MOVES,
-  restart: WALK_RESTARTS,
-  direction: COMPACT_DIRECTIONS,
-};
+export const KNOWN_SETS: Readonly<Record<string, readonly string[]>> = facts.sets;
 
 /** The known values of an option of one strategy, when they are not the values of `KNOWN_SETS`, by strategy id. */
-export const STRATEGY_SETS: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>> = {
-  skyline: { rule: SKYLINE_RULES },
-  "bottom-left": { rule: BOTTOM_LEFT_RULES },
-  masonry: { method: MASONRY_METHOD_IDS },
-  treemap: { method: TREEMAP_METHOD_IDS },
-  "front-chain": { order: FRONT_CHAIN_ORDERS },
-  legalize: { order: LEGALIZE_ORDERS },
-  "flex-wrap": { justify: FLEX_JUSTIFY, align: FLEX_ALIGN },
-  "flex-grow": { share: ["equal", "width"] },
-  "justified-rows": { method: JUSTIFIED_METHODS },
-};
+export const STRATEGY_SETS: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>> = facts.strategySets;
 
 /** The limits of each option with a number value, by the name of the option. */
 export const NUMBER_LIMITS: Readonly<Record<string, { min: number; max: number; step: number }>> = {
@@ -82,7 +70,7 @@ export const STRATEGY_NUMBER_LIMITS: Readonly<Record<string, Readonly<Record<str
 const ANCHOR_SIDES: readonly AnchorSide[] = ["left", "right", "top", "bottom"];
 
 /** The entries that a composite strategy can take as a member. Composite entries and standalone entries are not members. */
-export const MEMBER_ENTRIES: readonly BenchEntry[] = ENTRIES.filter((e) => !isComposite(e.id) && !STANDALONE_IDS.has(e.id));
+export const MEMBER_ENTRIES: readonly BenchEntry[] = NAMED_ENTRIES.filter((e) => facts.members.includes(e.id));
 
 /**
  * The control of one option.
@@ -90,7 +78,7 @@ export const MEMBER_ENTRIES: readonly BenchEntry[] = ENTRIES.filter((e) => !isCo
  * - `number`: a number input. `value` is `undefined` when the option has no default.
  * - `select`: a list of values. With `none`, the first choice is the label `none` and gives no value.
  * - `flag`: a checkbox.
- * - `entry`: one named entry of `ENTRIES`. `members`: a set of named entries.
+ * - `entry`: one named entry of `NAMED_ENTRIES`. `members`: a set of named entries.
  */
 export type OptionControl =
   | { key: string; kind: "number"; value: number | undefined; min: number; max: number; step: number; fromDefaults: boolean }
@@ -126,7 +114,7 @@ function extraControls(id: string): OptionControl[] {
   const members = MEMBER_ENTRIES.map((e) => e.id);
   switch (id) {
     case "shelf":
-      return [{ key: "fit", kind: "select", values: SHELF_FITS, value: "", none: "none (0.2.3)", fromDefaults: false }];
+      return [{ key: "fit", kind: "select", values: KNOWN_SETS["fit"]!, value: "", none: "none (0.2.3)", fromDefaults: false }];
     case "portfolio":
       return [
         { key: "k", kind: "select", values: ["2", "3"], value: "", none: "cell", fromDefaults: false },
@@ -135,7 +123,7 @@ function extraControls(id: string): OptionControl[] {
       ];
     case "aspect-fit":
       return [
-        { key: "strategy", kind: "entry", values: ENTRIES.filter((e) => e.strategy !== "aspect-fit" && !STANDALONE_IDS.has(e.id)).map((e) => e.id), value: "maxrects-bl", fromDefaults: false },
+        { key: "strategy", kind: "entry", values: NAMED_ENTRIES.filter((e) => e.strategy !== "aspect-fit" && !facts.standalone.includes(e.id)).map((e) => e.id), value: "maxrects-bl", fromDefaults: false },
         { key: "targetAspect", kind: "number", value: undefined, ...NUMBER_LIMITS["targetAspect"]!, fromDefaults: false },
       ];
     case "compact":
@@ -175,8 +163,7 @@ function extraControls(id: string): OptionControl[] {
 
 /** This function gives the control of each option of a strategy: each option of its defaults, then the other options. */
 export function optionControls(id: string): OptionControl[] {
-  const defaults = strategy(id).defaults as Record<string, unknown>;
-  return [...Object.entries(defaults).map(([key, value]) => defaultControl(key, value, id)), ...extraControls(id)];
+  return [...factOf(id).defaults.map(([key, value]) => defaultControl(key, value, id)), ...extraControls(id)];
 }
 
 /** The value of each control of a strategy, as the page keeps it: a string, a number, a flag or a list of entry ids. */
@@ -187,9 +174,9 @@ export function startValues(id: string): OptionValues {
   return Object.fromEntries(optionControls(id).map((c) => [c.key, c.value]));
 }
 
-/** This function gives the entry of an id of `ENTRIES`, as a member of a composite strategy. */
+/** This function gives the entry of an id of `NAMED_ENTRIES`, as a member of a composite strategy. */
 const memberOf = (id: string): { id: string; strategy: string; options: Readonly<Record<string, unknown>> } => {
-  const e = ENTRIES.find((x) => x.id === id);
+  const e = NAMED_ENTRIES.find((x) => x.id === id);
   if (e === undefined) throw new RangeError(`"${id}" is not a named entry.`);
   return { id: e.id, strategy: e.strategy, options: e.options };
 };

@@ -749,6 +749,7 @@ packShelf: .#packShelf
 packSideAnchors: .#packSideAnchors
 packSkyline: .#packSkyline
 packSpace: .#packSpace
+packStrategy: .#packStrategy
 packWidthReduction: .#packWidthReduction
 packWith: .#packWith
 packWork: .#packWork
@@ -4368,6 +4369,9 @@ export declare function packSkyline<T>(rects: Rect$1<T>[], outer: Rect$1<T>, opt
 
 ### .#packSpace
 export declare const packSpace: StrategySpace$1;
+
+### .#packStrategy
+export declare function packStrategy<O>(strategy: Strategy<O>, input: PackInput, options?: Partial<O>, seed?: number): PackOutput;
 
 ### .#packWidthReduction
 export declare function packWidthReduction(input: PackInput, options?: WidthReductionOptions): WidthReductionResult;

@@ -1,5 +1,5 @@
 // The script of the first load of the home page. It fills the header and the first text. The demo loads after the first paint, because
-// its code is the packing library: approximately 15 times the weight of the first load. `bench/gates/page-weight.json` holds both weights.
+// its code is approximately 10 times the weight of the first load. `bench/gates/page-weight.json` holds both weights.
 
 import leadHtml from "../content/lead.md?html";
 import { mountChrome } from "./chrome.ts";

@@ -4,10 +4,10 @@ declare module "*.md?html" {
   export default html;
 }
 
-/** The address of the record of the strategy cards: a `CardRecord` as JSON. `scripts/card-record.ts` makes it at the build. */
+/** The addresses of the records of the strategy cards, one for each group: a `CardRecord` as JSON. `scripts/card-record.ts` makes it at the build. */
 declare module "virtual:card-record" {
-  const url: string;
-  export default url;
+  const addresses: Readonly<Record<import("./card-places.ts").CardGroup, string>>;
+  export default addresses;
 }
 
 /** The HTML of the solved regions. `scripts/solved-regions.ts` makes it at the build, so the page loads no snapshot and no parser. */

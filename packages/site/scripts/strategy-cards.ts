@@ -7,7 +7,7 @@ import { composites, shapeStrategies, sideAnchorsStrategy, standaloneStrategies,
 import { ENTRIES } from "@mark1russell7/packing/bench/entries";
 import type { Plugin } from "vite";
 import { cardParts, withParts } from "../src/cards-html.ts";
-import { buildCards, parseCatalog } from "../src/cards-model.ts";
+import { buildCards, parseCatalog, type Catalog, type StrategyCard } from "../src/cards-model.ts";
 import { parseSnapshot, STRATEGY_CORPORA, type StrategySnapshot } from "../src/data.ts";
 import { verdictCorpus } from "../src/verdicts.ts";
 
@@ -25,11 +25,15 @@ export const VERDICT_MODULE = "virtual:verdict-corpora";
 /** This function reads the strategy snapshots, in the order of `STRATEGY_CORPORA`. */
 export const readSnapshots = (): StrategySnapshot[] => SNAPSHOTS.map((path) => parseSnapshot(readFileSync(path, "utf8"), "strategies"));
 
-/** This function gives the HTML of each part of the page of the cards, from the registry, the entries and the catalog. */
+/** This function gives one card for each strategy, from the registry, the entries and the catalog. */
+export function strategyCardList(catalog: Catalog = parseCatalog(readFileSync(CATALOG, "utf8"))): StrategyCard[] {
+  return buildCards({ strategies: [...strategies, ...shapeStrategies, ...standaloneStrategies], composites: [...composites, sideAnchorsStrategy], entries: ENTRIES, catalog });
+}
+
+/** This function gives the HTML of each part of the page of the cards. */
 export function strategyCardParts(): Readonly<Record<string, string>> {
   const catalog = parseCatalog(readFileSync(CATALOG, "utf8"));
-  const cards = buildCards({ strategies: [...strategies, ...shapeStrategies, ...standaloneStrategies], composites: [...composites, sideAnchorsStrategy], entries: ENTRIES, catalog });
-  return cardParts(cards, catalog.bibliography);
+  return cardParts(strategyCardList(catalog), catalog.bibliography);
 }
 
 /** This function gives the plugin. The development server makes the cards again at each load of the page. */

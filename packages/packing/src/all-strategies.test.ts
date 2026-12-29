@@ -110,6 +110,7 @@ const NOT_STRATEGIES: Readonly<Record<string, string>> = {
   packMovableRefusal: "It gives the reason of a refusal, and it gives no layout.",
   packParts: "It packs the parts of a split, each with a strategy of the caller.",
   packRun: "It runs the pack function of the caller with a seed and a callback of the frames.",
+  packStrategy: "It packs with a strategy object of the caller.",
   packWith: "It packs with a strategy of the registry by id.",
   packWork: "It is a measure of an output, and it gives no layout.",
   readFrame: "It reads the output from the rectangles of a frame, and it packs nothing.",

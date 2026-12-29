@@ -6,7 +6,8 @@ import { boundsOf, regionArea } from "@mark1russell7/layout-contract";
 import { marginOf, turnItem, type Item, type PackInput, type PackOutput, type Placement, type Region } from "./contract.ts";
 import type { MaxRectsRule } from "./maxrects.ts";
 import { cellOf, outlineOf, rasterCover, wallsOf } from "./raster-nofit.ts";
-import { packWith } from "./registry.ts";
+import { maxrects } from "./maxrects-strategy.ts";
+import { runStrategy } from "./pack-strategy.ts";
 import { settleShapes } from "./settle.ts";
 
 /** The options of `packNearRects`. */
@@ -239,7 +240,7 @@ function packGroups(input: PackInput, groups: readonly Group[], cell: number, ru
   const shapes = groups.map((group) => group.members.map((member) => memberShape(input.items[member.index]!, member, cell)));
   const extents = shapes.map(extentOfShapes);
   const boxes = extents.map((e, i): Item => ({ id: `g${i}`, w: e.x1 - e.x0, h: e.y1 - e.y0 }));
-  const packed = packWith("maxrects", { container: input.container, items: boxes }, { rule }, seed);
+  const packed = runStrategy(maxrects, { container: input.container, items: boxes }, { rule }, seed);
   const placed = new Map(packed.placements.map((p) => [p.id, p]));
   const out = new Set(packed.overflow);
   const at = new Map<number, Placement>();

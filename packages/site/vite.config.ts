@@ -6,6 +6,7 @@ import { changelogVersions, releaseReading } from "@mark1russell7/site-pages";
 import { siteKpi, siteStamps } from "@mark1russell7/site-pages/vite";
 import { countOperators, spaceSize } from "@mark1russell7/strategy-space";
 import { defineConfig } from "vite";
+import { buildValues } from "./scripts/build-values.ts";
 import { cardRecordModule } from "./scripts/card-record.ts";
 import { explorerRecord } from "./scripts/explorer-record.ts";
 import { markdownHtml } from "./scripts/markdown-html.ts";
@@ -14,8 +15,8 @@ import { strategyCards, verdictCorpora } from "./scripts/strategy-cards.ts";
 import { regionsOf, stateCounts } from "./src/atlas-model.ts";
 import { entryShares, gapFilesOf, LEFT_OUT_WORDS, parseSnapshot, parseSolvedRule, parseVariants, stopsEarly, UNDER_HALF } from "./src/data.ts";
 import { emittedCells, fullEntries, kpiInput, skipCounts, trendLines, type LawCell, type SegmentedPoint, type SkipSummary, type SpaceFacts } from "./src/kpi.ts";
-import { DEMO_IDS } from "./src/options.ts";
 import { siteDataStamps } from "./src/stamps.ts";
+import { STRATEGY_FACTS } from "./src/strategy-facts.ts";
 
 // The Pages workflow sets SITE_BASE to "/packing". A local build uses the root.
 const env = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env ?? {};
@@ -95,7 +96,7 @@ const kpiData = () => {
   const snapshots = readdirSync(page("./data")).filter((name) => /^strategies-.*\.json$/.test(name));
   const summaries: readonly SkipSummary[] = snapshots.flatMap((name) => parseSnapshot(text(`./data/${name}`), "strategies").strategies);
   const facts = {
-    picker: DEMO_IDS.length,
+    picker: STRATEGY_FACTS.strategies.length,
     strategies: allStrategies.length,
     operators: packOperators.operators.length,
     families: emittedCells(lawCover.cells),
@@ -142,12 +143,18 @@ const dataStamps = () => siteDataStamps(readdirSync(page("./data")), (file) => r
 export default defineConfig({
   base,
   define: { __SITE_BUILD__: JSON.stringify(build) },
-  plugins: [markdownHtml(), cardRecordModule(), explorerRecord(), strategyCards(), verdictCorpora(), solvedRegions(), siteKpi(kpiData, env), siteStamps(dataStamps)],
+  plugins: [buildValues(), markdownHtml(), cardRecordModule(), explorerRecord(), strategyCards(), verdictCorpora(), solvedRegions(), siteKpi(kpiData, env), siteStamps(dataStamps)],
   build: {
     // The gate on the weight of the pages reads which files each page loads (`packages/packing/bench/page-weight.ts`)
     manifest: true,
     target: "es2022",
+    // A browser that does not know `modulepreload` only loses the early load, so no page carries the replacement of Vite
+    modulePreload: { polyfill: false },
     rollupOptions: {
+      output: {
+        // The parts that each page needs at its start are one file. As five files they cost the home page more than 600 bytes.
+        codeSplitting: { groups: [{ name: "page", test: /\/src\/(?:chrome|deferred)\.ts$|vite\/preload-helper/ }] },
+      },
       input: {
         demo: page("./index.html"),
         compare: page("./compare/index.html"),

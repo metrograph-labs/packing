@@ -3,12 +3,9 @@ import { mulberry32 } from "@mark1russell7/rigor-generators";
 import {
   cellOf,
   measure,
-  packFree,
   packingMetrics,
-  packWith,
   Rect,
   SORT_ORDERS,
-  strategy as registryStrategy,
   supportsCell,
   UnsupportedCell,
   type FreeWidthTry,
@@ -21,7 +18,8 @@ import {
   type Region,
   type SortOrder,
 } from "@mark1russell7/packing";
-import { DEMO_IDS, packOptions, type OptionValues } from "./options.ts";
+import { DEMO_IDS, factOf, packOptions, startValues, type OptionValues } from "./options.ts";
+import type { FreeSearch, PackEngine, PackNeed } from "./pack-engine.ts";
 
 /** An item of the demo. `key` identifies it. Its place in the list is its input rank. A circle has the same width and height. */
 export interface Item {
@@ -68,6 +66,17 @@ export interface FreeTarget {
 
 /** This constant is the default target of a free width: a square, with the weight 1. */
 export const DEFAULT_TARGET: FreeTarget = { aspect: 1, weight: 1 };
+
+/** The items and the width of the demo at its start. */
+export const DEMO_START = { preset: "cards", count: 24, seed: 7, width: 640 } as const;
+
+/** This function gives the settings of the two layouts of the demo at its start. */
+export function startSettings(): [Setting, Setting] {
+  return [
+    { strategy: "rows", options: startValues("rows"), mode: "fixed" },
+    { strategy: "skyline", options: startValues("skyline"), mode: "fixed" },
+  ];
+}
 
 /** An aspect preset of the free width. */
 export interface AspectPreset {
@@ -129,8 +138,8 @@ export interface Run {
   metrics: PackingMetrics;
   /** The measures of `measure`. A strategy that does not support the input gives none. */
   measures?: LayoutMeasures;
-  /** The time of the call of `packWith`, in milliseconds. */
-  ms: number;
+  /** The time of the call of the packer, in milliseconds. A saved run has none. */
+  ms?: number;
   /** The width search. Only a free width of a strategy of `SEARCH_STRATEGIES` has it. */
   free?: FreeRun;
   /** The text of the error when the strategy does not support the input, or when it throws. */
@@ -242,7 +251,7 @@ export function resizeItem(item: Item, w: number, h: number): void {
 export function offeredStrategies(items: readonly Item[], scene?: Scene): string[] {
   const { containerShape, itemShape, obstacleMove } = cellOf(inputOf(items, 640, "fixed", DEFAULT_TARGET, scene));
   const cell = { containerShape, ...(items.length === 0 ? {} : { itemShape }), ...(obstacleMove === undefined ? {} : { obstacleMove }) };
-  return STRATEGIES.filter((id) => supportsCell(registryStrategy(id).supports, cell));
+  return STRATEGIES.filter((id) => supportsCell(factOf(id).supports, cell));
 }
 
 /** The strategies that each layout takes first when its strategy does not support the items: layout A, then layout B. */
@@ -314,7 +323,7 @@ export function errorText(e: unknown): { error: string; unsupported: boolean } {
 }
 
 /** This function gives the width search of `packFree` with the options of a setting, for the chart of the search. */
-function searchOf(items: readonly Item[], options: Record<string, unknown>, strategyId: string, target: FreeTarget): FreeRun {
+function searchOf(packFree: FreeSearch, items: readonly Item[], options: Record<string, unknown>, strategyId: string, target: FreeTarget): FreeRun {
   const rects = items.map((item) => {
     const r = new Rect<number>();
     r.size.set(item.w, item.h);
@@ -343,12 +352,18 @@ function searchOf(items: readonly Item[], options: Record<string, unknown>, stra
   };
 }
 
+/** This function tells what a run of a setting needs: the packer of its strategy, and the search of a free width for its chart. */
+export function needOf(setting: Setting): PackNeed {
+  return { strategy: setting.strategy, freeSearch: setting.mode === "free" && SEARCH_STRATEGIES.includes(setting.strategy) };
+}
+
 /**
- * This function packs the items with `packWith` and measures the result. A `fixed` width uses `width`. A `free` width
+ * This function packs the items with the engine of `needOf` and measures the result. A `fixed` width uses `width`. A `free` width
  * gives the strategy a free size with the target, and the width of the result is the width of the content.
  * A strategy that does not support the input gives a run with no placed item and the text of the error.
  */
 export function runPacking(
+  engine: PackEngine,
   items: readonly Item[],
   width: number,
   setting: Setting,
@@ -363,7 +378,7 @@ export function runPacking(
   let failure: { error: string; unsupported: boolean } | undefined;
   const start = now();
   try {
-    output = packWith(setting.strategy, input, options, seed);
+    output = engine.pack(setting.strategy, input, options, seed);
   } catch (e) {
     failure = errorText(e);
   }
@@ -406,7 +421,10 @@ export function runPacking(
   }
   if (output) run.measures = measure(input, output);
   if (failure) Object.assign(run, failure);
-  if (free && output && SEARCH_STRATEGIES.includes(setting.strategy)) run.free = searchOf(items, options, setting.strategy, target);
+  if (output && needOf(setting).freeSearch === true) {
+    if (engine.packFree === undefined) throw new RangeError("The engine of this run has no search of a free width.");
+    run.free = searchOf(engine.packFree, items, options, setting.strategy, target);
+  }
   return run;
 }
 

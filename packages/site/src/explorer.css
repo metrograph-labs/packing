@@ -1,0 +1,23 @@
+/* The first picture of the explorer page. The build paints the chart at two widths, and the width of the box selects one of them. */
+#explorer:not([data-explorer="live"]) .rx-panels {
+  container-type: inline-size;
+}
+
+.first-wide {
+  display: none;
+}
+
+@container (min-width: 480px) {
+  .first-narrow {
+    display: none;
+  }
+
+  .first-wide {
+    display: block;
+  }
+}
+
+/* A choice on a painted control waits for the record */
+#explorer[aria-busy="true"] .rx-chart {
+  opacity: 0.5;
+}

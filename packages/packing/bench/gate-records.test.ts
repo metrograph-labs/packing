@@ -69,7 +69,7 @@ describe("the cases of the gates on bytes", () => {
 
   it("gives the two loads of each page", () => {
     const gate = { pages: [{ page: "index.html", target: { first: 90, full: 900 }, measured: { first: 40, full: 400 }, budget: { first: 50, full: 500 } }] } as unknown as PageWeightGate;
-    const cases = pageCases(pageWeightVerdict(gate, [{ page: "index.html", first: 45, full: 600, fetched: {} }], ["index.html"]));
+    const cases = pageCases(pageWeightVerdict(gate, [{ page: "index.html", first: 45, full: 600, later: {}, missing: [] }], ["index.html"]));
     expect(cases.map((c) => [c.case, c.outcome, c.value, c.limit])).toEqual([["index.html (first)", "within", 45, 50], ["index.html (full)", "beyond", 600, 500]]);
   });
 });
@@ -104,7 +104,7 @@ describe("keepGateRecord", () => {
 
 describe("the commands", () => {
   /** This function writes a small built site with one page. */
-  function site(): { dist: string; gate: string } {
+  function site(): { dist: string; gate: string; start: string } {
     const dist = join(dir, "dist");
     mkdirSync(join(dist, ".vite"), { recursive: true });
     writeFileSync(join(dist, "index.html"), "<html></html>");
@@ -113,16 +113,18 @@ describe("the commands", () => {
     const gate = join(dir, "gate.json");
     const loads = (n: number): { first: number; full: number } => ({ first: n, full: n });
     writeFileSync(gate, JSON.stringify({ schema: PAGE_WEIGHT_SCHEMA, rule: "test", commit: "c", pages: [{ page: "index.html", measured: loads(1), budget: loads(1), target: loads(1) }] }));
-    return { dist, gate };
+    const start = join(dir, "start.json");
+    writeFileSync(start, JSON.stringify({ "index.html": ["a.js", "index.html"] }));
+    return { dist, gate, start };
   }
 
-  it("write the record of a page weight run, with the outcome of its exit code", () => {
-    const { dist, gate } = site();
+  it("write the record of a page weight run, with the outcome of its exit code", async () => {
+    const { dist, gate, start } = site();
     vi.stubEnv(RECORD_DIR, join(dir, "records"));
     vi.stubEnv("GITHUB_STEP_SUMMARY", join(dir, "summary.md"));
     const out = vi.spyOn(process.stdout, "write").mockReturnValue(true);
     try {
-      expect(pageWeightMain(["--dist", dist, "--gate", gate])).toBe(1);
+      expect(await pageWeightMain(["--dist", dist, "--gate", gate, "--start", start])).toBe(1);
     } finally {
       out.mockRestore();
     }

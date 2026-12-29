@@ -4,10 +4,10 @@
 import { selectBest, stepRandom, type SelectCandidate } from "@mark1russell7/layout-contract";
 import { guillotine, maxrects, push, rows, shelf, skyline } from "./adapters.ts";
 import { turnItem, type Item, type PackInput, type PackOutput } from "./contract.ts";
-import { byRank } from "./frame.ts";
+import { byRank, rankSorted } from "./frame.ts";
 import { PORTFOLIO_LEVELS, type PortfolioEntry } from "./portfolio.ts";
 import type { Registry } from "./registry-access.ts";
-import { memberOrder, rankSorted } from "./restarts.ts";
+import { memberOrder } from "./restarts.ts";
 import type { ItemOrder } from "./order.ts";
 import { measureKey } from "./select-key.ts";
 import { assertSupported, cellOf, type PackContext, type Strategy, type Supports } from "./strategy.ts";

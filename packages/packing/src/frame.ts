@@ -66,6 +66,12 @@ export interface Frame {
   tooLarge: string[];
 }
 
+/** This function puts the placements and the overflow of an output in the rank order of the input. */
+export function rankSorted(output: PackOutput, index: ReadonlyMap<string, number>): PackOutput {
+  const at = (id: string): number => index.get(id) ?? Number.MAX_SAFE_INTEGER;
+  return { ...output, placements: output.placements.toSorted((a, b) => at(a.id) - at(b.id)), overflow: output.overflow.toSorted((a, b) => at(a) - at(b)) };
+}
+
 /** This function gives the items in the order of their rank. The index in the array is the rank of an item without one. */
 export function byRank(items: readonly Item[]): Item[] {
   return items
