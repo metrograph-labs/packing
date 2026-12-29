@@ -136,6 +136,7 @@ This table names each refusal before the first run. The counts come from one pac
 | the 41 other entries | 60 of 360, each `rect` | `unsupported containerShape` for `convex`, `polygon`, `circle`, `ellipse` and `holes`. The base refuses these shapes also on a strip. |
 
 - Each of these outputs has 0 hard breaks and no overflow.
+- `bench/fuzz.test.ts` holds this rule on random inputs for each of the 45 compositions. No two items overlap, and each item stays in the size that the output states.
 - The inputs with 100 items have the same cells. `aspect-fit-beam`, `aspect-fit-raster-nofit`, `aspect-fit-phi-nlp` and `aspect-fit-polygon-gls` are slow there, so use a run with a budget.
 
 ## The ranks by composition
@@ -242,6 +243,7 @@ The fuzzer (`packages/packing/bench/fuzz.ts`, roadmap item k49) packs random inp
 ```sh
 node bench/fuzz.ts --strategies all --runs 600 --seed 77
 node bench/fuzz.ts --strategies side-anchors-first-left --seed 1 --path 3:0:0:0
+node bench/fuzz.ts --strategies free-forms --runs 40 --max-items 8
 ```
 
 | Property | It breaks when |
@@ -255,8 +257,9 @@ node bench/fuzz.ts --strategies side-anchors-first-left --seed 1 --path 3:0:0:0
 
 - The inputs come from `fast-check`. They have from 0 to 12 items, with sizes in whole numbers or in tenths.
 - An entry gets only the cells of its `supports`. An input can have a gap, an inset, margins, ranks, obstacles, locked items or a shape.
+- An entry of `FREE_FORM_ENTRIES` gets the other cells of its base, and only a free area or a free aspect. Thus the width search makes each output.
 - An entry can refuse an input. A refusal is not a failure, and it does not count as one of the `--runs` inputs.
-- The test `bench/fuzz.test.ts` runs 40 inputs for each entry. It also gives the fuzzer 8 faulty packs, one for each property that a small change can break.
+- The test `bench/fuzz.test.ts` runs 40 inputs for each entry. Four slow compositions get 8 to 20 inputs. The test also gives the fuzzer 8 faulty packs, one for each property that a small change can break.
 - A failure prints the smallest input, its seed and its path. With `--seed` and `--path`, the run starts at that input.
 
 The first run found one fault. `side-anchors` locked an item that was taller than the container, so a part of the item was out of it. Such an item goes to the overflow. A run of 600 inputs for each entry with the seed 77 found no other fault.
