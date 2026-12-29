@@ -4,6 +4,7 @@ import { packMaxRects } from "./maxrects.ts";
 import { LAYOUT_DEFAULTS, layoutStrategy, type MaxRectsStrategyOptions } from "./layout-strategy.ts";
 import { clearMoves } from "./moves.ts";
 import type { Placer } from "./pack-sized.ts";
+import { Rect } from "./rect.ts";
 import type { Strategy } from "./strategy.ts";
 
 /**
@@ -11,22 +12,20 @@ import type { Strategy } from "./strategy.ts";
  * When a box finds no place there, the packer starts again without the orbits. It keeps that packing only when it has more boxes.
  */
 const place: Placer = (rects, outer, options) => {
-  const { orbits, orbitCost, ...plain } = options;
-  if (orbits === undefined || !outer.fixedSize) {
+  if (options.orbits === undefined || !outer.fixedSize) {
     packMaxRects(rects, outer, options);
     return;
   }
   const turned = options.turned ?? new Set();
-  const open = rects.filter((r) => !r.wasPacked && !r.locked);
-  /** This function packs the open rectangles from the start, and gives the number of them with a place. */
+  /** This function packs the rectangles from the start, and gives the number of them with no place. */
   const pack = (read: typeof options): number => {
-    for (const r of open) r.wasPacked = false;
+    Rect.resetPacked(rects);
     clearMoves();
     packMaxRects(rects, outer, { ...read, turned });
-    return open.filter((r) => r.wasPacked).length;
+    return Rect.unpacked(rects).length;
   };
-  const soft = pack(options);
-  if (soft === open.length || pack(plain) > soft) return;
+  const left = pack(options);
+  if (left === 0 || pack({ ...options, orbitCost: 0 }) < left) return;
   // The orbits cost no box here. The packer has no clock and no random number, so the same call gives the first packing again.
   pack(options);
 };

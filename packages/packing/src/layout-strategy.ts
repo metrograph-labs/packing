@@ -6,6 +6,7 @@ import { buildFrame, frameLinks, frameOrbits, frameTurn, now, outerOf, readFrame
 import { packFreeWith } from "./free-width.ts";
 import type { GuillotineChoice, GuillotineSplit } from "./guillotine.ts";
 import type { MaxRectsRule } from "./maxrects.ts";
+import { ORBIT_COST } from "./orbit-cost.ts";
 import { clearMoves, moveCount, MOVES } from "./moves.ts";
 import type { ItemLink, ItemOrder } from "./order.ts";
 import { packSized, type PackLayoutOptions, type Placer } from "./pack-sized.ts";
@@ -123,8 +124,9 @@ function extrasOf(id: LayoutId, options: AnyLayoutOptions, frame: Frame, transpo
     if (options.wasteMap === true) out.wasteMap = true;
   } else if (id === "maxrects") {
     out = { rule: (options.rule as MaxRectsRule | undefined) ?? "bssf", ...(options.bandHeight === undefined ? {} : { bandHeight: options.bandHeight }) };
-    const orbits = options.orbitCost === 0 ? undefined : frameOrbits(frame, options.rotate === true ? frameTurn(transposed) : undefined);
-    if (orbits !== undefined) out = { ...out, orbits, ...(options.orbitCost === undefined ? {} : { orbitCost: options.orbitCost }) };
+    const { orbitCost = ORBIT_COST } = options;
+    const orbits = orbitCost === 0 ? undefined : frameOrbits(frame, frameTurn(transposed));
+    if (orbits !== undefined) out = { ...out, orbits, orbitCost };
   } else if (id === "guillotine") {
     out = { choice: options.choice ?? "baf", split: options.split ?? "sas", ...(options.merge === true ? { merge: true } : {}) };
   } else return {};

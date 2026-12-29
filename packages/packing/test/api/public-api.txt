@@ -2981,12 +2981,10 @@ type RectGridV2Params = RectGridParams & {
 
 ### .#RectOrbit
 export interface RectOrbit {
-  readonly pad: Sides$1;
+  readonly margin: Sides$1;
+  readonly space: number;
   readonly orbit: Sides$1;
-  readonly turned?: {
-    readonly pad: Sides$1;
-    readonly orbit: Sides$1;
-  };
+  readonly turned?: RectOrbit;
 }
 
 ### .#RectScatteredParams

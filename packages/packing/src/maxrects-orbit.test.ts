@@ -1,9 +1,9 @@
 import { structureMeasures, withOrbits } from "@mark1russell7/layout-contract";
 import fc from "fast-check";
-import { describe, expect, it } from "vitest";
-import { checkHard, fnv1a32, MAXRECTS_RULES, packWith, rectGrid, toPackInput, type Item, type LayoutInput, type PackInput, type PackOutput } from "./index.ts";
+import { describe, expect, it, vi } from "vitest";
+import { checkHard, fnv1a32, MAXRECTS_RULES, packWith, rectGrid, toPackInput, type Item, type LayoutInput, type PackInput, type PackOutput, type Sides } from "./index.ts";
 import { outputForm } from "./layout-input.ts";
-import { OrbitToll } from "./orbit-cost.ts";
+import { orbitToll } from "./orbit-cost.ts";
 
 // The orbit of a box as a soft cost of `maxrects` (`docs/PACKER.md`, "The orbit of a box"). Made-up inputs only.
 
@@ -144,18 +144,24 @@ describe("maxrects: the orbit of a box as a soft cost", () => {
     expect(mean(after)).toBeLessThan(0.7 * mean(before));
   });
 
-  it("reads only the near boxes for a place, so the cost of a search does not grow with the list", () => {
-    const of = { pad: { top: 0, right: 0, bottom: 0, left: 0 }, orbit: { top: 5, right: 5, bottom: 5, left: 5 } };
-    const readsOf = (side: number): number => {
-      const toll = new OrbitToll(30);
-      for (let i = 0; i < side; i++) for (let j = 0; j < side; j++) toll.add(of, 24 * i, 24 * j, 20, 20);
-      const start = toll.reads;
-      // The place has a depth of 1 in the rings of its neighbors.
-      expect(toll.area(of, 24 * side, 24, 20, 20)).toBeGreaterThan(0);
-      return toll.reads - start;
+  it("reads only the near boxes for a place, so the cost of a search does not grow with the length of a strip", () => {
+    const same = (v: number): Sides => ({ top: v, right: v, bottom: v, left: v });
+    const readsOf = (rows: number): number => {
+      const rects = Array.from({ length: 5 * rows }, () => ({ size: { x: 20, y: 20 } }));
+      const toll = orbitToll(rects, new Map(rects.map((r) => [r, { margin: same(0), space: 0, orbit: same(5) }])))!;
+      for (const [i, r] of rects.entries()) toll.add(r, false, 24 * (i % 5), 24 * Math.floor(i / 5), 20, 20);
+      // Each box that a search reads takes 4 calls: two axes for each of the two rings.
+      const calls = vi.spyOn(Math, "min");
+      try {
+        // The place has a depth of 1 in the ring of the box on its left side.
+        expect(toll.read(rects[0], false, 120, 48, 20, 20)!.area).toBeGreaterThan(0);
+        return calls.mock.calls.length / 4;
+      } finally {
+        calls.mockRestore();
+      }
     };
-    expect(readsOf(40)).toBe(readsOf(10));
-    expect(readsOf(40)).toBeLessThanOrEqual(16);
+    expect(readsOf(400)).toBe(readsOf(10));
+    expect(readsOf(400)).toBeLessThanOrEqual(20);
   });
 
   it("stays out of the ring of a locked box, and reads each side of an orbit", () => {

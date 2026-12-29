@@ -1720,7 +1720,7 @@ The orbit of a box (`orbit` of the input):
 - Near a ring, a box also tries three places out of it: to the right, down, and the two. The way out also has a cost, but not for the rules `bl` and `wire`.
 - When the margins and the gap already keep each orbit clear, the packing is the same as with no orbit.
 - An orbit does not push a box out of a container with a fixed size. When a box finds no place, the packer starts again without the orbits. It keeps that packing only when more boxes have a place.
-- A search for the cost reads only the near boxes, by a grid of cells. Thus the cost of one place does not grow with the list.
+- A search for the cost reads only the boxes in the rows of the place. Thus the cost of one place does not grow with the length of a strip.
 - An obstacle in an orbit has no cost. The value 0 of `orbitCost` ignores the orbits.
 
 `node bench/orbit-cost.ts` in `packages/packing` prints this table. It has 20 inputs of 24 boxes with a free side, and the orbit is 2 times the gap. The cover is `structure.orbit.boxes` of the contract. The area is the change of the hull of the boxes. The last column is a hard gap of the size of the orbit.

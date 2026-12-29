@@ -197,20 +197,17 @@ export function frameLinks(input: PackInput, frame: Frame): ItemLink[] | undefin
 
 /**
  * This function gives the orbit of each item of a frame, by its rectangle, or `undefined` when no item has an orbit above 0.
- * An obstacle has no value, because an obstacle in an orbit is not a cost. With `turn`, each value has its form after a turn.
+ * An obstacle has no value, because an obstacle in an orbit is not a cost. The function `turn` gives an item after a turn in the axes of the frame.
  */
-export function frameOrbits(frame: Frame, turn?: (item: Item) => Item): ReadonlyMap<unknown, RectOrbit> | undefined {
+export function frameOrbits(frame: Frame, turn: (item: Item) => Item): ReadonlyMap<unknown, RectOrbit> | undefined {
   if (!frame.entries.some((e) => e.item?.orbit !== undefined && hasOrbit(marginSides(e.item.orbit)))) return undefined;
   const out = new Map<unknown, RectOrbit>();
   for (const { rect, item, dx } of frame.entries) {
     if (item === undefined) continue;
     // The space outside the margin is the same on each side.
-    const more = dx - marginOf(item).left;
-    const of = (i: Item): Pick<RectOrbit, "pad" | "orbit"> => {
-      const m = marginOf(i);
-      return { pad: { top: m.top + more, right: m.right + more, bottom: m.bottom + more, left: m.left + more }, orbit: marginSides(i.orbit) };
-    };
-    out.set(rect, { ...of(item), ...(turn === undefined ? {} : { turned: of(turn(item)) }) });
+    const space = dx - marginOf(item).left;
+    const of = (i: Item): RectOrbit => ({ margin: marginOf(i), space, orbit: marginSides(i.orbit) });
+    out.set(rect, { ...of(item), turned: of(turn(item)) });
   }
   return out;
 }
