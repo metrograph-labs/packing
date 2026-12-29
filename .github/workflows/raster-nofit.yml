@@ -62,7 +62,7 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/instances"
           for name in albano dagli fu jakobs1 jakobs2 mao marques shapes0 shapes1 shirts swim trousers; do
-            curl -fsSL "https://raw.githubusercontent.com/JeroenGar/sparrow/$SPARROW_COMMIT/data/input/$name.json" -o "$RUNNER_TEMP/instances/$name.json"
+            curl --max-time 120 -fsSL "https://raw.githubusercontent.com/JeroenGar/sparrow/$SPARROW_COMMIT/data/input/$name.json" -o "$RUNNER_TEMP/instances/$name.json"
           done
       - name: Measure
         working-directory: packages/packing
