@@ -398,6 +398,7 @@ type RasterNofitOptions: .#RasterNofitOptions
 Rect: .#Rect
 type RectGridParams: .#RectGridParams
 type RectGridV2Params: .#RectGridV2Params
+type RectOrbit: .#RectOrbit
 type RectScatteredParams: .#RectScatteredParams
 type Refiner: .#Refiner
 type Region: @mark1russell7/layout-contract#Region (external)
@@ -949,6 +950,7 @@ type PackContext: .#PackContext
 type PackInput: @mark1russell7/layout-contract#PackInput (external)
 type PackOutput: @mark1russell7/layout-contract#PackOutput (external)
 Rect: .#Rect
+type RectOrbit: .#RectOrbit
 type Strategy: .#Strategy
 createContext: .#createContext
 maxrects: .#maxrects
@@ -2976,6 +2978,16 @@ type RectGridParams = {
 type RectGridV2Params = RectGridParams & {
   order: (typeof GRID_ORDERS)[number];
 };
+
+### .#RectOrbit
+export interface RectOrbit {
+  readonly pad: Sides$1;
+  readonly orbit: Sides$1;
+  readonly turned?: {
+    readonly pad: Sides$1;
+    readonly orbit: Sides$1;
+  };
+}
 
 ### .#RectScatteredParams
 type RectScatteredParams = {

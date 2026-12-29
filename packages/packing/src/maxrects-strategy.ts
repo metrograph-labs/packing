@@ -8,7 +8,7 @@ import type { Strategy } from "./strategy.ts";
 
 /**
  * This function is the packer of `maxrects`. An orbit is a wish, so it does not push a box out of a container with a fixed size.
- * When a box finds no place there, the packer starts again without the orbits.
+ * When a box finds no place there, the packer starts again without the orbits. It keeps that packing only when it has more boxes.
  */
 const place: Placer = (rects, outer, options) => {
   const { orbits, orbitCost, ...plain } = options;
@@ -18,11 +18,17 @@ const place: Placer = (rects, outer, options) => {
   }
   const turned = options.turned ?? new Set();
   const open = rects.filter((r) => !r.wasPacked && !r.locked);
-  packMaxRects(rects, outer, { ...options, turned });
-  if (open.every((r) => r.wasPacked)) return;
-  for (const r of open) r.wasPacked = false;
-  clearMoves();
-  packMaxRects(rects, outer, { ...plain, turned });
+  /** This function packs the open rectangles from the start, and gives the number of them with a place. */
+  const pack = (read: typeof options): number => {
+    for (const r of open) r.wasPacked = false;
+    clearMoves();
+    packMaxRects(rects, outer, { ...read, turned });
+    return open.filter((r) => r.wasPacked).length;
+  };
+  const soft = pack(options);
+  if (soft === open.length || pack(plain) > soft) return;
+  // The orbits cost no box here. The packer has no clock and no random number, so the same call gives the first packing again.
+  pack(options);
 };
 
 /**

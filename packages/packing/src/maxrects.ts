@@ -5,7 +5,7 @@
 // Then the box cuts each free rectangle that it hits into at most four parts, and the list loses each part that is in another.
 
 import { countMove, MOVES } from "./moves.ts";
-import { ORBIT_COST, orbitLength, OrbitToll, type RectOrbit } from "./orbit-cost.ts";
+import { ORBIT_COST, orbitCell, orbitLength, OrbitToll, type RectOrbit } from "./orbit-cost.ts";
 import { orderRects, type ItemLink, type ItemOrder } from "./order.ts";
 import type { Rect } from "./rect.ts";
 import { spaceParts, type FreeSpace, type FreeSpan, type SpaceRect } from "./space.ts";
@@ -395,7 +395,7 @@ export function runMaxRects<T>(rects: Rect<T>[], outer: Rect<T>, options: MaxRec
   }
   const { orbits, orbitCost = ORBIT_COST } = options;
   const more = orbits !== undefined && orbitCost > 0 && options.score === undefined ? orbitLength(rects, orbits) : 0;
-  const toll = more > 0 ? new OrbitToll() : undefined;
+  const toll = more > 0 ? new OrbitToll(orbitCell(rects, orbits!)) : undefined;
   // A strip without an end needs the height for the orbits too, because a box can stand below the ring of the box above it.
   heights += more;
 
@@ -502,7 +502,8 @@ export function runMaxRects<T>(rects: Rect<T>[], outer: Rect<T>, options: MaxRec
                 s2 = x;
                 break;
               case "cp":
-                s1 = -contact(x - sx, y - sy, bw, bh);
+                // A place after a shift keeps the contact of its corner. The place itself has none on the side of the shift.
+                s1 = -(c < 4 ? contact(x, y, bw, bh) : contact(f.x0, f.y0, bw, bh));
                 s2 = y + bh;
                 break;
               case "wire":

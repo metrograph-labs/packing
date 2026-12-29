@@ -3,6 +3,7 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { checkHard, fnv1a32, MAXRECTS_RULES, packWith, rectGrid, toPackInput, type Item, type LayoutInput, type PackInput, type PackOutput } from "./index.ts";
 import { outputForm } from "./layout-input.ts";
+import { OrbitToll } from "./orbit-cost.ts";
 
 // The orbit of a box as a soft cost of `maxrects` (`docs/PACKER.md`, "The orbit of a box"). Made-up inputs only.
 
@@ -113,6 +114,48 @@ describe("maxrects: the orbit of a box as a soft cost", () => {
       expect(output.overflow).toEqual([]);
       expect(checkHard(input, output)).toMatchObject(CLEAN);
     }
+  });
+
+  it("keeps the orbits when a box has no place with them and without them", () => {
+    const items: Item[] = [
+      { id: "a", w: 40, h: 40, orbit: 15 },
+      { id: "b", w: 40, h: 40 },
+      { id: "large", w: 200, h: 10 },
+    ];
+    const output = packWith("maxrects", { items, container: { fixed: "size", w: 200, h: 40 } }, { rule: "bl" }, 1);
+    const at = new Map(output.placements.map((p) => [p.id, p.x]));
+    expect(output.overflow).toEqual(["large"]);
+    expect(Math.abs(at.get("a")! - at.get("b")!)).toBe(55);
+  });
+
+  it.each(["circle", "polygon"] as const)("lowers structure.orbit.boxes in a %s with obstacles, and stays in the space", (containerShape) => {
+    const before: number[] = [];
+    const after: number[] = [];
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+      const file = rectGrid.generate(seed, { containerShape, containerSize: "fixed", obstacles: "scattered", sizes: "uniform", count: 12 });
+      const input = toPackInput(withOrbits(file, 12));
+      const plain = packWith("maxrects", input, { orbitCost: 0 }, seed);
+      const soft = packWith("maxrects", input, {}, seed);
+      expect(soft.placements.length).toBeGreaterThanOrEqual(plain.placements.length);
+      expect(checkHard(input, soft)).toEqual(checkHard(input, plain));
+      before.push(orbitShare(input, plain));
+      after.push(orbitShare(input, soft));
+    }
+    expect(mean(after)).toBeLessThan(0.7 * mean(before));
+  });
+
+  it("reads only the near boxes for a place, so the cost of a search does not grow with the list", () => {
+    const of = { pad: { top: 0, right: 0, bottom: 0, left: 0 }, orbit: { top: 5, right: 5, bottom: 5, left: 5 } };
+    const readsOf = (side: number): number => {
+      const toll = new OrbitToll(30);
+      for (let i = 0; i < side; i++) for (let j = 0; j < side; j++) toll.add(of, 24 * i, 24 * j, 20, 20);
+      const start = toll.reads;
+      // The place has a depth of 1 in the rings of its neighbors.
+      expect(toll.area(of, 24 * side, 24, 20, 20)).toBeGreaterThan(0);
+      return toll.reads - start;
+    };
+    expect(readsOf(40)).toBe(readsOf(10));
+    expect(readsOf(40)).toBeLessThanOrEqual(16);
   });
 
   it("stays out of the ring of a locked box, and reads each side of an orbit", () => {

@@ -23,6 +23,8 @@ interface Placed {
   readonly x1: number;
   readonly y1: number;
   readonly orbit: Sides;
+  /** The number of the last search that read this box. A box is in some cells, and a search reads it one time. */
+  seen: number;
 }
 
 /** A depth up to this length is the rounding of a sum, not a depth in an orbit. */
@@ -47,7 +49,7 @@ export const hasOrbit = (o: Sides): boolean => o.top > 0 || o.right > 0 || o.bot
 export function orbitLength(rects: Iterable<unknown>, orbits: ReadonlyMap<unknown, RectOrbit>): number {
   const all = [...rects].flatMap((r) => orbits.get(r) ?? []);
   const pads = all.map(({ pad }) => Math.min(pad.top, pad.right, pad.bottom, pad.left));
-  const least = Math.min(...pads);
+  const least = pads.reduce((a, b) => Math.min(a, b), Infinity);
   let sum = 0;
   for (const [i, { orbit }] of all.entries()) {
     // Two boxes stand apart by their two pads at least. The orbit asks for the rest.
@@ -57,34 +59,93 @@ export function orbitLength(rects: Iterable<unknown>, orbits: ReadonlyMap<unknow
   return sum;
 }
 
-/** The placed boxes of a packing with orbits. */
+/** A box with its ring that covers more cells than this number goes to a list of its own, and each search reads that list. */
+const MAX_CELLS = 64;
+
+/** The number of rows that a cell key keeps apart. */
+const ROWS = 2 ** 22;
+
+/** This function gives a cell size for some rectangles: the mean of their long sides, each with its orbit. */
+export function orbitCell(rects: Iterable<{ size: { x: number; y: number } }>, orbits: ReadonlyMap<unknown, RectOrbit>): number {
+  let sum = 0;
+  let count = 0;
+  for (const r of rects) {
+    const { top = 0, right = 0, bottom = 0, left = 0 } = orbits.get(r)?.orbit ?? {};
+    sum += Math.max(r.size.x + left + right, r.size.y + top + bottom);
+    count++;
+  }
+  return sum > 0 ? sum / count : 1;
+}
+
+/** The placed boxes of a packing with orbits, in cells of one size. Thus a search reads only the boxes near a place. */
 export class OrbitToll {
+  readonly #cell: number;
+  readonly #cells = new Map<number, Placed[]>();
+  readonly #wide: Placed[] = [];
   readonly #all: Placed[] = [];
-  readonly #ringed: Placed[] = [];
+  #search = 0;
+  /** The number of boxes that the searches read. A test holds it, because the cost of a search must not grow with the list. */
+  reads = 0;
+
+  constructor(cell: number) {
+    this.#cell = cell;
+  }
 
   /** This method gives the box of a rectangle of the size `w` by `h` with its top-left corner at `(x, y)`. */
   #boxAt(of: Pick<RectOrbit, "pad" | "orbit">, x: number, y: number, w: number, h: number): Placed {
     const { pad, orbit } = of;
-    return { x0: x + pad.left, y0: y + pad.top, x1: x + w - pad.right, y1: y + h - pad.bottom, orbit };
+    return { x0: x + pad.left, y0: y + pad.top, x1: x + w - pad.right, y1: y + h - pad.bottom, orbit, seen: 0 };
   }
 
-  /** This method gives the boxes that can have a cost with a box. Two boxes with no orbit have none. */
-  #others(of: Pick<RectOrbit, "orbit">): readonly Placed[] {
-    return hasOrbit(of.orbit) ? this.#all : this.#ringed;
+  /** This method gives the keys of the cells that a box with its ring covers, or `undefined` for more than `MAX_CELLS`. */
+  #keysOf({ x0, y0, x1, y1, orbit }: Placed): number[] | undefined {
+    const at = (v: number): number => Math.floor(v / this.#cell);
+    const [left, right, top, bottom] = [at(x0 - orbit.left), at(x1 + orbit.right), at(y0 - orbit.top), at(y1 + orbit.bottom)];
+    if (!((right - left + 1) * (bottom - top + 1) <= MAX_CELLS)) return undefined;
+    const keys: number[] = [];
+    for (let i = left; i <= right; i++) for (let j = top; j <= bottom; j++) keys.push(i * ROWS + j);
+    return keys;
+  }
+
+  /** This method gives the placed boxes that share area with a box, by the ring of the one or of the other, with that area. */
+  #hits(box: Placed): { p: Placed; area: number }[] {
+    const hits: { p: Placed; area: number }[] = [];
+    const search = ++this.#search;
+    const read = (list: readonly Placed[]): void => {
+      for (const p of list) {
+        if (p.seen === search) continue;
+        p.seen = search;
+        this.reads++;
+        const area = covered(p, box) + covered(box, p);
+        if (area > 0) hits.push({ p, area });
+      }
+    };
+    const keys = this.#keysOf(box);
+    if (keys === undefined) read(this.#all);
+    else {
+      read(this.#wide);
+      for (const key of keys) read(this.#cells.get(key) ?? []);
+    }
+    return hits;
   }
 
   /** This method adds a placed rectangle. */
   add(of: Pick<RectOrbit, "pad" | "orbit">, x: number, y: number, w: number, h: number): void {
     const box = this.#boxAt(of, x, y, w, h);
     this.#all.push(box);
-    if (hasOrbit(box.orbit)) this.#ringed.push(box);
+    const keys = this.#keysOf(box);
+    if (keys === undefined) this.#wide.push(box);
+    for (const key of keys ?? []) {
+      const cell = this.#cells.get(key);
+      if (cell === undefined) this.#cells.set(key, [box]);
+      else cell.push(box);
+    }
   }
 
   /** This method gives the area in the orbits for a rectangle at a place. It adds the box in the other rings to the other boxes in its ring. */
   area(of: Pick<RectOrbit, "pad" | "orbit">, x: number, y: number, w: number, h: number): number {
-    const box = this.#boxAt(of, x, y, w, h);
     let sum = 0;
-    for (const p of this.#others(of)) sum += covered(p, box) + covered(box, p);
+    for (const { area } of this.#hits(this.#boxAt(of, x, y, w, h))) sum += area;
     return sum;
   }
 
@@ -92,8 +153,7 @@ export class OrbitToll {
   shift(of: Pick<RectOrbit, "pad" | "orbit">, x: number, y: number, w: number, h: number): { x: number; y: number } {
     const box = this.#boxAt(of, x, y, w, h);
     const out = { x: 0, y: 0 };
-    for (const p of this.#others(of)) {
-      if (covered(p, box) + covered(box, p) === 0) continue;
+    for (const { p } of this.#hits(box)) {
       if (p.x1 <= box.x0) out.x = Math.max(out.x, p.x1 + Math.max(p.orbit.right, of.orbit.left) - box.x0);
       if (p.y1 <= box.y0) out.y = Math.max(out.y, p.y1 + Math.max(p.orbit.bottom, of.orbit.top) - box.y0);
     }
