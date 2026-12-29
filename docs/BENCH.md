@@ -282,24 +282,29 @@ The budgets are a committed record. Thus the size goes only down by default:
 
 ## The page weight gate
 
-`bench/page-weight.ts` weighs each page of the built site. The step for `site-check.yml` is in `notes/page-weight-gate.patch`, because the loads of the home page and of the compare page are above their limits. The measure is the gzip bytes at level 9, from the Vite manifest of the build.
+`bench/page-weight.ts` weighs each page of the built site. Each page is below its limits. `site-check.yml` starts the gate on each change of the site. The measure is the gzip bytes at level 9 of each file.
 
-- The first load is the HTML of the page, and each script and style that it imports at once. The full load adds the parts that the page imports later.
+- The first load is the HTML of the page, and each script and style that it imports at once. The gate reads it from the Vite manifest of the build.
+- The full load is each file that a person loads before the first action. It adds the chunks and the records that the page loads by itself.
+- The gate reads this list in a browser. It opens each page in a phone window and in a desktop window, and nobody scrolls, clicks or presses a key. So a dynamic import or a fetch at the start cannot hide bytes.
+- The browser waits three seconds after the page has no open request. A load that a timer starts after that time is not in the list.
+- With `--start <file>`, the list comes from a file, and no browser starts. The gate fails when the list does not have a file of the first load.
 - Each page has two targets and two limits in `bench/gates/page-weight.json`. The gate fails when a load is above its limit, or when a page has no entry.
 - The first load of the home page has a target of 10,369 bytes: its HTML, its styles and its page script on 2026-11-05. Its full load has a target of 128,935 bytes.
 - The targets of the explorer and the results page are their weights on the same day: 34,062 and 85,756 bytes.
 - The full load of the explorer has a target of 45,056 bytes. On 2026-12-22 the page got each view of the record, in a part that loads later.
 - On 2026-12-24 the solved regions moved from the results page to the explorer. Thus 4,096 bytes of the target of the full load moved too. The sum of the two targets is the same.
 - On 2026-12-27 the full load of the strategy page went from 210,325 to 56,699 bytes. Its verdicts and its measured responses are in a record that the page fetches after the cards.
-- The full load does not count a fetched record. That record has 16,432 bytes, and the record of the survey has 11,049 bytes. So a reader who reads the full strategy page gets 84,180 bytes in place of 210,325.
+- On the same day the record of the cards became two files. The page fetches the record of its first family at its start, and that record is in the full load. The other record and the survey load when a person comes near them.
 - On the same day the full load of the explorer went from 65,066 to 43,000 bytes. The build ranks the strategies of the record and writes the facts of the record into the page.
-- The home page and the compare page hold the code of the packers, and no data record is in them. With only its own code, the smallest build has 174,570 bytes for the home page and 171,465 bytes for the compare page.
-- A limit is the measured bytes plus 5 %, rounded up to a whole KiB. The target is the largest limit.
+- On the same day the packers got a load for each family. The home page went from 185,514 to 96,967 bytes, and the compare page from 186,081 to 132,613 bytes.
+- The explorer went from 183,867 to 19,836 bytes, with its record in the count. The build paints its first picture, and the record loads at the first action.
+- A limit is the measured bytes plus 5 %, rounded up to a whole KiB. The target is the largest limit. The command `--derive` only lowers a limit, and a person raises one by hand.
 - A page more than 5 % under its record also fails. Then the same change lowers the limit with `--derive <commit>`.
-- The report names each data file that a page fetches. Those files are not in the two loads. The fonts of another host are also not in them.
-- The flip test `gate-flip.ts pages` grows the page script, puts the demo in the first load, and adds a page with no entry. Each fault goes red.
+- The report names each file that a page can load after an action, with its bytes. Those files are not in the two loads. The fonts of another host are also not in them.
+- The flip test `gate-flip.ts pages` has four faults, and each fault goes red. They are a hidden record, a larger page script, the demo in the first load, and a page with no entry.
 
-To make the record again, build the site with `SITE_BASE=/packing`. Then start `node bench/page-weight.ts --dist ../site/dist --derive <commit>` in `packages/packing`.
+To make the record again, build the site with `SITE_BASE=/packing`. Then start `SITE_BASE=/packing node bench/page-weight.ts --dist ../site/dist --derive <commit>` in `packages/packing`. The command needs the Chromium of Playwright.
 
 ## The output rows
 
@@ -537,7 +542,7 @@ Each gate with a limit writes the result of each case as a record `gate-run/1` o
 - The folder of the records is the variable `GATE_RECORD_DIR`. The shared action `gate-record` sets it and uploads the folder. With no folder, a gate writes no record.
 - A flip test starts the real command of a gate. `gate-flip.ts` removes the variable from its children, so an injected fault does not take the place of the real record.
 - Each workflow of a gate in this table has the two steps of `gate-record`, except the workflow of the page weight gate.
-- The page weight gate has its own patch, `notes/page-weight-gate.patch`. Its steps get the two `gate-record` steps when the gate starts in CI.
+- The page weight gate has its steps in `site-check.yml`, with two `gate-record` steps.
 
 ## The width of `skyline`
 
@@ -2373,6 +2378,21 @@ Each point records the start of its run: `schedule`, `dispatch` or `push`. The t
 `bench/site-data-trigger.test.ts` holds the condition of the job. Before this change, a filter on the event lost the point of run 41993720877, which measured for 8 hours.
 
 The workflow `site-rerun.yml` reruns the other six corpora of the site each Wednesday, one corpus after another, with the wall budget of each pair. A completed run on `main` also starts `site-data.yml`, which writes the files of each corpus with merged records in that run. A corpus that failed keeps its earlier file. `bench/site-rerun.test.ts` compares the corpora of the two workflows.
+
+The file `bench/site-corpora.json` is the registry of the corpora of the site. Each row has a corpus and the steps of `site-data.yml` for its records:
+
+| Step | What the workflow does |
+|---|---|
+| `strategies` | It writes the summary of each strategy |
+| `gaps <measure>` | It writes the table of the gaps with that measure |
+| `train`, `test` | It gives the run to the table of the selector, on that side |
+| `coverage` | It writes a point of the coverage trend and its headline |
+| `coverage-line` | It writes a point on a line of its own in the trend |
+
+- A corpus with no step has only its row in the count of the entries.
+- `bench/site-corpora.ts list` prints the corpora, and `list --with <step>` prints the corpora of one step. `steps <corpus>` prints the steps, and it fails on a corpus with no row.
+- For a new corpus of the site, add its manifest to `bench/corpora` and its row to the registry. Then add its weekly job to `site-rerun.yml`. A test fails while the registry and the weekly jobs differ.
+- `site-data.yml` reads the registry, so a new corpus needs no change in the workflow. A test holds this.
 
 - A point of the coverage trend has its corpus, its list of strategies and its method. The method is the timed runs, the warm-up runs and the wall budget. A line of the trend joins only points with one corpus and one method.
 - A newly measured entry does not restart a line. The snapshot also fits the records of the run over each earlier list with the same method. That share continues the line of the list. The page states the count, for example `54 common of 55`, and the new entry starts its own line.

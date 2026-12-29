@@ -13,12 +13,15 @@ import {
   boardInput,
   COMPARE_ENTRIES,
   COMPARE_MEASURES,
+  COMPARE_START,
+  fromSaved,
   drawingSvg,
   frontPoints,
   frontSvg,
   entriesFor,
   measureAxis,
   presetInput,
+  failedLoad,
   runEntry,
   sortResults,
   spacingOf,
@@ -32,7 +35,6 @@ import { DEFAULT_SPACING, isObjectiveId, objectiveOf, OBJECTIVE_IDS, rankResults
 import {
   controlsHtml,
   controlValue,
-  DEFAULT_FAMILY,
   dimensionControls,
   dimensionText,
   familyKey,
@@ -46,7 +48,10 @@ import {
 } from "./corpus-input.ts";
 import { CORPUS_LABELS } from "./labels.ts";
 import { esc, msText } from "./format.ts";
+import { onFirstAction } from "./first-action.ts";
 import { PRESETS, presetOf } from "./model.ts";
+import { createPackerLoads } from "./pack-engine.ts";
+import { SAVED_RESULTS } from "./saved-results.ts";
 import { verdictHash, verdictSnapshot } from "./verdicts.ts";
 import verdictCorpora from "virtual:verdict-corpora";
 import "./style.css";
@@ -92,19 +97,24 @@ const clamp = (v: number, min: number, max: number): number => Math.min(max, Mat
 
 const state: State = {
   source: "board",
-  generator: DEFAULT_FAMILY,
-  params: {},
-  seed: 1,
+  generator: COMPARE_START.family,
+  params: COMPARE_START.params,
+  seed: COMPARE_START.seed,
   preset: "cards",
   count: 24,
   width: 640,
-  packSeed: 0,
+  packSeed: COMPARE_START.packSeed,
   sort: "pack.fill",
   objective: "densest",
   spacing: DEFAULT_SPACING,
   frontX: FRONT_X,
   frontY: FRONT_Y,
 };
+
+/** This function gives the text of the fields of the state that make the input and its runs. */
+const inputText = (): string => JSON.stringify([state.source, state.generator, state.params, state.seed, state.packSeed]);
+/** The text of the start of the page. `SAVED_RESULTS` are the results of this state. */
+const START_TEXT = inputText();
 
 const SORT_KEYS: { key: PageSort; label: string }[] = [
   ...COMPARE_MEASURES.map((m) => ({ key: m.id as PageSort, label: m.label })),
@@ -281,7 +291,7 @@ for (const [el, key] of [[frontXEl, "frontX"], [frontYEl, "frontY"]] as const) {
 $("measure-notes").innerHTML = [
   ...COMPARE_MEASURES.map((m) => `<li><b>${esc(m.label)}</b> <code>${esc(m.id)}</code>: ${esc(m.note)}</li>`),
   `<li><b>Spacing</b>: the mean gap of each box to its nearest box, in px. The objective <i>Spacing</i> ranks by the distance to its target.</li>`,
-  `<li><b>Time</b>: the time of one call of <code>packWith</code> in this browser. Less is better.</li>`,
+  `<li><b>Time</b>: the time of one call of the packer in this browser. Less is better. A saved run has no time.</li>`,
 ].join("");
 
 // ---- The runs ----
@@ -289,6 +299,14 @@ $("measure-notes").innerHTML = [
 let input: CompareInput | undefined;
 let inputError: string | undefined;
 let results: EntryResult[] = [];
+/** The count of the entries that packed in this browser. The other results are saved, or they are not there yet. */
+let live = 0;
+/** The value `true` when the page starts from the saved results. */
+let saved = false;
+/** The loads of the packers. Each entry loads its packer when its run starts. */
+const packers = createPackerLoads();
+/** This function stops the wait for the first action. */
+let stopWait: (() => void) | undefined;
 /** The entries of the input: `COMPARE_ENTRIES`, and the shape entries that support it. */
 let entries: readonly BenchEntry[] = COMPARE_ENTRIES;
 let token = 0;
@@ -304,7 +322,12 @@ function makeInput(): void {
   }
 }
 
-/** This function packs the input with each entry, one entry for each frame of the page. A new start stops an old one. */
+/**
+ * This function packs the input with each entry, one entry for each frame of the page. A new start stops an old one.
+ *
+ * The start of the page paints the saved results, and its runs begin at the first action of a person. The runs of all entries need each
+ * packer, so the page does not load them before that. Each live result replaces the saved result of its entry, with the same picture.
+ */
 function start(): void {
   writeHash();
   packSeedEl.value = String(state.packSeed);
@@ -313,21 +336,33 @@ function start(): void {
   makeInput();
   drawInputNote();
   entries = input === undefined ? COMPARE_ENTRIES : entriesFor(input.input);
-  results = [];
+  stopWait?.();
+  live = 0;
+  saved = input !== undefined && inputText() === START_TEXT;
+  results = saved ? fromSaved(SAVED_RESULTS, entries) : [];
   const mine = ++token;
   drawCards();
   if (input === undefined) return;
   const current = input;
-  let next = 0;
-  const step = (): void => {
-    if (mine !== token) return;
-    const entry = entries[next++];
-    if (entry === undefined) return;
-    results.push(runEntry(entry, current.input, state.packSeed));
+  const step = async (): Promise<void> => {
+    const entry = entries[live];
+    if (mine !== token || entry === undefined) return;
+    let result: EntryResult;
+    try {
+      const { pack } = await packers.load({ strategy: entry.strategy });
+      if (mine !== token) return;
+      result = runEntry(pack, entry, current.input, state.packSeed);
+    } catch (e) {
+      if (mine !== token) return;
+      result = failedLoad(entry, e);
+    }
+    results[live] = result;
+    live += 1;
     drawCards();
-    if (next < entries.length) setTimeout(step, 0);
+    if (live < entries.length) setTimeout(() => void step(), 0);
   };
-  setTimeout(step, 0);
+  if (saved) stopWait = onFirstAction(() => void step());
+  else setTimeout(() => void step(), 0);
 }
 
 function drawInputNote(): void {
@@ -359,7 +394,9 @@ function verdictLink(id: string): string {
 function drawCards(): void {
   const done = results.length;
   const total = entries.length;
-  $("progress").textContent = input === undefined ? "" : done < total ? `Packing ${done + 1} of ${total} strategies.` : `${total} strategies packed.`;
+  $("progress").textContent =
+    input === undefined ? "" : saved && live === 0 ? `${total} strategies from a saved run. This browser packs them again when you use the page.` : live < total ? `Packing ${live + 1} of ${total} strategies.` : `${total} strategies packed.`;
+  $("cards").dataset["runs"] = live === total ? "live" : live === 0 && saved ? "saved" : "packing";
   const unsupported = results.filter((r) => r.unsupported).length;
   const failed = results.filter((r) => r.error !== undefined && !r.unsupported).length;
   const reference = input === undefined ? undefined : partnerReference(input.input, results);
@@ -378,7 +415,7 @@ function drawCards(): void {
   const ranks = new Map(ranked.flatMap((x) => (x.rank === undefined ? [] : [[x.result.entry.id, x.rank] as const])));
   const top = ranked[0]?.rank === undefined ? undefined : ranked[0].result.entry.id;
   $("summary").innerHTML = `
-    <div class="tile"><b>${done} of ${total}</b><span>strategies packed</span></div>
+    <div class="tile"><b>${live} of ${total}</b><span>strategies packed in this browser</span></div>
     <div class="tile better"><b class="tid">${top === undefined ? "–" : esc(top)}</b><span>first by the objective ${esc(label.toLowerCase())}</span></div>
     <div class="tile unmeasured"><b>${unsupported}</b><span>not supported for this input</span></div>
     ${failed > 0 ? `<div class="tile worse"><b>${failed}</b><span>stop with an error</span></div>` : ""}
@@ -436,7 +473,7 @@ function card(r: EntryResult, bests: Map<string, Set<string>>, givesUp: boolean,
   const label = `The layout of ${id}`;
   return `<li class="ccard">${head}
     <div class="cdraw">${input === undefined ? "" : drawingSvg(input.input, r.output, esc(label))}</div>
-    <p class="cfill"><b>${fill === undefined ? "–" : valueText(fillM, fill)}</b> fill <span class="${bests.get("ms")?.has(id) ? "best" : ""}">${msText(r.ms)}</span></p>
+    <p class="cfill"><b>${fill === undefined ? "–" : valueText(fillM, fill)}</b> fill <span class="${bests.get("ms")?.has(id) ? "best" : ""}">${r.ms === undefined ? "–" : msText(r.ms)}</span></p>
     ${badges === "" ? "" : `<p class="cbadges">${badges}</p>`}
     <dl class="cmeasures">${rows}${spacing}</dl>
     ${verdictLink(id)}

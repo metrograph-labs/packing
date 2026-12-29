@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { checkRegistry, objectiveProblems, OBJECTIVE_SCHEMA, type Objective } from "@mark1russell7/layout-contract";
 import { measure, MEASURE_SPECS, type MeasureId, type PackInput, type PackOutput } from "@mark1russell7/packing";
-import { COMPARE_ENTRIES, frontPoints, frontSvg, measureAxis, presetInput, partnerReference, runAll, spacingOf, type EntryResult } from "./compare-model.ts";
+import { COMPARE_ENTRIES, frontPoints, frontSvg, measureAxis, presetInput, partnerReference, spacingOf, type EntryResult } from "./compare-model.ts";
+import { runAll } from "./fixtures/full-engine.ts";
 import { candidateOf, DEFAULT_SPACING, isObjectiveId, OBJECTIVE_REGISTRY, objectiveOf, OBJECTIVE_IDS, PARTNER_MEASURE, rankResults } from "./objective-model.ts";
 
 // Made-up results: the values are not the values of a real strategy. The items are rectangles, so the shape fill is the fill.
@@ -9,7 +10,7 @@ const r = (id: string, index: number, measures: Partial<Record<MeasureId, number
   entry: { ...COMPARE_ENTRIES[index]!, id },
   index,
   ms: 0,
-  output: { placements: [], overflow: [], size: { w: 1, h: 1 }, moved: [] },
+  output: { placements: [], size: { w: 1, h: 1 }, moved: [] },
   measures: { ...measures, ...(measures["pack.fill"] === undefined ? {} : { "pack.shapeFill": measures["pack.fill"] }) },
 });
 const failed = (id: string, index: number): EntryResult => ({ entry: { ...COMPARE_ENTRIES[index]!, id }, index, ms: 0, error: "stop" });

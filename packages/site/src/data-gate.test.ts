@@ -6,7 +6,7 @@ import { NEW_FIELD_ORDER } from "@mark1russell7/site-pages/served-data";
 import { regionsOf } from "./atlas-model.ts";
 import { CORPORA_OF_FILE, DATA_READERS, gateLines, readDataFiles, replaceLine } from "./data-gate.ts";
 import { SNAPSHOT_SHAPES, VERDICT_COLUMNS } from "./data-shapes.ts";
-import { parseLawCover, parseSnapshot, parseSolvedRule, type GapSnapshot, type StrategyFile } from "./data.ts";
+import { parseLawCover, parseSnapshot, parseSolvedRule, STRATEGY_CORPORA, type GapSnapshot, type StrategyFile } from "./data.ts";
 import { DataFileError, faultsOf, fields, either, list, nullable, num, oneOf, optional, recordOf, text, type Shape } from "./data-shape.ts";
 
 const DATA = new URL("../data/", import.meta.url);
@@ -353,19 +353,25 @@ describe("the shapes", () => {
 });
 
 describe("the line that replaces a file with a fault", () => {
-  const workflow = readFileSync(new URL("../../../.github/workflows/site-data.yml", import.meta.url), "utf8");
+  // The registry that `site-data.yml` reads: the corpora of the site, and the steps that write the files of each one
+  const { corpora } = JSON.parse(readFileSync(new URL("../../packing/bench/site-corpora.json", import.meta.url), "utf8")) as { corpora: readonly { corpus: string; steps: readonly string[] }[] };
+  const withStep = (...steps: readonly string[]): string[] => corpora.filter((row) => row.steps.some((step) => steps.includes(step.split(" ")[0]!))).map((row) => row.corpus);
 
-  it("names only corpora that the workflow reads, and only files with a reader", () => {
-    for (const [file, corpora] of Object.entries(CORPORA_OF_FILE)) {
-      expect(DATA_READERS[file]).toBeDefined();
-      for (const corpus of corpora) expect(workflow).toMatch(new RegExp(`(^|[\\s|])${corpus}( \\||\\))`, "m"));
-    }
+  it("names the files that the steps of the registry write, each with its corpora, and only files with a reader", () => {
+    const written: Record<string, readonly string[]> = {
+      "coverage.json": withStep("coverage"),
+      // Each corpus can own a row of this file
+      "measured-entries.json": corpora.map((row) => row.corpus),
+      "select-table.json": withStep("train", "test"),
+    };
+    for (const kind of ["strategies", "gaps"]) for (const corpus of withStep(kind)) written[`${kind}-${corpus}.json`] = [corpus];
+    const sorted = (map: Readonly<Record<string, readonly string[]>>): unknown => Object.fromEntries(Object.entries(map).map(([file, names]) => [file, names.toSorted()]));
+    expect(sorted(CORPORA_OF_FILE)).toEqual(sorted(written));
+    for (const file of Object.keys(CORPORA_OF_FILE)) expect(DATA_READERS[file]).toBeDefined();
   });
 
-  it("gives each corpus of the workflow for the measured entries, because each corpus can own a row", () => {
-    const corpora = /SITE_CORPORA: (.+)$/m.exec(workflow)?.[1]?.trim().split(/\s+/);
-    expect(corpora).toBeDefined();
-    expect(CORPORA_OF_FILE["measured-entries.json"]).toEqual(corpora);
+  it("shows each strategy snapshot of the registry on the pages", () => {
+    expect([...STRATEGY_CORPORA].toSorted()).toEqual(withStep("strategies").toSorted());
   });
 
   it("gives each run of the table of the selector", () => {

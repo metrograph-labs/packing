@@ -2,12 +2,14 @@
 // the sort. The list of the entries is `ENTRIES` of the benchmark. The sync test fails when the page list differs from it.
 
 import { boundsOf, type CorpusFamily, type LayoutInput } from "@mark1russell7/layout-contract";
-import { cellOf, measure, MEASURE_SPECS, packWith, shapeStrategies, type MeasureId, type PackInput, type PackOutput } from "@mark1russell7/packing";
-import { ENTRIES, type BenchEntry } from "@mark1russell7/packing/bench/entries";
-import { generateInput, MAX_SITE_COUNT, SITE_FAMILIES, type DimensionValues } from "./corpus-input.ts";
+import { cellOf, measure, MEASURE_SPECS, type MeasureId, type PackInput, type PackOutput } from "@mark1russell7/packing";
+import type { BenchEntry } from "@mark1russell7/packing/bench/entries";
+import { DEFAULT_FAMILY, generateInput, MAX_SITE_COUNT, SITE_FAMILIES, type DimensionValues } from "./corpus-input.ts";
 import { COMPARE_LABELS } from "./labels.ts";
 import { frontChart, pointsOfFront, type FrontAxis, type FrontPoint } from "./front.ts";
 import { errorText, inputOf, makeItems } from "./model.ts";
+import { DEMO_STRATEGIES, NAMED_ENTRIES } from "./options.ts";
+import type { Pack } from "./pack-engine.ts";
 import { regionSvg } from "./region.ts";
 import { partnerOrder } from "./verdicts.ts";
 
@@ -15,14 +17,17 @@ export { placeFrontLabels, type FrontPoint } from "./front.ts";
 export { regionSvg } from "./region.ts";
 
 /** This constant lists each entry of the compare page: `ENTRIES` of the benchmark, in its order. */
-export const COMPARE_ENTRIES: readonly BenchEntry[] = ENTRIES;
+export const COMPARE_ENTRIES: readonly BenchEntry[] = NAMED_ENTRIES;
+
+/** The facts of the strategies of one shape kind that is not a rectangle. */
+const SHAPE_STRATEGIES = DEMO_STRATEGIES.filter((s) => s.shape === true);
 
 /**
  * This constant lists the strategies of one shape kind, as entries with no options. They are not in `ENTRIES`. The page
  * adds them after `COMPARE_ENTRIES` when they support the shape of the input. The page has only rectangle containers, so a
  * strategy of a circle container is not here.
  */
-export const SHAPE_ENTRIES: readonly BenchEntry[] = shapeStrategies.filter((s) => s.supports.containerShape.includes("rect")).map((s) => ({ id: s.id, strategy: s.id, options: {} }));
+export const SHAPE_ENTRIES: readonly BenchEntry[] = SHAPE_STRATEGIES.filter((s) => s.supports.containerShape.includes("rect")).map((s) => ({ id: s.id, strategy: s.id, options: {} }));
 
 /** This constant lists each entry that the page can show: `COMPARE_ENTRIES`, then `SHAPE_ENTRIES`. */
 const ALL_ENTRIES: readonly BenchEntry[] = [...COMPARE_ENTRIES, ...SHAPE_ENTRIES];
@@ -30,7 +35,7 @@ const ALL_ENTRIES: readonly BenchEntry[] = [...COMPARE_ENTRIES, ...SHAPE_ENTRIES
 /** This function gives the entries of an input: each entry of `COMPARE_ENTRIES`, then each shape entry that supports its item shape. */
 export function entriesFor(input: PackInput): readonly BenchEntry[] {
   const kind = cellOf(input).itemShape;
-  const shaped = SHAPE_ENTRIES.filter((e) => shapeStrategies.some((s) => s.id === e.strategy && s.supports.itemShape.includes(kind)));
+  const shaped = SHAPE_ENTRIES.filter((e) => SHAPE_STRATEGIES.some((s) => s.id === e.strategy && s.supports.itemShape.includes(kind)));
   return shaped.length === 0 ? COMPARE_ENTRIES : [...COMPARE_ENTRIES, ...shaped];
 }
 
@@ -85,30 +90,36 @@ export function valueText(m: Pick<CompareMeasure, "share" | "id">, v: number): s
   return v.toFixed(3);
 }
 
+/** The start of the compare page: a board of the default family with the seed 1. */
+export const COMPARE_START = { family: DEFAULT_FAMILY, params: {} as DimensionValues, seed: 1, packSeed: 0 } as const;
+
+/** The part of an output that a card reads. */
+export type DrawnOutput = Pick<PackOutput, "placements" | "size" | "moved">;
+
 /** The result of one entry on one input. */
 export interface EntryResult {
   entry: BenchEntry;
   /** The place of the entry in `COMPARE_ENTRIES`, then `SHAPE_ENTRIES` */
   index: number;
-  output?: PackOutput;
+  output?: DrawnOutput;
   /** The value of each measure of `COMPARE_MEASURES`, and of `SHAPE_FILL_MEASURE` and `SPACING_MEASURE` */
   measures?: Partial<Record<MeasureId, number>>;
-  /** The time of the call of `packWith`, in milliseconds */
-  ms: number;
+  /** The time of the call of the packer, in milliseconds. A saved result has none. */
+  ms?: number;
   error?: string;
   /** The value `true` when the error is `UnsupportedCell`: the entry does not support the input. */
   unsupported?: boolean;
 }
 
 /**
- * This function packs an input with one entry: `packWith` with the strategy and the options of the entry, and the seed.
+ * This function packs an input with one entry: the packer of its strategy, with the options of the entry and the seed.
  * An error does not throw. The result has its text.
  */
-export function runEntry(entry: BenchEntry, input: PackInput, seed = 0, now: () => number = () => performance.now()): EntryResult {
+export function runEntry(pack: Pack, entry: BenchEntry, input: PackInput, seed = 0, now: () => number = () => performance.now()): EntryResult {
   const index = ALL_ENTRIES.indexOf(entry);
   const start = now();
   try {
-    const output = packWith(entry.strategy, input, entry.options, seed);
+    const output = pack(entry.strategy, input, entry.options, seed);
     const ms = now() - start;
     const all = measure(input, output);
     const measures = Object.fromEntries([...COMPARE_MEASURES.map((m) => m.id), SHAPE_FILL_MEASURE, SPACING_MEASURE].map((id) => [id, all[id as keyof typeof all]]));
@@ -116,6 +127,20 @@ export function runEntry(entry: BenchEntry, input: PackInput, seed = 0, now: () 
   } catch (e) {
     return { entry, index, ms: now() - start, ...errorText(e) };
   }
+}
+
+/** This function gives the result of an entry whose packer did not load. */
+export function failedLoad(entry: BenchEntry, e: unknown): EntryResult {
+  return { entry, index: ALL_ENTRIES.indexOf(entry), error: `The packer did not load. ${errorText(e).error}`, unsupported: false };
+}
+
+/** A saved result: the fields of its `EntryResult` with no entry and no time. */
+export type SavedResult = Pick<EntryResult, "output" | "measures" | "error" | "unsupported">;
+
+/** This function gives the saved results as results of the entries of an input. A list of another length throws a `RangeError`. */
+export function fromSaved(saved: readonly SavedResult[], entries: readonly BenchEntry[]): EntryResult[] {
+  if (saved.length !== entries.length) throw new RangeError(`The saved run has ${saved.length} results for ${entries.length} strategies.`);
+  return saved.map((r, i) => ({ ...r, entry: entries[i]!, index: ALL_ENTRIES.indexOf(entries[i]!) }));
 }
 
 // Later, with roadmap item k68: `packSpace` gives the ranges of the options of each strategy. Then the hybrid pipelines
@@ -136,8 +161,8 @@ export function spacingOf(r: Pick<EntryResult, "output" | "measures">): number |
 }
 
 /** This function packs an input with each entry of `entriesFor` of the input. */
-export function runAll(input: PackInput, seed = 0, now?: () => number): EntryResult[] {
-  return entriesFor(input).map((e) => runEntry(e, input, seed, now));
+export function runAll(pack: Pack, input: PackInput, seed = 0, now?: () => number): EntryResult[] {
+  return entriesFor(input).map((e) => runEntry(pack, e, input, seed, now));
 }
 
 /**
@@ -245,7 +270,7 @@ export function frontSvg(points: readonly FrontPoint[], xAxis: FrontAxis<EntryRe
  * This function gives a small SVG drawing of an output: the container, the obstacles and each placed box. The color of
  * a box goes from the first to the last box of the input.
  */
-export function drawingSvg(input: PackInput, output: PackOutput, label: string): string {
+export function drawingSvg(input: PackInput, output: DrawnOutput, label: string): string {
   const shape = input.container.shape;
   const box = shape === undefined ? { x: 0, y: 0, w: output.size.w, h: output.size.h } : boundsOf(shape);
   const items = new Map(input.items.map((item, i) => [item.id, { item, i }]));

@@ -4,7 +4,7 @@
 import { pickMoves, portfolio, stepRandom, type Member } from "@mark1russell7/layout-contract";
 import { maxrects, push, rows, shelf, skyline } from "./adapters.ts";
 import { marginOf, type Item, type PackInput, type PackOutput } from "./contract.ts";
-import { byRank } from "./frame.ts";
+import { byRank, rankSorted } from "./frame.ts";
 import { assertInputNumbers } from "./input-numbers.ts";
 import { isGraphOrder, orderIndexes, sortKey, type BoxSize, type ItemLink, type ItemOrder } from "./order.ts";
 import { PORTFOLIO_LEVELS, type PortfolioEntry } from "./portfolio.ts";
@@ -131,12 +131,6 @@ function perturbOrder(order: readonly Keyed[], perturb: RestartPerturb, strength
 /** This function gives an input with the items in a given order and with no rank. The ids and the other fields stay. */
 function inOrder(input: PackInput, order: readonly Keyed[]): PackInput {
   return { ...input, items: order.map(({ item }) => (item.rank === undefined ? item : (({ rank: _rank, ...rest }) => rest)(item))) };
-}
-
-/** This function puts the placements and the overflow of an output in the rank order of the input. */
-export function rankSorted(output: PackOutput, index: ReadonlyMap<string, number>): PackOutput {
-  const at = (id: string): number => index.get(id) ?? Number.MAX_SAFE_INTEGER;
-  return { ...output, placements: output.placements.toSorted((a, b) => at(a.id) - at(b.id)), overflow: output.overflow.toSorted((a, b) => at(a) - at(b)) };
 }
 
 /** This function checks the options of `restarts`, and gives the member with its options. It throws a `RangeError` for a bad option. */

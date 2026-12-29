@@ -10,7 +10,6 @@ import {
   PRESETS,
   random,
   resizeItem,
-  runPacking,
   SEARCH_STRATEGIES,
   searchChart,
   STRATEGIES,
@@ -18,6 +17,7 @@ import {
   type Placed,
   type Scene,
 } from "./model.ts";
+import { runPacking } from "./fixtures/full-engine.ts";
 
 // The items of the rect presets are rectangles. A strategy of one other shape kind (`hole-degree` of k90) refuses them.
 const RECT_STRATEGIES = STRATEGIES.filter((id) => registryStrategy(id).supports.itemShape.includes("rect"));

@@ -5,11 +5,12 @@ import { allStrategies as registered, createAspectFit, strategy as registeredStr
 import { createAnneal, createGenetic, createTabu, createWalk } from "./order-search.ts";
 import type { Registry } from "./registry-access.ts";
 import { sideAnchorsStrategy, standaloneStrategies } from "./standalone-strategies.ts";
-import { createContext, type Strategy } from "./strategy.ts";
+import type { Strategy } from "./strategy.ts";
 import type { LayoutFrame } from "@mark1russell7/layout-contract";
 import type { PackInput, PackOutput } from "./contract.ts";
 import { withOverflowReasons } from "./overflow-reasons.ts";
 import { framesOfRun, packRun, type PackRun } from "./pack-run.ts";
+import { packStrategy } from "./pack-strategy.ts";
 
 /** The standalone strategies, each with its kind. */
 const STANDALONE_LISTS: readonly (readonly [StrategyKind, readonly Strategy[]])[] = [
@@ -66,8 +67,9 @@ export function strategy(id: string): Strategy {
  */
 export function packWith(id: string, input: PackInput, options?: unknown, seed = 0, run?: PackRun): PackOutput {
   const s = strategy(id);
+  if (run === undefined) return packStrategy(s, input, options as object | undefined, seed);
   const merged: unknown = { ...(s.defaults as object), ...(options as object | undefined) };
-  return withOverflowReasons(input, run === undefined ? s.pack(input, merged, createContext(seed)) : packRun(input, seed, run, (context) => s.pack(input, merged, context)));
+  return withOverflowReasons(input, packRun(input, seed, run, (context) => s.pack(input, merged, context)));
 }
 
 /** This function packs an input with the strategy of an id, as `packWith` does, and gives the output and each frame of the run. */

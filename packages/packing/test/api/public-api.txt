@@ -749,6 +749,7 @@ packShelf: build/layout-strategy.d.ts#packShelf
 packSideAnchors: build/index.d.ts#packSideAnchors
 packSkyline: build/layout-strategy.d.ts#packSkyline
 packSpace: build/index.d.ts#packSpace
+packStrategy: build/index.d.ts#packStrategy
 packWidthReduction: build/index.d.ts#packWidthReduction
 packWith: build/index.d.ts#packWith
 packWork: build/index.d.ts#packWork
@@ -3973,6 +3974,9 @@ export declare function packSideAnchors(input: PackInput, anchors?: readonly Sid
 
 ### build/index.d.ts#packSpace
 export declare const packSpace: StrategySpace$1;
+
+### build/index.d.ts#packStrategy
+export declare function packStrategy<O>(strategy: Strategy<O>, input: PackInput, options?: Partial<O>, seed?: number): PackOutput;
 
 ### build/index.d.ts#packWidthReduction
 export declare function packWidthReduction(input: PackInput, options?: WidthReductionOptions): WidthReductionResult;

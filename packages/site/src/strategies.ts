@@ -1,6 +1,6 @@
 // The page of the strategy cards (roadmap item k74, part 1): one card for each strategy of the registry. The build writes
 // the cards into the HTML of the page (`scripts/strategy-cards.ts`), so this file has only the filters and the anchors.
-// The verdicts and the measured response of each card load after the cards, from one record.
+// The verdicts and the measured response of each card load after the cards, from one record for each group.
 
 import { passes, type Stage } from "./cards-filter.ts";
 import { mountChrome } from "./chrome.ts";
@@ -64,8 +64,12 @@ function follow(): void {
   el.scrollIntoView({ block: "start" });
 }
 
-// The verdicts and the measured response are data of each card, so they load after the first paint of the cards
-whenNear($("cards"), () => import("./card-record.ts"));
+// The verdicts and the measured response are data of each card, so they load after the first paint of the cards. The first family is near
+// the view at the start. The rest has its own record, so the start of the page does not load the data of each other family.
+for (const group of ["first", "rest"] as const) {
+  const host = $(`cards-${group}`);
+  whenNear(host, async () => (await import("./card-record.ts")).fillGroup(host, group));
+}
 // The survey is below the cards, so its code and its data load when it comes near the view
 whenNear($("survey"), () => import("./survey-page.ts"));
 window.addEventListener("hashchange", follow);

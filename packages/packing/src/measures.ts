@@ -15,7 +15,7 @@ import {
   type PlacedBox,
 } from "@mark1russell7/layout-contract";
 import { marginOf, RECORD_EPS, turnItem, type Item, type PackInput, type PackOutput, type Placement } from "./contract.ts";
-import { aspectError } from "./free.ts";
+import { aspectError } from "./free-width.ts";
 import { overflowBound } from "./overflow.ts";
 import { round3, type KnownBest } from "./layout-input.ts";
 
