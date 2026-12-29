@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import type { PairedReport } from "./paired-time.ts";
 import { ENTRIES } from "./entries.ts";
 import { parseCorpus, recordLines, runBench } from "./run.ts";
-import { countOf, fitScaling, growthExponents, MIN_RUNGS, missedArms, pairedMemoryRows, pairedTimeRows, readingOf, recordMemoryRows, recordRows, reportsOf, scalingMarkdown, scalingReport, TABLES_END, TABLES_START, tablesOf, withTables, type ScalingRow } from "./scaling.ts";
+import { countOf, fitScaling, growthExponents, keepLadder, keptText, MIN_RUNGS, missedArms, pairedMemoryRows, pairedTimeRows, parseKept, readingOf, recordMemoryRows, recordRows, reportsOf, reportsOfKept, scalingMarkdown, scalingReport, TABLES_END, TABLES_START, tablesOf, withTables, writeKept, type KeptLadder, type ScalingRow } from "./scaling.ts";
 
 const LADDER = [10, 20, 40, 80, 160, 320, 640, 1280, 2560];
 const RUNS = 400;
@@ -284,18 +284,90 @@ describe("withTables", () => {
     expect(() => withTables(text, "x")).toThrow("The document needs one mark");
   });
 
-  it("takes only a run on the ladder with the time and the memory", () => {
-    const paired = scalingReport("1", "Time", [{ arm: "a", n: 10, value: 1 }]);
-    const report = { ...paired, missed: [] };
-    expect(tablesOf([report, report])).toContain("| `a` |");
-    expect(() => tablesOf([report])).toThrow("only a run on the ladder");
-    expect(() => tablesOf([paired, paired])).toThrow("only a run on the ladder");
-    expect(() => tablesOf([{ ...scalingReport("1", "Time", []), missed: [] }, report])).toThrow("only a run on the ladder");
-  });
-
   it("finds the marks in the document of the benchmark", () => {
     const bench = readFileSync(new URL("../../../docs/BENCH.md", import.meta.url), "utf8");
     expect(withTables(bench, "| new |")).toContain(`${TABLES_START}\n\n| new |`);
+  });
+});
+
+describe("the kept values of the ladder", () => {
+  /** This function makes the records of 2 entries on the ladder, and one entry with a skipped record. */
+  function lines(heap: boolean): string {
+    const r = random("kept");
+    const records = ["b", "a"].flatMap((strategy, at) =>
+      LADDER.flatMap((n, rung) => [1, 2, 3, 4, 5].map((s) => ({ strategy, input: `c/ladder.count.r${rung}/s${s}`, ms: n * Math.exp(r.normal(0, 0.1)), msRuns: [1, 2, 3, 4, 5], commit: "abc", env: { cpu: `cpu ${at}` }, ...(heap ? { allocBytes: n ** 2 + s } : {}) }))),
+    );
+    return [...records, { strategy: "push", input: "c/ladder.count.r1/s1", skipped: "unsupported" }, { strategy: "a", input: "c/tall-row.r1.fixed.n100/s1", ms: 9, commit: "other" }].map((l) => JSON.stringify(l)).join("\n");
+  }
+
+  it("give the same reports as the records of the run, also after the file", () => {
+    const dir = mkdtempSync(join(tmpdir(), "scaling-kept-"));
+    try {
+      for (const heap of [true, false]) {
+        const file = join(dir, "records.jsonl");
+        writeFileSync(file, lines(heap));
+        const kept = parseKept(keptText(keepLadder("7", lines(heap))));
+        expect(reportsOfKept(kept)).toEqual(reportsOf(["--run", "7", "--records", file]));
+        expect([kept.commits, kept.repeats, kept.cpus]).toEqual([["abc"], [5], { a: ["cpu 1"], b: ["cpu 0"] }]);
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("give the table of the memory, or the line that the run has no memory", () => {
+    const both = tablesOf(keepLadder("7", lines(true)));
+    expect(both).toContain("#### Time in ms, in order, run 7");
+    expect(both).toContain("#### Bytes that one pass allocates, run 7");
+    expect(both).toContain("- `push`: `unsupported`");
+    expect(both).not.toContain("no `allocBytes`");
+    const time = tablesOf(keepLadder("7", lines(false)));
+    expect(time).toContain("The run has no `allocBytes`");
+    expect(time).not.toContain("Bytes that one pass allocates");
+    expect(time).toContain("The CPU models of the 2 entries: 2. Compare the exponents");
+    expect(time).not.toContain("more than one CPU model");
+  });
+
+  it("name an entry with records of two CPU models", () => {
+    const kept = keepLadder("7", `${lines(false)}\n${JSON.stringify({ strategy: "a", input: "c/ladder.count.r1/s1", ms: 9, env: { cpu: "cpu 5" } })}`);
+    expect(tablesOf(kept)).toContain("so their exponents are not reliable: `a`.");
+  });
+
+  it("stay when a run without the memory comes after a run with it", () => {
+    const dir = mkdtempSync(join(tmpdir(), "scaling-kept-"));
+    try {
+      const file = join(dir, "kept.json");
+      writeKept(file, keepLadder("1", lines(false)));
+      writeKept(file, keepLadder("2", lines(true)));
+      expect(() => writeKept(file, keepLadder("3", lines(false)))).toThrow("The run 3 has no memory");
+      expect(parseKept(readFileSync(file, "utf8")).run).toBe("2");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("refuse a run without the ladder, and a file of another schema", () => {
+    expect(() => keepLadder("7", JSON.stringify({ strategy: "a", input: "c/tall-row.r1.fixed.n100/s1", ms: 9 }))).toThrow("no time on the ladder");
+    expect(() => parseKept("{}")).toThrow("The kept file has the schema undefined");
+  });
+
+  describe("in the repository", () => {
+    const kept: KeptLadder = parseKept(readFileSync(new URL("fixtures/ladder-count.json", import.meta.url), "utf8"));
+
+    it("have 9 rungs with 5 seeds for each entry, or name the pairs that are not there", () => {
+      const missed = new Map(kept.missed.map((m) => [m.arm, m.missed]));
+      for (const [id, rungs] of Object.entries(kept.ms)) {
+        expect(LADDER, id).toEqual(expect.arrayContaining(Object.keys(rungs).map(Number)));
+        const count = Object.values(rungs).reduce((sum, values) => sum + values.length, 0);
+        expect(count + (missed.get(id) ?? 0), id).toBe(LADDER.length * 5);
+      }
+    });
+
+    // The bug: a person edits a number of the table, or a new run changes the kept file and not the document
+    it("give the tables of docs/BENCH.md", () => {
+      const doc = readFileSync(new URL("../../../docs/BENCH.md", import.meta.url), "utf8");
+      expect(withTables(doc, tablesOf(kept))).toBe(doc);
+    }, 60_000);
   });
 });
 
