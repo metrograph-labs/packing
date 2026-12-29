@@ -28,12 +28,14 @@ jobs:
     uses: mark1russell7/template/.github/workflows/reusable-ci.yml@d36f86a31d405049591addf92d7fdc0384cfbaaf # main
     # The limits come from runs (roadmap item k223): the worst time of the runs, plus the spread of the times.
     # The job checks runs the scripts. 20 runs of pull requests took 201 to 367 s (42602918887 to 42689039900):
-    # 367 + 166 = 533 s, so 9 minutes. On a push to main the coverage run is the job coverage, with its own limit.
+    # 367 + 166 = 533 s, so 9 minutes. On 2026-12-29 the green runs took 6.1 to 8.9 minutes, and that limit stopped 5 of 14
+    # runs at 8.9 to 9.3 minutes. The worst green time plus the spread is 11.7 minutes, and a stopped run gives no time, so
+    # the limit is 15 minutes. On a push to main the coverage run is the job coverage, with its own limit.
     # Before, the coverage run was in the job checks, and the limit of 15 minutes stopped 6 runs of main on 11-09.
     # The coverage run of 6 runs of main took 537 to 968 s (42650654731 to 42685360437): 968 + 431 = 1399 s,
     # plus 1 minute for the install, so 25 minutes. Read the times again after 5 runs of the job coverage.
     with:
-      timeout-minutes: 9
+      timeout-minutes: 15
       coverage-timeout-minutes: 25
 
   # The gate jobs of this repository: the smoke run of the benchmark, the render of the site and the time gates
