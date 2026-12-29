@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.22.2
+
+### Patch Changes
+
+- 569fa17: New `packStrategy(strategy, input, options?, seed?)` packs with one strategy object. It reads no registry, so an app that uses it loads the code of that strategy only. The strategies of one module are now in one module for each family.
+
 ## 0.22.1
 
 ### Patch Changes
