@@ -1,7 +1,7 @@
 {
   "schema": "strategy-catalog/3",
   "engine": "packing",
-  "version": "0.20.0",
+  "version": "0.22.1",
   "strategies": [
     {
       "key": "anneal",
@@ -3454,6 +3454,13 @@
             "reason": "derived",
             "describe": "Without a height, the strategy calculates it from the container."
           }
+        },
+        "orbitCost": {
+          "type": "number",
+          "describe": "The cost of one unit of depth in the orbit of a box, against one unit of free length. The value 0 ignores the orbits.",
+          "min": 0,
+          "max": 16,
+          "default": 2
         }
       }
     },

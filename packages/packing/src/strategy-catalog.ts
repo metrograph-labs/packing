@@ -22,6 +22,7 @@ import type { BboxStrategyOptions } from "./bbox.ts";
 import type { BeamOptions } from "./beam.ts";
 import { FIVE_BLOCK_NODE_LIMIT, type FiveBlockOptions } from "./five-block.ts";
 import { BEAM_WIDTH } from "./beam.ts";
+import { ORBIT_COST } from "./orbit-cost.ts";
 import { EVOLVED_SCORE_IDS, type MaxRectsEvolvedOptions } from "./maxrects-evolved.ts";
 import { GLOBAL_PLACE_DEPTH, GLOBAL_PLACE_ROUNDS, GLOBAL_PLACE_WINDOW, type GlobalPlaceOptions } from "./global-place.ts";
 import { WIDTH_REDUCTION_TRIALS, WIDTH_REDUCTION_WIDTHS, type WidthReductionOptions } from "./width-reduction.ts";
@@ -229,6 +230,7 @@ const SCHEMAS: Readonly<Record<string, Readonly<Record<string, AnyOption>>>> = {
       scale: "log",
       ...none("derived", "Without a height, the strategy calculates it from the container."),
     },
+    orbitCost: { type: "number", describe: "The cost of one unit of depth in the orbit of a box, against one unit of free length. The value 0 ignores the orbits.", min: 0, max: 16, default: ORBIT_COST },
   } satisfies OptionSchema<Omit<MaxRectsStrategyOptions, "fit">>,
   guillotine: {
     ...ROWS,

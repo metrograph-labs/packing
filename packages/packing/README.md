@@ -63,6 +63,7 @@ pack(rects, outer, { strategy: "maxrects", rule: "cp" });
 - `rule: "cp"`: the place that touches the most length of edges. Its move is `move.cp`.
 - The move of each rule other than `bl` counts a box when the rule chooses a place that `bl` does not choose.
 - A shape that is not a rectangle gets bands. The option `bandHeight` sets their largest height. The default is the height divided by `MAXRECTS_BANDS`.
+- An item with an `orbit` keeps a ring that is mostly clear. The ring is a soft cost and not a gap. `orbitCost` sets the cost (default 2, and 0 ignores the orbits).
 
 Since 0.2.6, `packPortfolio` packs an input with each member and keeps the best output. It is opt-in, and no default uses it.
 

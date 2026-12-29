@@ -1712,6 +1712,34 @@ The free space of each container shape:
 - In a space that is not plain, each place also gets the test `fits` of the space. A place that fails the test is not used again.
 - The locked items and the obstacles are walls, so no box crosses them.
 
+The orbit of a box (`orbit` of the input):
+
+- The orbit is a ring around a box. It is a soft cost and not a gap. Only `maxrects` reads it, and the other packers ignore it.
+- A place costs `orbitCost` (default 2) for each unit of its mean depth in an orbit. The mean depth is the area in the rings, divided by the short side of the box.
+- The area counts the box in the rings of the placed boxes, and the placed boxes in the ring of the box.
+- Near a ring, a box also tries three places out of it: to the right, down, and the two. The way out also has a cost, but not for the rules `bl` and `wire`.
+- When the margins and the gap already keep each orbit clear, the packing is the same as with no orbit.
+- An orbit does not push a box out of a container with a fixed size. When a box finds no place, the packer starts again without the orbits. It keeps that packing only when more boxes have a place.
+- A search for the cost reads only the boxes in the rows of the place. Thus the cost of one place does not grow with the length of a strip.
+- An obstacle in an orbit has no cost. The value 0 of `orbitCost` ignores the orbits.
+
+`node bench/orbit-cost.ts` in `packages/packing` prints this table. It has 20 inputs of 24 boxes with a free side, and the orbit is 2 times the gap. The cover is `structure.orbit.boxes` of the contract. The area is the change of the hull of the boxes. The last column is a hard gap of the size of the orbit.
+
+| Rule | Cover, no cost | Cover, cost 2 | Area, cost 2 | Area, wide gap |
+|---|---:|---:|---:|---:|
+| `bssf` | 27.0% | 2.3% | +14.8% | +16.1% |
+| `blsf` | 25.4% | 2.5% | +20.6% | +17.3% |
+| `baf` | 26.8% | 3.8% | +13.6% | +14.8% |
+| `bl` | 26.8% | 2.3% | +14.9% | +18.5% |
+| `cp` | 21.3% | 0.0% | +31.7% | +30.0% |
+| `wire` | 26.8% | 2.3% | +14.9% | +18.5% |
+
+- The cost cuts the cover by 86% or more.
+- `node bench/orbit-cost.ts` gives the area of the packer only. The result of claim O1, with the edges, is in `docs/OBJECTIVE-FAMILIES.md` of the contract.
+- The area is a little smaller than with the wide gap for `bssf`, `baf`, `bl` and `wire`. For `blsf` and `cp`, the wide gap needs less area.
+
+The tests (`src/maxrects-orbit.test.ts`) hold the cut of the cover for each rule, and the old places of a list with no orbit.
+
 The size of the frame:
 
 - With a fixed size, a box that fits in no free rectangle goes to the overflow.

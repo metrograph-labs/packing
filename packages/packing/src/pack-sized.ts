@@ -3,6 +3,7 @@
 
 import type { GuillotineChoice, GuillotineSplit } from "./guillotine.ts";
 import type { MaxRectsRule } from "./maxrects.ts";
+import type { RectOrbit } from "./orbit-cost.ts";
 import { Rect } from "./rect.ts";
 import type { PackOptions } from "./rows.ts";
 import type { ShelfFit } from "./shelf.ts";
@@ -36,6 +37,10 @@ export interface PackLayoutOptions extends PackOptions {
   turnable?: ReadonlySet<unknown>;
   /** The rectangles that `maxrects`, `skyline` and `guillotine` turned. `MaxRectsOptions` tells it. */
   turned?: Set<unknown>;
+  /** The orbits of the boxes in the rectangles. Only `maxrects` reads them. `MaxRectsOptions` tells them. */
+  orbits?: ReadonlyMap<unknown, RectOrbit>;
+  /** The cost of one unit of depth in an orbit. Only `maxrects` reads it. The default is 2. */
+  orbitCost?: number;
   /**
    * The rectangles that are too large for the outer rectangle. Each call clears this set and fills it.
    * With `fixedWidth`, it gets each rectangle that is wider than that width. With `fixedSize`, it gets each rectangle that is not packed and does not fit in the empty outer rectangle.

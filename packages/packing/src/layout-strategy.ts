@@ -2,10 +2,11 @@
 // its own module and gives its own packer, so the module of one strategy does not import the other packers (roadmap item k132).
 
 import type { PackInput, PackOutput } from "./contract.ts";
-import { buildFrame, frameLinks, frameTurn, now, outerOf, readFrame, rectsOf, viaAxes, type Frame, type FrameTurns } from "./frame.ts";
+import { buildFrame, frameLinks, frameOrbits, frameTurn, now, outerOf, readFrame, rectsOf, viaAxes, type Frame, type FrameTurns } from "./frame.ts";
 import { packFreeWith } from "./free-width.ts";
 import type { GuillotineChoice, GuillotineSplit } from "./guillotine.ts";
 import type { MaxRectsRule } from "./maxrects.ts";
+import { ORBIT_COST } from "./orbit-cost.ts";
 import { clearMoves, moveCount, MOVES } from "./moves.ts";
 import type { ItemLink, ItemOrder } from "./order.ts";
 import { packSized, type PackLayoutOptions, type Placer } from "./pack-sized.ts";
@@ -42,6 +43,11 @@ export interface MaxRectsStrategyOptions extends LayoutStrategyOptions {
    * tells the default.
    */
   bandHeight?: number;
+  /**
+   * The cost of one unit of depth in the orbit of a box, against one unit of free length. The default is 2, and 0 ignores the orbits.
+   * An input with no `orbit` gets the same packing with each value.
+   */
+  orbitCost?: number;
 }
 
 /** The id of a strategy of `pack`. */
@@ -49,12 +55,12 @@ export type LayoutId = "rows" | "skyline" | "shelf" | "maxrects" | "guillotine";
 
 /** The options of a strategy of `pack`: the options of `maxrects` are optional for the other strategies. */
 export type AnyLayoutOptions = LayoutStrategyOptions &
-  Partial<Pick<MaxRectsStrategyOptions, "rotate" | "bandHeight">> &
+  Partial<Pick<MaxRectsStrategyOptions, "rotate" | "bandHeight" | "orbitCost">> &
   Partial<Pick<SkylineStrategyOptions, "wasteMap">> &
   Partial<Pick<GuillotineStrategyOptions, "choice" | "split" | "merge">> & { rule?: MaxRectsRule | SkylineRule };
 
 /** The options of `pack` that a strategy adds to the sort order and the space. */
-type PackExtras = Pick<PackLayoutOptions, "fit" | "rule" | "bandHeight" | "skylineRule" | "wasteMap" | "choice" | "split" | "merge" | "turnable" | "turned">;
+type PackExtras = Pick<PackLayoutOptions, "fit" | "rule" | "bandHeight" | "skylineRule" | "wasteMap" | "choice" | "split" | "merge" | "turnable" | "turned" | "orbits" | "orbitCost">;
 
 /** The options of the strategy `skyline`. The strategy does not read `fit`. */
 export interface SkylineStrategyOptions extends LayoutStrategyOptions {
@@ -109,7 +115,7 @@ export function supportsOf(cells: { [D in keyof Supports]: readonly Supports[D][
  * This function gives the options of `pack` that a strategy adds: the fit of `shelf`, or the rule, the bands and the turns
  * of `maxrects`. A turnable item turns only with `rotate`, and a locked item does not turn.
  */
-function extrasOf(id: LayoutId, options: AnyLayoutOptions, frame: Frame): PackExtras {
+function extrasOf(id: LayoutId, options: AnyLayoutOptions, frame: Frame, transposed = false): PackExtras {
   if (id === "shelf") return options.fit !== undefined ? { fit: options.fit } : {};
   let out: PackExtras;
   if (id === "skyline") {
@@ -118,6 +124,9 @@ function extrasOf(id: LayoutId, options: AnyLayoutOptions, frame: Frame): PackEx
     if (options.wasteMap === true) out.wasteMap = true;
   } else if (id === "maxrects") {
     out = { rule: (options.rule as MaxRectsRule | undefined) ?? "bssf", ...(options.bandHeight === undefined ? {} : { bandHeight: options.bandHeight }) };
+    const { orbitCost = ORBIT_COST } = options;
+    const orbits = orbitCost === 0 ? undefined : frameOrbits(frame, frameTurn(transposed));
+    if (orbits !== undefined) out = { ...out, orbits, orbitCost };
   } else if (id === "guillotine") {
     out = { choice: options.choice ?? "baf", split: options.split ?? "sas", ...(options.merge === true ? { merge: true } : {}) };
   } else return {};
@@ -164,7 +173,7 @@ function packFixedWidth(id: LayoutId, place: Placer, input: PackInput, options: 
   const start = now();
   const frame = buildFrame(input, false, (id === "maxrects" || id === "skyline" || id === "guillotine") && options.rotate === true);
   const rects = rectsOf(frame);
-  const extras = extrasOf(id, options, frame);
+  const extras = extrasOf(id, options, frame, transposed);
   clearMoves();
   if (frame.w > 0) packSized(rects, outerOf(frame), { strategy: id, sortOrder: options.sortOrder, ...linksOf(input, frame), space: spaceOf(input, frame), ...extras }, place);
   const output = readFrame(input, frame, [], [], turnsOf(extras, transposed));
