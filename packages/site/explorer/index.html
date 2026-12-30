@@ -13,15 +13,15 @@
   </head>
   <body>
     <a class="skip" href="#chart">Skip to the explorer</a>
-    <header class="top">
-      <div class="brand">
-        <h1 class="wordmark"><span class="mark" aria-hidden="true"></span>packing</h1>
-        <div class="lead"><p>Each measured point of a coverage run. Choose a measure, then vary one or two dimensions. The <a href="#atlas">solved regions</a> tell where a strategy reaches the best result.</p></div>
-      </div>
-      <nav class="links" id="links" aria-label="Links"></nav>
-    </header>
-
+    <!-- The shared site bar (site-bar in .github/site.json) is the one bar of the page, so the page has no header. -->
     <main class="page">
+      <div class="top">
+        <div class="brand">
+          <h1 class="wordmark"><span class="mark" aria-hidden="true"></span>packing</h1>
+          <div class="lead"><p>Each measured point of a coverage run. Choose a measure, then vary one or two dimensions. The <a href="#atlas">solved regions</a> tell where a strategy reaches the best result.</p></div>
+        </div>
+        <nav class="links" id="links" aria-label="Links"></nav>
+      </div>
       <section class="panel" id="chart">
         <div class="tiles" id="explorer-tiles"><!-- explorer-tiles --></div>
         <div id="explorer" data-explorer="first"><!-- explorer-picture --></div>

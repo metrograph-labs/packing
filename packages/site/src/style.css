@@ -156,12 +156,11 @@ button.danger {
   padding: 6px 10px;
 }
 
-/* ---- Header ---- */
+/* ---- The first part of main: the name, the lead and the links ---- */
 
 .top {
-  max-width: 1280px;
-  margin: 0 auto;
-  padding: 28px 16px 8px;
+  padding: 20px 0 8px;
+  min-width: 0;
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
@@ -862,10 +861,15 @@ select {
   .app {
     grid-template-columns: minmax(0, 1fr) 320px;
     grid-template-areas:
+      "top top"
       "bar bar"
       "stages editor"
       "about editor";
     align-items: start;
+  }
+
+  .top {
+    grid-area: top;
   }
 
   .items-bar {

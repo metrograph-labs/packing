@@ -197,9 +197,11 @@ async function checkView(
     failures.push(...(await loadDeferred(tab)));
     const measured = await tab.evaluate(() => {
       const main = document.querySelector("main");
+      // The part `.top` has the name, the lead and the links. It has a text also when the script of the page does not run.
+      const top = main?.querySelector<HTMLElement>(":scope > .top");
       return {
         mainFound: main !== null,
-        mainTextLength: main ? main.innerText.trim().length : 0,
+        mainTextLength: main ? main.innerText.trim().length - (top?.innerText.trim().length ?? 0) : 0,
         scrollWidth: document.documentElement.scrollWidth,
         innerWidth: window.innerWidth,
       };
@@ -207,7 +209,7 @@ async function checkView(
     Object.assign(checks, measured);
     checks.horizontalScroll = measured.scrollWidth > measured.innerWidth + 1;
     if (!measured.mainFound) failures.push("no <main> element");
-    else if (measured.mainTextLength === 0) failures.push("<main> has no text");
+    else if (measured.mainTextLength <= 0) failures.push("<main> has no text after its first part");
     if (view.phone && checks.horizontalScroll) {
       failures.push(`horizontal scroll at the phone width: scrollWidth ${measured.scrollWidth} > innerWidth ${measured.innerWidth} + 1`);
     }
