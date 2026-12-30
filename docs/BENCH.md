@@ -3326,9 +3326,10 @@ Each cell of the second table has the median, then the worst value.
 - The corpus gives boxes with a width and a height. The adapter of a treemap reads the area of each box, so the set needs no converter.
 - A treemap puts each box in the center of its cell with no resize, and the cells scale up until each box fits. Thus one thin cell can set the scale. The fill of the 4 treemaps is near 0.
 - A record keeps 3 decimals, so a value of 0 can be a small number.
-- The weekly run 51309773060 measured the same inputs. The means of its 8 measures are equal to the means of these records within 0.0003.
+- These tables come from one pack of the corpus on a local computer, not from the weekly run. With `--records`, the script reads the records of a run.
+- The weekly run 51309773060 measured the same inputs. On 2026-12-30, the served means of its 8 measures were equal to the means of these records within 0.0003. That comparison ran one time, and no test repeats it.
 - `free-rows.test.ts` packs the complete corpus and compares these tables. The script writes no table when an entry has a fault.
-- The gate of the served data goes red when a row of these entries is not there. It also goes red when an entry refuses a free size.
+- The gate of the served data goes red when a row of these entries is not there. It also goes red when an entry refuses a free size. A pair that a time budget stopped does not make it red.
 
 The tables have no interval. The times are in the weekly run only.
 

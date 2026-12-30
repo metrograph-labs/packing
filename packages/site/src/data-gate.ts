@@ -119,7 +119,10 @@ export const REQUIRED_ROWS: Readonly<Record<string, { readonly entries: readonly
   },
 };
 
-/** This function gives a fault for each entry of `REQUIRED_ROWS` with no row or with a part of the inputs. Another refusal than the stated one is a fault too. */
+/**
+ * This function gives a fault for each entry of `REQUIRED_ROWS` with no row or with a part of the inputs. Another refusal than the stated one is a fault too.
+ * A pair that a time budget stopped is not a fault: its time is a result of the runner, and the row stays.
+ */
 function rowFaults(file: string, snap: StrategySnapshot): FileFault[] {
   const required = REQUIRED_ROWS[file];
   if (required === undefined) return [];
@@ -128,10 +131,10 @@ function rowFaults(file: string, snap: StrategySnapshot): FileFault[] {
     const row = snap.strategies[at];
     if (row === undefined) return [{ file, field: "strategies", reason: `has no row for the entry ${entry}` }];
     if (row.records === row.skipped) return [{ file, field: `strategies[${at}].skipped`, reason: `is ${row.skipped}, so the entry ${entry} has no measured input` }];
-    const allowed = (row.reasons ?? []).filter((r) => r.reason === required.refusal).reduce((n, r) => n + r.count, 0);
+    const allowed = (row.reasons ?? []).filter((r) => r.reason === required.refusal || isBudgetReason(r.reason)).reduce((n, r) => n + r.count, 0);
     return [
       ...(row.records === snap.inputs ? [] : [{ file, field: `strategies[${at}].records`, reason: `is ${row.records} for the entry ${entry}, and the corpus has ${snap.inputs} inputs` }]),
-      ...(row.skipped === allowed ? [] : [{ file, field: `strategies[${at}].skipped`, reason: `is ${row.skipped} for the entry ${entry}, and only ${allowed} of them have the reason "${required.refusal}"` }]),
+      ...(row.skipped === allowed ? [] : [{ file, field: `strategies[${at}].skipped`, reason: `is ${row.skipped} for the entry ${entry}, and only ${allowed} of them have the reason "${required.refusal}" or a time budget` }]),
     ];
   });
 }

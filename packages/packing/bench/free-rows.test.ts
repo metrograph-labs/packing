@@ -1,9 +1,12 @@
 // The measured rows of the entries that take only a free size, over the complete corpus. No test reads a time.
-import { readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 import { ENTRIES } from "./entries.ts";
 import { FREE_ROW_ENTRIES, FREE_ROW_MARKS, freeInputs, freeRecords, freeRow, freeRowFaults, freeRowTables, STRIP_REFUSAL, type FreeRow } from "./free-rows.ts";
-import { strategyIds, type BenchRecord } from "./run.ts";
+import { recordLines, strategyIds, type BenchRecord } from "./run.ts";
 import { withTables } from "./scaling.ts";
 
 const read = (path: string): string => readFileSync(new URL(path, import.meta.url), "utf8");
@@ -46,7 +49,25 @@ describe("the rows of the entries that take only a free size", () => {
       "masonry-lpt refuses 1 inputs: refused: a new limit",
     ]);
     expect(freeRowFaults([{ ...rows[0]!, breaks: 2 }, ...rows.slice(1)], 500)).toEqual(["columns-linear-partition has 2 hard rule breaks"]);
+    const { "pack.gap": _, ...measures } = records[at]!.measures as Record<string, number>;
+    const thin = freeRow("masonry-lpt", records.with(at, { ...records[at]!, measures } as BenchRecord));
+    expect(freeRowFaults([...rows.filter((r) => r.entry !== "masonry-lpt"), thin], 500)).toEqual(["masonry-lpt has pack.gap on 499 of 500 measured inputs"]);
   });
+
+  it("give the exit code 0 for the records of a complete run, and 1 for a run without one entry", () => {
+    const dir = mkdtempSync(join(tmpdir(), "free-rows-"));
+    const start = (list: readonly BenchRecord[]): { status: number | null; stdout: string; stderr: string } => {
+      const file = join(dir, "records.jsonl");
+      writeFileSync(file, recordLines(list));
+      return spawnSync(process.execPath, ["--no-warnings", join(import.meta.dirname, "free-rows.ts"), "--records", file], { encoding: "utf8" });
+    };
+    try {
+      expect(start(records)).toMatchObject({ status: 0, stdout: `${freeRowTables(rows)}\n`, stderr: "" });
+      expect(start(records.filter((r) => r.strategy !== "treemap-strip"))).toMatchObject({ status: 1, stderr: "FAULT treemap-strip has no measured row\n" });
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }, PACK_LIMIT);
 
   it("have the worst value at the end that the direction of the measure tells", () => {
     const own = records.filter((r) => r.strategy === "masonry-shortest" && r.skipped === undefined);

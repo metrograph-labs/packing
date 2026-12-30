@@ -35,6 +35,13 @@ export const STRIP_REFUSAL: string = skipReason("containerSize", "freeHeight");
 /** The marks of the tables in the document. */
 export const FREE_ROW_MARKS = { start: "<!-- free rows: start -->", end: "<!-- free rows: end -->" } as const;
 
+/** The median and the worst value of one measure, and the count of the inputs that have a value. */
+export interface FreeValue {
+  readonly inputs: number;
+  readonly median: number;
+  readonly worst: number;
+}
+
 /** The row of one entry over the records of a run. */
 export interface FreeRow {
   readonly entry: string;
@@ -46,7 +53,7 @@ export interface FreeRow {
   /** The sum of the hard rule breaks */
   readonly breaks: number;
   /** The median and the worst value of each measure. The direction of the measure tells which end is the worst. */
-  readonly measures: Readonly<Partial<Record<MeasureId, { readonly median: number; readonly worst: number }>>>;
+  readonly measures: Readonly<Partial<Record<MeasureId, FreeValue>>>;
 }
 
 /** This function gives the row of an entry over the records of a run. An entry with no record gives a row with 0 inputs. */
@@ -55,19 +62,19 @@ export function freeRow(entry: string, records: readonly BenchRecord[]): FreeRow
   const measured = own.filter(isMeasured);
   const refused: Record<string, number> = {};
   for (const r of own) if (r.skipped !== undefined) refused[r.skipped] = (refused[r.skipped] ?? 0) + 1;
-  const measures: Partial<Record<MeasureId, { median: number; worst: number }>> = {};
+  const measures: Partial<Record<MeasureId, FreeValue>> = {};
   for (const id of FREE_ROW_MEASURES) {
     const values = measured.flatMap((r) => r.measures[id] ?? []);
     if (values.length === 0) continue;
     const worst = MEASURE_SPECS[id].direction === "higher" ? 0 : 1;
-    measures[id] = { median: quantile(values, 0.5), worst: quantile(values, worst) };
+    measures[id] = { inputs: values.length, median: quantile(values, 0.5), worst: quantile(values, worst) };
   }
   return { entry, inputs: own.length, measured: measured.length, refused, breaks: measured.reduce((sum, r) => sum + Object.values(r.hard).reduce((a, b) => a + b, 0), 0), measures };
 }
 
 /**
  * This function gives one line for each fault of the rows. An entry with no row is a fault. An input with a free size and no measured value is a fault too.
- * `free` is the count of the inputs with a free size. A hard rule break is a fault too.
+ * `free` is the count of the inputs with a free size. A hard rule break and a measured input without one of the measures are faults too.
  */
 export function freeRowFaults(rows: readonly FreeRow[], free: number, entries: readonly string[] = FREE_ROW_ENTRIES): string[] {
   return entries.flatMap((entry) => {
@@ -77,6 +84,7 @@ export function freeRowFaults(rows: readonly FreeRow[], free: number, entries: r
     return [
       ...(row.measured === free ? [] : [`${entry} has ${row.measured} measured inputs of ${free} with a free size`]),
       ...others.map(([reason, count]) => `${entry} refuses ${count} inputs: ${reason}`),
+      ...FREE_ROW_MEASURES.filter((id) => row.measures[id]?.inputs !== row.measured).map((id) => `${entry} has ${id} on ${row.measures[id]?.inputs ?? 0} of ${row.measured} measured inputs`),
       ...(row.breaks === 0 ? [] : [`${entry} has ${row.breaks} hard rule breaks`]),
     ];
   });

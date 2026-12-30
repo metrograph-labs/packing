@@ -2,6 +2,7 @@
 // and a removed or a changed field of each real file gives a fault with its path.
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { skipReason } from "@mark1russell7/packing/bench/run";
 import { NEW_FIELD_ORDER } from "@mark1russell7/site-pages/served-data";
 import { regionsOf } from "./atlas-model.ts";
 import { CORPORA_OF_FILE, DATA_READERS, gateLines, readDataFiles, replaceLine, REQUIRED_ROWS } from "./data-gate.ts";
@@ -143,9 +144,24 @@ describe("the rows of the entries that take only a free size", () => {
     const at = (JSON.parse(main().get(FREE)!) as StrategyFile).strategies.findIndex((s) => s.strategy === "masonry-lpt");
     expect(faultsAfter((file) => void (file.strategies[at]!.skipped = 600))).toEqual([{ file: FREE, field: `strategies[${at}].skipped`, reason: "is 600, so the entry masonry-lpt has no measured input" }]);
     expect(faultsAfter((file) => void (file.strategies[at]!.skipped = 101))).toEqual([
-      { file: FREE, field: `strategies[${at}].skipped`, reason: `is 101 for the entry masonry-lpt, and only 100 of them have the reason "${refusal}"` },
+      { file: FREE, field: `strategies[${at}].skipped`, reason: `is 101 for the entry masonry-lpt, and only 100 of them have the reason "${refusal}" or a time budget` },
     ]);
     expect(faultsAfter((file) => void (file.strategies[at]!.records = 580))).toEqual([{ file: FREE, field: `strategies[${at}].records`, reason: "is 580 for the entry masonry-lpt, and the corpus has 600 inputs" }]);
+  });
+
+  it("stay green when a time budget stops one pair, because the row stays", () => {
+    const at = (JSON.parse(main().get(FREE)!) as StrategyFile).strategies.findIndex((s) => s.strategy === "masonry-lpt");
+    const stopped = (reason: string) => (file: StrategyFile): void => {
+      const row = file.strategies[at]!;
+      row.skipped += 1;
+      row.reasons = [...(row.reasons ?? []), [file.texts.push(reason) - 1, 1]] as NonNullable<typeof row.reasons>;
+    };
+    expect(faultsAfter(stopped("over budget"))).toEqual([]);
+    expect(faultsAfter(stopped("refused: a new limit"))).toHaveLength(1);
+  });
+
+  it("have the refusal of the bench", () => {
+    expect(refusal).toBe(skipReason("containerSize", "freeHeight"));
   });
 });
 
