@@ -157,6 +157,7 @@ button.danger {
 }
 
 /* ---- The first part of main: the name, the lead and the links ---- */
+/* The shared site bar (site-bar in .github/site.json) is the one bar of the page, so no page has a header. */
 
 .top {
   padding: 20px 0 8px;
