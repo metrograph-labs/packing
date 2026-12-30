@@ -119,7 +119,7 @@ jobs:
   # The site of .github/site.json: the build, the site check and the probe, with no deploy (CI.md of the
   # template, "The site config"). The Pages workflow deploys the same site from main.
   site:
-    uses: mark1russell7/template/.github/workflows/reusable-pages-check.yml@d36f86a31d405049591addf92d7fdc0384cfbaaf # main
+    uses: mark1russell7/template/.github/workflows/reusable-pages-check.yml@2d13d41f28b7fbdbff169ec01644ba94c283360c # main
     permissions:
       contents: read
 
