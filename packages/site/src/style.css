@@ -6,6 +6,9 @@
   --ink: #1d2233;
   --muted: #5d6275;
   --rule: #d8d3c6;
+  /* The shared site bar (site-bar in .github/site.json) has the colors of the page, in both themes */
+  --site-bar-bg: var(--bg);
+  --site-bar-rule: var(--rule);
   --accent: #2f5bd3;
   --accent-ink: #ffffff;
   --early: #8db4f5;
