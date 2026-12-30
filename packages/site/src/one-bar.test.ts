@@ -6,7 +6,8 @@ const SITE = new URL("../", import.meta.url);
 /** The inputs of the build are the pages of the site. The config is outside the root of the type check, so the test reads its text. */
 const PAGES = [...readFileSync(new URL("vite.config.ts", SITE), "utf8").matchAll(/^\s+"?[\w-]+"?: page\("\.\/((?:[\w-]+\/)*index\.html)"\),$/gm)].map((match) => match[1] ?? "");
 
-// The site check of CI counts the bars of some pages only. This test reads each page.
+// The site check of CI counts the bars of each built page. This test finds a second bar in the source, with no build.
+// Its list comes from the build, so it also reads a page that the site check does not open.
 describe("the bars of a page", () => {
   it("reads the pages of the site", () => {
     expect(PAGES).toHaveLength(7);
