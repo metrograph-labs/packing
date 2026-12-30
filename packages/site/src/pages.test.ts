@@ -149,22 +149,23 @@ describe("navLinks", () => {
   it("links each page from the base, and marks the current page", () => {
     const links = navLinks("/packing/", "results");
     expect(links.map((l) => [l.label, l.href])).toEqual([
-      ["Demo", "/packing/"],
       ["Compare", "/packing/compare/"],
       ["Strategies", "/packing/strategies/"],
       ["Results", "/packing/results/"],
       ["Explorer", "/packing/explorer/"],
       ["What's new", "/packing/whats-new/"],
-      ["Status", "/packing/status/"],
-      ["Releases", "/packing/releases/"],
-      ["Source on GitHub", "https://github.com/metrograph-labs/packing"],
     ]);
     expect(links.filter((l) => l.current).map((l) => l.id)).toEqual(["results"]);
   });
 
   it("adds the slash at the end of a base without one", () => {
     expect(navLinks("/x", "demo").find((l) => l.id === "results")!.href).toBe("/x/results/");
-    expect(navLinks("/", "demo")[0]!.href).toBe("/");
+    expect(navLinks("/", "demo")[0]!.href).toBe("/compare/");
+  });
+
+  it("leaves the links of the shared site bar to the bar", () => {
+    const own = navLinks("/packing/", "demo").map((l) => l.href);
+    for (const href of ["/packing/", "/packing/status/", "/packing/releases/", "https://github.com/metrograph-labs/packing"]) expect(own).not.toContain(href);
   });
 });
 

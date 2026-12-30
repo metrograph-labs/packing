@@ -1,0 +1,26 @@
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index 33fef07..ba914f1 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -119,7 +119,7 @@ jobs:
+   # The site of .github/site.json: the build, the site check and the probe, with no deploy (CI.md of the
+   # template, "The site config"). The Pages workflow deploys the same site from main.
+   site:
+-    uses: mark1russell7/template/.github/workflows/reusable-pages-check.yml@d36f86a31d405049591addf92d7fdc0384cfbaaf # main
++    uses: mark1russell7/template/.github/workflows/reusable-pages-check.yml@2d13d41f28b7fbdbff169ec01644ba94c283360c # main
+     permissions:
+       contents: read
+ 
+diff --git a/.github/workflows/pages.yml b/.github/workflows/pages.yml
+index 28d7cb8..73fc7d7 100644
+--- a/.github/workflows/pages.yml
++++ b/.github/workflows/pages.yml
+@@ -26,7 +26,7 @@ concurrency:
+ 
+ jobs:
+   pages:
+-    uses: mark1russell7/template/.github/workflows/reusable-pages.yml@d36f86a31d405049591addf92d7fdc0384cfbaaf # main
++    uses: mark1russell7/template/.github/workflows/reusable-pages.yml@2d13d41f28b7fbdbff169ec01644ba94c283360c # main
+     # The build job of the shared workflow gets only the read permissions. Only its deploy job,
+     # which runs no code of the repository, writes to Pages.
+     permissions:
