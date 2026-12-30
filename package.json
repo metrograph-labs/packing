@@ -19,7 +19,8 @@
     "check:conventions": "conventions check"
   },
   "sitePages": {
-    "bareErrors": "fail"
+    "bareErrors": "fail",
+    "oneBar": "fail"
   },
   "devDependencies": {
     "@arethetypeswrong/core": "^0.18.5",
