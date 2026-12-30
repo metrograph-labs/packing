@@ -23,6 +23,7 @@ import { pictureDifference, readLivePicture, readSavedPicture, SAVED_PICTURES, w
 import { findPages, serve, siteBase, type Page } from "./serve.ts";
 import { FIRST_PICTURES, gzipBytes, openStart, PICTURE_LOADS, readPictureTime } from "./start-loads.ts";
 import { checkWaits } from "./wait-check.ts";
+import { type Edges, firstPartFault } from "../src/first-part.ts";
 
 interface View {
   readonly name: string;
@@ -199,14 +200,23 @@ async function checkView(
       const main = document.querySelector("main");
       // The part `.top` has the name, the lead and the links. It has a text also when the script of the page does not run.
       const top = main?.querySelector<HTMLElement>(":scope > .top");
+      const edges = (element: Element): Edges => {
+        const { left, top, bottom } = element.getBoundingClientRect();
+        return { left, top, bottom };
+      };
+      const next = top?.nextElementSibling;
       return {
         mainFound: main !== null,
         mainTextLength: main ? main.innerText.trim().length - (top?.innerText.trim().length ?? 0) : 0,
         scrollWidth: document.documentElement.scrollWidth,
         innerWidth: window.innerWidth,
+        parts: top && next ? { first: edges(top), next: edges(next) } : undefined,
       };
     });
-    Object.assign(checks, measured);
+    const { parts, ...counts } = measured;
+    Object.assign(checks, counts);
+    const fault = parts === undefined ? undefined : firstPartFault(parts.first, parts.next);
+    if (fault !== undefined) failures.push(fault);
     checks.horizontalScroll = measured.scrollWidth > measured.innerWidth + 1;
     if (!measured.mainFound) failures.push("no <main> element");
     else if (measured.mainTextLength <= 0) failures.push("<main> has no text after its first part");

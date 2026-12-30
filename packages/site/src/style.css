@@ -868,7 +868,7 @@ select {
     align-items: start;
   }
 
-  .top {
+  .app > .top {
     grid-area: top;
   }
 
