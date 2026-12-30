@@ -3286,6 +3286,52 @@ The second table has 500 inputs of `pack-classes-free-v1` with a free width and 
 
 Each layout of the two tables has 0 breaks of a hard rule. No entry refused an input. The tables have no interval.
 
+## The entries with a free size only
+
+The 7 entries of `masonry`, `treemap` and columns take only `freeAspect` and `freeArea`. `bench/free-rows.ts` gives the row of each one on `pack-classes-free-v1`. A geometry is not a time, so any computer can start it.
+
+```bash
+node bench/free-rows.ts [--records <records.jsonl of a run>] [--write ../../docs/BENCH.md]
+```
+
+<!-- free rows: start -->
+
+| Entry | Inputs | Measured | Refused | Hard rule breaks |
+|---|---:|---:|---|---:|
+| `columns-linear-partition` | 600 | 500 | 100: `unsupported containerSize: freeHeight` | 0 |
+| `masonry-lpt` | 600 | 500 | 100: `unsupported containerSize: freeHeight` | 0 |
+| `masonry-shortest` | 600 | 500 | 100: `unsupported containerSize: freeHeight` | 0 |
+| `treemap-pivot-split` | 600 | 500 | 100: `unsupported containerSize: freeHeight` | 0 |
+| `treemap-slice-dice` | 600 | 500 | 100: `unsupported containerSize: freeHeight` | 0 |
+| `treemap-squarified` | 600 | 500 | 100: `unsupported containerSize: freeHeight` | 0 |
+| `treemap-strip` | 600 | 500 | 100: `unsupported containerSize: freeHeight` | 0 |
+
+Each cell of the second table has the median, then the worst value.
+
+| Measure | Better | `columns-linear-partition` | `masonry-lpt` | `masonry-shortest` | `treemap-pivot-split` | `treemap-slice-dice` | `treemap-squarified` | `treemap-strip` |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| `pack.fill` | higher | 0.505, 0.299 | 0.523, 0.311 | 0.499, 0.308 | 0.013, 0 | 0.029, 0.01 | 0.041, 0.005 | 0.009, 0 |
+| `pack.order.inversions` | lower | 0.32, 0.401 | 0.498, 0.705 | 0.045, 0.163 | 0.314, 0.484 | 0, 0 | 0.505, 0.637 | 0, 0 |
+| `pack.aspectError` | lower | 0.703, 1.54 | 0.665, 1.521 | 0.71, 1.587 | 0.025, 0.236 | 6.225, 8.377 | 0.016, 0.095 | 0.056, 0.16 |
+| `pack.overflow.excessArea` | lower | 0, 0 | 0, 0 | 0, 0 | 0, 0 | 0, 0 | 0, 0 | 0, 0 |
+| `pack.balance.side.right` | lower | 0.471, 0.805 | 0.467, 0.787 | 0.556, 0.856 | 0.988, 1 | 1, 1 | 0.966, 0.997 | 0.992, 1 |
+| `pack.raggedness` | lower | 0.738, 0.99 | 0.225, 0.997 | 0.749, 0.983 | 0.962, 1 | 0.053, 0.948 | 0.956, 0.987 | 0.976, 0.999 |
+| `pack.balance.sideRange` | lower | 0.164, 0.692 | 0.142, 0.653 | 0.179, 0.837 | 0.002, 0.05 | 0, 0.007 | 0.006, 0.057 | 0.002, 0.075 |
+| `pack.balance.gapCv` | lower | 0, 0 | 0, 0 | 0, 0 | 0.344, 0.491 | 0.652, 0.923 | 0.556, 0.771 | 0.363, 0.682 |
+| `pack.gap` | lower | 0.495, 0.701 | 0.477, 0.689 | 0.501, 0.692 | 0.988, 1 | 0.971, 0.99 | 0.96, 0.995 | 0.991, 1 |
+
+<!-- free rows: end -->
+
+- Each entry has a measured value on 500 of 500 inputs with a free size. The 100 refused inputs are the short strips for `exact-strip`.
+- The corpus gives boxes with a width and a height. The adapter of a treemap reads the area of each box, so the set needs no converter.
+- A treemap puts each box in the center of its cell with no resize, and the cells scale up until each box fits. Thus one thin cell can set the scale. The fill of the 4 treemaps is near 0.
+- A record keeps 3 decimals, so a value of 0 can be a small number.
+- The weekly run 51309773060 measured the same inputs. The means of its 8 measures are equal to the means of these records within 0.0003.
+- `free-rows.test.ts` packs the complete corpus and compares these tables. The script writes no table when an entry has a fault.
+- The gate of the served data goes red when a row of these entries is not there. It also goes red when an entry refuses a free size.
+
+The tables have no interval. The times are in the weekly run only.
+
 ## The physical passes
 
 `bench/physical.ts` measures the passes of the stages `refine` and `compact` on made-up inputs (roadmap item k217). A geometry is not a time, so any computer can start it.

@@ -4,7 +4,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { NEW_FIELD_ORDER } from "@mark1russell7/site-pages/served-data";
 import { regionsOf } from "./atlas-model.ts";
-import { CORPORA_OF_FILE, DATA_READERS, gateLines, readDataFiles, replaceLine } from "./data-gate.ts";
+import { CORPORA_OF_FILE, DATA_READERS, gateLines, readDataFiles, replaceLine, REQUIRED_ROWS } from "./data-gate.ts";
 import { SNAPSHOT_SHAPES, VERDICT_COLUMNS } from "./data-shapes.ts";
 import { parseLawCover, parseSnapshot, parseSolvedRule, STRATEGY_CORPORA, type GapSnapshot, type StrategyFile } from "./data.ts";
 import { DataFileError, faultsOf, fields, either, list, nullable, num, oneOf, optional, recordOf, text, type Shape } from "./data-shape.ts";
@@ -107,6 +107,45 @@ describe("the data gate on a folder", () => {
       field: "margins.pack.gapToOpt",
       reason: `is missing, so ${KNOWN} does not read`,
     });
+  });
+});
+
+describe("the rows of the entries that take only a free size", () => {
+  const FREE = "strategies-pack-classes-free-v1.json";
+  const { entries, refusal } = REQUIRED_ROWS[FREE]!;
+  /** This function gives the faults of the folder after a change of the file. */
+  const faultsAfter = (change: (file: StrategyFile) => void): readonly unknown[] => {
+    const file = JSON.parse(main().get(FREE)!) as StrategyFile;
+    change(file);
+    return readDataFiles(new Map([...main(), [FREE, JSON.stringify(file)]])).faults;
+  };
+
+  it("are the 7 entries of the weekly run, and the file of main has each one", () => {
+    const job = readFileSync(new URL("../../../.github/workflows/site-rerun.yml", import.meta.url), "utf8").split("      corpus: pack-classes-free-v1\n")[1]!;
+    const weekly = /^ +strategies: (.+)$/m.exec(job)![1]!.split(",");
+    expect(weekly.filter((id) => id !== "rows" && id !== "exact-strip")).toEqual(entries);
+    expect(faultsAfter(() => {})).toEqual([]);
+  });
+
+  it("make the gate red when one row goes, and the log names the entry and the command", () => {
+    for (const entry of entries) {
+      const faults = faultsAfter((file) => void file.strategies.splice(file.strategies.findIndex((s) => s.strategy === entry), 1));
+      expect(faults).toEqual([{ file: FREE, field: "strategies", reason: `has no row for the entry ${entry}` }]);
+    }
+    const file = JSON.parse(main().get(FREE)!) as StrategyFile;
+    file.strategies = file.strategies.filter((s) => s.strategy !== "treemap-strip");
+    const lines = gateLines(readDataFiles(new Map([...main(), [FREE, JSON.stringify(file)]])));
+    expect(lines[0]).toBe(`FAULT ${FREE}: strategies has no row for the entry treemap-strip`);
+    expect(lines).toContain(`REPLACE ${FREE}: gh workflow run site-data.yml -R metrograph-labs/packing --ref main -f runs="pack-classes-free-v1=<id of a finished bench run on main>"`);
+  });
+
+  it("make the gate red when an entry has no measured input, refuses a free size, or has a part of the inputs", () => {
+    const at = (JSON.parse(main().get(FREE)!) as StrategyFile).strategies.findIndex((s) => s.strategy === "masonry-lpt");
+    expect(faultsAfter((file) => void (file.strategies[at]!.skipped = 600))).toEqual([{ file: FREE, field: `strategies[${at}].skipped`, reason: "is 600, so the entry masonry-lpt has no measured input" }]);
+    expect(faultsAfter((file) => void (file.strategies[at]!.skipped = 101))).toEqual([
+      { file: FREE, field: `strategies[${at}].skipped`, reason: `is 101 for the entry masonry-lpt, and only 100 of them have the reason "${refusal}"` },
+    ]);
+    expect(faultsAfter((file) => void (file.strategies[at]!.records = 580))).toEqual([{ file: FREE, field: `strategies[${at}].records`, reason: "is 580 for the entry masonry-lpt, and the corpus has 600 inputs" }]);
   });
 });
 
