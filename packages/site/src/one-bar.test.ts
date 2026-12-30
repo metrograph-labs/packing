@@ -32,6 +32,10 @@ describe("firstPartFault", () => {
     expect(firstPartFault({ ...first, left: 700 }, { left: 116, top: 216, bottom: 400 })).toMatch(/left edge 700/);
     expect(firstPartFault({ left: 116, top: 300, bottom: 420 }, { left: 116, top: 57, bottom: 280 })).toMatch(/ends at 420/);
   });
+  it("names an absent part, so the check cannot pass without a read", () => {
+    expect(firstPartFault(undefined, first)).toMatch(/no first part/);
+    expect(firstPartFault(first, undefined)).toMatch(/no part after/);
+  });
   it("gives the area of the wide home page to that page only", () => {
     // The other pages have no area with this name. There the rule puts the part in a new column.
     const css = readFileSync(new URL("src/style.css", SITE), "utf8");

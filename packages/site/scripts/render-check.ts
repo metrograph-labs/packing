@@ -3,7 +3,8 @@
 // It writes a full-page screenshot of each page and view, and `report.json`, to the output folder.
 //
 // A page and view fails on: a console error, a page error, a failed request or a 4xx/5xx response from the
-// site's own origin, a missing or empty `main`, a horizontal scroll at the phone width, and a part that does not load.
+// site's own origin, a missing `main`, a `main` with no text after its first part (the name, the lead and the links), a first
+// part in a wrong place (`first-part.ts`), a horizontal scroll at the phone width, and a part that does not load.
 // The report has the start of each page too: its files and bytes before the first action, and the time to its first picture (`start-loads.ts`).
 // A page that starts with a saved picture (`start-picture.ts`) also fails when the live run gives a different picture.
 // A part that waits for a script must tell it, and each packer family must pack at its first start (`wait-check.ts`).
@@ -210,12 +211,13 @@ async function checkView(
         mainTextLength: main ? main.innerText.trim().length - (top?.innerText.trim().length ?? 0) : 0,
         scrollWidth: document.documentElement.scrollWidth,
         innerWidth: window.innerWidth,
-        parts: top && next ? { first: edges(top), next: edges(next) } : undefined,
+        first: top ? edges(top) : undefined,
+        next: next ? edges(next) : undefined,
       };
     });
-    const { parts, ...counts } = measured;
+    const { first, next, ...counts } = measured;
     Object.assign(checks, counts);
-    const fault = parts === undefined ? undefined : firstPartFault(parts.first, parts.next);
+    const fault = measured.mainFound ? firstPartFault(first, next) : undefined;
     if (fault !== undefined) failures.push(fault);
     checks.horizontalScroll = measured.scrollWidth > measured.innerWidth + 1;
     if (!measured.mainFound) failures.push("no <main> element");
