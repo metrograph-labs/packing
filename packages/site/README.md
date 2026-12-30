@@ -21,7 +21,7 @@ SITE_BASE=/packing pnpm --filter @packing/site build
 
 The first load of a page has only the parts that the first view shows. The function `whenNear` of `src/deferred.ts` loads a later part when it comes near the view:
 
-- The home page shows its header and its first text, and then loads the demo. The demo loads a packer family when its first run starts.
+- The home page shows its name and its first text, and then loads the demo. The demo loads a packer family when its first run starts.
 - The results page loads the corpus coverage with its data files near its section.
 - The strategy page loads the verdicts and the measured responses after the cards, as two records: the first family, and the rest near its cards. It loads the survey near its section.
 - The compare page loads the packers at the first action of a person.
@@ -71,7 +71,8 @@ A page view fails on each of these conditions:
 
 - A console error or a page error.
 - A failed request, or a 4xx or 5xx response, from the origin of the site.
-- No `main` element, or a `main` element with no text.
+- No `main` element, or a `main` element with no text after its first part. The first part has the name, the lead and the links.
+- A first part of `main` that is absent, is not above the next part, or has a different left edge.
 - A horizontal scroll at the phone width: `scrollWidth` is more than `innerWidth + 1`.
 - A later part of the page that does not load in 15 seconds after a scroll to it.
 - A first picture that is different from the picture of the live run, or a live run that does not come.

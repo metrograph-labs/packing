@@ -1,12 +1,12 @@
-// The parts that each page of the site has: the links of the header, the theme button and the line of the build.
+// The parts that each page of the site has: the links to the other pages, the theme button and the line of the build.
 
 import { parseTheme, setThemeAttribute, setupTheme } from "@mark1russell7/site-pages/chrome";
 import { esc } from "./format.ts";
 
-/** The pages of the site that the header links to */
+/** The pages of the site that each page links to */
 export type PageId = "demo" | "compare" | "strategies" | "results" | "explorer" | "whats-new";
 
-/** One link of the header */
+/** One link to a page of the site */
 export interface NavLink {
   id: PageId;
   label: string;
@@ -19,7 +19,7 @@ export interface NavLink {
 export const SOURCE_URL = "https://github.com/metrograph-labs/packing";
 
 /**
- * This function gives the links of the header for a base path and the current page.
+ * This function gives the links to the pages for a base path and the current page.
  * The shared site bar (`site-bar` in `.github/site.json`) has the links to the home, Releases, Status and GitHub.
  */
 export function navLinks(base: string, current: PageId): NavLink[] {
@@ -64,7 +64,7 @@ export function mountTheme(button: HTMLButtonElement): void {
 }
 
 /**
- * This function fills the links of the header, connects the theme button and adds the line of the build to the footer.
+ * This function fills the links to the pages, connects the theme button and adds the line of the build to the footer.
  * The element `nav` gets the links before its first child, so a page can keep its own links after them.
  */
 export function mountChrome(nav: HTMLElement, current: PageId): void {

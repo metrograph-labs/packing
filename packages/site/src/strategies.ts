@@ -5,6 +5,7 @@
 import { passes, type Stage } from "./cards-filter.ts";
 import { mountChrome } from "./chrome.ts";
 import { whenNear } from "./deferred.ts";
+import "@mark1russell7/site-pages/scroll-cue.css";
 import "./style.css";
 import "./chrome.css";
 import "./pages.css";

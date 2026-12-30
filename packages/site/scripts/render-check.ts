@@ -3,7 +3,8 @@
 // It writes a full-page screenshot of each page and view, and `report.json`, to the output folder.
 //
 // A page and view fails on: a console error, a page error, a failed request or a 4xx/5xx response from the
-// site's own origin, a missing or empty `main`, a horizontal scroll at the phone width, and a part that does not load.
+// site's own origin, a missing `main`, a `main` with no text after its first part (the name, the lead and the links), a first
+// part in a wrong place (`first-part.ts`), a horizontal scroll at the phone width, and a part that does not load.
 // The report has the start of each page too: its files and bytes before the first action, and the time to its first picture (`start-loads.ts`).
 // A page that starts with a saved picture (`start-picture.ts`) also fails when the live run gives a different picture.
 // A part that waits for a script must tell it, and each packer family must pack at its first start (`wait-check.ts`).
@@ -23,6 +24,7 @@ import { pictureDifference, readLivePicture, readSavedPicture, SAVED_PICTURES, w
 import { findPages, serve, siteBase, type Page } from "./serve.ts";
 import { FIRST_PICTURES, gzipBytes, openStart, PICTURE_LOADS, readPictureTime } from "./start-loads.ts";
 import { checkWaits } from "./wait-check.ts";
+import { type Edges, firstPartFault } from "../src/first-part.ts";
 
 interface View {
   readonly name: string;
@@ -197,17 +199,29 @@ async function checkView(
     failures.push(...(await loadDeferred(tab)));
     const measured = await tab.evaluate(() => {
       const main = document.querySelector("main");
+      // The part `.top` has the name, the lead and the links. It has a text also when the script of the page does not run.
+      const top = main?.querySelector<HTMLElement>(":scope > .top");
+      const edges = (element: Element): Edges => {
+        const { left, top, bottom } = element.getBoundingClientRect();
+        return { left, top, bottom };
+      };
+      const next = top?.nextElementSibling;
       return {
         mainFound: main !== null,
-        mainTextLength: main ? main.innerText.trim().length : 0,
+        mainTextLength: main ? main.innerText.trim().length - (top?.innerText.trim().length ?? 0) : 0,
         scrollWidth: document.documentElement.scrollWidth,
         innerWidth: window.innerWidth,
+        first: top ? edges(top) : undefined,
+        next: next ? edges(next) : undefined,
       };
     });
-    Object.assign(checks, measured);
+    const { first, next, ...counts } = measured;
+    Object.assign(checks, counts);
+    const fault = measured.mainFound ? firstPartFault(first, next) : undefined;
+    if (fault !== undefined) failures.push(fault);
     checks.horizontalScroll = measured.scrollWidth > measured.innerWidth + 1;
     if (!measured.mainFound) failures.push("no <main> element");
-    else if (measured.mainTextLength === 0) failures.push("<main> has no text");
+    else if (measured.mainTextLength <= 0) failures.push("<main> has no text after its first part");
     if (view.phone && checks.horizontalScroll) {
       failures.push(`horizontal scroll at the phone width: scrollWidth ${measured.scrollWidth} > innerWidth ${measured.innerWidth} + 1`);
     }
