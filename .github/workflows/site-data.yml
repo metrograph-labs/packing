@@ -59,13 +59,13 @@ jobs:
           # The snapshots read the tags and the dates of the commits.
           fetch-depth: 0
           persist-credentials: false
-      - uses: mark1russell7/template/.github/actions/setup-pnpm@638388e7584fef9d643a876bc618c4c6cea918f3 # main
+      - uses: mark1russell7/template/.github/actions/setup-pnpm@ca945514a1cbabebc74d5382ae0dcc376ce54aee # main
       # This job has no dependency cache. It downloads the artifacts of other runs in the context of the default branch,
       # and each branch reads a cache that this context writes. A clean install keeps a bad artifact out of each cache.
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26
-      - uses: mark1russell7/template/.github/actions/pnpm-install@638388e7584fef9d643a876bc618c4c6cea918f3 # main
+      - uses: mark1russell7/template/.github/actions/pnpm-install@ca945514a1cbabebc74d5382ae0dcc376ce54aee # main
       - name: Write the files from the runs
         id: write
         env:
