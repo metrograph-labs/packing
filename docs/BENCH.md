@@ -765,7 +765,7 @@ node bench/halving.ts join --plan <plan.json> --out <dir> <shard dir>...
 - The specs of the corpus take turns in a seeded order, so the first inputs come from different specs.
 - `plan` packs a pilot of 5 configs of each placement option. `runCost` of `@mark1russell7/rigor-bench` gives the minutes of each group from it, and the minutes give the count of the jobs.
 - `run` writes `cells.jsonl` and `shard.json`. `join` writes `screen.json` and `screen.md`. It stops on a missing group, and its exit code is 1 when a config has an error or breaks a hard rule.
-- The mean loss of a finalist is too low, because the same inputs selected the finalist. Measure the finalists with `bench.yml` on another corpus before a claim.
+- The mean loss of a finalist is too low, because the same inputs selected the finalist. [The finalists on a second corpus](#the-finalists-on-a-second-corpus) has a loss for a claim.
 
 A rung with few inputs can drop the best config. The chance of this depends on the gap of the best config to the others:
 
@@ -777,7 +777,7 @@ A rung with few inputs can drop the best config. The chance of this depends on t
 - With a gap of 0.5, the bound is only 21 %. Thus two configs that are near each other need a paired run and not this screen.
 - The gaps of the real configs are not known before the first run.
 
-The rule of the halving is `halve` of `@mark1russell7/strategy-search`, and `bench/halving.ts` has no copy of it. With the released version, a repeat of the run 52603373269 gives the same ends of the pairs, the same count of finalists of each family and the same first 20 finalists with their losses.
+The rule of the halving is `halve` of `@mark1russell7/strategy-search`, and `bench/halving.ts` has no copy of it. With the released version, a repeat of the run 52603373269 gives the same first 20 finalists with their losses. The ends of the pairs and the count of finalists of each family are also the same.
 
 The workflow `halving.yml` has the jobs `plan`, `screen` and `join`. A person starts it.
 
@@ -792,6 +792,22 @@ A small screen of 240 configs has two reads, one for each corpus of the 24 class
 
 - On `pack-classes-free-v1`, the default corpus, 83 % of the packs are refusals. That screen thus ranks a config mostly by the inputs that it accepts.
 - On `pack-classes-v1`, 20 % of the packs are refusals. Use this corpus to compare the outputs of the configs.
+
+### The finalists on a second corpus
+
+`bench/finalists.ts` measures each finalist of a screen on inputs that did not select it, and ranks the finalists by that loss.
+
+```
+node bench/finalists.ts --screen <screen.json> --out <dir> [--corpus pack-known-v1] [--inputs 288] [--run <id>]
+```
+
+- The loss, the limit of 5 seconds and the rule of the rank are those of the screen.
+- The script refuses an input with the items of an input of the screen, also in another container. Of 100 inputs of `pack-classes-v1`, 92 have such items.
+- The default is `pack-known-v1`. It has the rectangle containers of the screen, its items come from other generators, and each input has a known bound.
+- A count of the refusals chose this corpus, before a look at a rank. On a part of `pack-known-v1`, 48 % of the pairs are refusals. On `pack-free-v1`, 85 % are refusals, because most of its containers are not rectangles.
+- The column "Behind the first place" has the mean difference of the losses on the same inputs, with a bootstrap interval. An interval that holds 0 does not separate the two configs.
+
+This is the prediction from before the measurement. The rank correlation of the two losses is 0.5 or more. At least 5 of the first 10 places stay in the first 10.
 
 ## The baseline arm
 

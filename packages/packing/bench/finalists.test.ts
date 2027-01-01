@@ -1,0 +1,84 @@
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { packSpace } from "@mark1russell7/packing";
+import { FINALIST_MARKS, finalistsMain, finalistsText, rankFinalists, SECOND_CORPUS, SECOND_INPUTS, seenInputs, TOP } from "./finalists.ts";
+import { drawConfigs, screenInputs, type Cell, type Finalist, type HalvingPlan, type Screen, type ScreenInput } from "./halving.ts";
+
+const cellOf = (loss: number, hash: string | null = String(loss)): Cell => ({ loss, end: hash === null ? "refused" : "measured", hash, ms: 1 });
+
+/** This function gives a screen with made-up losses: the finalist `i` has the place `i + 1` and the loss `i / 100`. */
+function screenOf(count: number): Pick<Screen, "plan" | "finalists"> {
+  const plan = { corpus: "pack-classes-free-v1", seed: 1, schedule: { rungs: [4, 64], eta: 2, keep: 1 }, hash: "plan" } as unknown as HalvingPlan;
+  const finalists = drawConfigs(packSpace, count, 1).map(({ id, family, config }, i): Finalist => ({ rank: i + 1, id, family, mean: i / 100, config }));
+  return { plan, finalists };
+}
+
+describe("the finalists on a second corpus", () => {
+  it("ranks the finalists by the loss on the second corpus, and keeps the place of the screen", () => {
+    const screen = screenOf(12);
+    // The order of the screen turns around: its last place has the lowest loss
+    const record = rankFinalists(screen, { inputs: 6, cell: (f, input) => cellOf((12 - f.rank) / 20, `${f.id}|${input.id}`) });
+    expect(record.finalists.map((f) => f.screen.rank)).toEqual([12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1]);
+    expect(record.finalists.map((f) => f.rank)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+    expect(record).toMatchObject({ corpus: "pack-known-v1", inputs: 6, spearman: -1, topKept: TOP - 2, ends: { measured: 72, refused: 0 }, screen: { corpus: "pack-classes-free-v1", inputs: 64 } });
+    expect(record.finalists[0]).not.toHaveProperty("behind");
+    expect(record.finalists[1]!.behind).toEqual({ mean: 0.05, low: 0.05, high: 0.05 });
+    expect(finalistsText(record, 1)).toContain("| 1 | `" + record.finalists[0]!.id + "` | " + record.finalists[0]!.family + " | 0.0000 |  | 12 | 0.1100 |");
+  });
+
+  it("counts the ends of each finalist, and puts a copy after the configs with their own outputs", () => {
+    const screen = screenOf(3);
+    const [a, b] = screen.finalists;
+    const record = rankFinalists(screen, { inputs: 2, cell: (f, input) => (f === a || f === b ? cellOf(0.1, input.id) : cellOf(1, null)) });
+    const first = [a!.id, b!.id].sort();
+    expect(record.finalists.map((f) => f.id)).toEqual([first[0], screen.finalists[2]!.id, first[1]]);
+    expect(record.finalists[2]!.sameAs).toBe(first[0]);
+    expect(record.finalists[1]!.ends).toEqual({ refused: 2 });
+  });
+
+  it("refuses inputs that selected the finalists, also in another container", () => {
+    const measured: string[] = [];
+    const cell = (f: Finalist, input: ScreenInput): Cell => (measured.push(input.id), cellOf(f.mean));
+    expect(() => rankFinalists(screenOf(2), { corpus: "pack-classes-free-v1", inputs: 64, cell })).toThrow("64 inputs of pack-classes-free-v1 have the items of an input that selected the finalists");
+    expect(() => rankFinalists(screenOf(2), { corpus: "pack-classes-v1", inputs: 500, cell })).toThrow("Use another corpus.");
+    expect(measured).toEqual([]);
+    expect(seenInputs(screenInputs("pack-classes-free-v1", 64, 1), screenInputs(SECOND_CORPUS, SECOND_INPUTS, 1))).toEqual([]);
+  });
+
+  it("refuses more inputs than the corpus has", () => {
+    expect(() => rankFinalists(screenOf(2), { corpus: "smoke-v1", inputs: 1000, cell: () => cellOf(0) })).toThrow("The corpus smoke-v1 has 13 inputs");
+  });
+});
+
+describe("the command line", () => {
+  it("names a missing option and a file of another schema", () => {
+    const dir = mkdtempSync(join(tmpdir(), "finalists-"));
+    try {
+      const file = join(dir, "screen.json");
+      writeFileSync(file, JSON.stringify({ schema: "other/1" }));
+      expect(() => finalistsMain(["--screen", file])).toThrow("--out <dir>");
+      expect(() => finalistsMain(["--screen", file, "--out", dir])).toThrow("The screen has the schema other/1");
+      expect(() => finalistsMain(["--kept", file])).toThrow("--write <document>");
+    } finally {
+      rmSync(dir, { recursive: true });
+    }
+  });
+
+  it("writes the table of a kept record between the marks of a document", () => {
+    const dir = mkdtempSync(join(tmpdir(), "finalists-"));
+    try {
+      const record = rankFinalists(screenOf(3), { inputs: 2, run: "7", cell: (f) => cellOf(f.mean) });
+      const [kept, doc] = [join(dir, "kept.json"), join(dir, "doc.md")];
+      writeFileSync(kept, JSON.stringify(record));
+      writeFileSync(doc, `a\n${FINALIST_MARKS.start}\nold\n${FINALIST_MARKS.end}\nb\n`);
+      expect(finalistsMain(["--kept", kept, "--write", doc])).toBe(0);
+      const text = readFileSync(doc, "utf8");
+      expect(text).toContain("from the run 7.");
+      expect(text).not.toContain("old");
+    } finally {
+      rmSync(dir, { recursive: true });
+    }
+  });
+});

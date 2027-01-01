@@ -326,7 +326,7 @@ export interface CellLine extends Cell {
   readonly nodes: number;
 }
 
-/** The result of one group in the file of a shard: the finalists, the drops and the count of the cells, as `halve` of `strategy-search` gives them. */
+/** The result of one group in the file of a shard. `halve` of `strategy-search` gives its finalists, its drops and its count of cells. */
 export interface GroupResult extends Pick<HalvingRun, "live" | "drops" | "cells"> {
   readonly group: number;
 }
@@ -478,7 +478,7 @@ export function screenText(screen: Screen, top = 20): string {
     "|---:|---:|---:|---:|---:|",
     ...rounds,
     "",
-    "The mean loss of a finalist is too low, because the same inputs selected it. Measure the finalists on another corpus before a claim.",
+    "The mean loss of a finalist is too low, because the same inputs selected it. Measure the finalists with bench/finalists.ts before a claim.",
     "",
     "| Rank | Config | Placement | Mean loss | Same outputs as |",
     "|---:|---|---|---:|---|",
