@@ -777,7 +777,7 @@ A rung with few inputs can drop the best config. The chance of this depends on t
 - With a gap of 0.5, the bound is only 21 %. Thus two configs that are near each other need a paired run and not this screen.
 - The gaps of the real configs are not known before the first run.
 
-The rule of the halving is `halve` of `@mark1russell7/strategy-search`, and `bench/halving.ts` has no copy of it. With the released version, a repeat of the run 52603373269 gives the same first 20 finalists with their losses. The ends of the pairs and the count of finalists of each family are also the same.
+The rule of the halving is `halve` of `@mark1russell7/strategy-search`, and `bench/halving.ts` has no copy of it. With the released version, a repeat of the run 52603373269 gives the same first 20 finalists with their losses. The ends of the pairs and the count of finalists of each family are also the same. The log of the run does not name the places 21 to 72, so nothing here compares them.
 
 The workflow `halving.yml` has the jobs `plan`, `screen` and `join`. A person starts it.
 
@@ -803,15 +803,17 @@ node bench/finalists.ts --screen <screen.json> --out <dir> --shard 0/4
 ```
 
 - The loss and the rule of the rank are those of the screen. The limit of one pack is 60 seconds and not 5, because a pack of `beam` takes 4.3 seconds. Thus the speed of the computer does not change a loss.
+- A guard packs each pair in a worker first, and it stops a pack with no end after 60 seconds.
 - With `--shard`, the script measures its part of the inputs. With `--cells`, it ranks the cells of the shards.
+- The join refuses a shard of another plan, commit, corpus or count of inputs, and a lost shard. Use an empty folder for each measurement.
 - The script refuses an input with the items of an input of the screen, also in another container. Of 100 inputs of `pack-classes-v1`, 92 have such items.
 - The default is `pack-known-v1`. It has the rectangle containers of the screen, its items come from other generators, and each input has a known bound.
 - A count of the refusals chose this corpus, before a look at a rank. On one input of each spec of `pack-known-v1`, 41 % of the pairs are refusals. On a part of `pack-free-v1`, 85 % are refusals, because most of its containers are not rectangles.
-- The column "Behind the first place" has the mean difference of the losses on the same inputs, with a bootstrap interval. An interval that holds 0 does not separate the two configs.
+- The column "Behind the first place" has the mean difference of the losses on the same inputs, with a bootstrap interval. The interval draws item sets and not inputs, because `pack-known-v1` has the same items in more than one input. An interval that holds 0 does not separate the two configs.
 
 This is the prediction from before the measurement. The rank correlation of the two losses is 0.5 or more. At least 5 of the first 10 places stay in the first 10.
 
-The result of 2027-01-01 is from a local run. The losses read no time, so the kind of computer does not change them.
+The result of 2027-01-01 is from a local run, and no CI run has measured these finalists. The finalists are those of the local repeat of the run 52603373269. The losses read no time, so the kind of computer does not change them.
 
 - The prediction of the correlation is not met: it is 0.48. The prediction of the first 10 places is met: 8 of them stay.
 - The loss of the first place is 0.155 here. The best loss in the screen was 0.094, on other inputs.
@@ -830,31 +832,32 @@ node bench/finalists.ts --kept bench/fixtures/screen-finalists.json --write ../.
 The 72 finalists of the screen of `pack-classes-free-v1` on 288 inputs of `pack-known-v1`, from a local run.
 
 - The ends of the pairs: 12204 measured, 8532 refused, 0 slow, 0 with a broken rule and 0 errors.
+- The inputs have 75 different item sets, and each interval draws item sets.
 - The rank correlation of the two losses is 0.48.
 - Of the first 10 places of the screen, 8 stay in the first 10 places.
 
 | Rank | Config | Placement | Loss | Behind the first place (95 %) | Rank in the screen | Loss in the screen |
 |---:|---|---|---:|---:|---:|---:|
 | 1 | `80fbff3f87a3332f` | maxrects | 0.1552 |  | 2 | 0.0978 |
-| 2 | `ce43090e1989692e` | best-fit | 0.1603 | 0.0051 (-0.0025 to 0.0128) | 1 | 0.0936 |
-| 3 | `984aaebe2b65d0fa` | best-fit | 0.1726 | 0.0175 (0.0095 to 0.0255) | 5 | 0.1220 |
-| 4 | `2bd1921466a5fe91` | skyline | 0.1746 | 0.0194 (0.0146 to 0.0245) | 8 | 0.1377 |
-| 5 | `a41b81ceda0159b7` | shelf | 0.1782 | 0.0230 (0.0144 to 0.0313) | 7 | 0.1318 |
-| 6 | `1d1f404324cadad4` | best-fit | 0.1813 | 0.0261 (0.0189 to 0.0341) | 3 | 0.1113 |
-| 7 | `59e7df303d5195af` | shelf | 0.2048 | 0.0497 (0.0379 to 0.0615) | 4 | 0.1214 |
-| 8 | `a0fc913a3ce107e7` | bottom-left | 0.2067 | 0.0515 (0.0410 to 0.0616) | 12 | 0.1771 |
-| 9 | `195288b397831360` | rows | 0.2250 | 0.0698 (0.0544 to 0.0864) | 6 | 0.1266 |
-| 10 | `883d109aef894d97` | rows | 0.2289 | 0.0737 (0.0612 to 0.0863) | 11 | 0.1572 |
-| 11 | `6b9b6e221ad830be` | guillotine | 0.2310 | 0.0759 (0.0645 to 0.0875) | 10 | 0.1548 |
-| 12 | `4f35e854ab56c949` | maxrects | 0.2640 | 0.1088 (0.0892 to 0.1278) | 17 | 0.2141 |
-| 13 | `0c590042dd071682` | bottom-left | 0.2644 | 0.1093 (0.0961 to 0.1231) | 19 | 0.2306 |
-| 14 | `5f3a99909d7777a2` | rows | 0.2795 | 0.1244 (0.1094 to 0.1400) | 9 | 0.1544 |
-| 15 | `6e4f511f6d9dee68` | skyline | 0.2846 | 0.1295 (0.1132 to 0.1472) | 20 | 0.2389 |
-| 16 | `f60a71830970ba12` | bottom-left | 0.2921 | 0.1369 (0.1247 to 0.1506) | 14 | 0.1991 |
-| 17 | `d40415b8d377f7d9` | rows | 0.2959 | 0.1407 (0.1297 to 0.1520) | 13 | 0.1812 |
-| 18 | `7b7e960b48aa2c6e` | maxrects | 0.3007 | 0.1455 (0.1262 to 0.1645) | 18 | 0.2278 |
-| 19 | `d18f9e514fa04a38` | guillotine | 0.4615 | 0.3063 (0.2745 to 0.3382) | 23 | 0.4696 |
-| 20 | `738484aba79f83a6` | learned-order | 0.4615 | 0.3063 (0.2517 to 0.3611) | 42 | 0.8813 |
+| 2 | `ce43090e1989692e` | best-fit | 0.1603 | 0.0051 (-0.0043 to 0.0164) | 1 | 0.0936 |
+| 3 | `984aaebe2b65d0fa` | best-fit | 0.1726 | 0.0175 (0.0087 to 0.0269) | 5 | 0.1220 |
+| 4 | `2bd1921466a5fe91` | skyline | 0.1746 | 0.0194 (0.0136 to 0.0268) | 8 | 0.1377 |
+| 5 | `a41b81ceda0159b7` | shelf | 0.1782 | 0.0230 (0.0138 to 0.0316) | 7 | 0.1318 |
+| 6 | `1d1f404324cadad4` | best-fit | 0.1813 | 0.0261 (0.0163 to 0.0385) | 3 | 0.1113 |
+| 7 | `59e7df303d5195af` | shelf | 0.2048 | 0.0497 (0.0355 to 0.0668) | 4 | 0.1214 |
+| 8 | `a0fc913a3ce107e7` | bottom-left | 0.2067 | 0.0515 (0.0303 to 0.0710) | 12 | 0.1771 |
+| 9 | `195288b397831360` | rows | 0.2250 | 0.0698 (0.0492 to 0.0964) | 6 | 0.1266 |
+| 10 | `883d109aef894d97` | rows | 0.2289 | 0.0737 (0.0547 to 0.0990) | 11 | 0.1572 |
+| 11 | `6b9b6e221ad830be` | guillotine | 0.2310 | 0.0759 (0.0586 to 0.0966) | 10 | 0.1548 |
+| 12 | `4f35e854ab56c949` | maxrects | 0.2640 | 0.1088 (0.0741 to 0.1445) | 17 | 0.2141 |
+| 13 | `0c590042dd071682` | bottom-left | 0.2644 | 0.1093 (0.0887 to 0.1366) | 19 | 0.2306 |
+| 14 | `5f3a99909d7777a2` | rows | 0.2795 | 0.1244 (0.0945 to 0.1648) | 9 | 0.1544 |
+| 15 | `6e4f511f6d9dee68` | skyline | 0.2846 | 0.1295 (0.1029 to 0.1596) | 20 | 0.2389 |
+| 16 | `f60a71830970ba12` | bottom-left | 0.2921 | 0.1369 (0.1202 to 0.1567) | 14 | 0.1991 |
+| 17 | `d40415b8d377f7d9` | rows | 0.2959 | 0.1407 (0.1277 to 0.1569) | 13 | 0.1812 |
+| 18 | `7b7e960b48aa2c6e` | maxrects | 0.3007 | 0.1455 (0.1217 to 0.1714) | 18 | 0.2278 |
+| 19 | `d18f9e514fa04a38` | guillotine | 0.4615 | 0.3063 (0.2485 to 0.3728) | 23 | 0.4696 |
+| 20 | `738484aba79f83a6` | learned-order | 0.4615 | 0.3063 (0.2564 to 0.3470) | 42 | 0.8813 |
 
 <!-- finalists: end -->
 
