@@ -5,8 +5,8 @@ import { describe, expect, it } from "vitest";
 import { configId } from "@mark1russell7/layout-contract";
 import { packSpace } from "@mark1russell7/packing";
 import { canonicalHash } from "@mark1russell7/rigor-generators";
-import { cellsOf, FINALIST_MARKS, finalistsMain, finalistsText, rankFinalists, replayInputs, SECOND_CORPUS, SECOND_INPUTS, seenInputs, TOP, type FinalistsRecord } from "./finalists.ts";
-import { drawConfigs, packCell, screenInputs, type Cell, type Finalist, type HalvingPlan, type Screen, type ScreenInput } from "./halving.ts";
+import { cellsOf, FINALIST_MARKS, finalistsMain, finalistsText, itemsKey, joinCells, packFinalist, rankFinalists, replayInputs, SECOND_CORPUS, SECOND_INPUTS, seenInputs, TOP, type FinalistsRecord } from "./finalists.ts";
+import { drawConfigs, HALVING_SCHEMA, screenInputs, type Cell, type Finalist, type HalvingPlan, type Screen, type ScreenInput } from "./halving.ts";
 
 const cellOf = (loss: number, hash: string | null = String(loss)): Cell => ({ loss, end: hash === null ? "refused" : "measured", hash, ms: 1 });
 
@@ -55,6 +55,33 @@ describe("the finalists on a second corpus", () => {
     const lines = screenInputs(SECOND_CORPUS, 4, 1).flatMap((input) => screen.finalists.map((f) => ({ id: f.id, input: input.id, ...cell(f, input) })));
     expect(rankFinalists(screen, { inputs: 4, cell: cellsOf(lines) })).toEqual(rankFinalists(screen, { inputs: 4, cell }));
     expect(() => rankFinalists(screen, { inputs: 4, cell: cellsOf(lines.slice(1)) })).toThrow("No shard has the config");
+    expect(() => cellsOf([...lines, lines[0]!])).toThrow("The shards have 1 pairs two times");
+  });
+
+  it("joins only the shards of one measurement", () => {
+    const of = { plan: "plan", commit: "abc1234", corpus: SECOND_CORPUS, inputs: 4 };
+    const file = (shard: string, head: object = of): string => `${JSON.stringify({ ...head, shard })}\n${JSON.stringify({ id: "a", input: shard, ...cellOf(0) })}\n`;
+    expect(joinCells([file("0/2"), file("1/2")], of).map((c) => c.input)).toEqual(["0/2", "1/2"]);
+    // The files of an older measurement with 4 shards stay in the folder of a new one with 2 shards
+    expect(() => joinCells([file("0/2"), file("1/2"), file("2/4"), file("3/4")], of)).toThrow("the measurement needs 0/2, 1/2");
+    expect(() => joinCells([file("0/2")], of)).toThrow("the measurement needs 0/2, 1/2");
+    expect(() => joinCells([file("0/2"), file("0/2")], of)).toThrow("the measurement needs 0/2, 1/2");
+    expect(() => joinCells([], of)).toThrow("the measurement needs 0/1");
+    for (const other of [{ plan: "other" }, { commit: "def5678" }, { corpus: "smoke-v1" }, { inputs: 8 }]) expect(() => joinCells([file("0/2", { ...of, ...other }), file("1/2")], of)).toThrow("is from another measurement");
+  });
+
+  it("draws item sets for an interval, because the corpus has the same items in more than one input", () => {
+    const inputs = screenInputs(SECOND_CORPUS, SECOND_INPUTS, 1);
+    const sizes = [...Map.groupBy(inputs, itemsKey).values()].map((g) => g.length);
+    expect(sizes.reduce((a, b) => a + b, 0)).toBe(SECOND_INPUTS);
+    expect(Math.min(...sizes)).toBeGreaterThanOrEqual(3);
+    // One loss for each item set: the interval has the width of a sample of item sets, and not of the larger sample of inputs
+    const screen = screenOf(2);
+    const bad = new Set([...new Set(inputs.map(itemsKey))].filter((_, i) => i % 2 === 0));
+    const record = rankFinalists(screen, { cell: (f, input) => cellOf(f === screen.finalists[0] ? 0 : bad.has(itemsKey(input)) ? 1 : 0, `${f.id}|${input.id}`) });
+    const { mean: gap, low, high } = record.finalists[1]!.behind!;
+    expect(record.itemSets).toBe(sizes.length);
+    expect(high - low).toBeGreaterThan(1.5 * 2 * 1.96 * Math.sqrt((gap * (1 - gap)) / SECOND_INPUTS));
   });
 
   it("refuses more inputs than the corpus has", () => {
@@ -76,7 +103,7 @@ describe("the kept record of the finalists", () => {
   it("has the outputs that this code gives: each finalist packs the small inputs of the first turn again", () => {
     const inputs = replayInputs(screenInputs(record.corpus, record.inputs, record.seed));
     expect(inputs).toHaveLength(16);
-    const wrong = record.finalists.filter((f) => canonicalHash(inputs.map((input) => packCell({ ...f }, input, undefined).hash)) !== f.outputs);
+    const wrong = record.finalists.filter((f) => canonicalHash(inputs.map((input) => packFinalist({ ...f, mean: f.screen.loss }, input).hash)) !== f.outputs);
     expect(wrong.map((f) => `${f.family} ${f.id}`)).toEqual([]);
   }, 120_000);
 
@@ -98,6 +125,21 @@ describe("the command line", () => {
       rmSync(dir, { recursive: true });
     }
   });
+
+  it("measures two shards with the guard, and ranks them as one measurement", () => {
+    const dir = mkdtempSync(join(tmpdir(), "finalists-"));
+    try {
+      const file = join(dir, "screen.json");
+      const made = screenOf(3);
+      writeFileSync(file, JSON.stringify({ schema: HALVING_SCHEMA, ...made }));
+      const measure = (out: string, ...more: string[]): number => finalistsMain(["--screen", file, "--out", join(dir, out), "--inputs", "2", "--commit", "abc1234", ...more]);
+      expect([measure("parts", "--shard", "0/2"), measure("parts", "--shard", "1/2"), measure("parts", "--cells", join(dir, "parts")), measure("whole")]).toEqual([0, 0, 0, 0]);
+      expect(readFileSync(join(dir, "parts", "finalists.json"), "utf8")).toBe(readFileSync(join(dir, "whole", "finalists.json"), "utf8"));
+      expect(() => finalistsMain(["--screen", file, "--out", join(dir, "parts"), "--inputs", "4", "--commit", "abc1234", "--cells", join(dir, "parts")])).toThrow("is from another measurement");
+    } finally {
+      rmSync(dir, { recursive: true });
+    }
+  }, 60_000);
 
   it("writes the table of a kept record between the marks of a document", () => {
     const dir = mkdtempSync(join(tmpdir(), "finalists-"));

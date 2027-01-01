@@ -12,9 +12,10 @@ import { appendFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } f
 import { join, resolve } from "node:path";
 import type { StrategyConfig } from "@mark1russell7/layout-contract";
 import { canonicalHash } from "@mark1russell7/rigor-generators";
-import { bootstrap, mean, spearman } from "@mark1russell7/rigor-statistics";
+import { bootstrapClusters, mean, spearman } from "@mark1russell7/rigor-statistics";
 import { rankCells } from "@mark1russell7/strategy-search";
 import { HALVING_SCHEMA, packCell, screenInputs, type Cell, type CellEnd, type Finalist, type Screen, type ScreenInput } from "./halving.ts";
+import { PackGuard } from "./pack-guard.ts";
 import { commitOf, optionOf, wholeOf } from "./sample-space.ts";
 import { withTables } from "./scaling.ts";
 import { parseShard, shardInputs } from "./shard.ts";
@@ -43,7 +44,7 @@ export const TOP = 10;
 /** The marks of the table in the document. */
 export const FINALIST_MARKS = { start: "<!-- finalists: start -->", end: "<!-- finalists: end -->" } as const;
 
-/** The interval of a mean over the inputs, at the level 0.95. */
+/** The interval of a mean over the inputs, at the level 0.95. It draws item sets and not inputs, because the inputs of one item set are not independent. */
 export interface LossInterval {
   readonly mean: number;
   readonly low: number;
@@ -81,6 +82,8 @@ export interface FinalistsRecord {
   readonly corpus: string;
   readonly seed: number;
   readonly inputs: number;
+  /** The count of the different item sets of the inputs. It is the sample size of the intervals. */
+  readonly itemSets: number;
   readonly ends: Readonly<Record<CellEnd, number>>;
   /** The rank correlation of the two losses, from -1 to 1. */
   readonly spearman: number;
@@ -92,8 +95,14 @@ export interface FinalistsRecord {
 
 const round6 = (x: number): number => Math.round(x * 1e6) / 1e6;
 
-/** This function gives the key of the items of an input: the sizes of its items in order. The container and the seed are not in it. */
-const itemsKey = ({ input }: ScreenInput): string => canonicalHash(input.items.map((b) => [b.w, b.h]).toSorted((a, b) => a[0]! - b[0]! || a[1]! - b[1]!));
+/**
+ * This function gives the key of the item set of an input: the sizes of its items in order, as parts of the largest side.
+ * The container, the seed and the scale are not in the key. `SECOND_CORPUS` has the same pieces in three containers, and the same squares at more than one scale.
+ */
+export function itemsKey({ input }: ScreenInput): string {
+  const largest = Math.max(...input.items.map((b) => Math.max(b.w, b.h)));
+  return canonicalHash(input.items.map((b) => [round6(b.w / largest), round6(b.h / largest)]).toSorted((a, b) => a[0]! - b[0]! || a[1]! - b[1]!));
+}
 
 /**
  * This function gives the ids of the inputs that have the items of an input of the screen. The container can be different.
@@ -133,6 +142,7 @@ export function rankFinalists({ plan, finalists }: Pick<Screen, "plan" | "finali
   const ranked = rankCells([...cells].map(([id, row]) => ({ id, cells: row })));
   const best = cells.get(ranked[0]!.id)!;
   const replay = replayInputs(inputs);
+  const keys = inputs.map(itemsKey);
   const rows = ranked.map(({ id, mean: loss, sameAs }, i): RankedFinalist => {
     const f = byId.get(id)!;
     const row = cells.get(id)!;
@@ -141,7 +151,12 @@ export function rankFinalists({ plan, finalists }: Pick<Screen, "plan" | "finali
       own[end] = (own[end] ?? 0) + 1;
       ends[end]++;
     }
-    const gap = bootstrap(row.map((c, at) => c.loss - best[at]!.loss), mean, { runs: 2000, seed: 1 });
+    const gap = bootstrapClusters(
+      row.map((c, at) => ({ key: keys[at]!, gap: c.loss - best[at]!.loss })),
+      (r) => r.key,
+      (rs) => mean(rs.map((r) => r.gap)),
+      { runs: 2000, seed: 1 },
+    );
     return {
       rank: i + 1,
       id,
@@ -163,6 +178,7 @@ export function rankFinalists({ plan, finalists }: Pick<Screen, "plan" | "finali
     corpus,
     seed: plan.seed,
     inputs: inputs.length,
+    itemSets: new Set(keys).size,
     ends,
     spearman: round6(spearman(rows.map((r) => r.screen.loss), rows.map((r) => r.loss))),
     topKept: rows.slice(0, TOP).filter((r) => r.screen.rank <= TOP).length,
@@ -178,6 +194,7 @@ export function finalistsText(record: FinalistsRecord, top = 20): string {
     `The ${record.finalists.length} finalists of the screen of \`${screen.corpus}\` on ${record.inputs} inputs of \`${record.corpus}\`, ${record.run === undefined ? "from a local run" : `from the run ${record.run}`}.`,
     "",
     `- The ends of the pairs: ${ends.measured} measured, ${ends.refused} refused, ${ends.slow} slow, ${ends.broken} with a broken rule and ${ends.error} errors.`,
+    `- The inputs have ${record.itemSets} different item sets, and each interval draws item sets.`,
     `- The rank correlation of the two losses is ${record.spearman.toFixed(2)}.`,
     `- Of the first ${TOP} places of the screen, ${record.topKept} stay in the first ${TOP} places.`,
     "",
@@ -194,9 +211,38 @@ export interface FinalistCell extends Cell {
   readonly input: string;
 }
 
-/** This function gives the cells of the shards to `rankFinalists`. A pair that no shard measured gives an `Error`. */
+/** The first line of the file of a shard: the measurement and the place of the shard in it. */
+export interface ShardHead {
+  /** The hash of the plan of the screen. */
+  readonly plan: string;
+  readonly commit?: string;
+  readonly corpus: string;
+  readonly inputs: number;
+  /** The shard as `<index>/<count>`. */
+  readonly shard: string;
+}
+
+/**
+ * This function joins the files of the shards of one measurement, and gives their cells.
+ * It gives an `Error` when a file is from another measurement, when a shard is not there and when two files have the same shard.
+ */
+export function joinCells(files: readonly string[], measurement: Omit<ShardHead, "shard">): FinalistCell[] {
+  const parts = files.map((text) => text.split("\n").filter((l) => l !== "").map((l) => JSON.parse(l) as unknown));
+  const shards = parts.map(([first]) => {
+    const { shard, ...of } = first as ShardHead;
+    if (canonicalHash(of) !== canonicalHash(measurement)) throw new Error(`The shard ${shard} is from another measurement: ${JSON.stringify(of)}, not ${JSON.stringify(measurement)}.`);
+    return shard;
+  });
+  const count = shards[0] === undefined ? 1 : parseShard(shards[0]).count;
+  const want = Array.from({ length: count }, (_, i) => `${i}/${count}`);
+  if (shards.toSorted().join() !== want.toSorted().join()) throw new Error(`The shards are ${shards.join(", ")}, and the measurement needs ${want.join(", ")}. Measure them in an empty folder.`);
+  return parts.flatMap(([, ...lines]) => lines as FinalistCell[]);
+}
+
+/** This function gives the cells of the shards to `rankFinalists`. A pair that no shard measured gives an `Error`, and a pair that is there two times also. */
 export function cellsOf(lines: readonly FinalistCell[]): FinalistsOptions["cell"] {
   const byPair = new Map(lines.map((line) => [`${line.id}|${line.input}`, line]));
+  if (byPair.size !== lines.length) throw new Error(`The shards have ${lines.length - byPair.size} pairs two times.`);
   return (config, input) => {
     const line = byPair.get(`${config.id}|${input.id}`);
     if (line === undefined) throw new Error(`No shard has the config ${config.id} on the input ${input.id}.`);
@@ -206,8 +252,8 @@ export function cellsOf(lines: readonly FinalistCell[]): FinalistsOptions["cell"
 
 // ---- The command line ----
 
-/** This function packs one pair with the limit of `FINALIST_SECONDS`. Each finalist finished its packs in the screen, so the pack needs no guard. */
-const packFinalist = (config: Finalist, input: ScreenInput): Cell => packCell(config, input, undefined, undefined, FINALIST_SECONDS);
+/** This function packs one pair with the limit of `FINALIST_SECONDS`. The guard stops a pack with no end, because the screen did not test these inputs. */
+export const packFinalist = (config: Finalist, input: ScreenInput, guard?: PackGuard): Cell => packCell(config, input, guard, undefined, FINALIST_SECONDS);
 
 /** This function measures the finalists of a screen, or writes the table of a kept record. It gives the exit code. */
 export function finalistsMain(argv: readonly string[]): number {
@@ -224,31 +270,35 @@ export function finalistsMain(argv: readonly string[]): number {
   if (file === undefined || out === undefined) throw new Error("Start the script with --screen <screen.json> and --out <dir>. docs/BENCH.md gives the options.");
   const screen = JSON.parse(readFileSync(resolve(file), "utf8")) as Screen;
   if (screen.schema !== HALVING_SCHEMA) throw new Error(`The screen has the schema ${String(screen.schema)}, not ${HALVING_SCHEMA}.`);
-  const corpus = optionOf(argv, "--corpus");
+  const corpus = optionOf(argv, "--corpus") ?? SECOND_CORPUS;
   const run = optionOf(argv, "--run");
   const commit = commitOf(argv);
   const inputs = wholeOf(argv, "--inputs", SECOND_INPUTS);
+  const measurement = { plan: screen.plan.hash, ...(commit === undefined ? {} : { commit }), corpus, inputs };
+  const guard = new PackGuard();
   mkdirSync(resolve(out), { recursive: true });
   const part = optionOf(argv, "--shard");
   if (part !== undefined) {
     const shard = parseShard(part);
     const cells = join(out, `cells-${shard.index}.jsonl`);
-    writeFileSync(cells, "");
+    writeFileSync(cells, `${JSON.stringify({ ...measurement, shard: part } satisfies ShardHead)}\n`);
     // A block of 72 inputs has 3 inputs of each spec, so the shards have about the same work
-    for (const input of shardInputs(screenInputs(corpus ?? SECOND_CORPUS, inputs, screen.plan.seed), shard)) {
-      for (const f of screen.finalists) appendFileSync(cells, `${JSON.stringify({ id: f.id, input: input.id, ...packFinalist(f, input) } satisfies FinalistCell)}\n`);
+    for (const input of shardInputs(screenInputs(corpus, inputs, screen.plan.seed), shard)) {
+      for (const f of screen.finalists) appendFileSync(cells, `${JSON.stringify({ id: f.id, input: input.id, ...packFinalist(f, input, guard) } satisfies FinalistCell)}\n`);
     }
+    guard.close();
     return 0;
   }
   const from = optionOf(argv, "--cells");
-  const lines = from === undefined ? undefined : readdirSync(from).filter((name) => /^cells-\d+\.jsonl$/.test(name)).flatMap((name) => readFileSync(join(from, name), "utf8").split("\n").filter((l) => l !== "").map((l) => JSON.parse(l) as FinalistCell));
+  const files = from === undefined ? undefined : readdirSync(from).filter((name) => /^cells-\d+\.jsonl$/.test(name)).map((name) => readFileSync(join(from, name), "utf8"));
   const record = rankFinalists(screen, {
-    ...(corpus === undefined ? {} : { corpus }),
+    corpus,
     ...(run === undefined ? {} : { run }),
     ...(commit === undefined ? {} : { commit }),
     inputs,
-    cell: lines === undefined ? packFinalist : cellsOf(lines),
+    cell: files === undefined ? (config, input) => packFinalist(config, input, guard) : cellsOf(joinCells(files, measurement)),
   });
+  guard.close();
   const text = finalistsText(record);
   writeFileSync(join(out, "finalists.json"), `${JSON.stringify(record, null, 1)}\n`);
   writeFileSync(join(out, "finalists.md"), text);
