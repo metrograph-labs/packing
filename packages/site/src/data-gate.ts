@@ -108,6 +108,37 @@ function notReadOthers(file: string, snap: CoverageSnapshot): NotReadCount[] {
   return reasons.length === 0 ? [] : [{ file, what: `reasons of entries with no word, over ${reasons.reduce((n, r) => n + r.records, 0)} records`, fields: reasons.length }];
 }
 
+/**
+ * The entries that each strategy file must have, with the one refusal that a complete row can have.
+ * The entries of masonry, treemap and columns take only a free size. The 100 strips of their corpus are for `exact-strip`.
+ */
+export const REQUIRED_ROWS: Readonly<Record<string, { readonly entries: readonly string[]; readonly refusal: string }>> = {
+  "strategies-pack-classes-free-v1.json": {
+    entries: ["columns-linear-partition", "masonry-lpt", "masonry-shortest", "treemap-pivot-split", "treemap-slice-dice", "treemap-squarified", "treemap-strip"],
+    refusal: "unsupported containerSize: freeHeight",
+  },
+};
+
+/**
+ * This function gives a fault for each entry of `REQUIRED_ROWS` with no row or with a part of the inputs. Another refusal than the stated one is a fault too.
+ * A pair that a time budget stopped is not a fault: its time is a result of the runner, and the row stays.
+ */
+function rowFaults(file: string, snap: StrategySnapshot): FileFault[] {
+  const required = REQUIRED_ROWS[file];
+  if (required === undefined) return [];
+  return required.entries.flatMap((entry): FileFault[] => {
+    const at = snap.strategies.findIndex((s) => s.strategy === entry);
+    const row = snap.strategies[at];
+    if (row === undefined) return [{ file, field: "strategies", reason: `has no row for the entry ${entry}` }];
+    if (row.records === row.skipped) return [{ file, field: `strategies[${at}].skipped`, reason: `is ${row.skipped}, so the entry ${entry} has no measured input` }];
+    const allowed = (row.reasons ?? []).filter((r) => r.reason === required.refusal || isBudgetReason(r.reason)).reduce((n, r) => n + r.count, 0);
+    return [
+      ...(row.records === snap.inputs ? [] : [{ file, field: `strategies[${at}].records`, reason: `is ${row.records} for the entry ${entry}, and the corpus has ${snap.inputs} inputs` }]),
+      ...(row.skipped === allowed ? [] : [{ file, field: `strategies[${at}].skipped`, reason: `is ${row.skipped} for the entry ${entry}, and only ${allowed} of them have the reason "${required.refusal}" or a time budget` }]),
+    ];
+  });
+}
+
 /** The corpora of each file that a run of `Site data` writes. The table of the selector needs four runs. A new gap snapshot has its corpus in its name. */
 export const CORPORA_OF_FILE: Readonly<Record<string, readonly string[]>> = {
   "coverage.json": ["pack-classes-v1"],
@@ -152,7 +183,11 @@ export function readDataFiles(files: ReadonlyMap<string, string>): DataRead {
       faults.push(...regionFaults(name, value as GapSnapshot, rule));
       notRead.push(...notReadRegions(name, value as GapSnapshot, rule));
     }
-    if (value.kind === "strategies") notRead.push(...notReadSkips(name, parseSnapshot(text, "strategies")));
+    if (value.kind === "strategies") {
+      const snap = parseSnapshot(text, "strategies");
+      faults.push(...rowFaults(name, snap));
+      notRead.push(...notReadSkips(name, snap));
+    }
     if (value.kind === "coverage") notRead.push(...notReadOthers(name, value as CoverageSnapshot));
   }
   return { files: set.files, faults, notRead };
