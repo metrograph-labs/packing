@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { normalCdf, random } from "@mark1russell7/rigor-generators";
 import { wilson } from "@mark1russell7/rigor-statistics";
+import { halve, liveCounts, rankCells } from "@mark1russell7/strategy-search";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { checkConfig } from "@mark1russell7/layout-contract";
@@ -12,14 +13,11 @@ import {
   DEFAULT_SCHEDULE,
   drawConfigs,
   GROUPS,
-  halve,
   joinShards,
-  liveCounts,
   lossOf,
   minutesOf,
   packCell,
   planScreen,
-  rankCells,
   roundCosts,
   runShard,
   screenInputs,
@@ -47,7 +45,7 @@ describe("the schedule of a screen", () => {
 
   it("refuses a schedule that can not work", () => {
     expect(() => checkSchedule({ rungs: [4, 4], eta: 2, keep: 1 }, 64)).toThrow(RangeError);
-    expect(() => checkSchedule({ rungs: [4, 128], eta: 2, keep: 1 }, 64)).toThrow("The last rung has 128 inputs, and the corpus has 64.");
+    expect(() => checkSchedule({ rungs: [4, 128], eta: 2, keep: 1 }, 64)).toThrow("The last rung has 128 inputs, and only 64 exist.");
     expect(() => checkSchedule({ rungs: [4], eta: 1, keep: 1 }, 64)).toThrow(RangeError);
     expect(() => checkSchedule({ rungs: [4], eta: 2, keep: 0 }, 64)).toThrow(RangeError);
     expect(() => checkSchedule(DEFAULT_SCHEDULE, 64)).not.toThrow();
@@ -75,7 +73,7 @@ describe("the chance that the best config survives", () => {
       const r = random(`the best config survives ${trial}`);
       const best = ids[r.int(0, n - 1)]!;
       // Two cells with a standard deviation of √½ have a difference with a standard deviation of 1
-      const { live } = halve(ids, (id, input) => cellOf((id === best ? 0 : gap) + r.normal(0, Math.SQRT1_2), `${id}|${input}`), DEFAULT_SCHEDULE);
+      const { live } = halve({ ids, cell: (id, input) => cellOf((id === best ? 0 : gap) + r.normal(0, Math.SQRT1_2), `${id}|${input}`), schedule: DEFAULT_SCHEDULE });
       if (live.some((s) => s.id === best)) kept++;
     }
     return kept;
@@ -102,12 +100,13 @@ describe("the halving of a group", () => {
         const ids = Array.from({ length: n }, (_, i) => `c${i}`);
         const winner = ids[best % n]!;
         const calls = new Set<string>();
-        const result = halve(ids, (id, input) => {
+        const cell = (id: string, input: number): Cell => {
           const key = `${id}|${input}`;
           expect(calls.has(key)).toBe(false);
           calls.add(key);
           return cellOf(id === winner ? 0.05 : noise[ids.indexOf(id) * 8 + input]!, key);
-        }, schedule);
+        };
+        const result = halve({ ids, cell, schedule });
         expect(result.live[0]).toMatchObject({ id: winner, rung: 2, inputs: 8 });
         expect(result.cells).toBe(calls.size);
         expect([...result.live, ...result.drops].map((s) => s.id).sort()).toEqual([...ids].sort());
@@ -119,7 +118,7 @@ describe("the halving of a group", () => {
   it("puts a copy after each config with its own outputs, so the copy does not take a place", () => {
     // a and b give the same outputs, and c is worse
     const loss: Record<string, Cell> = { a: cellOf(0.1, "x"), b: cellOf(0.1, "x"), c: cellOf(0.3, "y"), d: cellOf(0.4, "z") };
-    const { live, drops } = halve(["b", "d", "a", "c"], (id) => loss[id]!, { rungs: [1, 2], eta: 2, keep: 1 });
+    const { live, drops } = halve({ ids: ["b", "d", "a", "c"], cell: (id) => loss[id]!, schedule: { rungs: [1, 2], eta: 2, keep: 1 } });
     expect(live.map((s) => s.id)).toEqual(["a", "c"]);
     expect(drops).toMatchObject([{ id: "d" }, { id: "b", sameAs: "a", rung: 0, inputs: 1 }]);
   });

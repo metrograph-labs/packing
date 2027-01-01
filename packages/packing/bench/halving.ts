@@ -14,6 +14,7 @@ import { configId, enumerateSpace, type StrategyConfig, type StrategySpace } fro
 import { checkHard, corpus, DEFAULT_TOLERANCE, outputHash, packSpace, round3, toPackInput, type PackInput, type PackOutput } from "@mark1russell7/packing";
 import { runCost, type CostCells, type CostProbe, type RunCost } from "@mark1russell7/rigor-bench";
 import { canonicalHash, random } from "@mark1russell7/rigor-generators";
+import { halve, halvingProblems, liveCounts, rankCells, type HalvingRun } from "@mark1russell7/strategy-search";
 import { GAP_TO_BOUND } from "./gap-to-bound.ts";
 import { PackGuard } from "./pack-guard.ts";
 import { SHORT_MS } from "./run-cost.ts";
@@ -60,18 +61,10 @@ export interface Schedule {
 /** The default schedule. Each rung has 2 times the inputs of the rung before it and one half of the configs, so the rungs cost about the same. */
 export const DEFAULT_SCHEDULE: Schedule = Object.freeze({ rungs: Object.freeze([4, 8, 16, 32, 64]), eta: 2, keep: 3 });
 
-/** This function gives the count of the live configs at the start of each rung, for a group of `n` configs. */
-export function liveCounts(n: number, { rungs, eta, keep }: Schedule): number[] {
-  let live = n;
-  return rungs.map((_, r) => (live = r === 0 ? n : Math.min(live, Math.max(keep, Math.ceil(live / eta)))));
-}
-
 /** This function throws a `RangeError` for a schedule with rungs that do not increase, an `eta` of 1 or less, or a `keep` below 1. */
-export function checkSchedule({ rungs, eta, keep }: Schedule, inputs: number): void {
-  if (rungs.length === 0 || rungs.some((n, i) => !Number.isInteger(n) || n <= (rungs[i - 1] ?? 0))) throw new RangeError(`The rungs are whole numbers above 0 that increase, not ${rungs.join(", ")}.`);
-  if (rungs.at(-1)! > inputs) throw new RangeError(`The last rung has ${rungs.at(-1)} inputs, and the corpus has ${inputs}.`);
-  if (!(eta > 1)) throw new RangeError(`The value of eta is more than 1, not ${eta}.`);
-  if (!Number.isInteger(keep) || keep < 1) throw new RangeError(`A group keeps 1 config or more, not ${keep}.`);
+export function checkSchedule(schedule: Schedule, inputs: number): void {
+  const problems = halvingProblems(schedule, inputs);
+  if (problems.length > 0) throw new RangeError(problems.join(" "));
 }
 
 /** One config of a screen, with its id and its family: the placement option, or the search of the stage `local-search`, for example `local-search.tabu`. */
@@ -195,71 +188,6 @@ export function packCell(config: ScreenConfig, at: ScreenInput, guard: PackGuard
   } catch {
     return { loss: 1, end: "error", hash: null, ms: ms() };
   }
-}
-
-/** The rung of one config: the last rung that measured it, its mean loss there, and its place in the group. */
-export interface Standing {
-  readonly id: string;
-  /** The index of the last rung that measured the config. */
-  readonly rung: number;
-  readonly inputs: number;
-  readonly mean: number;
-  /** The id of a config of the group with the same output on each input of that rung, and with an earlier place. */
-  readonly sameAs?: string;
-}
-
-/** The result of a group. */
-export interface HalvingResult {
-  /** The configs that finished the last rung, from the best to the worst. */
-  readonly live: readonly Standing[];
-  /** The dropped configs, in the order of the drops. */
-  readonly drops: readonly Standing[];
-  readonly cells: number;
-}
-
-/**
- * This function halves one group of configs. A cell is measured one time, and each later rung uses it again.
- *
- * - The rank of a rung is the mean loss. A tie goes to the config with the first id in the text order.
- * - A config whose outputs are all equal to the outputs of a better place goes after each config with its own outputs. So a copy does not take a place of the next rung.
- */
-export function halve(ids: readonly string[], cell: (id: string, input: number) => Cell, schedule: Schedule): HalvingResult {
-  const counts = liveCounts(ids.length, schedule);
-  const seen = new Map(ids.map((id): [string, Cell[]] => [id, []]));
-  let live: Standing[] = ids.map((id) => ({ id, rung: 0, inputs: 0, mean: 0 }));
-  const drops: Standing[] = [];
-  let cells = 0;
-  for (const [rung, inputs] of schedule.rungs.entries()) {
-    if (rung > 0) {
-      const next = counts[rung]!;
-      drops.push(...live.slice(next));
-      live = live.slice(0, next);
-    }
-    for (const { id } of live) {
-      const row = seen.get(id)!;
-      for (let i = row.length; i < inputs; i++, cells++) row.push(cell(id, i));
-    }
-    live = rankCells(live.map(({ id }) => ({ id, cells: seen.get(id)! }))).map((s) => ({ ...s, rung, inputs }));
-  }
-  return { live, drops, cells };
-}
-
-/** This function ranks configs on the same inputs by the rule of `halve`. */
-export function rankCells(rows: readonly { readonly id: string; readonly cells: readonly Cell[] }[]): { readonly id: string; readonly mean: number; readonly sameAs?: string }[] {
-  const ranked = rows
-    .map(({ id, cells }) => ({ id, mean: cells.reduce((sum, c) => sum + c.loss, 0) / Math.max(1, cells.length), key: cells.some((c) => c.hash !== null) ? cells.map((c) => c.hash ?? "-").join() : undefined }))
-    .sort((a, b) => a.mean - b.mean || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-  const first = new Map<string, string>();
-  const own: { id: string; mean: number }[] = [];
-  const copies: { id: string; mean: number; sameAs: string }[] = [];
-  for (const { id, mean, key } of ranked) {
-    const same = key === undefined ? undefined : first.get(key);
-    if (same === undefined) {
-      if (key !== undefined) first.set(key, id);
-      own.push({ id, mean });
-    } else copies.push({ id, mean, sameAs: same });
-  }
-  return [...own, ...copies];
 }
 
 /** The plan of a screen. Each job reads it, so each job has the same configs, the same inputs and the same schedule. */
@@ -398,8 +326,8 @@ export interface CellLine extends Cell {
   readonly nodes: number;
 }
 
-/** The result of one group in the file of a shard. */
-export interface GroupResult extends HalvingResult {
+/** The result of one group in the file of a shard. `halve` of `strategy-search` gives its finalists, its drops and its count of cells. */
+export interface GroupResult extends Pick<HalvingRun, "live" | "drops" | "cells"> {
   readonly group: number;
 }
 
@@ -424,7 +352,8 @@ export function runShard(plan: HalvingPlan, shard: Shard, cpu: string, cell: (co
       onCell({ group, id, family: config.family, at, input: input.id, nodes: input.nodes, ...result });
       return result;
     };
-    return { group, ...halve([...byId.keys()], one, plan.schedule) };
+    const { live, drops, cells } = halve({ ids: [...byId.keys()], cell: one, schedule: plan.schedule });
+    return { group, live, drops, cells };
   });
   return { schema: HALVING_SCHEMA, plan: plan.hash, shard, cpu, groups };
 }
@@ -549,7 +478,7 @@ export function screenText(screen: Screen, top = 20): string {
     "|---:|---:|---:|---:|---:|",
     ...rounds,
     "",
-    "The mean loss of a finalist is too low, because the same inputs selected it. Measure the finalists on another corpus before a claim.",
+    "The mean loss of a finalist is too low, because the same inputs selected it. Measure the finalists with bench/finalists.ts before a claim.",
     "",
     "| Rank | Config | Placement | Mean loss | Same outputs as |",
     "|---:|---|---|---:|---|",

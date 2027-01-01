@@ -245,6 +245,9 @@ importers:
       '@mark1russell7/site-pages':
         specifier: ^0.14.2
         version: 0.14.2
+      '@mark1russell7/strategy-search':
+        specifier: ^0.1.8
+        version: 0.1.8
       '@types/node':
         specifier: ^26.6.4
         version: 26.6.12
@@ -806,6 +809,10 @@ packages:
     resolution: {integrity: sha512-4NHybRMSYyP96WXs9WKPISe6ZjEGADMMnyTWnav/puPVIL8iPCAqNKelzuok8lLPbOQLaEqNKAqnIaI2uf4y7Q==}
     engines: {node: ^22.18.0 || >=24.11.0}
     hasBin: true
+
+  '@mark1russell7/strategy-search@0.1.8':
+    resolution: {integrity: sha512-cueuWf8gxId6VEO2F8V/KEstMkPiG51HM4WnYWLk1u/WFfoe1LqE6KaTob0TqNw3gahpxIuOFLfoBH+2AceSvw==}
+    engines: {node: '>=22'}
 
   '@mark1russell7/strategy-space@0.1.4':
     resolution: {integrity: sha512-nuye2ygRYh6QamsurGcox+ZDdQliT1aPTO8YoGCmmOiMeOv4mNkVdc+uZzXkZ6ilsHXcWFuMtT/4eFJG+k1tfQ==}
@@ -2318,6 +2325,11 @@ snapshots:
       '@babel/parser': 8.1.9
       '@mark1russell7/files': 0.1.1
       js-tokens: 10.0.3
+
+  '@mark1russell7/strategy-search@0.1.8':
+    dependencies:
+      '@mark1russell7/rigor-generators': 0.2.10
+      '@mark1russell7/strategy-space': 0.1.4
 
   '@mark1russell7/strategy-space@0.1.4':
     dependencies:

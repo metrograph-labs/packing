@@ -135,6 +135,7 @@
     "@mark1russell7/cue": "^9.0.0",
     "@mark1russell7/rigor-bench": "^0.3.14",
     "@mark1russell7/site-pages": "^0.14.2",
+    "@mark1russell7/strategy-search": "^0.1.8",
     "@types/node": "^26.6.4",
     "@vitest/coverage-v8": "^5.0.3",
     "esbuild": "^0.28.2",
