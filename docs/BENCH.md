@@ -777,7 +777,7 @@ A rung with few inputs can drop the best config. The chance of this depends on t
 - With a gap of 0.5, the bound is only 21 %. Thus two configs that are near each other need a paired run and not this screen.
 - The gaps of the real configs are not known before the first run.
 
-The rule of the halving moves to `strategy-search`. The patch `notes/halving-from-strategy-search.patch` uses it, and it waits for the release that has `halve`. On 2026-12-28, the tests of `halving.test.ts` passed with the patch and a local build of that change. Start them again with the released version.
+The rule of the halving is `halve` of `@mark1russell7/strategy-search`, and `bench/halving.ts` has no copy of it. With the released version, a repeat of the run 52603373269 gives the same ends of the pairs, the same count of finalists of each family and the same first 20 finalists with their losses.
 
 The workflow `halving.yml` has the jobs `plan`, `screen` and `join`. A person starts it.
 
