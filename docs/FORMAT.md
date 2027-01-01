@@ -98,6 +98,8 @@ A spec can have `knobs`: a `margin` and a `gap`, each 0 or more. The generator m
 { "generator": "cards", "version": 1, "params": { "count": 30 }, "knobs": { "margin": 8, "gap": 24 }, "seeds": [1, 2] }
 ```
 
+A spec can have `"mode": "online"`. The items then arrive one at a time in the order of the file, and no item moves after its place. The boxes do not change. The family of the id ends with `.online`, and the cell has the mode `online`.
+
 ### The cells
 
 `cell` names the cell of an input in the taxonomy, with one value for each dimension. The coverage of a corpus (the cells and the pairs of values that it covers) comes from these cells.

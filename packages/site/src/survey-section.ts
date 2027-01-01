@@ -1,7 +1,7 @@
 // The section of the survey on the page of the strategy cards (k108). It shows each idea of `docs/research/survey.json`
 // as a row of a table, with filters by class and by status. The functions that give HTML have no access to the page.
 
-import { escapeHtml as esc } from "./cards-model.ts";
+import { esc } from "./format.ts";
 import { CLASSES, countBy, filterMethods, scoreText, STATUSES, type ProblemClass, type SurveyFile, type SurveyMethod, type SurveyStatus } from "./survey-model.ts";
 
 /** The address of the roadmap on GitHub */

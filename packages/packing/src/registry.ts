@@ -211,7 +211,7 @@ export const geneticStrategy: Strategy<GeneticStrategyOptions> = /* @__PURE__ */
 export const tabuStrategy: Strategy<TabuStrategyOptions> = /* @__PURE__ */ createTabu(REGISTRY);
 
 /**
- * The strategy `walk`: one walk over the orders of the items, with a move and an acceptance rule (roadmap item k212).
+ * The strategy `walk`: one walk over the orders of the items, with a move, an acceptance rule and a restart rule (roadmap item k212).
  * `docs/PACKER.md` tells the method and the choices of this project.
  *
  * - The start is the member output. Each step changes the current genome with the move, or turns an item when the member turns items.
@@ -221,8 +221,12 @@ export const tabuStrategy: Strategy<TabuStrategyOptions> = /* @__PURE__ */ creat
  * - `record` is the record-to-record travel (Dueck 1993). The band is a distance to the best genome.
  * - `late` is the late acceptance hill climbing (Burke 2017). The history holds the current genome of each of the last `history` steps.
  * - The loss of a worse candidate is its loss on its first worse level of the key. No rule takes a candidate with more hard breaks.
+ * - With `restart`, a round ends after `patience` steps with no better genome. `grasp` (Feo 1995) then starts from a random greedy order.
+ * - `ils` (Lourenço 2003) starts from the best genome after `kicks` swaps. `vns` (Mladenović 1997) starts from it after one move of the next kind.
  * - Step `t` gets the random numbers `stepRandom(seed, "walk:<t>")` of the contract. The strategy reads no clock.
  * - The output gets the trace stage `walk` with `move.walk`, `walk.packs`, `walk.bestAt`, `walk.accepted` and `walk.uphill`.
+ * - With `restart`, the stage also has `walk.restarts`.
+ * - With `reactive-grasp`, `walk.share.<i>` is the count of the rounds from the share `REACTIVE_SHARES[i]`.
  */
 export const walkStrategy: Strategy<WalkStrategyOptions> = /* @__PURE__ */ createWalk(REGISTRY);
 

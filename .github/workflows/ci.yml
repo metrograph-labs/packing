@@ -25,15 +25,19 @@ defaults:
 
 jobs:
   ci:
-    uses: mark1russell7/template/.github/workflows/reusable-ci.yml@7f9cc26fd0c61c13c0ab4d70aedb963a176d8d41 # main
+    uses: mark1russell7/template/.github/workflows/reusable-ci.yml@ca945514a1cbabebc74d5382ae0dcc376ce54aee # main
+    secrets:
+      CONVENTIONS_PRIVATE_NAMES: ${{ secrets.CONVENTIONS_PRIVATE_NAMES }}
     # The limits come from runs (roadmap item k223): the worst time of the runs, plus the spread of the times.
     # The job checks runs the scripts. 20 runs of pull requests took 201 to 367 s (42602918887 to 42689039900):
-    # 367 + 166 = 533 s, so 9 minutes. On a push to main the coverage run is the job coverage, with its own limit.
+    # 367 + 166 = 533 s, so 9 minutes. On 2026-12-29 the green runs took 6.1 to 8.9 minutes, and that limit stopped 5 of 14
+    # runs at 8.9 to 9.3 minutes. The worst green time plus the spread is 11.7 minutes, and a stopped run gives no time, so
+    # the limit is 15 minutes. On a push to main the coverage run is the job coverage, with its own limit.
     # Before, the coverage run was in the job checks, and the limit of 15 minutes stopped 6 runs of main on 11-09.
     # The coverage run of 6 runs of main took 537 to 968 s (42650654731 to 42685360437): 968 + 431 = 1399 s,
     # plus 1 minute for the install, so 25 minutes. Read the times again after 5 runs of the job coverage.
     with:
-      timeout-minutes: 9
+      timeout-minutes: 15
       coverage-timeout-minutes: 25
 
   # The gate jobs of this repository: the smoke run of the benchmark, the render of the site and the time gates
@@ -100,15 +104,15 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: mark1russell7/template/.github/actions/setup-pnpm@07b6c23e2b9df1b144b41e230bf37f70a1f86c2c # main
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: mark1russell7/template/.github/actions/setup-pnpm@ca945514a1cbabebc74d5382ae0dcc376ce54aee # main
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26
           cache: pnpm
-      - uses: mark1russell7/template/.github/actions/pnpm-install@e925b4eafad204447aa33c6073a737e81e16be57 # main
+      - uses: mark1russell7/template/.github/actions/pnpm-install@ca945514a1cbabebc74d5382ae0dcc376ce54aee # main
       - run: pnpm package add "$PACKAGE" --preset="$PRESET"
       # The new package changes the lockfile
-      - uses: mark1russell7/template/.github/actions/pnpm-install@e925b4eafad204447aa33c6073a737e81e16be57 # main
+      - uses: mark1russell7/template/.github/actions/pnpm-install@ca945514a1cbabebc74d5382ae0dcc376ce54aee # main
         with:
           args: --no-frozen-lockfile
       - run: pnpm --filter "@template/$PACKAGE" typecheck
@@ -117,7 +121,7 @@ jobs:
   # The site of .github/site.json: the build, the site check and the probe, with no deploy (CI.md of the
   # template, "The site config"). The Pages workflow deploys the same site from main.
   site:
-    uses: mark1russell7/template/.github/workflows/reusable-pages-check.yml@7f9cc26fd0c61c13c0ab4d70aedb963a176d8d41 # main
+    uses: mark1russell7/template/.github/workflows/reusable-pages-check.yml@ca945514a1cbabebc74d5382ae0dcc376ce54aee # main
     permissions:
       contents: read
 

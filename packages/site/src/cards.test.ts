@@ -28,7 +28,7 @@ const entries: readonly EntryLike[] = ENTRIES;
 const singles = [...strategies, ...shapeStrategies, ...standaloneStrategies];
 const composites = [...registryComposites, sideAnchorsStrategy];
 const registry = [...singles, ...composites];
-const cards = buildCards({ strategies: singles, composites, entries, catalog, snapshots });
+const cards = buildCards({ strategies: singles, composites, entries, catalog });
 
 describe("the sync of the cards with the code and the catalog", () => {
   it("has a stage for each strategy of the registry, and no stage for an id outside it", () => {
@@ -76,7 +76,7 @@ describe("the sync of the cards with the code and the catalog", () => {
   });
 
   it("refuses an entry of a strategy that the registry does not have", () => {
-    expect(() => buildCards({ strategies, composites, entries: [{ id: "x", strategy: "nope", options: {} }], catalog, snapshots })).toThrow(RangeError);
+    expect(() => buildCards({ strategies, composites, entries: [{ id: "x", strategy: "nope", options: {} }], catalog })).toThrow(RangeError);
   });
 
   it("names only registry ids in OPTIONAL_OPTIONS", () => {
@@ -134,6 +134,7 @@ describe("the parts of a card", () => {
       ["rule", "\"bssf\""],
       ["rotate", "false"],
       ["bandHeight", null],
+      ["orbitCost", null],
     ]);
     expect(optionsOf(strategies.find((s) => s.id === "rows")!).every((o) => o.type !== "")).toBe(true);
   });

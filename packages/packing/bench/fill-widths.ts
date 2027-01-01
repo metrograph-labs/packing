@@ -53,7 +53,8 @@ export function fillWidthRows(set: FillWidthSet): FillWidthRow[] {
 
 /**
  * This function gives each difference from the records of `fill-trick`: a missing record, another `pack.area` or another `outputHash`.
- * A record with `choice` also has the member and the width of the row.
+ * A record with `choice` also has the member and the width of the row. A choice without `width` is the container of the input: the `null` of a row.
+ * A record of a run before 2026-12-25 has the `null` itself.
  */
 export function recordDifferences(rows: readonly FillWidthRow[], records: readonly BenchRecord[]): string[] {
   const own = new Map(records.filter((r) => r.strategy === FILL_TRICK && isMeasured(r)).map((r) => [r.input, r] as const));
@@ -67,7 +68,7 @@ export function recordDifferences(rows: readonly FillWidthRow[], records: readon
     const area = (r.measures as Record<string, number | undefined>)["pack.area"];
     if (area !== row.area) out.push(`${row.id}: pack.area ${row.area}, record ${area}`);
     if (r.outputHash !== row.outputHash) out.push(`${row.id}: outputHash ${row.outputHash}, record ${r.outputHash}`);
-    if (r.choice !== undefined && (r.choice.member !== row.member || r.choice.width !== row.width)) out.push(`${row.id}: ${row.member} at ${row.width}, record ${r.choice.member} at ${r.choice.width}`);
+    if (r.choice !== undefined && (r.choice.member !== row.member || (r.choice.width ?? null) !== row.width)) out.push(`${row.id}: ${row.member} at ${row.width}, record ${r.choice.member} at ${r.choice.width ?? null}`);
   }
   if (own.size !== rows.length) out.push(`${own.size} measured records of ${FILL_TRICK}, ${rows.length} inputs`);
   return out;

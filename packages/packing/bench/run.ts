@@ -31,7 +31,7 @@ import {
   type PackInput,
   type PackOutput,
 } from "@mark1russell7/packing";
-import { declaredClaimOf, HARD_RULE_VERSION, type Carried, type DeclaredClaim, type PortfolioKey, type ShapeKind } from "@mark1russell7/layout-contract";
+import { declaredClaimOf, type Carried, type DeclaredClaim, type PortfolioKey, type ShapeKind } from "@mark1russell7/layout-contract";
 import { controlFactor, type GroupFactor } from "@mark1russell7/rigor-bench";
 import { portfolioWith } from "../src/portfolio.ts";
 import { packWith as registryPackWith, strategy as registryStrategy } from "../src/registry.ts";
@@ -39,6 +39,7 @@ import { refusalRecord } from "../src/strategy.ts";
 import { abbaOrder, type BaselineArm, type BaselineTimes } from "./baseline.ts";
 import { assertClaim, declaredCounts, DECLARED_IDS } from "./claims.ts";
 import { benchEntry, benchPack, benchStrategy, choiceOf, isControl, type ControlChoice } from "./controls.ts";
+import { DROP_RANK_ENTRIES } from "./drop-rank.ts";
 import { COMPOSITE_IDS, ENTRIES, FREE_FORM_ENTRIES, type BenchEntry } from "./entries.ts";
 import { gapToBound, GAP_TO_BOUND } from "./gap-to-bound.ts";
 import { allocatedBytes, allocOfPass } from "./heap.ts";
@@ -47,6 +48,13 @@ import { moveCounts, OUTSIDE_EXACT, screenMarkdown, screenOf, shapesOf, type Ben
 
 // Since 0.2.6, `outputHash` is in the package, so `packPortfolio` can use it. The runner gives it again for its tests.
 export { outputHash };
+
+/**
+ * The version of the hard rules that a record states: the version that `checkHard` of this package follows.
+ * It does not follow `HARD_RULE_VERSION` of the contract. Version 5 there counts a circle beside another shape by the
+ * true border, and `checkHard` counts the box around the circle. A new number here needs a change of `checkHard`.
+ */
+export const CHECK_HARD_RULE = 3;
 
 /** The file of a corpus in `bench/corpora`: a `layout-corpus/1` manifest with its specs and no inputs. */
 export interface BenchCorpus {
@@ -286,6 +294,25 @@ export interface BenchPrediction {
   /** The cell of the measure `pack.coverage`. Without it, the prediction uses the coverage over all the inputs. */
   cell?: { containerShape?: string };
   reason?: string;
+  /** The result of the run that tested the prediction. `bench/prediction-result.ts` writes it. */
+  result?: PredictionResult;
+}
+
+/** The result of a prediction: the run, the measured value and the comparison with the expected value. */
+export interface PredictionResult {
+  /** The id of the CI run. */
+  run: number;
+  /** The date of the run, as `YYYY-MM-DD`. */
+  date: string;
+  /** The commit of the run. */
+  commit?: string;
+  measured: number;
+  /** The count of the pairs that gave the value. */
+  records: number;
+  /** The count of the pairs with no value: a refusal, a pair over its budget, an error, or a record without the measure. */
+  missed: number;
+  /** The value `true` tells that the measured value keeps the prediction. */
+  met: boolean;
 }
 
 /** The options of `runBench`. */
@@ -422,9 +449,13 @@ export function parsePredictions(text: string): BenchPrediction[] {
 /** The word of a list that names each entry of `FREE_FORM_ENTRIES`. */
 export const FREE_FORMS_WORD = "free-forms";
 
+/** The word of a list that names each entry of `DROP_RANK_ENTRIES`. */
+export const RANK_FORMS_WORD = "rank-forms";
+
 /**
  * This function gives the ids of the entries of a list with commas. The value `all` or an empty list gives each entry of `ENTRIES`.
- * The word `free-forms` gives each free form by composition. A list can hold a word and ids: `rows,free-forms`.
+ * The word `free-forms` gives each free form by composition, and the word `rank-forms` gives each entry `drop-rank-<entry>`.
+ * A list can hold words and ids: `rows,free-forms`.
  */
 export function strategyIds(list: string | undefined): string[] {
   const ids = (list ?? "")
@@ -435,6 +466,7 @@ export function strategyIds(list: string | undefined): string[] {
   const out = ids.flatMap((id) => {
     if (id === "all") return ENTRIES.map((e) => e.id);
     if (id === FREE_FORMS_WORD) return FREE_FORM_ENTRIES.map((e) => e.id);
+    if (id === RANK_FORMS_WORD) return DROP_RANK_ENTRIES.map((e) => e.id);
     return [benchEntry(id).id];
   });
   return [...new Set(out)];
@@ -932,7 +964,7 @@ function pairPacker(options: BenchOptions, ids: readonly string[], manifest: Cor
         ...head,
         measures: roundMeasures(finite(values)),
         hard: checkHard(input, first, DEFAULT_TOLERANCE),
-        hardRule: HARD_RULE_VERSION,
+        hardRule: CHECK_HARD_RULE,
         tolerance: { overlap: DEFAULT_TOLERANCE.overlap },
         deterministic: later.every((output) => isDeterministic(first, output)),
         prediction: options.prediction,
@@ -1168,22 +1200,49 @@ const breaksOf = (r: MeasuredRecord): number => Object.values(r.hard).reduce((su
 /** This function writes a number for a table: at most 3 decimals. */
 const num = (v: number | undefined): string => (v === undefined ? "-" : String(round3(v)));
 
-/** This function gives the median of a measure over records. Skipped records and records without the measure do not count. */
-function medianOf(records: readonly BenchRecord[], id: string): number | undefined {
-  const values = records
+/** This function gives the values of a measure over records. Skipped records and records without the measure give no value. */
+const valuesOf = (records: readonly BenchRecord[], id: string): number[] =>
+  records
     .filter(isMeasured)
     .map((r) => (id === "ms" ? r.ms : r.measures[id]))
     .filter((v): v is number => v !== undefined);
+
+/** This function gives the median of a measure over records. Skipped records and records without the measure do not count. */
+function medianOrZero(records: readonly BenchRecord[], id: string): number | undefined {
+  const values = valuesOf(records, id);
   return values.length === 0 ? undefined : median(values);
+}
+
+/** This function gives the count of the inputs that the coverage of a prediction reads, and the count of the measured ones. */
+function coverageCounts(p: BenchPrediction, run: BenchRun | undefined): { inputs: number; measured: number } {
+  const all = Object.entries(run?.coverage ?? {}).filter(([id]) => p.strategy === undefined || id === p.strategy);
+  const shape = p.cell?.containerShape;
+  const counts = all.map(([, c]) => (shape === undefined ? c : c.shapes[shape])).filter((c): c is BenchCount => c !== undefined);
+  return { inputs: counts.reduce((sum, c) => sum + c.inputs, 0), measured: counts.reduce((sum, c) => sum + c.measured, 0) };
 }
 
 /** This function gives the coverage of a prediction from the coverage of a run, or `undefined` when the run has no count for it. */
 function coverageOf(p: BenchPrediction, run: BenchRun | undefined): number | undefined {
-  const all = Object.entries(run?.coverage ?? {}).filter(([id]) => p.strategy === undefined || id === p.strategy);
-  const shape = p.cell?.containerShape;
-  const counts = all.map(([, c]) => (shape === undefined ? c : c.shapes[shape])).filter((c): c is BenchCount => c !== undefined);
-  const inputs = counts.reduce((sum, c) => sum + c.inputs, 0);
-  return inputs === 0 ? undefined : round3(counts.reduce((sum, c) => sum + c.measured, 0) / inputs);
+  const { inputs, measured } = coverageCounts(p, run);
+  return inputs === 0 ? undefined : round3(measured / inputs);
+}
+
+/** This function gives the records that a prediction is about: its strategy, its set and its input. */
+const recordsOf = (p: BenchPrediction, records: readonly BenchRecord[]): BenchRecord[] => records.filter((r) => (p.strategy === undefined || r.strategy === p.strategy) && (p.set === undefined || r.set === p.set) && (p.input === undefined || r.input === p.input));
+
+/**
+ * This function gives the count of the pairs that gave the value of `checkPrediction`, and the count of the pairs with no value.
+ * A pair has no value after a refusal, over its budget, with an error, or when its record does not have the measure.
+ */
+export function predictionPairs(p: BenchPrediction, records: readonly BenchRecord[], run: BenchRun): { records: number; missed: number } {
+  if (p.measure === "pack.coverage") {
+    const { inputs, measured } = coverageCounts(p, run);
+    return { records: measured, missed: inputs - measured };
+  }
+  const own = recordsOf(p, records);
+  const values = p.measure === undefined ? 0 : valuesOf(own, p.measure).length;
+  const errors = run.errors.filter((e) => (p.strategy === undefined || e.strategy === p.strategy) && (p.input === undefined || e.input === p.input)).length;
+  return { records: values, missed: own.length - values + errors };
 }
 
 /**
@@ -1197,8 +1256,7 @@ export function checkPrediction(p: BenchPrediction, records: readonly BenchRecor
     if (measured === undefined) return {};
     return { measured, met: compare(measured, p.op ?? ">=", p.expected) };
   }
-  const match = records.filter((r) => isMeasured(r) && (p.strategy === undefined || r.strategy === p.strategy) && (p.set === undefined || r.set === p.set) && (p.input === undefined || r.input === p.input));
-  const measured = medianOf(match, p.measure);
+  const measured = medianOrZero(recordsOf(p, records), p.measure);
   if (measured === undefined) return {};
   const spec = MEASURE_SPECS[p.measure as MeasureId] as (typeof MEASURE_SPECS)[MeasureId] | undefined;
   const op = p.op ?? (spec?.direction === "higher" ? ">=" : "<=");
@@ -1313,7 +1371,7 @@ export function summaryMarkdown(run: BenchRun, records: readonly BenchRecord[], 
     const own = measured.filter((r) => r.strategy === id);
     const ms = own.map((r) => r.ms);
     lines.push(
-      `| ${id} | ${own.length} | ${skips.filter((r) => r.strategy === id).length} | ${run.errors.filter((e) => e.strategy === id).length} | ${own.reduce((sum, r) => sum + breaksOf(r), 0)} | ${own.filter((r) => !r.deterministic).length} | ${SUMMARY_MEASURES.map((m) => num(medianOf(own, m))).join(" | ")} | ${num(medianOf(own, "ms"))} | ${num(ms.length > 0 ? Math.max(...ms) : undefined)} | ${num(ms.reduce((a, b) => a + b, 0))} |`,
+      `| ${id} | ${own.length} | ${skips.filter((r) => r.strategy === id).length} | ${run.errors.filter((e) => e.strategy === id).length} | ${own.reduce((sum, r) => sum + breaksOf(r), 0)} | ${own.filter((r) => !r.deterministic).length} | ${SUMMARY_MEASURES.map((m) => num(medianOrZero(own, m))).join(" | ")} | ${num(medianOrZero(own, "ms"))} | ${num(ms.length > 0 ? Math.max(...ms) : undefined)} | ${num(ms.reduce((a, b) => a + b, 0))} |`,
     );
   }
 
@@ -1325,7 +1383,7 @@ export function summaryMarkdown(run: BenchRun, records: readonly BenchRecord[], 
     for (const family of families) {
       const rows = own.filter((r) => familyOf(r.input) === family);
       lines.push(
-        `| ${family} | ${rows.length} | ${rows.reduce((sum, r) => sum + breaksOf(r), 0)} | ${SUMMARY_MEASURES.map((m) => num(medianOf(rows, m))).join(" | ")} | ${num(medianOf(rows, "ms"))} | ${num(Math.max(...rows.map((r) => r.ms)))} |`,
+        `| ${family} | ${rows.length} | ${rows.reduce((sum, r) => sum + breaksOf(r), 0)} | ${SUMMARY_MEASURES.map((m) => num(medianOrZero(rows, m))).join(" | ")} | ${num(medianOrZero(rows, "ms"))} | ${num(Math.max(...rows.map((r) => r.ms)))} |`,
       );
     }
   }

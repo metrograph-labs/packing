@@ -1,20 +1,23 @@
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { SELECT_TABLE } from "@mark1russell7/packing";
 import {
   coverageEntries,
   COVERAGE_TOP,
   MEASURED_ENTRIES_FILE,
+  rowReader,
   snapshotMain,
   SNAPSHOT_FILE_LIMIT,
   SNAPSHOT_MEASURES,
   strategyFile,
   VERDICT_COLUMNS,
+  withCorpusLine,
   writtenFiles,
   writeSnapshot,
   coverageMethod,
+  coveragePoint,
   coverageSnapshot,
   earlierLists,
   commonPairs,
@@ -38,6 +41,7 @@ import {
   releaseEntries,
   SELECT_LEAF_WINS,
   selectSnapshot,
+  type CoverageSnapshot,
   sig,
   snapshotBudget,
   strategySnapshot,
@@ -54,6 +58,10 @@ import {
 import { ENTRIES } from "./entries.ts";
 import { NOT_RUN_JOB, OVER_BUDGET } from "./budget.ts";
 import { SLOW_SET, type PairedRecord } from "./paired.ts";
+import { splitRead } from "./split-read.ts";
+
+// The threads work as before. The spy only shows that the command `strategies` uses them.
+vi.mock("./split-read.ts", { spy: true });
 import type { CoverageSummary } from "./coverage.ts";
 
 // The snapshots of the site (k32). Made-up records only.
@@ -93,6 +101,7 @@ describe("the files that a run of the site data writes", () => {
       gaps: "gaps-pack-made-v1.json",
       coverage: "coverage.json",
       "coverage-earlier": null,
+      "coverage-line": "coverage.json",
       measured: MEASURED_ENTRIES_FILE,
       select: "select-table.json",
       written: null,
@@ -101,7 +110,7 @@ describe("the files that a run of the site data writes", () => {
     const kinds = [...new Set([...workflow.matchAll(/node bench\/snapshot\.ts ([a-z-]+)/g)].map((m) => m[1]!))].sort();
     expect(kinds).toContain("measured");
     for (const kind of kinds) expect(Object.keys(fileOf), `the command ${kind} of site-data.yml`).toContain(kind);
-    const names = kinds.flatMap((kind) => (fileOf[kind] === null || fileOf[kind] === undefined ? [] : [fileOf[kind]]));
+    const names = [...new Set(kinds.flatMap((kind) => (fileOf[kind] === null || fileOf[kind] === undefined ? [] : [fileOf[kind]])))];
     const after = folder(Object.fromEntries(names.map((name) => [name, `new ${name}`])));
     expect(writtenFiles(folder({}), after)).toEqual([...names].sort());
   });
@@ -394,6 +403,73 @@ describe("the coverage snapshot (k105)", () => {
     expect(() => triggerOf("")).toThrow(/schedule, workflow_dispatch or push/);
   });
 
+  describe("the line of a second corpus", () => {
+    const free = (date: string, share: number, run: number): CoverageSummary => ({ ...summary(date, share, run), corpus: "free" });
+
+    it("adds the point and keeps the headline", () => {
+      const head = coverageSnapshot(summary("2026-10-28", 0.6), origin);
+      const one = withCorpusLine(head, coveragePoint(free("2026-10-29", 0.4, 8), { ...origin, commit: "def5678" }, undefined, { method: "m" }));
+      expect(one.latest).toEqual(head.latest);
+      expect(one.origin).toEqual(head.origin);
+      expect(one.trend.map((p) => [p.corpus, p.run, p.commit, p.shares["pack.fill"]])).toEqual([["c", 7, "abc1234", 0.6], ["free", 8, "def5678", 0.4]]);
+      // The next headline keeps the point of the second corpus
+      expect(coverageSnapshot(summary("2026-11-04", 0.7, 9), origin, one).trend.map((p) => p.corpus)).toEqual(["c", "free", "c"]);
+    });
+
+    it("replaces only a point of the same run and corpus", () => {
+      const head = coverageSnapshot(summary("2026-10-28", 0.6), origin);
+      const one = withCorpusLine(head, coveragePoint(free("2026-10-28", 0.4, 7), origin));
+      expect(one.trend.map((p) => p.corpus)).toEqual(["c", "free"]);
+      expect(withCorpusLine(one, coveragePoint(free("2026-10-28", 0.5, 7), origin)).trend.map((p) => p.shares["pack.fill"])).toEqual([0.6, 0.5]);
+    });
+
+    it("refuses the corpus of the headline", () => {
+      const head = coverageSnapshot(summary("2026-10-28", 0.6), origin);
+      expect(() => withCorpusLine(head, coveragePoint(summary("2026-11-04", 0.6, 8), origin))).toThrow("is the headline");
+    });
+
+    it("writes the line from the folder of a run, also over an earlier list, and gives the run of its step", () => {
+      const dir = mkdtempSync(join(tmpdir(), "coverage-line-"));
+      try {
+        const file = join(dir, "coverage.json");
+        const specs = [10, 100, 1000].map((count) => ({ generator: "toy", version: 1, params: { count }, seeds: [1, 2, 3, 4] }));
+        const inputs = specs.flatMap((x) => x.seeds.map((seed) => ({ id: `toy-v1/toy.n${x.params.count}/s${seed}`, cell: { mode: "offline" } })));
+        const runFolder = (name: string, strategies: readonly string[]): string => {
+          const folder = join(dir, name);
+          mkdirSync(folder);
+          const records = strategies.flatMap((strategy) => inputs.map((i, at) => ({ strategy, input: i.id, ms: 1, measures: { "pack.fill": 0.5 + at / 100 } })));
+          writeFileSync(join(folder, "records.jsonl"), records.map((x) => JSON.stringify(x)).join("\n"));
+          writeFileSync(join(folder, "run.json"), JSON.stringify({ corpus: "free", commit: "HEAD", repeats: 5, warmup: 2 }));
+          writeFileSync(join(folder, "corpus.json"), JSON.stringify({ corpus: "free", specs, inputs }));
+          return folder;
+        };
+        const line = (folder: string, run: number, date: string, ...more: string[]): void => void snapshotMain(["coverage-line", folder, "--run", String(run), "--release", "0.0.1", "--date", date, "--event", "schedule", "--out", file, ...more]);
+        const first = runFolder("first", ["columns", "masonry"]);
+        const second = runFolder("second", ["columns", "masonry", "treemap"]);
+        expect(() => line(first, 8, "2026-10-29")).toThrow("Start the snapshot coverage first");
+        const head = coverageSnapshot(summary("2026-10-28", 0.6), origin);
+        writeFileSync(file, JSON.stringify(head));
+        line(first, 8, "2026-10-29");
+        line(second, 9, "2026-11-05", "--earlier", first);
+        const snap = JSON.parse(readFileSync(file, "utf8")) as CoverageSnapshot;
+        expect(snap.latest).toEqual(head.latest);
+        const [, one, two] = snap.trend;
+        expect(one).toMatchObject({ corpus: "free", run: 8, trigger: "schedule", method: "repeats 5, warmup 2", records: 24, strategies: ["columns", "masonry"] });
+        expect(one).not.toHaveProperty("step");
+        expect(two!.families).toBe(one!.families);
+        expect(two!.over!.map((o) => o.strategies)).toEqual([["columns", "masonry"]]);
+        expect(two!.step).toMatchObject({ from: 8, common: 24, of: 24 });
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    });
+  });
+
+  it("records the family set of the point", () => {
+    expect(coverageSnapshot(summary("2026-10-28", 0.6), origin, undefined, undefined, undefined, { families: "0a1b2c3d4e5f" }).trend[0]).toMatchObject({ families: "0a1b2c3d4e5f" });
+    expect(coverageSnapshot(summary("2026-10-28", 0.6), origin).trend[0]).not.toHaveProperty("families");
+  });
+
   it("names the method of a run, and a budget changes it", () => {
     expect(coverageMethod({ repeats: 5, warmup: 2 })).toBe("repeats 5, warmup 2");
     expect(coverageMethod({ repeats: 5, warmup: 2, budget: {} })).toBe("repeats 5, warmup 2, budget");
@@ -422,6 +498,14 @@ describe("the coverage snapshot (k105)", () => {
       const old = { date: "2026-10-28", run: 1, corpus: "c", commit: "a", strategies: ["a"], shares: {} };
       expect(earlierLists([old], "c", m, ["a", "b"])).toEqual([]);
       expect(earlierLists([p(["a"])], "c", undefined, ["a", "b"])).toEqual([]);
+    });
+
+    it("takes only a list with the same family set", () => {
+      const f = { ...p(["a"]), families: "one" };
+      expect(earlierLists([f], "c", m, ["a", "b"], "one")).toEqual([["a"]]);
+      expect(earlierLists([f], "c", m, ["a", "b"], "two")).toEqual([]);
+      // A point from before the field does not join a point with a hash
+      expect(earlierLists([p(["a"])], "c", m, ["a", "b"], "one")).toEqual([]);
     });
 
     it("does not take the same list, a list with an entry that the point lost, or a point with no list", () => {
@@ -590,6 +674,10 @@ describe("the coverage snapshot (k105)", () => {
       expect(runOf([point(null, list)])).toBeUndefined();
       expect(runOf([point(2, undefined)])).toBeUndefined();
       expect(runOf([])).toBeUndefined();
+      // A new family set ends the line
+      expect(stepFrom([{ ...point(2, list), families: "one" }], "c", M, list, 9, "one")?.run).toBe(2);
+      expect(stepFrom([{ ...point(2, list), families: "one" }], "c", M, list, 9, "two")).toBeUndefined();
+      expect(stepFrom([point(2, list)], "c", M, list, 9, "one")).toBeUndefined();
       // Another corpus has no line here, and a second snapshot of one run reads the point before that run
       expect(runOf([point(2, list, M, "other")])).toBeUndefined();
       expect(runOf([point(1, list), point(2, list), point(3, list)], M, 2)).toBe(1);
@@ -1006,21 +1094,34 @@ describe("the strategy file of the site", () => {
     expect(() => strategyFile(short)).toThrow(/good has verdicts of/);
   });
 
-  it("is the file that the command strategies writes", () => {
+  it("is the file that the command strategies writes", async () => {
     const dir = mkdtempSync(join(tmpdir(), "strategy-file-"));
     try {
       writeFileSync(join(dir, "records.jsonl"), records.map((r) => JSON.stringify(r)).join("\n"));
       writeFileSync(join(dir, "run.json"), JSON.stringify({ corpus: "c", commit: "HEAD" }));
       writeFileSync(join(dir, "corpus.json"), JSON.stringify({ specs: [] }));
       const out = join(dir, "out.json");
-      snapshotMain(["strategies", dir, "--run", "1", "--release", "0.0.1", "--date", "2026-01-01", "--out", out]);
+      await snapshotMain(["strategies", dir, "--run", "1", "--release", "0.0.1", "--date", "2026-01-01", "--out", out]);
       const written = JSON.parse(readFileSync(out, "utf8")) as StrategyFile;
       expect(written.columns).toEqual(VERDICT_COLUMNS);
       expect(written.strategies.flatMap((s) => s.verdicts).every((cells) => Array.isArray(cells))).toBe(true);
       expect(written.texts).toEqual(expect.arrayContaining(file.texts.filter((t) => t.startsWith("not measured"))));
+      // The threads of the command give the summaries that one thread gives. The count of threads does not change the file.
+      const input = { folder: dir, baseline: "rows" };
+      const one = strategySnapshot(records, { corpus: "c", origin });
+      const count = one.strategies.length;
+      expect(splitRead).toHaveBeenCalledWith(expect.any(URL), count, undefined, input);
+      expect(one.strategies.map((_, index) => index).map(rowReader(input))).toEqual(one.strategies);
+      expect(written.strategies).toEqual(strategyFile(one).strategies);
+      expect(await splitRead(new URL("./snapshot.ts", import.meta.url), count, 2, input)).toEqual(one.strategies);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
+  }, 60_000);
+
+  it("refuses summaries of other strategies", () => {
+    expect(() => strategySnapshot(records, { corpus: "c", origin }, snap.strategies.slice(1))).toThrow("The summaries are not the summaries");
+    expect(() => strategySnapshot(records, { corpus: "c", origin }, [...snap.strategies].reverse())).toThrow("The summaries are not the summaries");
   });
 
   // The weekly run of 2026-11-11 had 72 strategies with 8 measures, and its old file of pack-select-v1 had 285,425 bytes.

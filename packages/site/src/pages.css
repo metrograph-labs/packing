@@ -1249,6 +1249,11 @@
   opacity: 0.45;
 }
 
+/* A corpus that is not the headline of the coverage */
+.trend .line.other {
+  stroke-dasharray: 6 4;
+}
+
 .trend .line.s1 { stroke: var(--series-1); }
 .trend .line.s2 { stroke: var(--series-2); }
 .trend .line.s3 { stroke: var(--series-3); }
@@ -1334,6 +1339,81 @@
 .fname {
   fill: var(--ink);
   font-size: 9px;
+}
+
+/* Each view of the record on the explorer page (roadmap item k216) */
+.views-pick {
+  margin: 0.75rem 0;
+}
+.views-row h3 {
+  margin: 1rem 0 0.25rem;
+}
+.views-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 0.75rem;
+}
+.views-grid.wide {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+}
+.view {
+  margin: 0;
+  min-width: 0;
+}
+.view figcaption {
+  color: var(--muted);
+  font-size: 0.8rem;
+  min-height: 2.6em;
+}
+.view svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.vline {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1;
+  opacity: 0.35;
+}
+.vmark line {
+  stroke: var(--muted);
+  stroke-width: 1.5;
+  opacity: 0.45;
+}
+.vline.on,
+.vmark.on line {
+  stroke: var(--accent);
+  stroke-width: 2.5;
+  opacity: 1;
+}
+.win-measure summary {
+  cursor: pointer;
+  padding: 8px 0;
+  font-weight: 600;
+}
+.winmaps {
+  display: grid;
+  gap: 1rem;
+}
+.winmap caption {
+  text-align: left;
+  color: var(--muted);
+  font-size: 0.85rem;
+  padding-bottom: 4px;
+}
+.winmap .win {
+  font-size: 0.75rem;
+}
+.winmap .win.clear {
+  background: color-mix(in oklab, var(--series-4) 22%, transparent);
+}
+.winmap .win.on {
+  color: var(--accent);
+  font-weight: 600;
+}
+.vtable tr.on > * {
+  background: color-mix(in oklab, var(--accent) 12%, transparent);
 }
 
 /* The corpus coverage of k50: a triangle of the pairs of dimensions */

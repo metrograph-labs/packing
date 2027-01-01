@@ -3,8 +3,9 @@ import { gzipSync } from "node:zlib";
 import { parseResponseRecord } from "@mark1russell7/rigor-statistics";
 import { describe, expect, it } from "vitest";
 import { buildLine, navLinks } from "./chrome.ts";
-import { coverageLine, explorerFacts, NO_COVERAGE_LINE, RECORD_ORIGIN } from "./explorer-model.ts";
-import { byDate, COVERAGE_LABELS, entryShares, FILL_CLAIMS, fillClaimOf, NEWS, newsByDate, parseSnapshot, SNAPSHOT_SCHEMA, stopsEarly, type GapCell, type GapSnapshot, type GapStrategy, type CoverageSnapshot, type MeasuredRow, type MeasuredSnapshot, type Release, type Snapshot, type StrategySummary, type StrategySnapshot } from "./data.ts";
+import { coverageLine, NO_COVERAGE_LINE } from "./coverage-line.ts";
+import { explorerFacts, RECORD_ORIGIN } from "./explorer-model.ts";
+import { byDate, COVERAGE_LABELS, entryShares, FILL_CLAIMS, fillClaimOf, gapFilesOf, NEWS, newsByDate, parseSnapshot, SNAPSHOT_SCHEMA, stopsEarly, type GapCell, type GapSnapshot, type GapStrategy, type CoverageSnapshot, type MeasuredRow, type MeasuredSnapshot, type Release, type Snapshot, type StrategySummary, type StrategySnapshot } from "./data.ts";
 import { diffText, esc, inline } from "./format.ts";
 import {
   COVERAGE_SCOPES,
@@ -57,11 +58,11 @@ import { LAST_RUN_OLD_GAP, oldGapNote } from "./gap-definition.ts";
 const DATA = new URL("../data/", import.meta.url);
 const read = (name: string): string => readFileSync(new URL(name, DATA), "utf8");
 /** These files have their own schema and parser, and a test of their package compares them with their script. */
-const OWN_SCHEMA = ["corpus-cover.json", "distinct-variants.json", "law-cover.json", "response-coverage.json", "solved-rule.json"];
+const OWN_SCHEMA = ["corpus-cover.json", "distinct-variants.json", "law-cover.json", "param-response.json", "response-coverage.json", "solved-rule.json"];
 const KINDS: Record<string, Snapshot["kind"]> = {
   "coverage.json": "coverage",
-  "gaps-pack-known-v1.json": "gaps",
-  "gaps-pack-select-v2.json": "gaps",
+  // The pages read each gap snapshot of the folder
+  ...Object.fromEntries(gapFilesOf(readdirSync(DATA)).map((name) => [name, "gaps" as const])),
   "measured-entries.json": "measured",
   "paired-k67.json": "paired",
   "releases.json": "releases",
@@ -148,22 +149,23 @@ describe("navLinks", () => {
   it("links each page from the base, and marks the current page", () => {
     const links = navLinks("/packing/", "results");
     expect(links.map((l) => [l.label, l.href])).toEqual([
-      ["Demo", "/packing/"],
       ["Compare", "/packing/compare/"],
       ["Strategies", "/packing/strategies/"],
       ["Results", "/packing/results/"],
       ["Explorer", "/packing/explorer/"],
       ["What's new", "/packing/whats-new/"],
-      ["Status", "/packing/status/"],
-      ["Releases", "/packing/releases/"],
-      ["Source on GitHub", "https://github.com/metrograph-labs/packing"],
     ]);
     expect(links.filter((l) => l.current).map((l) => l.id)).toEqual(["results"]);
   });
 
   it("adds the slash at the end of a base without one", () => {
     expect(navLinks("/x", "demo").find((l) => l.id === "results")!.href).toBe("/x/results/");
-    expect(navLinks("/", "demo")[0]!.href).toBe("/");
+    expect(navLinks("/", "demo")[0]!.href).toBe("/compare/");
+  });
+
+  it("leaves the links of the shared site bar to the bar", () => {
+    const own = navLinks("/packing/", "demo").map((l) => l.href);
+    for (const href of ["/packing/", "/packing/status/", "/packing/releases/", "https://github.com/metrograph-labs/packing"]) expect(own).not.toContain(href);
   });
 });
 
@@ -691,6 +693,27 @@ describe("the space coverage of k105", () => {
       expect(series.points.map((p) => p.current)).toEqual([false, false, false, true]);
     });
 
+    it("marks the line of a second corpus, and keeps the last line of each corpus current", () => {
+      const free = { ...point("2026-11-12", later + 4, ["a"], 0.7), corpus: "free" };
+      const series = trendChart([...trend, free], ["f"], 100, 50, 10, "c").series[0]!;
+      expect(series.lines.map((l) => [l.current, l.other])).toEqual([[false, false], [false, false], [true, false], [true, true]]);
+      expect(series.points.at(-1)).toMatchObject({ share: 0.7, current: true, other: true, corpus: "free" });
+      // With no headline, the last point gives it
+      expect(trendChart(trend, ["f"], 100, 50, 10).series[0]!.lines.some((l) => l.other)).toBe(false);
+    });
+
+    it("draws a line for two runs of the free corpus between the runs of the headline, and only a dot for one run", () => {
+      const free = (date: string, run: number, f: number) => ({ ...point(date, run, ["masonry", "treemap"], f), corpus: "pack-classes-free-v1", method: "m" });
+      const head = (date: string, run: number, f: number) => ({ ...point(date, run, ["a"], f), method: "m" });
+      const one = [head("2026-11-04", later, 0.5), free("2026-11-05", later + 1, 0.7)];
+      const lines = (trend: typeof one) =>
+        trendChart(trend, ["f"], 100, 50, 10, "c")
+          .series[0]!.lines.filter((l) => l.other)
+          .map((l) => [l.points.map((p) => p.share), l.current]);
+      expect(lines(one)).toEqual([[[0.7], true]]);
+      expect(lines([...one, head("2026-11-11", later + 2, 0.6), free("2026-11-12", later + 3, 0.8)])).toEqual([[[0.7, 0.8], true]]);
+    });
+
     it("continues a line over the common strategies, and states the count", () => {
       const m = "repeats 5, warmup 2";
       const first = { ...point("2026-11-02", later, ["a"], 0.5), method: m };
@@ -707,6 +730,7 @@ describe("the space coverage of k105", () => {
       ]);
       expect(series.points[2]!.date).toBe("2026-11-09 (1 common of 2)");
       expect(trendNote([first, second])).toContain(`<code>c</code> on 1 strategies (${m}): 2026-11-02, 2026-11-09 (1 common of 2)`);
+      expect(trendNote([{ ...first, families: "0a1b" }])).toContain(`<code>c</code> on 1 strategies (${m}), family set <code>0a1b</code>: 2026-11-02`);
     });
 
     it("names a lost entry with its reason and its lower bound, and ends the line of its list", () => {
@@ -810,6 +834,13 @@ describe("the space coverage of k105", () => {
         expect(note).toContain("<code>c&lt;</code>, run 7, 2026-11-05: 3 entries.");
         for (const e of row.entries) expect(note).toContain(`<code>${e.entry}</code>`);
         expect(note).toContain("No run measures <code>none</code>.");
+      });
+
+      it("gives each strategy with no entry its reason and its own benchmark", () => {
+        const note = measuredNote(snap);
+        for (const id of ["circle-quasi-physical", "circle-threshold", "front-chain", "hole-degree"]) expect(note).toContain(`<li><code>${id}</code>: It packs only circles. Its own benchmark: <a href="`);
+        expect(note).toContain("/blob/main/docs/BENCH.md#circles-in-a-circle-against-the-literature");
+        expect(measuredNote(snap, [])).not.toContain("have no entry here");
       });
 
       it("states that a control does not count", () => {

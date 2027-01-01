@@ -1,0 +1,13 @@
+{
+  "schema": "site-corpora/1",
+  "corpora": [
+    { "corpus": "pack-free-v1", "steps": ["strategies", "train"] },
+    { "corpus": "pack-screen-v1", "steps": ["strategies", "train"] },
+    { "corpus": "pack-select-v1", "steps": ["strategies", "test"] },
+    { "corpus": "pack-select-v2", "steps": ["strategies", "gaps pack.gap", "test"] },
+    { "corpus": "pack-known-v1", "steps": ["gaps pack.gapToOpt"] },
+    { "corpus": "pack-classes-v1", "steps": ["coverage"] },
+    { "corpus": "pack-classes-free-v1", "steps": ["strategies", "coverage-line"] },
+    { "corpus": "pack-change-v1", "steps": [] }
+  ]
+}

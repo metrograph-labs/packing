@@ -22,6 +22,7 @@ import { spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { appendFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
+import { RECORD_DIR } from "./gate-records.ts";
 import { aaId, type PairedReport } from "./paired-time.ts";
 import type { BenchRecord, BenchRun, MeasuredRecord } from "./run.ts";
 import { isMeasured } from "./run.ts";
@@ -69,9 +70,15 @@ function optionOf(argv: readonly string[], name: string): string {
   return value;
 }
 
-/** This function starts a command in a child and gives its row. The output of the child goes to a file of the out folder. */
-function runCase(name: string, expected: number, argv: readonly string[], out: string, names?: string, cwd?: string): FlipRow {
-  const child = spawnSync(argv[0]!, argv.slice(1), { encoding: "utf8", maxBuffer: 1 << 30, ...(cwd === undefined ? {} : { cwd }) });
+/**
+ * This function starts a command in a child and gives its row. The output of the child goes to a file of the out folder.
+ *
+ * The child does not get the folder of the gate records, because a flip starts the real command of a gate. With the folder, the record of the
+ * fault takes the place of the record of the gate. A reader then sees a false block.
+ */
+export function runCase(name: string, expected: number, argv: readonly string[], out: string, names?: string, cwd?: string): FlipRow {
+  const { [RECORD_DIR]: _records, ...env } = process.env;
+  const child = spawnSync(argv[0]!, argv.slice(1), { encoding: "utf8", maxBuffer: 1 << 30, env, ...(cwd === undefined ? {} : { cwd }) });
   const text = `${child.stdout ?? ""}${child.stderr ?? ""}${child.error === undefined ? "" : String(child.error)}`;
   writeFileSync(join(out, `${name.replaceAll(/[^a-z0-9]+/gi, "-")}.log`), text);
   const row: FlipRow = { name, expected, got: child.status, ...(names === undefined ? {} : { names, named: text.includes(names) }) };
@@ -446,6 +453,7 @@ function flipOutput(argv: readonly string[]): FlipRow[] {
 /**
  * This function gives the rows of the flip test of the data gate of the site. A clean copy of the files passes. The old
  * file of the data branch fails with its file and its field, and a file with no reader fails with its name.
+ * A file of the free sizes without the row of one entry fails with the name of the entry.
  */
 function flipData(argv: readonly string[]): FlipRow[] {
   const out = optionOf(argv, "--out");
@@ -462,12 +470,17 @@ function flipData(argv: readonly string[]): FlipRow[] {
   cpSync(join(site, "src", "fixtures", "gaps-pack-known-no-margin.json"), join(old, "gaps-pack-known-v1.json"));
   const extra = copy("no-reader");
   writeFileSync(join(extra, "new.json"), "{}");
+  const lost = copy("a-lost-row");
+  const free = join(lost, "strategies-pack-classes-free-v1.json");
+  const rows = JSON.parse(readFileSync(free, "utf8")) as { strategies: { strategy: string }[] };
+  writeFileSync(free, JSON.stringify({ ...rows, strategies: rows.strategies.filter((s) => s.strategy !== "treemap-strip") }));
   return [
     runCase("clean", 0, gate(clean), out, " 0 faults"),
     runCase("the old file of the data branch", 1, gate(old), out, "gaps-pack-known-v1.json: strategies[0].cells[0].atMargin is missing"),
-    runCase("the order of a new field", 1, gate(old), out, "start the workflow `Site data`"),
+    runCase("the order of a new field", 1, gate(old), out, "first accepts a file without the field. Merge that change and write the data branch again"),
     runCase("the command that replaces the file", 1, gate(old), out, "gh workflow run site-data.yml -R metrograph-labs/packing --ref main -f runs=\"pack-known-v1="),
     runCase("a file with no reader", 1, gate(extra), out, "new.json: the file has no reader"),
+    runCase("a lost row of an entry with a free size only", 1, gate(lost), out, "strategies has no row for the entry treemap-strip"),
   ];
 }
 
@@ -482,7 +495,10 @@ function flipTie(argv: readonly string[]): FlipRow[] {
   ];
 }
 
-/** This function gives the rows of the flip test of the page weight gate. Each fault is in a copy of the built site. */
+/**
+ * This function gives the rows of the flip test of the page weight gate. Each fault is in a copy of the built site.
+ * The first case and the hidden record open the pages in a browser. The other faults do not change the start of a page, so they use the list of the first case.
+ */
 function flipPages(argv: readonly string[]): FlipRow[] {
   const dist = optionOf(argv, "--dist");
   const out = optionOf(argv, "--out");
@@ -492,7 +508,9 @@ function flipPages(argv: readonly string[]): FlipRow[] {
     cpSync(dist, dir, { recursive: true });
     return dir;
   };
-  const gate = (dir: string): string[] => [process.execPath, "--no-warnings", join(here, "page-weight.ts"), "--dist", dir];
+  const live = (dir: string, ...more: readonly string[]): string[] => [process.execPath, "--no-warnings", join(here, "page-weight.ts"), "--dist", dir, ...more];
+  const read = join(out, "clean");
+  const gate = (dir: string): string[] => live(dir, "--start", join(read, "page-start.json"));
   const manifestOf = (dir: string): string => join(dir, ".vite", "manifest.json");
   type Chunks = Record<string, { file: string; imports?: string[]; dynamicImports?: string[] }>;
   const chunks = JSON.parse(readFileSync(manifestOf(dist), "utf8")) as Chunks;
@@ -503,10 +521,16 @@ function flipPages(argv: readonly string[]): FlipRow[] {
   // The demo of the home page is in its first load again, as it was before the split
   const early = copy("demo-in-the-first-load");
   writeFileSync(manifestOf(early), JSON.stringify({ ...chunks, "index.html": { ...home, imports: [...(home.imports ?? []), ...(home.dynamicImports ?? [])], dynamicImports: [] } }));
+  // The home page fetches a record of 96 KiB by itself after a second and a half, and the manifest does not name it
+  const hidden = copy("a-hidden-record");
+  writeFileSync(join(hidden, "hidden.json"), JSON.stringify(randomBytes(72 << 10).toString("base64")));
+  const homePage = join(hidden, "index.html");
+  writeFileSync(homePage, readFileSync(homePage, "utf8").replace("</body>", '<script type="module">setTimeout(() => fetch("hidden.json"), 1500);</script></body>'));
   const extra = copy("new-page");
   writeFileSync(join(extra, "new.html"), "<main>new</main>");
   return [
-    runCase("clean", 0, gate(dist), out, "gate: pass"),
+    runCase("clean", 0, live(dist, "--out", read), out, "gate: pass"),
+    runCase("a record that the page fetches at its start", 1, live(hidden), out, "The full load of index.html"),
     runCase("a page script that is 16 KiB larger", 1, gate(grown), out, "The first load of index.html"),
     runCase("the demo in the first load", 1, gate(early), out, "The first load of index.html"),
     runCase("a page with no entry", 1, gate(extra), out, "The page new.html has no entry"),

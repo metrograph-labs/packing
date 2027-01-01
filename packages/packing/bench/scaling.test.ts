@@ -1,10 +1,12 @@
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { random } from "@mark1russell7/rigor-generators";
 import { describe, expect, it } from "vitest";
 import type { PairedReport } from "./paired-time.ts";
-import { countOf, fitScaling, growthExponents, MIN_RUNGS, pairedMemoryRows, pairedTimeRows, readingOf, recordMemoryRows, recordRows, reportsOf, scalingMarkdown, scalingReport, type ScalingRow } from "./scaling.ts";
+import { ENTRIES } from "./entries.ts";
+import { parseCorpus, recordLines, runBench } from "./run.ts";
+import { countOf, fitScaling, growthExponents, keepLadder, keptText, MIN_RUNGS, missedArms, pairedMemoryRows, pairedTimeRows, parseKept, readingOf, recordMemoryRows, recordRows, reportsOf, reportsOfKept, scalingMarkdown, scalingReport, TABLES_END, TABLES_START, tablesOf, withTables, writeKept, type KeptLadder, type ScalingRow } from "./scaling.ts";
 
 const LADDER = [10, 20, 40, 80, 160, 320, 640, 1280, 2560];
 const RUNS = 400;
@@ -227,4 +229,177 @@ describe("reportsOf", () => {
       rmSync(dir, { recursive: true, force: true });
     }
   });
+});
+
+describe("missedArms", () => {
+  it("names each entry with a pair that has no measured value, with its counts and reasons", () => {
+    const lines = [
+      { strategy: "rows", input: "c/ladder.count.r1/s1", ms: 2 },
+      { strategy: "rows", input: "c/ladder.count.r2/s1", skipped: "over budget" },
+      { strategy: "push", input: "c/ladder.count.r2/s1", skipped: "unsupported mode: offline" },
+      { strategy: "push", input: "c/ladder.count.r1/s1", skipped: "over budget" },
+      { strategy: "other", input: "c/tall-row.r1.fixed.n100/s1", ms: 3 },
+    ];
+    expect(missedArms(lines.map((l) => JSON.stringify(l)).join("\n"))).toEqual([
+      { arm: "other", measured: 0, missed: 0, reasons: ["no pair on the ladder"] },
+      { arm: "push", measured: 0, missed: 2, reasons: ["over budget", "unsupported mode: offline"] },
+      { arm: "rows", measured: 1, missed: 1, reasons: ["over budget"] },
+    ]);
+  });
+});
+
+describe("the errors of a run", () => {
+  it("name each entry with an error, because such a pair has no record", () => {
+    const dir = mkdtempSync(join(tmpdir(), "scaling-errors-"));
+    try {
+      const records = join(dir, "records.jsonl");
+      writeFileSync(records, `${JSON.stringify({ strategy: "rows", input: "c/ladder.count.r1/s1", ms: 2 })}\n`);
+      const errors = ["rows", "push"].map((strategy) => ({ strategy, input: "c/ladder.count.r2/s1", message: "`x` is not a function\nat pack" }));
+      writeFileSync(join(dir, "run.json"), JSON.stringify({ errors }));
+      const [time] = reportsOf(["--run", "1", "--records", records]);
+      const reasons = ["error: 'x' is not a function"];
+      expect(time!.missed).toEqual([{ arm: "push", measured: 0, missed: 1, reasons }, { arm: "rows", measured: 1, missed: 1, reasons }]);
+      expect(time!.errorsKnown).toBe(true);
+      expect(scalingMarkdown(time!)).toContain("- `push`: `error: 'x' is not a function`");
+      expect(scalingMarkdown(time!)).toContain("- `rows`, 1 of 2 pairs: `error: 'x' is not a function`");
+      expect(scalingMarkdown(time!)).not.toContain("No `run.json`");
+      rmSync(join(dir, "run.json"));
+      expect(scalingMarkdown(reportsOf(["--run", "1", "--records", records])[0]!)).toContain("No `run.json` was beside the records");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("withTables", () => {
+  const doc = `before\n${TABLES_START}\nold\n${TABLES_END}\nafter\n`;
+
+  it("replaces only the text between the marks, and a second write changes nothing", () => {
+    const next = withTables(doc, "\n| a |\n");
+    expect(next).toBe(`before\n${TABLES_START}\n\n| a |\n\n${TABLES_END}\nafter\n`);
+    expect(withTables(next, "| a |")).toBe(next);
+  });
+
+  it.each(["no marks", TABLES_START, `${TABLES_END} ${TABLES_START}`, `${doc}${doc}`])("refuses the document %j", (text) => {
+    expect(() => withTables(text, "x")).toThrow("The document needs one mark");
+  });
+
+  it("finds the marks in the document of the benchmark", () => {
+    const bench = readFileSync(new URL("../../../docs/BENCH.md", import.meta.url), "utf8");
+    expect(withTables(bench, "| new |")).toContain(`${TABLES_START}\n\n| new |`);
+  });
+});
+
+describe("the kept values of the ladder", () => {
+  /** This function makes the records of 2 entries on the ladder, and one entry with a skipped record. */
+  function lines(heap: boolean): string {
+    const r = random("kept");
+    const records = ["b", "a"].flatMap((strategy, at) =>
+      LADDER.flatMap((n, rung) => [1, 2, 3, 4, 5].map((s) => ({ strategy, input: `c/ladder.count.r${rung}/s${s}`, ms: n * Math.exp(r.normal(0, 0.1)), msRuns: [1, 2, 3, 4, 5], commit: "abc", env: { cpu: `cpu ${at}` }, ...(heap ? { allocBytes: n ** 2 + s } : {}) }))),
+    );
+    return [...records, { strategy: "push", input: "c/ladder.count.r1/s1", skipped: "unsupported" }, { strategy: "a", input: "c/tall-row.r1.fixed.n100/s1", ms: 9, commit: "other" }].map((l) => JSON.stringify(l)).join("\n");
+  }
+
+  it("give the same reports as the records of the run, also after the file", () => {
+    const dir = mkdtempSync(join(tmpdir(), "scaling-kept-"));
+    try {
+      for (const heap of [true, false]) {
+        const file = join(dir, "records.jsonl");
+        writeFileSync(file, lines(heap));
+        const kept = parseKept(keptText(keepLadder("7", lines(heap))));
+        expect(reportsOfKept(kept)).toEqual(reportsOf(["--run", "7", "--records", file]));
+        expect([kept.commits, kept.repeats, kept.cpus]).toEqual([["abc"], [5], { a: ["cpu 1"], b: ["cpu 0"] }]);
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("give the table of the memory, or the line that the run has no memory", () => {
+    const both = tablesOf(keepLadder("7", lines(true)));
+    expect(both).toContain("#### Time in ms, in order, run 7");
+    expect(both).toContain("#### Bytes that one pass allocates, run 7");
+    expect(both).toContain("- `push`: `unsupported`");
+    expect(both).not.toContain("no `allocBytes`");
+    const time = tablesOf(keepLadder("7", lines(false)));
+    expect(time).toContain("The run has no `allocBytes`");
+    expect(time).not.toContain("Bytes that one pass allocates");
+    expect(time).toContain("The CPU models of the 2 entries: 2. Compare the exponents");
+    expect(time).not.toContain("more than one CPU model");
+  });
+
+  it("name an entry with records of two CPU models", () => {
+    const kept = keepLadder("7", `${lines(false)}\n${JSON.stringify({ strategy: "a", input: "c/ladder.count.r1/s1", ms: 9, env: { cpu: "cpu 5" } })}`);
+    expect(tablesOf(kept)).toContain("so their exponents are not reliable: `a`.");
+  });
+
+  it("stay when a run without the memory, or without an entry, comes after a full run", () => {
+    const dir = mkdtempSync(join(tmpdir(), "scaling-kept-"));
+    try {
+      const file = join(dir, "kept.json");
+      writeKept(file, keepLadder("1", lines(false)));
+      writeKept(file, keepLadder("2", lines(true)));
+      expect(() => writeKept(file, keepLadder("3", lines(false)))).toThrow("The run 3 has no memory");
+      const some = lines(true).split("\n").filter((l) => !l.includes('"strategy":"b"')).join("\n");
+      expect(() => writeKept(file, keepLadder("4", some))).toThrow("The run 4 does not have these entries of the kept run: b.");
+      expect(parseKept(readFileSync(file, "utf8")).run).toBe("2");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("refuse a run without the ladder, and a file of another schema", () => {
+    expect(() => keepLadder("7", JSON.stringify({ strategy: "a", input: "c/tall-row.r1.fixed.n100/s1", ms: 9 }))).toThrow("no time on the ladder");
+    expect(() => parseKept("{}")).toThrow("The kept file has the schema undefined");
+  });
+
+  describe("in the repository", () => {
+    const kept: KeptLadder = parseKept(readFileSync(new URL("fixtures/ladder-count.json", import.meta.url), "utf8"));
+
+    it("have 9 rungs with 5 seeds for each entry, or name the pairs that are not there", () => {
+      const missed = new Map(kept.missed.map((m) => [m.arm, m.missed]));
+      for (const [id, rungs] of Object.entries(kept.ms)) {
+        expect(LADDER, id).toEqual(expect.arrayContaining(Object.keys(rungs).map(Number)));
+        const count = Object.values(rungs).reduce((sum, values) => sum + values.length, 0);
+        expect(count + (missed.get(id) ?? 0), id).toBe(LADDER.length * 5);
+      }
+    });
+
+    // The bug: a person edits a number of the table, or a new run changes the kept file and not the document
+    it("give the tables of docs/BENCH.md", () => {
+      const doc = readFileSync(new URL("../../../docs/BENCH.md", import.meta.url), "utf8");
+      expect(withTables(doc, tablesOf(kept))).toBe(doc);
+    }, 60_000);
+  });
+});
+
+describe("a run on the ladder with the memory", () => {
+  it("gives each entry a row in the time table and in the memory table, or its reason", () => {
+    const corpus = parseCorpus(readFileSync(new URL("corpora/pack-worst-v1.json", import.meta.url), "utf8"), "pack-worst-v1");
+    // The rungs with 10 to 160 boxes and one seed keep the test short. A run of the CI has 9 rungs with 5 seeds
+    const specs = corpus.specs.filter((x) => x.params?.["axis"] === "count" && Number(x.params?.["rung"]) < MIN_RUNGS).map((x) => ({ ...x, seeds: x.seeds.slice(0, 1) }));
+    const strategies = ["rows", "maxrects-bl", "skyline", "shelf", "push", "exact-strip"];
+    expect(ENTRIES.map((e) => e.id)).toEqual(expect.arrayContaining(strategies));
+    const env = { node: process.version, os: "test", arch: process.arch, runner: "local", cpu: "test", cpus: 1 };
+    const { records } = runBench({ corpus: { schema: corpus.schema, corpus: corpus.corpus, specs }, prediction: "p-test", strategies, repeats: 1, warmup: 0, heap: true, env });
+    const dir = mkdtempSync(join(tmpdir(), "scaling-run-"));
+    try {
+      const file = join(dir, "records.jsonl");
+      writeFileSync(file, recordLines(records));
+      const [time, memory] = reportsOf(["--run", "1", "--records", file]);
+      const measured = [...new Set(records.filter((r) => r.skipped === undefined).map((r) => r.strategy))].toSorted();
+      expect(measured).toEqual(expect.arrayContaining(["maxrects-bl", "rows", "shelf", "skyline"]));
+      expect(time!.fits.map((f) => f.arm)).toEqual(measured);
+      expect(memory!.fits.map((f) => f.arm)).toEqual(measured);
+      expect([...measured, ...time!.missed!.filter((a) => a.measured === 0).map((a) => a.arm)].toSorted()).toEqual(strategies.toSorted());
+      for (const fit of memory!.fits.filter((f) => f.rungs === MIN_RUNGS)) {
+        expect(fit.exponent!.low, fit.arm).toBeLessThanOrEqual(fit.exponent!.estimate);
+        expect(fit.exponent!.high, fit.arm).toBeGreaterThanOrEqual(fit.exponent!.estimate);
+      }
+      const text = scalingMarkdown(time!);
+      for (const id of strategies) expect(text).toContain(`\`${id}\``);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }, 120_000);
 });

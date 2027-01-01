@@ -21,12 +21,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: mark1russell7/template/.github/actions/setup-pnpm@07b6c23e2b9df1b144b41e230bf37f70a1f86c2c # main
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: mark1russell7/template/.github/actions/setup-pnpm@ca945514a1cbabebc74d5382ae0dcc376ce54aee # main
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26
           cache: pnpm
-      - uses: mark1russell7/template/.github/actions/pnpm-install@e925b4eafad204447aa33c6073a737e81e16be57 # main
+      - uses: mark1russell7/template/.github/actions/pnpm-install@ca945514a1cbabebc74d5382ae0dcc376ce54aee # main
       - name: Compare the read with the table
         working-directory: packages/packing
         env:
@@ -40,6 +40,19 @@ jobs:
         env:
           OUT: ${{ runner.temp }}/output-rows/fingerprints
         run: node --no-warnings bench/fingerprints.ts --check --out "$OUT"
+      # The distinct variants of the operators (docs/BENCH.md "The distinct variants"). kpi.json reads the count of this file.
+      - name: Compare the distinct variants with the file
+        if: ${{ !cancelled() }}
+        working-directory: packages/packing
+        # This shell has pipefail, so a red check fails the step
+        shell: bash
+        run: node --no-warnings bench/variants.ts --check | tee -a "$GITHUB_STEP_SUMMARY"
+      # The response of each operator to its params (docs/BENCH.md "The measured response of each strategy"). The strategy cards show this file.
+      - name: Compare the responses to the params with the file
+        if: ${{ !cancelled() }}
+        working-directory: packages/packing
+        shell: bash
+        run: node --no-warnings bench/param-response.ts --check | tee -a "$GITHUB_STEP_SUMMARY"
       # A clean read of a strategy with whole rows, then the same read with half a position and with half a size. Each fault fails the check.
       - name: Flip test of the check
         working-directory: packages/packing
@@ -63,12 +76,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: mark1russell7/template/.github/actions/setup-pnpm@07b6c23e2b9df1b144b41e230bf37f70a1f86c2c # main
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: mark1russell7/template/.github/actions/setup-pnpm@ca945514a1cbabebc74d5382ae0dcc376ce54aee # main
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26
           cache: pnpm
-      - uses: mark1russell7/template/.github/actions/pnpm-install@e925b4eafad204447aa33c6073a737e81e16be57 # main
+      - uses: mark1russell7/template/.github/actions/pnpm-install@ca945514a1cbabebc74d5382ae0dcc376ce54aee # main
       - name: Compare the read with the table
         working-directory: packages/packing
         env:

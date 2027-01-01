@@ -4,7 +4,7 @@
 import type { SolvedRule } from "./atlas-model.ts";
 import type { LawCoverCount } from "./corpus-cover-model.ts";
 import { DataFileError, faultsOf, readShape, type DataFault, type Shape } from "./data-shape.ts";
-import { LAW_COVER_SHAPE, SNAPSHOT_SHAPES, SOLVED_RULE_SHAPE, STRATEGY_FILE_SHAPE, VARIANTS_SHAPE } from "./data-shapes.ts";
+import { LAW_COVER_SHAPE, PARAM_RESPONSE_SHAPE, SNAPSHOT_SHAPES, SOLVED_RULE_SHAPE, STRATEGY_FILE_SHAPE, VARIANTS_SHAPE } from "./data-shapes.ts";
 import { marginFaults } from "./gap-definition.ts";
 
 /** The schema of each snapshot file */
@@ -427,6 +427,8 @@ export interface CoveragePoint {
   strategies?: string[];
   /** The method of the run. A point of a run before this field has no method. */
   method?: string;
+  /** The hash of the family set of the run: the families of the sampler and the corpora of the prior. A point of a run before this field has no hash. */
+  families?: string;
   /** The start of the run: the weekly schedule, a dispatch by hand, or a push. A point of a run before this field has no start. */
   trigger?: "schedule" | "dispatch" | "push";
   /** The shares of this point over each earlier list that it contains, with one method. */
@@ -719,6 +721,45 @@ export interface VariantCounts {
 /** This function reads the text of `data/distinct-variants.json`. It throws a `DataFileError` for a file with a fault. */
 export const parseVariants = (text: string): VariantCounts => readShape(text, VARIANTS_SHAPE);
 
+/** One operator of `data/param-response.json`, with its mean loss at each level of each param */
+export interface OperatorParams {
+  readonly id: string;
+  readonly stage: string;
+  readonly inputs: number;
+  /** The configs with an output on each input */
+  readonly configs: number;
+  /** The configs with no output on one input or more */
+  readonly leftOut: number;
+  /** The configs of the full grid of the levels */
+  readonly grid: number;
+  /** The loss of the defaults, and the ends of the range over the configs */
+  readonly base: number;
+  readonly low: number;
+  readonly high: number;
+  readonly params: readonly {
+    readonly name: string;
+    readonly default: string | number | boolean;
+    readonly levels: readonly { readonly value: string | number | boolean | null; readonly configs: number; readonly loss: number }[];
+    readonly index: number;
+  }[];
+  /** The interaction of the pairs of params. The index is the share of the variance that no param of the pair explains alone. */
+  readonly pairs: {
+    readonly read: number;
+    readonly leftOut: number;
+    readonly rows: readonly { readonly a: string; readonly b: string; readonly index: number; readonly range: number }[];
+  };
+}
+
+/** The content of `data/param-response.json`, from `packages/packing/bench/param-response.ts` */
+export interface ParamResponseDoc {
+  readonly schema: "packing-param-response/2";
+  readonly design: { readonly corpus: string; readonly maxItems: number; readonly inputs: number; readonly levels: number; readonly maxConfigs: number; readonly seed: number };
+  readonly operators: readonly OperatorParams[];
+}
+
+/** This function reads the text of `data/param-response.json`. It throws a `DataFileError` for a file with a fault. */
+export const parseParamResponse = (text: string): ParamResponseDoc => readShape(text, PARAM_RESPONSE_SHAPE);
+
 /** This function reads the text of `data/solved-rule.json`. It throws a `DataFileError` for a file with a fault. */
 export const parseSolvedRule = (text: string): SolvedRule => readShape(text, SOLVED_RULE_SHAPE);
 
@@ -973,24 +1014,20 @@ export function newsByDate(releases: readonly Release[], news: readonly NewsEntr
   return [...groups].sort(([a], [b]) => b.localeCompare(a));
 }
 
-/** The names of the corpora of the strategy snapshots, for the site */
-export const CORPUS_LABELS: Record<string, { label: string; note: string }> = {
-  "pack-screen-v1": { label: "Screen", note: "Fixed containers of 6 shapes, 4 boards of a user interface and the edge cases. Each board has 5 seeds." },
-  "pack-free-v1": { label: "Free size", note: "Free-size containers of 6 shapes, with a target aspect or a free area. Each board has 5 seeds." },
-  "pack-select-v1": { label: "Test 1", note: "The boards of the two other corpora, with the fresh seeds 21 to 25. No fit used these seeds." },
-  "pack-select-v2": { label: "Test 2", note: "The boards of the two other corpora, with the fresh seeds 31 to 35. No fit used these seeds." },
-  "pack-known-v1": { label: "Known best", note: "Perfect cuts, guillotine and free, and consecutive squares. Each input has a known best value. Each board has 12 seeds." },
-  "pack-classes-free-v1": {
-    label: "Free classes",
-    note: "The 10 classes of Berkey and Wang and of Martello and Vigo, with a target aspect or a free area, and strips of 8 and 16 items.",
-  },
-};
-
 /**
  * The corpora of the strategy snapshots, in the order of the rows of a verdict strip. Each corpus has the file
  * `data/strategies-<corpus>.json`. The free classes come last, because only a few entries take only free sizes (k158).
  */
 export const STRATEGY_CORPORA = ["pack-select-v2", "pack-select-v1", "pack-screen-v1", "pack-free-v1", "pack-classes-free-v1"] as const;
+
+/** The name of a gap snapshot in `data/`: `gaps-<corpus>.json` */
+const GAP_FILE = /^gaps-(.+)\.json$/;
+
+/** This function gives the corpus of a gap snapshot from the name of its file, or undefined for another file. */
+export const gapCorpusOf = (file: string): string | undefined => GAP_FILE.exec(file)?.[1];
+
+/** This function gives the gap snapshots of a folder, in the order of their names. So a new file needs no change of the code. */
+export const gapFilesOf = (names: readonly string[]): string[] => names.filter((name) => gapCorpusOf(name) !== undefined).sort();
 
 /** The names and the notes of the gap measures */
 export const GAP_LABELS: Record<GapSnapshot["measure"], { label: string; note: string }> = {
@@ -1002,19 +1039,6 @@ export const GAP_LABELS: Record<GapSnapshot["measure"], { label: string; note: s
     label: "Gap to the known best",
     note: "The distance of each result from the known best value of its input. 0 is the best value. Less is better.",
   },
-};
-
-/** The names and the notes of the measures of the strategy snapshots */
-export const MEASURE_LABELS: Record<string, { label: string; note: string; share: boolean }> = {
-  "pack.fill": { label: "Fill", note: "The share of the hull that the boxes cover. More is better.", share: true },
-  "pack.order.inversions": { label: "Order", note: "The share of box pairs out of their rank order. Less is better.", share: true },
-  "pack.aspectError": { label: "Aspect", note: "The distance of the hull aspect from the target aspect, on a log scale. Less is better.", share: false },
-  "pack.overflow.excessArea": { label: "Overflow", note: "The share of box area outside the container that a better packer can place. Less is better.", share: true },
-  "pack.raggedness": { label: "Ragged edge", note: "The longest row less the shortest row, as a share of the hull width. Less is better.", share: true },
-  "pack.overflow": { label: "Not placed", note: "The count of boxes that the packer did not place. Less is better.", share: false },
-  "pack.balance.side.right": { label: "Right strip", note: "The empty share of the strip at the right side of the container. Less is better.", share: true },
-  "pack.balance.sideRange": { label: "Side skew", note: "The largest empty share of a side strip less the smallest. Less is better.", share: true },
-  "pack.balance.gapCv": { label: "Gap spread", note: "The spread of the gaps between near boxes, over their mean gap. Less is better.", share: false },
 };
 
 /** The partner of the fill claim of a corpus (roadmap item k154). */
@@ -1046,13 +1070,6 @@ export const FILL_CLAIMS: Record<string, FillClaim> = {
 /** This function gives the fill claim of a corpus. A corpus with no entry in `FILL_CLAIMS` has no partner. */
 export const fillClaimOf = (corpus: string): FillClaim =>
   FILL_CLAIMS[corpus] ?? { partner: null, note: "No partner of the fill is chosen for this corpus. Thus this page claims no fill win here." };
-
-/** The names and the notes of the measures of the compare page: the measures of the results page, and the side skew (k123) */
-export const COMPARE_LABELS: Record<string, { label: string; note: string; share: boolean }> = {
-  ...MEASURE_LABELS,
-  "pack.balance.sideRange": { label: "Side skew", note: "The emptiest side strip less the fullest side strip. A pack in one corner has a high skew. Less is better.", share: true },
-  "pack.balance.gapCv": { label: "Gap spread", note: "The spread of the gap of each box to its nearest box, divided by the mean gap. Less is better: the gaps are even.", share: false },
-};
 
 /** The names and the notes of the measures of the coverage snapshot */
 export const COVERAGE_LABELS: Record<string, { label: string; note: string }> = {

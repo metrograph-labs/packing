@@ -6,8 +6,9 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { parseArgs } from "node:util";
+import { random } from "@mark1russell7/rigor-generators";
 import { mean } from "@mark1russell7/rigor-statistics";
-import { checkHard, mulberry32, packWith, sleatorStrip, type Item, type PackInput, type PackOutput } from "../src/index.ts";
+import { checkHard, packWith, sleatorStrip, type Item, type PackInput, type PackOutput } from "../src/index.ts";
 import { ENTRIES } from "./entries.ts";
 
 /** The width of each strip. */
@@ -39,10 +40,10 @@ export interface SleatorCase {
 /** This function gives a made-up strip of one width class. */
 export function sleatorCase(name: string, count: number, seed: number): PackInput {
   const shape = CLASSES.find((c) => c.name === name)!;
-  const random = mulberry32(seed);
+  const r = random(seed);
   const items: Item[] = [];
   for (let i = 0; i < count; i++) {
-    items.push({ id: `i${i}`, w: shape.least + Math.floor(random() * (shape.most - shape.least + 1)), h: 1 + Math.floor(random() * TALLEST) });
+    items.push({ id: `i${i}`, w: r.int(shape.least, shape.most), h: r.int(1, TALLEST) });
   }
   return { container: { fixed: "width", w: WIDTH }, items };
 }

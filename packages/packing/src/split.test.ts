@@ -7,7 +7,7 @@ import { rectGrid } from "./generators.ts";
 import type { ObstacleLayout } from "./layout-input.ts";
 import { strategy } from "./registry.ts";
 import { spaceOf, spaceParts, type SpaceRect } from "./space.ts";
-import { obstacleCuts, oneRegion, packParts, SPLITS, type Part } from "./split.ts";
+import { gridCells, maximalRects, obstacleCuts, oneRegion, packParts, slabs, SPLITS, type Part } from "./split.ts";
 import { cellOf, createContext, UnsupportedCell } from "./strategy.ts";
 
 // The split of the free space as a stage (roadmap item k41).
@@ -73,14 +73,14 @@ describe("the split one-region", () => {
   });
 });
 
-describe("the split obstacle-cuts", () => {
+describe.each([obstacleCuts, maximalRects, slabs, gridCells])("the split $id", (split) => {
   it("gives parts that do not overlap, in the free space, with the free area of the frame when the gap is 0", () => {
     let read = 0;
     for (const { name, input } of inputs(["fixed"]).flatMap((x) => [x, { name: `${x.name}/gap4`, input: { ...x.input, gap: 4 } }])) {
       const frame = buildFrame(input);
       const space = spaceOf(input, frame);
       const holes = spaceParts(space)!.holes;
-      const parts = obstacleCuts.split(input).map((p) => frameRect(input, p));
+      const parts = split.split(input).map((p) => frameRect(input, p));
       for (const r of parts) expect(space.fits(r), `${name}: a part out of the free space`).toBe(true);
       for (let i = 0; i < parts.length; i++) for (let j = i + 1; j < parts.length; j++) {
         const a = parts[i]!;
@@ -103,7 +103,7 @@ describe("the split obstacle-cuts", () => {
     for (const { name, input } of inputs().flatMap((x) => [x, { name: `${x.name}/gap4`, input: { ...x.input, gap: 4 } }])) {
       for (const id of PLACES) {
         const s = strategy(id);
-        const output = packParts(input, obstacleCuts, s, s.defaults, createContext(7));
+        const output = packParts(input, split, s, s.defaults, createContext(7));
         const breaks = Object.entries(checkHard(input, output, DEFAULT_TOLERANCE)).filter(([, n]) => n > 0);
         expect(breaks, `${id} on ${name}`).toEqual([]);
         expect(output.placements.length + output.overflow.length, `${id} on ${name}`).toBe(input.items.length);
@@ -111,6 +111,42 @@ describe("the split obstacle-cuts", () => {
     }
   });
 
+  it("gives one part for an input with no obstacle, and a last band of a free height", () => {
+    const items = [{ id: "a", w: 10, h: 10 }];
+    expect(split.split({ container: { w: 100, h: 60, fixed: "size" }, items }).map((p) => [p.x, p.y, p.w, p.h])).toEqual([[0, 0, 100, 60]]);
+    const input: PackInput = { container: { w: 100, fixed: "width" }, items, obstacles: [{ id: "o", region: { kind: "rect", x: 40, y: 20, w: 20, h: 30 } }] };
+    const free = split.split(input).filter((p) => p.h === Infinity);
+    expect(free.map((p) => [p.x, p.y, p.w])).toEqual([[0, 50, 100]]);
+  });
+});
+
+// One obstacle in the middle of a strip gives each split its own parts.
+describe("the parts around one obstacle", () => {
+  const input: PackInput = {
+    container: { w: 100, h: 100, fixed: "size" },
+    items: [{ id: "a", w: 10, h: 10 }],
+    obstacles: [{ id: "o", region: { kind: "rect", x: 40, y: 20, w: 20, h: 30 } }],
+  };
+  const boxes = (parts: readonly Part[]): number[][] => parts.map((p) => [p.x, p.y, p.w, p.h]);
+
+  it("gives the largest empty rectangle first, then the largest of the space that is left", () => {
+    expect(boxes(maximalRects.split(input))).toEqual([[0, 0, 100, 20], [0, 20, 40, 30], [60, 20, 40, 30], [0, 50, 100, 50]]);
+    const wall: PackInput = { ...input, obstacles: [{ id: "o", region: { kind: "rect", x: 70, y: 0, w: 5, h: 60 } }] };
+    expect(boxes(maximalRects.split(wall))).toEqual([[0, 0, 70, 100], [75, 0, 25, 100], [70, 60, 5, 40]]);
+  });
+
+  it("gives one slab for each side of the obstacle, and two parts between the sides", () => {
+    expect(boxes(slabs.split(input))).toEqual([[0, 0, 40, 100], [40, 0, 20, 20], [60, 0, 40, 100], [40, 50, 20, 50]]);
+  });
+
+  it("gives the 8 free cells of the grid", () => {
+    expect(boxes(gridCells.split(input))).toEqual([
+      [0, 0, 40, 20], [40, 0, 20, 20], [60, 0, 40, 20], [0, 20, 40, 30], [60, 20, 40, 30], [0, 50, 40, 50], [40, 50, 20, 50], [60, 50, 40, 50],
+    ]);
+  });
+});
+
+describe("the split obstacle-cuts and the stage", () => {
   it("gives the parts of a band in reading order, and a free height to the last band", () => {
     const input: PackInput = {
       container: { w: 100, fixed: "width" },
@@ -152,7 +188,7 @@ describe("the split obstacle-cuts", () => {
   });
 
   it("lists each split by its id", () => {
-    expect(Object.keys(SPLITS)).toEqual(["one-region", "obstacle-cuts"]);
+    expect(Object.keys(SPLITS)).toEqual(["one-region", "obstacle-cuts", "maximal-rects", "slabs", "cells"]);
     for (const [id, split] of Object.entries(SPLITS)) expect(split.id).toBe(id);
   });
 });

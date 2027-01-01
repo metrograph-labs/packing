@@ -22,7 +22,8 @@ import {
   withDimension,
   writeDimensions,
 } from "./corpus-input.ts";
-import { inputOf, makeItems, offeredStrategies, runPacking, sceneOf } from "./model.ts";
+import { inputOf, makeItems, offeredStrategies, sceneOf } from "./model.ts";
+import { runPacking } from "./fixtures/full-engine.ts";
 
 // Roadmap item k73: the pages take their generated inputs and their sliders from the shared family registry.
 

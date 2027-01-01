@@ -8,7 +8,7 @@
 
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { generator, type CorpusCell, type GeneratorParams } from "@mark1russell7/packing";
+import { cellOfSpec as cellOf, type CorpusCell, type GeneratorParams } from "@mark1russell7/packing";
 
 /** The schema of the output of `corpusCover`. */
 export const CORPUS_COVER_SCHEMA = "packing-corpus-cover/1";
@@ -49,6 +49,7 @@ export interface CoverSpec {
   readonly generator: string;
   readonly version: number;
   readonly params?: GeneratorParams;
+  readonly mode?: "offline" | "online";
   readonly seeds: readonly number[];
 }
 
@@ -192,11 +193,8 @@ export function coverJson(cover: CorpusCover): string {
   return `${JSON.stringify(head).slice(0, -1)},"views":[\n${lines.join(",\n")}\n]}\n`;
 }
 
-/** This function gives the cell of a spec from its generator. */
-export const cellOfSpec = (spec: CoverSpec): Readonly<Record<string, unknown>> => {
-  const made = generator(spec.generator, spec.version);
-  return { ...made.cell(made.withDefaults(spec.params)) };
-};
+/** This function gives the cell of a spec from its generator and its mode. */
+export const cellOfSpec = (spec: CoverSpec): Readonly<Record<string, unknown>> => ({ ...cellOf(spec) });
 
 /** This function reads the manifests of a directory. */
 export function readManifests(dir: URL): CoverManifest[] {

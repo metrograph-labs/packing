@@ -1,21 +1,18 @@
-// The results page: each strategy against `rows`, the distance to the best (k51, k45), the solved regions and the coverage.
+// The results page: each strategy against `rows`, the distance to the best (k51, k45) and the coverage.
+// The solved regions of the gap snapshots are on the explorer page (`atlas.ts`).
 // The page `results/studies/` has the paired speed test of k67 and the select table (`results-studies.ts`).
 // The page reads only the snapshot files of `packages/site/data/`.
 
-import { atlasFilter, atlasTable, atlasTiles, branchRunLines, regionsOf, ruleLine, type RegionState } from "./atlas-model.ts";
 import { oldGapNote } from "./gap-definition.ts";
 import strategiesHtml from "../content/results-strategies.md?html";
 import gapsHtml from "../content/results-gaps.md?html";
-import gapsKnownJson from "../data/gaps-pack-known-v1.json?raw";
-import gapsSelectJson from "../data/gaps-pack-select-v2.json?raw";
-import atlasHtml from "../content/results-atlas.md?html";
-import solvedRuleJson from "../data/solved-rule.json?raw";
 import coverageHtml from "../content/results-coverage.md?html";
 import coverageJson from "../data/coverage.json?raw";
 import measuredJson from "../data/measured-entries.json?raw";
 import { mountChrome } from "./chrome.ts";
 import { whenNear } from "./deferred.ts";
-import { CORPUS_LABELS, COVERAGE_LABELS, fillClaimOf, GAP_LABELS, MEASURE_LABELS, parseSnapshot, parseSolvedRule, type MeasureVerdict, type Origin, type StrategySnapshot, type StrategySummary } from "./data.ts";
+import { COVERAGE_LABELS, fillClaimOf, GAP_LABELS, parseSnapshot, type MeasureVerdict, type Origin, type StrategySnapshot, type StrategySummary } from "./data.ts";
+import { CORPUS_LABELS, MEASURE_LABELS } from "./labels.ts";
 import { strategySnapshots } from "./strategy-snapshots.ts";
 import { diffText, esc, inline, LABEL_LOOK, msText, originHtml } from "./format.ts";
 import {
@@ -71,7 +68,9 @@ const $ = <T extends HTMLElement>(id: string): T => {
 };
 
 const snapshots = strategySnapshots;
-const gapSnaps = [gapsKnownJson, gapsSelectJson].map((t) => parseSnapshot(t, "gaps"));
+// The build lists the gap snapshots of the folder, in the order of their names. So a new file needs no change here.
+const gapTexts = import.meta.glob<string>("../data/gaps-*.json", { query: "?raw", import: "default", eager: true });
+const gapSnaps = Object.values(gapTexts).map((t) => parseSnapshot(t, "gaps"));
 const cover = parseSnapshot(coverageJson, "coverage");
 const measuredEntries = parseSnapshot(measuredJson, "measured");
 
@@ -320,32 +319,6 @@ function mountGaps(): void {
   drawGaps();
 }
 
-// ---- The solved regions of k109 ----
-
-function mountAtlas(): void {
-  const rule = parseSolvedRule(solvedRuleJson);
-  const regions = gapSnaps.flatMap((snap) => regionsOf(snap, rule));
-  let current: RegionState | "all" = "all";
-  const draw = (): void => {
-    $("atlas-filter").innerHTML = atlasFilter(regions, current);
-    $("atlas-table").innerHTML = atlasTable(regions, rule, current);
-  };
-  $("atlas-text").innerHTML = atlasHtml;
-  $("atlas-rule").innerHTML = ruleLine(rule);
-  const records = branchRunLines(gapSnaps);
-  $("atlas-records").innerHTML = records.join(" ");
-  $("atlas-records").hidden = records.length === 0;
-  $("atlas-tiles").innerHTML = atlasTiles(regions, rule);
-  $("atlas-origin").innerHTML = originHtml(gapSnaps.flatMap((snap) => snap.origin));
-  $("atlas-filter").addEventListener("click", (e) => {
-    const b = (e.target as HTMLElement).closest<HTMLButtonElement>("button[data-state]");
-    if (b === null) return;
-    current = b.dataset["state"] as RegionState | "all";
-    draw();
-  });
-  draw();
-}
-
 // ---- The space coverage of k105 ----
 
 let coverCurrent = 0;
@@ -406,7 +379,7 @@ function trendSvg(): string {
   const H = 220;
   const P = 34;
   const ids = cover.latest.measures.map((m) => m.id);
-  const chart = trendChart(cover.trend, ids, W, H, P);
+  const chart = trendChart(cover.trend, ids, W, H, P, cover.latest.corpus);
   const grid = [0, 0.25, 0.5, 0.75, 1]
     .map((s) => {
       const y = H - P - s * (H - 2 * P);
@@ -419,9 +392,9 @@ function trendSvg(): string {
       const cls = `s${i + 1}`;
       const path = s.lines
         .filter((line) => line.points.length > 1)
-        .map((line) => `<polyline class="line ${cls}${line.current ? "" : " past"}" points="${line.points.map((p) => `${p.x},${p.y}`).join(" ")}"/>`)
+        .map((line) => `<polyline class="line ${cls}${line.current ? "" : " past"}${line.other ? " other" : ""}" points="${line.points.map((p) => `${p.x},${p.y}`).join(" ")}"/>`)
         .join("");
-      const dots = s.points.map((p) => `<circle class="dot ${cls}${p.current ? "" : " past"}" cx="${p.x}" cy="${p.y}" r="5"><title>${esc(`${coverLabel(s.id)}, ${p.date}: ${percentText(p.share)} of the cells`)}</title></circle>`).join("");
+      const dots = s.points.map((p) => `<circle class="dot ${cls}${p.current ? "" : " past"}" cx="${p.x}" cy="${p.y}" r="5"><title>${esc(`${coverLabel(s.id)}, ${p.corpus}, ${p.date}: ${percentText(p.share)} of the cells`)}</title></circle>`).join("");
       return path + dots;
     })
     .join("");
@@ -481,7 +454,8 @@ function mountCoverage(): void {
   $("coverage-trend").innerHTML = trendSvg();
   $("coverage-segments").innerHTML = trendNote(cover.trend);
   $("coverage-entries").innerHTML = entriesNote(l.entries) + measuredNote(measuredEntries);
-  const last = cover.trend.at(-1)!;
+  // The legend gives the numbers of the headline corpus. A later point of another corpus does not change them.
+  const last = cover.trend.filter((p) => p.corpus === l.corpus).at(-1) ?? cover.trend.at(-1)!;
   $("coverage-legend").innerHTML = l.measures
     .map((m, i) => {
       const alt = last.sharesByInput?.[m.id];
@@ -498,7 +472,6 @@ function mountCoverage(): void {
 
 mountStrategies();
 mountGaps();
-mountAtlas();
 mountCoverage();
 // This section is the last one of the page, so its code and its two data files load when it comes near the view
 whenNear($("corpus-cover"), () => import("./results-corpus-cover.ts"));

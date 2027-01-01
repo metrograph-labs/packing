@@ -63,6 +63,7 @@ pack(rects, outer, { strategy: "maxrects", rule: "cp" });
 - `rule: "cp"`: the place that touches the most length of edges. Its move is `move.cp`.
 - The move of each rule other than `bl` counts a box when the rule chooses a place that `bl` does not choose.
 - A shape that is not a rectangle gets bands. The option `bandHeight` sets their largest height. The default is the height divided by `MAXRECTS_BANDS`.
+- An item with an `orbit` keeps a ring that is mostly clear. The ring is a soft cost and not a gap. `orbitCost` sets the cost (default 2, and 0 ignores the orbits).
 
 Since 0.2.6, `packPortfolio` packs an input with each member and keeps the best output. It is opt-in, and no default uses it.
 
@@ -114,6 +115,8 @@ Both functions also work alone, in an outer rectangle with a width that you set.
 A `locked` rectangle keeps its position. `packSkyline` and `packShelf` put the other rectangles around it. `packRows` only keeps its position.
 
 The sort orders are `height-desc` (the default), `height-asc`, `width-desc`, `area-desc`, `perimeter-desc`, `long-side-desc`, `short-side-desc`, `side-diff-desc`, `ratio-desc`, `diagonal-desc`, `height-width-desc`, `long-short-desc`, `short-long-desc` and `input`. The three orders with two keys use the second key for equal first keys. The bin order `area-bins` puts the items into bins by their area, each bin with areas of 4 to 1. `SORT_ORDERS` lists them. `compareRects` gives the comparator of one, and `sortKey` gives the key of a box.
+
+A sort order with a key can have a rule after a colon. `area-desc:reverse` puts the smallest area first. `height-desc:tie-area` puts the larger area first for equal heights, and `height-desc:reverse-tie-area` does both. `ORDER_RULES` lists the rules. Equal keys keep the order of your array. For a tie-break by the id, sort your items by the id before the call.
 
 The order `input` keeps the order of your array. Use it for a ranked list. `packRows` then fills no gaps, so the rows read in your order: left to right, and top to bottom. `packSkyline` places the rectangles in your order, but a later rectangle can go higher than an earlier one. For a ranked list with `locked` rectangles, use `packShelf`.
 
@@ -233,6 +236,8 @@ const output = maxrects.pack(input, { ...maxrects.defaults, rule: "bl" }, create
 - Each subpath exports the strategy, its options type, its packer function, `Rect` and `createContext`.
 - The subpath `default` exports `packDefault` and `DEFAULT_STRATEGY`. It gets only `select`, `rows` and `maxrects`.
 - The root import has the same names as before. Its npm build has one file for each module. Thus a bundler drops each strategy that you do not import.
+- That unbundled build of version 0.22.0 has 169 JavaScript files with 1,501,990 bytes. Each file compressed with gzip, the sum is 470,539 bytes.
+- An app gets only a part of these bytes. The import of `maxrects` from the root adds 14,249 bytes after minification and gzip.
 - The composite strategies and `packWith` find their members by id. Thus they get all strategies of the registry.
 
 ## The strategy space
@@ -245,7 +250,8 @@ import { packConfig, packSpace } from "@mark1russell7/packing";
 const output = packConfig(input, packSpace.named!["maxrects-cp"]!, 0);
 ```
 
-- The space has 5 stages: `order`, `size-search`, `placement`, `local-search` and `combine`. Each option gives its params with their ranges.
+- The space has 8 stages: `order`, `order-rule`, `size-search`, `placement`, `local-search`, `combine`, `refine` and `compact`. Each option gives its params with their ranges.
+- The stage `local-search` searches the item order of `shelf-breaks`, `shelf-online`, `masonry` and `treemap`. The stage `combine` has the same searches for the other placements.
 - The stage `combine` has the meta options `portfolio`, `cell-portfolio`, `select`, `aspect-fit` and `restarts`. Each meta config has members.
 - `named` has each id of the registry and each entry of the benchmark. The output of a named config is equal to the output of its strategy.
 - The named config `pack` is the choice of `pack` without a strategy: `select` with the param `table` at `pack`, the table `PACK_DEFAULT_TABLE`.

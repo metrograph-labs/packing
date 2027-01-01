@@ -8,7 +8,9 @@ import { packWith } from "./registry.ts";
 
 /** A step of an anchor: the change of `x` and of `y`, in units of the container. */
 export interface AnchorStep {
+  /** The move along the x axis. */
   readonly dx: number;
+  /** The move along the y axis. */
   readonly dy: number;
 }
 
@@ -30,16 +32,23 @@ export interface AnchorStabilityOptions {
 
 /** The measures of `anchorStability`, by id. The values are not rounded. The value 1 of `pack.anchor.settled` is true. */
 export interface AnchorMeasures {
+  /** The mean distance of the other items, in diagonals of the container. */
   "pack.anchor.mean": number;
+  /** The largest distance of an other item, in diagonals of the container. */
   "pack.anchor.max": number;
+  /** The share of the other items that moved. */
   "pack.anchor.moved": number;
+  /** The largest gain over the steps, in step lengths. */
   "pack.anchor.gain": number;
+  /** The value 1 when the gain of each step is at most the limit, or 0. */
   "pack.anchor.settled": number;
 }
 
 /** The result of `anchorStability`: the measures, and the gain of each step of the loop in its order. */
 export interface AnchorStability {
+  /** The anchor measures, by their ids. */
   measures: AnchorMeasures;
+  /** The gain of each step of the loop, in its order. */
   gains: number[];
 }
 

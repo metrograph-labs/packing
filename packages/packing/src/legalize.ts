@@ -1,7 +1,7 @@
 // The legalization of a layout of rows after a change (roadmap item k82, first slice). `docs/PACKER.md`, "The legalization
 // of rows", tells the rule. The steps come from the slides of Abacus (Spindler 2008), for boxes with many heights.
 
-import { RECORD_EPS, type Item, type PackInput, type PackOutput, type Placement } from "./contract.ts";
+import { marginOf, RECORD_EPS, type Item, type PackInput, type PackOutput, type Placement } from "./contract.ts";
 import { containerBounds } from "./frame.ts";
 
 /** This type gives the size of a box of the base layout. */
@@ -175,14 +175,38 @@ function newCells(change: PackInput, places: ReadonlyMap<string, Placement>, x0:
   return cells;
 }
 
-/** This function refuses each input that is not a plain strip of boxes. */
+/** This function refuses each input that is not a strip of boxes. */
 function refuse(input: PackInput, output: PackOutput): void {
   const { container } = input;
   if (container.fixed !== "width" || container.shape !== undefined) throw new RangeError("legalizeRows takes a strip of a fixed width, with no shape.");
-  if ((input.obstacles?.length ?? 0) > 0 || (input.pairGaps?.length ?? 0) > 0 || (input.gap ?? 0) !== 0) throw new RangeError("legalizeRows does not take obstacles, gaps or pair gaps.");
-  if (input.items.some((item) => item.parent !== undefined || item.locked === true || item.margin !== undefined)) throw new RangeError("legalizeRows does not take an item with a parent, a lock or a margin.");
+  if ((input.obstacles?.length ?? 0) > 0 || (input.pairGaps?.length ?? 0) > 0) throw new RangeError("legalizeRows does not take obstacles or pair gaps. legalizeNear takes them.");
+  if (input.items.some((item) => item.parent !== undefined || item.locked === true)) throw new RangeError("legalizeRows does not take an item with a parent or a lock. legalizeNear takes a lock.");
   if (output.placements.some((p) => (p.turn ?? 0) !== 0)) throw new RangeError("legalizeRows does not take a turned box.");
   if (output.overflow.length > 0) throw new RangeError("legalizeRows does not take a base layout with overflow.");
+}
+
+/** This function tells that an input has a gap or a margin. */
+const spaced = (input: PackInput): boolean => (input.gap ?? 0) !== 0 || input.items.some((item) => item.margin !== undefined);
+
+/** This function gives an input with no gap, no margin and no inset. Each box has its margins and one gap in its size. */
+function plainInput(input: PackInput): PackInput {
+  const g = input.gap ?? 0;
+  const inset = input.container.inset ?? 0;
+  const items = input.items.map(({ margin: _margin, ...item }, i) => {
+    const m = marginOf(input.items[i]!);
+    return { ...item, w: item.w + m.left + m.right + g, h: item.h + m.top + m.bottom + g };
+  });
+  return { container: { w: containerBounds(input).w - 2 * inset + g, fixed: "width" }, items };
+}
+
+/** This function moves placements by the inset and the margins: to the plain input with the sign -1, and back with the sign 1. */
+function shifted(input: PackInput, placements: readonly Placement[], sign: 1 | -1): Placement[] {
+  const inset = input.container.inset ?? 0;
+  const items = new Map(input.items.map((item) => [item.id, marginOf(item)]));
+  return placements.map((p) => {
+    const m = items.get(p.id)!;
+    return { ...p, x: p.x + sign * (inset + m.left), y: p.y + sign * (inset + m.top) };
+  });
 }
 
 /**
@@ -193,12 +217,20 @@ function refuse(input: PackInput, output: PackOutput): void {
  * - With `placeRow`, the cells of the row move to the least sum of squared moves. Without it, they stay.
  * - A cell that fits no row opens a new row at the bottom. An empty row keeps its space.
  * - A taller cell pushes down each row under it. A row keeps its top when the row above it leaves the space.
+ * - With a gap or a margin, each box takes its margins and one gap in its size. The strip is one gap wider.
  *
- * @throws RangeError for a container that is not a plain strip, and for obstacles, gaps, margins, locks, parents or turns.
+ * @throws RangeError for a container that is not a plain strip, and for obstacles, pair gaps, locks, parents or turns.
  * It also refuses a box wider than the strip and a base layout with overflow.
  */
 export function legalizeRows(baseInput: PackInput, baseOutput: PackOutput, changeInput: PackInput, options: LegalizeOptions = {}): PackOutput {
   refuse(changeInput, baseOutput);
+  if (spaced(baseInput) || spaced(changeInput)) {
+    const base = { ...baseOutput, placements: shifted(baseInput, baseOutput.placements, -1) };
+    const out = legalizeRows(plainInput(baseInput), base, plainInput(changeInput), options);
+    const placements = shifted(changeInput, out.placements, 1);
+    const inset = changeInput.container.inset ?? 0;
+    return { ...out, placements, size: { w: containerBounds(changeInput).w, h: Math.max(0, out.size.h - (changeInput.gap ?? 0)) + 2 * inset } };
+  }
   const move = options.placeRow !== false;
   const origin = containerBounds(changeInput);
   const inset = changeInput.container.inset ?? 0;

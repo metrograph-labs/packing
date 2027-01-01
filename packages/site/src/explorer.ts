@@ -1,38 +1,21 @@
-// The page of the response explorer (roadmap item k143). The record is a file of its own, so only this page loads it.
+// The page of the response explorer (roadmap item k143). The build paints the first view and the facts of the record into the HTML
+// (`scripts/explorer-record.ts`). The record and the code that reads it load at the first action of a person, so the start of the page has neither.
 
-import { parseResponseRecord } from "@mark1russell7/rigor-statistics";
-import { mountExplorer } from "@mark1russell7/site-pages/explorer";
 import "@mark1russell7/site-pages/explorer.css";
-import recordUrl from "../data/response-coverage.json?url";
 import { mountChrome } from "./chrome.ts";
-import { coverageLine, explorerFacts, RECORD_ORIGIN, type ExplorerFacts } from "./explorer-model.ts";
-import { oldGapNote } from "./gap-definition.ts";
-import { esc, originHtml } from "./format.ts";
+import { browserHost, DEFERRED_ERROR, whenNear } from "./deferred.ts";
+import { onFirstAction } from "./first-action.ts";
+import { coverageLine } from "./coverage-line.ts";
 import "./style.css";
 import "./chrome.css";
 import "./pages.css";
+import "./explorer.css";
 
 const $ = <T extends HTMLElement>(id: string): T => {
   const el = document.getElementById(id);
   if (!el) throw new Error(`The page has no element "${id}".`);
   return el as T;
 };
-
-/** This function gives the tiles of the facts. */
-function tilesHtml(facts: ExplorerFacts): string {
-  const tile = (label: string, value: string, note: string): string => `<div class="tile"><span>${esc(label)}</span><b>${esc(value)}</b><small>${esc(note)}</small></div>`;
-  return [
-    tile("Measured points", facts.points.toLocaleString("en-US"), `${facts.specs} specs`),
-    tile("Strategies", String(facts.strategies), "on the same specs"),
-    tile("Folds", String(facts.folds), "each holds out whole specs"),
-  ].join("");
-}
-
-/** This function gives the table of the held-out errors. */
-function fitsHtml(facts: ExplorerFacts): string {
-  const rows = facts.fits.map((f) => `<tr><td><code>${esc(f.label)}</code></td><td>${f.mae.toPrecision(3)}</td><td>${f.baselineMae.toPrecision(3)}</td></tr>`);
-  return `<table class="vtable"><thead><tr><th>Measure</th><th>Error of the fit</th><th>Error of the mean</th></tr></thead><tbody>${rows.join("")}</tbody></table>`;
-}
 
 mountChrome($("links"), "explorer");
 
@@ -44,23 +27,47 @@ async function showCoverage(): Promise<void> {
   if (line !== "") $("explorer-coverage").textContent = line;
 }
 
-/** This function loads the record, shows its facts and mounts the explorer. */
-async function main(): Promise<void> {
-  const response = await fetch(recordUrl);
-  if (!response.ok) throw new Error(`The record did not load: ${response.status}.`);
-  const text = await response.text();
-  const parsed = parseResponseRecord(JSON.parse(text));
-  if (parsed.ok) {
-    const facts = explorerFacts(parsed.record);
-    $("explorer-tiles").innerHTML = tilesHtml(facts);
-    $("explorer-fits").innerHTML = fitsHtml(facts);
-    $("explorer-origin").innerHTML = `${originHtml([RECORD_ORIGIN])}<p class="hint">${oldGapNote([RECORD_ORIGIN.run])}</p>`;
-  }
-  mountExplorer($("explorer"), text, { initial: { x: "count" } });
-}
-
 showCoverage().catch(() => undefined);
 
-main().catch((error: unknown) => {
-  $("explorer").textContent = String(error);
-});
+const host = $("explorer");
+/** The choices on the painted controls, by the key of the control. The live explorer starts with them. */
+const choices = new Map<string, string>();
+/** This function keeps a choice until the live explorer has it. The attribute `aria-busy` tells that the chart is not of this choice yet. */
+const keep = (event: Event): void => {
+  const control = event.target as HTMLInputElement | HTMLSelectElement;
+  const key = control.dataset["key"];
+  if (key === undefined) return;
+  // The last choice of a group must be the last one of the map
+  choices.delete(key);
+  choices.set(key, control.value);
+  host.setAttribute("aria-busy", "true");
+};
+host.addEventListener("change", keep, true);
+
+/** This function puts the live explorer in the place of the painted one. The timeline gets the measure `explorer:live`. A failure keeps the painted view and shows a text. */
+async function goLive(): Promise<void> {
+  const start = performance.now();
+  host.dataset["explorer"] = "loading";
+  $("explorer-views").textContent = "The other views of the record load now.";
+  try {
+    const { mountLive } = await import("./explorer-live.ts");
+    await mountLive(host, $("explorer-views"), choices);
+    host.dataset["explorer"] = "live";
+    browserHost.measure("explorer:live", start);
+  } catch (error) {
+    host.dataset["explorer"] = "failed";
+    $("explorer-views").textContent = DEFERRED_ERROR;
+    reportError(error);
+  } finally {
+    host.removeEventListener("change", keep, true);
+    host.removeAttribute("aria-busy");
+  }
+}
+
+let loaded: Promise<void> | undefined;
+const live = (): Promise<void> => (loaded ??= goLive());
+onFirstAction(() => void live());
+
+// The regions load near the view after the first action, or at once for a link to them. The parts above them must have their height before the page scrolls.
+const near = (el: HTMLElement, load: () => void): void => void onFirstAction(() => browserHost.observe(el, load));
+whenNear($("atlas"), () => Promise.all([import("./atlas.ts"), live()]), { ...browserHost, observe: near });

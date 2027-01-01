@@ -2,10 +2,12 @@
 // and a removed or a changed field of each real file gives a fault with its path.
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { skipReason } from "@mark1russell7/packing/bench/run";
+import { NEW_FIELD_ORDER } from "@mark1russell7/site-pages/served-data";
 import { regionsOf } from "./atlas-model.ts";
-import { CORPORA_OF_FILE, DATA_READERS, gateLines, NEW_FIELD_ORDER, readDataFiles, replaceLine } from "./data-gate.ts";
+import { CORPORA_OF_FILE, DATA_READERS, gateLines, readDataFiles, replaceLine, REQUIRED_ROWS } from "./data-gate.ts";
 import { SNAPSHOT_SHAPES, VERDICT_COLUMNS } from "./data-shapes.ts";
-import { parseLawCover, parseSnapshot, parseSolvedRule, type GapSnapshot, type StrategyFile } from "./data.ts";
+import { parseLawCover, parseSnapshot, parseSolvedRule, STRATEGY_CORPORA, type GapSnapshot, type StrategyFile } from "./data.ts";
 import { DataFileError, faultsOf, fields, either, list, nullable, num, oneOf, optional, recordOf, text, type Shape } from "./data-shape.ts";
 
 const DATA = new URL("../data/", import.meta.url);
@@ -55,7 +57,7 @@ function faultFields(read: (t: string) => unknown, text: string): string[] {
 describe("the data gate on a folder", () => {
   it("reads each file of main with no fault", () => {
     const read = readDataFiles(main());
-    expect(read.files).toBe(Object.keys(DATA_READERS).length);
+    expect(read.files).toBe(main().size);
     expect(read.faults).toEqual([]);
   });
 
@@ -67,7 +69,7 @@ describe("the data gate on a folder", () => {
     expect(lines[0]).toBe(
       `FAULT ${KNOWN}: strategies[0].cells[0].atMargin is missing: a measured cell of a current measure needs its read at the margin (48 fields of this form)`,
     );
-    expect(lines[1]).toBe(`Data gate: ${Object.keys(DATA_READERS).length} files read, 48 faults.`);
+    expect(lines[1]).toBe(`Served data: ${main().size} files read, 48 faults.`);
   });
 
   it("stays green on a clean copy of that file", () => {
@@ -81,6 +83,16 @@ describe("the data gate on a folder", () => {
     expect(readDataFiles(files).faults).toContainEqual({ file: KNOWN, field: "the file", reason: "is missing" });
     expect(readDataFiles(new Map([...main(), ["new.json", "{}"]])).faults).toContainEqual({ file: "new.json", field: "the file", reason: "has no reader, so no page reads it" });
     expect(readDataFiles(new Map([...main(), [KNOWN, "{"]])).faults[0]).toMatchObject({ file: KNOWN, field: "the file" });
+  });
+
+  it("reads a new gap snapshot by its name, and its fault names the file and the command that writes it", () => {
+    const added = "gaps-a-new-corpus.json";
+    const clean = readDataFiles(new Map([...main(), [added, main().get(KNOWN)!]]));
+    expect(clean.faults).toEqual([]);
+    expect(clean.files).toBe(main().size + 1);
+    const lines = gateLines(readDataFiles(new Map([...main(), [added, OLD_KNOWN]])));
+    expect(lines[0]).toContain(`FAULT ${added}: strategies[0].cells[0].atMargin is missing`);
+    expect(lines).toContain(`REPLACE ${added}: gh workflow run site-data.yml -R metrograph-labs/packing --ref main -f runs="a-new-corpus=<id of a finished bench run on main>"`);
   });
 
   it("goes red on a margin that is not the margin of the rule, and on a measure with no margin", () => {
@@ -99,6 +111,60 @@ describe("the data gate on a folder", () => {
   });
 });
 
+describe("the rows of the entries that take only a free size", () => {
+  const FREE = "strategies-pack-classes-free-v1.json";
+  const { entries, refusal } = REQUIRED_ROWS[FREE]!;
+  /** This function gives the faults of the folder after a change of the file. */
+  const faultsAfter = (change: (file: StrategyFile) => void): readonly unknown[] => {
+    const file = JSON.parse(main().get(FREE)!) as StrategyFile;
+    change(file);
+    return readDataFiles(new Map([...main(), [FREE, JSON.stringify(file)]])).faults;
+  };
+
+  it("are the 7 entries of the weekly run, and the file of main has each one", () => {
+    const job = readFileSync(new URL("../../../.github/workflows/site-rerun.yml", import.meta.url), "utf8").split("      corpus: pack-classes-free-v1\n")[1]!;
+    const weekly = /^ +strategies: (.+)$/m.exec(job)![1]!.split(",");
+    expect(weekly.filter((id) => id !== "rows" && id !== "exact-strip")).toEqual(entries);
+    expect(faultsAfter(() => {})).toEqual([]);
+  });
+
+  it("make the gate red when one row goes, and the log names the entry and the command", () => {
+    for (const entry of entries) {
+      const faults = faultsAfter((file) => void file.strategies.splice(file.strategies.findIndex((s) => s.strategy === entry), 1));
+      expect(faults).toEqual([{ file: FREE, field: "strategies", reason: `has no row for the entry ${entry}` }]);
+    }
+    const file = JSON.parse(main().get(FREE)!) as StrategyFile;
+    file.strategies = file.strategies.filter((s) => s.strategy !== "treemap-strip");
+    const lines = gateLines(readDataFiles(new Map([...main(), [FREE, JSON.stringify(file)]])));
+    expect(lines[0]).toBe(`FAULT ${FREE}: strategies has no row for the entry treemap-strip`);
+    expect(lines).toContain(`REPLACE ${FREE}: gh workflow run site-data.yml -R metrograph-labs/packing --ref main -f runs="pack-classes-free-v1=<id of a finished bench run on main>"`);
+  });
+
+  it("make the gate red when an entry has no measured input, refuses a free size, or has a part of the inputs", () => {
+    const at = (JSON.parse(main().get(FREE)!) as StrategyFile).strategies.findIndex((s) => s.strategy === "masonry-lpt");
+    expect(faultsAfter((file) => void (file.strategies[at]!.skipped = 600))).toEqual([{ file: FREE, field: `strategies[${at}].skipped`, reason: "is 600, so the entry masonry-lpt has no measured input" }]);
+    expect(faultsAfter((file) => void (file.strategies[at]!.skipped = 101))).toEqual([
+      { file: FREE, field: `strategies[${at}].skipped`, reason: `is 101 for the entry masonry-lpt, and only 100 of them have the reason "${refusal}" or a time budget` },
+    ]);
+    expect(faultsAfter((file) => void (file.strategies[at]!.records = 580))).toEqual([{ file: FREE, field: `strategies[${at}].records`, reason: "is 580 for the entry masonry-lpt, and the corpus has 600 inputs" }]);
+  });
+
+  it("stay green when a time budget stops one pair, because the row stays", () => {
+    const at = (JSON.parse(main().get(FREE)!) as StrategyFile).strategies.findIndex((s) => s.strategy === "masonry-lpt");
+    const stopped = (reason: string) => (file: StrategyFile): void => {
+      const row = file.strategies[at]!;
+      row.skipped += 1;
+      row.reasons = [...(row.reasons ?? []), [file.texts.push(reason) - 1, 1]] as NonNullable<typeof row.reasons>;
+    };
+    expect(faultsAfter(stopped("over budget"))).toEqual([]);
+    expect(faultsAfter(stopped("refused: a new limit"))).toHaveLength(1);
+  });
+
+  it("have the refusal of the bench", () => {
+    expect(refusal).toBe(skipReason("containerSize", "freeHeight"));
+  });
+});
+
 describe("the order of a new field", () => {
   const old = JSON.parse(OLD_KNOWN) as GapSnapshot;
 
@@ -114,7 +180,7 @@ describe("the order of a new field", () => {
     const lines = gateLines(readDataFiles(new Map([...main(), [KNOWN, OLD_KNOWN]])));
     expect(lines).toContain(NEW_FIELD_ORDER);
     expect(lines).toContain('REPLACE gaps-pack-known-v1.json: gh workflow run site-data.yml -R metrograph-labs/packing --ref main -f runs="pack-known-v1=<id of a finished bench run on main>"');
-    expect(NEW_FIELD_ORDER).toMatch(/accepts a missing field as `not read`\. Merge, start the workflow `Site data`, and then make the reader require the field/);
+    expect(NEW_FIELD_ORDER).toMatch(/first accepts a file without the field\. Merge that change and write the data branch again\. Then make the field necessary/);
   });
 
   it("does not print the order with no fault", () => {
@@ -179,7 +245,7 @@ describe("the count of the fields with a value and the state not read", () => {
   });
 
   it("is zero for no count, and the line stays", () => {
-    expect(gateLines({ files: 1, faults: [], notRead: [] })).toEqual(["Data gate: 1 files read, 0 faults.", "Fields with a value and the state not read: 0."]);
+    expect(gateLines({ files: 1, faults: [], notRead: [] })).toEqual(["Served data: 1 files read, 0 faults.", "Fields with a value and the state not read: 0."]);
   });
 });
 
@@ -342,27 +408,33 @@ describe("the shapes", () => {
 });
 
 describe("the line that replaces a file with a fault", () => {
-  const workflow = readFileSync(new URL("../../../.github/workflows/site-data.yml", import.meta.url), "utf8");
+  // The registry that `site-data.yml` reads: the corpora of the site, and the steps that write the files of each one
+  const { corpora } = JSON.parse(readFileSync(new URL("../../packing/bench/site-corpora.json", import.meta.url), "utf8")) as { corpora: readonly { corpus: string; steps: readonly string[] }[] };
+  const withStep = (...steps: readonly string[]): string[] => corpora.filter((row) => row.steps.some((step) => steps.includes(step.split(" ")[0]!))).map((row) => row.corpus);
 
-  it("names only corpora that the workflow reads, and only files with a reader", () => {
-    for (const [file, corpora] of Object.entries(CORPORA_OF_FILE)) {
-      expect(DATA_READERS[file]).toBeDefined();
-      for (const corpus of corpora) expect(workflow).toMatch(new RegExp(`(^|[\\s|])${corpus}( \\||\\))`, "m"));
-    }
+  it("names the files that the steps of the registry write, each with its corpora, and only files with a reader", () => {
+    const written: Record<string, readonly string[]> = {
+      "coverage.json": withStep("coverage"),
+      // Each corpus can own a row of this file
+      "measured-entries.json": corpora.map((row) => row.corpus),
+      "select-table.json": withStep("train", "test"),
+    };
+    for (const kind of ["strategies", "gaps"]) for (const corpus of withStep(kind)) written[`${kind}-${corpus}.json`] = [corpus];
+    const sorted = (map: Readonly<Record<string, readonly string[]>>): unknown => Object.fromEntries(Object.entries(map).map(([file, names]) => [file, names.toSorted()]));
+    expect(sorted(CORPORA_OF_FILE)).toEqual(sorted(written));
+    for (const file of Object.keys(CORPORA_OF_FILE)) expect(DATA_READERS[file]).toBeDefined();
   });
 
-  it("gives each corpus of the workflow for the measured entries, because each corpus can own a row", () => {
-    const corpora = /SITE_CORPORA: (.+)$/m.exec(workflow)?.[1]?.trim().split(/\s+/);
-    expect(corpora).toBeDefined();
-    expect(CORPORA_OF_FILE["measured-entries.json"]).toEqual(corpora);
+  it("shows each strategy snapshot of the registry on the pages", () => {
+    expect([...STRATEGY_CORPORA].toSorted()).toEqual(withStep("strategies").toSorted());
   });
 
   it("gives each run of the table of the selector", () => {
     expect(replaceLine("select-table.json")).toContain("pack-screen-v1=<id of a finished bench run on main> pack-free-v1=<id of a finished bench run on main> pack-select-v1=<id of a finished bench run on main> pack-select-v2=<id of a finished bench run on main>");
   });
 
-  it("sends a file of main to a pull request, and gives no line for a file with no reader", () => {
-    expect(replaceLine("solved-rule.json")).toBe("REPLACE solved-rule.json: this file lands from main, so a pull request replaces it.");
+  it("sends a file of main to a pull request, and gives no text for a file with no reader", () => {
+    expect(replaceLine("solved-rule.json")).toBe("this file lands from main, so a pull request replaces it.");
     expect(replaceLine("new.json")).toBeUndefined();
   });
 

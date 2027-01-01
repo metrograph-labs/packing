@@ -7,6 +7,7 @@
 //   node bench/snapshot.ts releases [--out <file>]
 //   node bench/snapshot.ts gaps <run folder> --run <id> --measure pack.gap|pack.gapToOpt [--release <version>] [--date YYYY-MM-DD] [--strategies <a,b>] [--out <file>] (the margins of data/solved-rule.json decide the count at the margin)
 //   node bench/snapshot.ts coverage <run folder> --run <id> --date YYYY-MM-DD [--release <version>] [--out <file>] [--sample <dir>] [--active <dir>] [--features family|input]
+//   node bench/snapshot.ts coverage-line <run folder> --run <id> --date YYYY-MM-DD [the options of coverage] (a point of a second corpus in the trend: the headline stays)
 //
 //   node bench/snapshot.ts written <folder before> <folder after> <output folder>
 //
@@ -18,6 +19,7 @@ import { createHash } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { isMainThread } from "node:worker_threads";
 import {
   BOUND_KINDS,
   corpus,
@@ -52,12 +54,14 @@ import {
   type SampledMeasure,
   type StrataMeasure,
 } from "./coverage.ts";
+import { medianOrZero } from "./median.ts";
 import { leftOutWord, skipRead, type LeftOutWord, type SkipRead } from "./skip-words.ts";
 import { NOT_RUN_JOB, NOT_RUN_SIZE, OVER_BUDGET } from "./budget.ts";
 import { NOT_RUN_BASE } from "./run.ts";
 import { ENTRIES } from "./entries.ts";
+import { splitRead, type RowReader } from "./split-read.ts";
 import { SLOW_SET, type PairedRecord, type PairedSummary } from "./paired.ts";
-import type { PriorKind } from "./prior.ts";
+import { familySet, type PriorKind } from "./prior.ts";
 
 /** The schema of each snapshot file */
 export const SNAPSHOT_SCHEMA = "packing-site-snapshot/1";
@@ -122,13 +126,6 @@ export function readJsonLines<T>(text: string): T[] {
   const out: T[] = [];
   for (const line of text.split("\n")) if (line.trim() !== "") out.push(JSON.parse(line) as T);
   return out;
-}
-
-/** This function gives the median of a list that is not empty. */
-function medianOf(values: readonly number[]): number {
-  const s = [...values].sort((x, y) => x - y);
-  const mid = s.length >> 1;
-  return s.length % 2 === 1 ? s[mid]! : (s[mid - 1]! + s[mid]!) / 2;
 }
 
 /** The verdict of one measure of one strategy against the baseline */
@@ -309,24 +306,28 @@ function meansOf(a: readonly SnapshotRecord[], b: readonly SnapshotRecord[], id:
   return n === 0 ? undefined : { a: sig(sa / n), b: sig(sb / n) };
 }
 
-/**
- * This function gives the strategy snapshot of the records of one corpus. Each strategy other than the baseline gets the
- * verdict of `verdict` of `layout-contract` on each measure, with the family as the unit. A strategy without a pair gets `not measured`.
- */
-export function strategySnapshot(records: readonly SnapshotRecord[], options: StrategySnapshotOptions): StrategySnapshot {
-  const baseline = options.baseline ?? "rows";
-  const measures = options.measures ?? SNAPSHOT_MEASURES;
-  const level = options.level ?? SNAPSHOT_LEVEL;
+/** This function gives the records of each strategy, in the order of the ids. */
+function recordsByStrategy(records: readonly SnapshotRecord[]): Map<string, SnapshotRecord[]> {
   const byStrategy = new Map<string, SnapshotRecord[]>();
   for (const r of records) {
     const list = byStrategy.get(r.strategy);
     if (list === undefined) byStrategy.set(r.strategy, [r]);
     else list.push(r);
   }
+  return new Map([...byStrategy.keys()].sort().map((id) => [id, byStrategy.get(id)!]));
+}
+
+/** This function gives the reader of the summaries of a strategy snapshot. Row `i` is the summary of strategy `i` in the order of the ids. */
+function summaryReader(records: readonly SnapshotRecord[], options: Omit<StrategySnapshotOptions, "corpus" | "origin">): (index: number) => StrategySummary {
+  const baseline = options.baseline ?? "rows";
+  const measures = options.measures ?? SNAPSHOT_MEASURES;
+  const level = options.level ?? SNAPSHOT_LEVEL;
+  const byStrategy = recordsByStrategy(records);
   const base = byStrategy.get(baseline);
   if (base === undefined) throw new RangeError(`The records have no strategy ${baseline}, the baseline.`);
-  const ids = [...byStrategy.keys()].sort();
-  const strategies: StrategySummary[] = ids.map((id) => {
+  const ids = [...byStrategy.keys()];
+  return (index) => {
+    const id = ids[index]!;
     const own = byStrategy.get(id)!;
     const live = own.filter((r) => r.skipped === undefined);
     const times = live.map((r) => r.ms).filter((ms): ms is number => typeof ms === "number");
@@ -387,7 +388,7 @@ export function strategySnapshot(records: readonly SnapshotRecord[], options: St
       strategy: id,
       records: own.length,
       skipped: own.length - live.length,
-      msMedian: times.length === 0 ? null : sig(medianOf(times)),
+      msMedian: times.length === 0 ? null : sig(medianOrZero(times)),
       hardBreaks: live.reduce((s, r) => s + breaksOf(r), 0),
       verdicts,
       groups,
@@ -395,7 +396,34 @@ export function strategySnapshot(records: readonly SnapshotRecord[], options: St
       reasons: reasonsOf(id, own),
       oneRun: live.filter((r) => r.oneRun === true).length,
     };
-  });
+  };
+}
+
+/** The input of `rowReader`: the folder of the run and the baseline. Each thread reads the records from the folder. */
+export interface StrategyRowsInput {
+  readonly folder: string;
+  readonly baseline: string;
+}
+
+/** This function gives the reader of the rows for `splitRead`: the summary of each strategy of a run. */
+export const rowReader: RowReader<StrategySummary, StrategyRowsInput> = ({ folder, baseline }) => summaryReader(readRun(folder).records, { baseline });
+
+/**
+ * This function gives the strategy snapshot of the records of one corpus. Each strategy other than the baseline gets the
+ * verdict of `verdict` of `layout-contract` on each measure, with the family as the unit. A strategy without a pair gets `not measured`.
+ * The caller can give the summaries of the strategies when threads made them. They have the order of the ids.
+ */
+export function strategySnapshot(records: readonly SnapshotRecord[], options: StrategySnapshotOptions, summaries?: readonly StrategySummary[]): StrategySnapshot {
+  const baseline = options.baseline ?? "rows";
+  const measures = options.measures ?? SNAPSHOT_MEASURES;
+  const level = options.level ?? SNAPSHOT_LEVEL;
+  const byStrategy = recordsByStrategy(records);
+  const base = byStrategy.get(baseline);
+  if (base === undefined) throw new RangeError(`The records have no strategy ${baseline}, the baseline.`);
+  const ids = [...byStrategy.keys()];
+  const read = summaryReader(records, options);
+  const strategies = summaries === undefined ? ids.map((_, i) => read(i)) : [...summaries];
+  if (strategies.length !== ids.length || strategies.some((s, i) => s.strategy !== ids[i])) throw new RangeError("The summaries are not the summaries of the strategies of the records.");
   const inputs = new Set(base.map((r) => `${r.input}#${r.seed}`)).size;
   return {
     schema: SNAPSHOT_SCHEMA,
@@ -1091,6 +1119,11 @@ export interface CoveragePoint {
   strategies?: string[];
   /** The method of the run, from `coverageMethod`. A point of a run before this field has no method, so it joins no other point. */
   method?: string;
+  /**
+   * The hash of the family set of the run, from `familySet`: the families of the sampler and the corpora of the prior.
+   * A line joins only points with one hash. A point of a run before this field has no hash, so it joins only the points before the field.
+   */
+  families?: string;
   /** The start of the run. A point of a run before this field has no start. The start does not change the line of a point. */
   trigger?: CoverageTrigger;
   /** The shares of this point over each earlier list that it contains, with one method. Each one continues the line of that list. */
@@ -1115,15 +1148,15 @@ export const coverageMethod = (run: { readonly repeats?: number; readonly warmup
   run.repeats === undefined || run.warmup === undefined ? undefined : `repeats ${run.repeats}, warmup ${run.warmup}${run.budget === undefined ? "" : ", budget"}`;
 
 /**
- * This function gives each earlier list of the trend that a new point continues. The list has one corpus, one method, and each strategy in the new list.
+ * This function gives each earlier list of the trend that a new point continues. The list has one corpus, one method, one family set, and each strategy in the new list.
  * A list with a strategy that the new point does not have gives nothing. Dropping a hard entry can raise a share, so a lost entry ends the line, and `lostEntries` names it.
  */
-export function earlierLists(trend: readonly CoveragePoint[], corpus: string, method: string | undefined, strategies: readonly string[]): string[][] {
+export function earlierLists(trend: readonly CoveragePoint[], corpus: string, method: string | undefined, strategies: readonly string[], families?: string): string[][] {
   if (method === undefined) return [];
   const current = new Set(strategies);
   const lists = new Map<string, string[]>();
   for (const p of trend) {
-    if (p.corpus !== corpus || p.method !== method || p.strategies === undefined) continue;
+    if (p.corpus !== corpus || p.method !== method || p.families !== families || p.strategies === undefined) continue;
     if (p.strategies.length < current.size && p.strategies.every((s) => current.has(s))) lists.set(p.strategies.join(","), p.strategies);
   }
   return [...lists.values()];
@@ -1143,7 +1176,8 @@ export type CoverageStep =
 
 /**
  * This function gives the earlier point of a step. It is the last point of the corpus before the run `run`, when the new point continues its line.
- * The point must have a run, the same method and a list that the new list contains. A change of the method and a lost entry end a line, so they give no step.
+ * The point must have a run, the same method, the same family set and a list that the new list contains.
+ * A change of the method, a new family set and a lost entry end a line, so they give no step.
  */
 export function stepFrom(
   trend: readonly CoveragePoint[],
@@ -1151,11 +1185,12 @@ export function stepFrom(
   method: string | undefined,
   strategies: readonly string[],
   run: number | undefined,
+  families?: string,
 ): (CoveragePoint & { run: number }) | undefined {
   const all = trend.filter((p) => p.corpus === corpus);
   const at = all.findIndex((p) => p.run === run);
   const last = (at === -1 ? all : all.slice(0, at)).at(-1);
-  if (last === undefined || last.run === null || method === undefined || last.method !== method || last.strategies === undefined) return undefined;
+  if (last === undefined || last.run === null || method === undefined || last.method !== method || last.families !== families || last.strategies === undefined) return undefined;
   const current = new Set(strategies);
   return last.strategies.every((s) => current.has(s)) ? (last as CoveragePoint & { run: number }) : undefined;
 }
@@ -1332,6 +1367,54 @@ const strataOf = (m: StrataMeasure): CoverageSnapshotStrata => ({
   rows: m.strata.map((x) => ({ stratum: x.stratum, n: x.n, hits: x.hits, share: x.share, low: x.wilson?.low ?? null, high: x.wilson?.high ?? null })),
 });
 
+/** The parts of a point that give its line, its step and its lost entries. */
+export interface PointLine {
+  readonly method?: string;
+  readonly families?: string;
+  readonly trigger?: CoverageTrigger;
+  readonly over?: readonly CoverageOver[];
+  readonly lost?: readonly CoverageOtherEntry[];
+  readonly step?: CoverageStep;
+}
+
+/** This function gives the point of the trend of a summary. The optional `byInput` is the summary with the folds by input. */
+export function coveragePoint(summary: CoverageSummary, origin: SnapshotOrigin, byInput?: CoverageSummary, line?: PointLine): CoveragePoint {
+  return {
+    date: summary.date,
+    run: summary.run,
+    corpus: summary.corpus,
+    commit: origin.commit,
+    strategies: [...summary.strategies].sort(),
+    ...(line?.method === undefined ? {} : { method: line.method }),
+    ...(line?.families === undefined ? {} : { families: line.families }),
+    ...(line?.trigger === undefined ? {} : { trigger: line.trigger }),
+    ...(line?.over === undefined || line.over.length === 0 ? {} : { over: [...line.over] }),
+    records: summary.records,
+    ...(line?.step === undefined ? {} : { step: line.step }),
+    ...(line?.lost === undefined || line.lost.length === 0 ? {} : { lost: [...line.lost] }),
+    shares: Object.fromEntries(summary.measures.map((m) => [m.id, m.share])),
+    ...(byInput === undefined ? {} : { sharesByInput: Object.fromEntries(byInput.measures.map((m) => [m.id, m.share])) }),
+  };
+}
+
+/**
+ * This function gives a trend with a new point, oldest first. The new point takes the place of a point of the same run and corpus.
+ * A point without a run takes the place of a point with the same date and corpus.
+ */
+export function withPoint(trend: readonly CoveragePoint[], point: CoveragePoint): CoveragePoint[] {
+  const same = (p: CoveragePoint): boolean => p.corpus === point.corpus && (point.run === null ? p.date === point.date : p.run === point.run);
+  return [...trend.filter((p) => !same(p)), point].sort((a, b) => a.date.localeCompare(b.date) || a.corpus.localeCompare(b.corpus) || (a.run ?? 0) - (b.run ?? 0));
+}
+
+/**
+ * This function gives a snapshot with a point of a second corpus. The point starts or continues the line of its corpus.
+ * The headline stays: `latest` and `origin` do not change. The corpus of the headline is an error, because the command `coverage` writes its point.
+ */
+export function withCorpusLine(earlier: CoverageSnapshot, point: CoveragePoint): CoverageSnapshot {
+  if (point.corpus === earlier.latest.corpus) throw new Error(`The corpus ${point.corpus} is the headline of the coverage. The command coverage writes its point.`);
+  return { ...earlier, trend: withPoint(earlier.trend, point) };
+}
+
 /**
  * This function gives the coverage snapshot of a summary of `coverage`. The trend keeps each point of the earlier
  * snapshot, and the new point takes the place of a point of the same run. A point without a run replaces a point with the same date and corpus.
@@ -1345,36 +1428,12 @@ export function coverageSnapshot(
   earlier?: CoverageSnapshot,
   byInput?: CoverageSummary,
   entries?: CoverageEntries,
-  line?: {
-    readonly method?: string;
-    readonly trigger?: CoverageTrigger;
-    readonly over?: readonly CoverageOver[];
-    readonly lost?: readonly CoverageOtherEntry[];
-    readonly step?: CoverageStep;
-  },
+  line?: PointLine,
 ): CoverageSnapshot {
   const second = new Map((byInput?.measures ?? []).map((m) => [m.id, m]));
   const sampled = new Map((summary.sampled?.measures ?? []).map((m) => [m.id, m]));
   const strata = new Map((summary.strata?.measures ?? []).map((m) => [m.id, m]));
-  const point: CoveragePoint = {
-    date: summary.date,
-    run: summary.run,
-    corpus: summary.corpus,
-    commit: origin.commit,
-    strategies: [...summary.strategies].sort(),
-    ...(line?.method === undefined ? {} : { method: line.method }),
-    ...(line?.trigger === undefined ? {} : { trigger: line.trigger }),
-    ...(line?.over === undefined || line.over.length === 0 ? {} : { over: [...line.over] }),
-    records: summary.records,
-    ...(line?.step === undefined ? {} : { step: line.step }),
-    ...(line?.lost === undefined || line.lost.length === 0 ? {} : { lost: [...line.lost] }),
-    shares: Object.fromEntries(summary.measures.map((m) => [m.id, m.share])),
-    ...(byInput === undefined ? {} : { sharesByInput: Object.fromEntries(byInput.measures.map((m) => [m.id, m.share])) }),
-  };
-  const same = (p: CoveragePoint): boolean => (point.run === null ? p.date === point.date && p.corpus === point.corpus : p.run === point.run);
-  const trend = [...(earlier?.trend ?? []).filter((p) => !same(p)), point].sort(
-    (a, b) => a.date.localeCompare(b.date) || a.corpus.localeCompare(b.corpus) || (a.run ?? 0) - (b.run ?? 0),
-  );
+  const trend = withPoint(earlier?.trend ?? [], coveragePoint(summary, origin, byInput, line));
   const s = summary.sampled;
   const uniform: CoverageSnapshotUniform | undefined =
     s !== undefined && isUniform(s.sample?.draw)
@@ -1484,6 +1543,7 @@ function readStep(
   now: {
     readonly corpus: string;
     readonly method: string | undefined;
+    readonly families: string;
     readonly strategies: readonly string[];
     readonly run: number | undefined;
     readonly records: readonly CoverageRecord[];
@@ -1492,7 +1552,7 @@ function readStep(
     readonly folder?: string;
   },
 ): CoverageStep | undefined {
-  const from = stepFrom(trend, now.corpus, now.method, now.strategies, now.run);
+  const from = stepFrom(trend, now.corpus, now.method, now.strategies, now.run, now.families);
   if (from === undefined) return undefined;
   if (now.folder === undefined || !existsSync(join(now.folder, "records.jsonl"))) return { from: from.run, noRead: STEP_RECORDS_GONE };
   const before = readRecords(readFileSync(join(now.folder, "records.jsonl"), "utf8"));
@@ -1808,8 +1868,22 @@ export function writtenFiles(before: string, after: string): string[] {
     .sort();
 }
 
+/** This function writes the strategy file of a run. The verdicts of each strategy take some seconds, so some threads make the summaries. */
+async function writeStrategies(folder: string, argv: readonly string[]): Promise<void> {
+  const run = Number(optionOf(argv, "--run"));
+  if (!Number.isInteger(run)) throw new Error("The snapshot strategies needs --run <id>.");
+  const out = optionOf(argv, "--out");
+  const data = readRun(folder);
+  const origin = originOf(data.run.commit, run, `bench.yml, the artifact bench-${data.run.corpus}`, optionOf(argv, "--release"), optionOf(argv, "--date"));
+  const budget = data.run.budget === undefined ? {} : { budget: snapshotBudget(data.run.budget) };
+  const input: StrategyRowsInput = { folder: resolve(folder), baseline: optionOf(argv, "--baseline") ?? "rows" };
+  const summaries = await splitRead<StrategySummary>(new URL(import.meta.url), recordsByStrategy(data.records).size, undefined, input);
+  const snap = strategySnapshot(data.records, { corpus: data.run.corpus, origin: [origin], baseline: input.baseline, ...budget }, summaries);
+  writeSnapshot(out ?? new URL(`strategies-${data.run.corpus}.json`, SNAPSHOT_DIR), strategyFile(snap));
+}
+
 /** This function starts a snapshot from the arguments of the command line. */
-export function snapshotMain(argv: readonly string[]): void {
+export function snapshotMain(argv: readonly string[]): void | Promise<void> {
   const [kind, folder] = argv;
   const out = optionOf(argv, "--out");
   // The files that a run of `site-data.yml` writes. A file of another corpus stays out, so the branch keeps it as its own run wrote it.
@@ -1823,16 +1897,7 @@ export function snapshotMain(argv: readonly string[]): void {
     }
     return;
   }
-  if (kind === "strategies" && folder !== undefined) {
-    const run = Number(optionOf(argv, "--run"));
-    if (!Number.isInteger(run)) throw new Error("The snapshot strategies needs --run <id>.");
-    const data = readRun(folder);
-    const origin = originOf(data.run.commit, run, `bench.yml, the artifact bench-${data.run.corpus}`, optionOf(argv, "--release"), optionOf(argv, "--date"));
-    const budget = data.run.budget === undefined ? {} : { budget: snapshotBudget(data.run.budget) };
-    const snap = strategySnapshot(data.records, { corpus: data.run.corpus, origin: [origin], baseline: optionOf(argv, "--baseline") ?? "rows", ...budget });
-    writeSnapshot(out ?? new URL(`strategies-${data.run.corpus}.json`, SNAPSHOT_DIR), strategyFile(snap));
-    return;
-  }
+  if (kind === "strategies" && folder !== undefined) return writeStrategies(folder, argv);
   if (kind === "gaps" && folder !== undefined) {
     const run = Number(optionOf(argv, "--run"));
     const measure = optionOf(argv, "--measure");
@@ -1876,13 +1941,14 @@ export function snapshotMain(argv: readonly string[]): void {
     const records = readRecords(readFileSync(join(folder, "records.jsonl"), "utf8"));
     const strategies = [...new Set(records.filter((r) => r.skipped === undefined).map((r) => r.strategy))];
     const trend = (JSON.parse(readFileSync(file, "utf8")) as CoverageSnapshot).trend;
-    const from = stepFrom(trend, run.corpus, coverageMethod(run), strategies, Number(optionOf(argv, "--run")));
+    const manifest = JSON.parse(readFileSync(join(folder, "corpus.json"), "utf8")) as CoverageManifest;
+    const from = stepFrom(trend, run.corpus, coverageMethod(run), strategies, Number(optionOf(argv, "--run")), familySet(priorOf(manifest, coverageOptions(argv))));
     if (from !== undefined) console.log(String(from.run));
     return;
   }
-  if (kind === "coverage" && folder !== undefined) {
+  if ((kind === "coverage" || kind === "coverage-line") && folder !== undefined) {
     const options = coverageOptions(argv);
-    if (options.run === undefined || options.date === undefined) throw new Error("The snapshot coverage needs --run <id> and --date YYYY-MM-DD.");
+    if (options.run === undefined || options.date === undefined) throw new Error(`The snapshot ${kind} needs --run <id> and --date YYYY-MM-DD.`);
     const records = readRecords(readFileSync(join(folder, "records.jsonl"), "utf8"));
     const run = JSON.parse(readFileSync(join(folder, "run.json"), "utf8")) as {
       corpus: string;
@@ -1915,9 +1981,11 @@ export function snapshotMain(argv: readonly string[]): void {
     const entries = othersWithWords(coverageEntries(records, ENTRIES.map((e) => e.id), noRowOf(optionOf(argv, "--no-row")), run.errors ?? []));
     // A new entry does not restart a line: the same fit over an earlier list gives the next point of that line.
     const method = coverageMethod(run);
+    // A new family or corpus starts a new line: the points before it have another prior and other draws.
+    const families = familySet(priorOf(manifest, options));
     const event = optionOf(argv, "--event");
     const trigger = event === undefined ? undefined : triggerOf(event);
-    const over = earlierLists(earlier?.trend ?? [], run.corpus, method, grid.strategies).map((list) => {
+    const over = earlierLists(earlier?.trend ?? [], run.corpus, method, grid.strategies, families).map((list) => {
       const kept = new Set(list);
       const fit = coverage(records.filter((r) => kept.has(r.strategy)), manifest, { ...options, by: "spec" });
       return { strategies: list, shares: Object.fromEntries(fit.measures.map((m) => [m.id, m.share])), records: fit.records };
@@ -1926,9 +1994,15 @@ export function snapshotMain(argv: readonly string[]): void {
     const lost = lostEntries(earlier?.trend ?? [], run.corpus, options.run, grid.strategies, entries.others);
     for (const l of lost) console.log(`::warning::${l.entry} lost its row on ${run.corpus}: ${l.reasons.map((r) => r.because).join(", ")}`);
     const earlierFolder = optionOf(argv, "--earlier");
-    const step = readStep(earlier?.trend ?? [], { corpus: run.corpus, method, strategies: grid.strategies, run: options.run ?? undefined, records, manifest, options, ...(earlierFolder === undefined ? {} : { folder: earlierFolder }) });
+    const step = readStep(earlier?.trend ?? [], { corpus: run.corpus, method, families, strategies: grid.strategies, run: options.run ?? undefined, records, manifest, options, ...(earlierFolder === undefined ? {} : { folder: earlierFolder }) });
     if (step !== undefined) console.log(`The step from run ${step.from}: ${"noRead" in step ? `no read: ${step.noRead}` : `${step.common} common of ${step.of} pairs`}`);
-    writeSnapshot(file, coverageSnapshot(bySpec, origin, earlier, byInput, entries, { ...(method === undefined ? {} : { method }), ...(trigger === undefined ? {} : { trigger }), over, lost, ...(step === undefined ? {} : { step }) }));
+    const line: PointLine = { ...(method === undefined ? {} : { method }), families, ...(trigger === undefined ? {} : { trigger }), over, lost, ...(step === undefined ? {} : { step }) };
+    if (kind === "coverage-line") {
+      if (earlier === undefined) throw new Error("The snapshot coverage-line adds a point to coverage.json. Start the snapshot coverage first.");
+      writeSnapshot(file, withCorpusLine(earlier, coveragePoint(bySpec, origin, byInput, line)));
+      return;
+    }
+    writeSnapshot(file, coverageSnapshot(bySpec, origin, earlier, byInput, entries, line));
     return;
   }
   if (kind === "paired" && folder !== undefined) {
@@ -1987,4 +2061,5 @@ export function snapshotMain(argv: readonly string[]): void {
   throw new Error("Start a snapshot with: node bench/snapshot.ts strategies|paired|select|releases|gaps|coverage ... (see the head of bench/snapshot.ts)");
 }
 
-if (process.argv[1]?.endsWith("snapshot.ts") === true) snapshotMain(process.argv.slice(2));
+// A thread of `splitRead` has the same argv, so only the main thread starts the command.
+if (isMainThread && process.argv[1]?.endsWith("snapshot.ts") === true) await snapshotMain(process.argv.slice(2));

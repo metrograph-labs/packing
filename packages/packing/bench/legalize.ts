@@ -8,13 +8,17 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { mean } from "@mark1russell7/rigor-statistics";
+import { LEGALIZE_ORDERS, legalizeNear, type LegalizeNearOptions } from "../src/legalize-near.ts";
 import { CHANGE_WALK_KINDS, CHANGE_WALK_STEPS, changeWalk, checkHard, legalizeRows, measureChange, packWith, toPackInput, type PackInput, type PackOutput } from "../src/index.ts";
 
 /** The counts of the boxes of a chain. */
 const COUNTS: readonly number[] = [20, 60];
 
+/** The arms of `legalizeNear`, one for each order. */
+const NEAR: ReadonlyMap<string, LegalizeNearOptions> = new Map(LEGALIZE_ORDERS.map((order) => [`near-${order}`, { order }]));
+
 /** The arms of the bench. */
-const ARMS: readonly ("fresh" | "tetris" | "abacus")[] = ["fresh", "tetris", "abacus"];
+const ARMS: readonly string[] = ["fresh", "tetris", "abacus", ...NEAR.keys()];
 
 /** One arm of the bench, for one kind of edit. */
 export interface LegalizeRow {
@@ -35,6 +39,8 @@ const breaksOf = (input: PackInput, output: PackOutput): number =>
 /** This function gives the layout of the next step of an arm. */
 function next(arm: string, seed: number, before: { input: PackInput; output: PackOutput }, input: PackInput): PackOutput {
   if (arm === "fresh") return packWith("rows", input, {}, seed);
+  const near = NEAR.get(arm);
+  if (near !== undefined) return legalizeNear(input, before.output, near);
   return legalizeRows(before.input, before.output, input, { placeRow: arm === "abacus" });
 }
 

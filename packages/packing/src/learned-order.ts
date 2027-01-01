@@ -3,11 +3,11 @@
 
 import { stepRandom } from "@mark1russell7/layout-contract";
 import type { PackInput, PackOutput } from "./contract.ts";
-import { byRank } from "./frame.ts";
+import { byRank, rankSorted } from "./frame.ts";
 import { decodeModel, drawBy, pickLargest, pointerCost, pointerFeatures, pointerOrder, type PointerModel } from "./pointer-order.ts";
 import { POINTER_WEIGHTS } from "./pointer-weights.ts";
-import { packWith } from "./registry.ts";
-import { rankSorted } from "./restarts.ts";
+import { maxrects } from "./maxrects-strategy.ts";
+import { runStrategy } from "./pack-strategy.ts";
 
 /** The options of `packLearnedOrder`. */
 export interface LearnedOrderOptions {
@@ -55,7 +55,7 @@ export function packModelOrder(model: PointerModel, input: PackInput, options: L
     const key = order.join();
     if (seen.has(key)) continue;
     seen.add(key);
-    const output = packWith("maxrects", { ...input, items: order.map((i, rank) => ({ ...items[i]!, rank })) }, { rule: "bl", sortOrder: "input" }, seed);
+    const output = runStrategy(maxrects, { ...input, items: order.map((i, rank) => ({ ...items[i]!, rank })) }, { rule: "bl", sortOrder: "input" }, seed);
     if (best !== undefined && (output.overflow.length > best.overflow.length || (output.overflow.length === best.overflow.length && output.size.h >= best.size.h))) continue;
     best = output;
     kept = k;

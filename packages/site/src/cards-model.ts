@@ -1,5 +1,5 @@
 // The data of the strategy cards (roadmap item k74, part 1). Each card joins a strategy of the registry, its named entries
-// of the benchmark, its rows of `docs/research/CATALOG.md` and its verdicts of the committed snapshots. The page builds
+// of the benchmark and its rows of `docs/research/CATALOG.md`. Its verdicts of the committed snapshots load later. The build makes
 // the cards at build time, so a new strategy of the registry gets a card with no change to the site.
 
 import { escapeAttribute as escapeHtml } from "@mark1russell7/text";
@@ -15,6 +15,7 @@ import {
   RUIN_KINDS,
   WALK_ACCEPTS,
   WALK_MOVES,
+  WALK_RESTARTS,
   SHELF_FITS,
   SKYLINE_RULES,
   SORT_ORDERS,
@@ -43,15 +44,13 @@ import {
   type TabuStrategyOptions,
   type WalkStrategyOptions,
 } from "@mark1russell7/packing";
-import { CORPUS_LABELS, MEASURE_LABELS, type Label, type StrategySnapshot } from "./data.ts";
+import { passes, STAGES, type Stage } from "./cards-filter.ts";
+import type { StrategySnapshot } from "./data.ts";
+import { STRIP_MEASURES, type CorpusStrip, type StripCell } from "./verdict-strip.ts";
 
 // ---- The stages ----
 
-/** The 5 stages of the pipeline of a packing, in order */
-export const STAGES = ["order", "size-search", "placement", "local-search", "combine"] as const;
-
-/** A stage of the pipeline */
-export type Stage = (typeof STAGES)[number];
+export { passes, STAGES, type Stage };
 
 /** The name and the note of each stage */
 export const STAGE_LABELS: Readonly<Record<Stage, { label: string; note: string }>> = {
@@ -194,6 +193,101 @@ export const STRATEGY_STAGES: Readonly<Record<string, StageInfo>> = {
   "learned-order": { stage: "placement" },
   "phi-nlp": { stage: "placement" },
   "raster-nofit": { stage: "placement" },
+  "flex-wrap": {
+    stage: "placement",
+    rule: "Put each box in the row until the next box is too wide. Then start a new row, as a CSS flex container.",
+    cost: "`O(n)`",
+  },
+  "flex-grow": {
+    stage: "placement",
+    rule: "Make the rows of a flex container that wraps. Then make the boxes that can be wider fill the row.",
+    cost: "`O(n)`",
+  },
+  "justified-rows": {
+    stage: "placement",
+    rule: "Break the reading order into rows. Then scale each row to the full width of the strip.",
+    cost: "`O(n^2)` at most",
+  },
+  "ragged-breaks": {
+    stage: "placement",
+    rule: "Find all the row breaks at once. The cost of a row is the square of its free width.",
+    cost: "`O(n k)` for `k` boxes in a row",
+  },
+  "rows-stack": {
+    stage: "placement",
+    rule: "Find the row breaks of the least height. Put the next box under a low box when it fits there.",
+    cost: "`O(n k)` for `k` boxes in a row",
+  },
+  "shelf-harmonic": {
+    stage: "placement",
+    rule: "Give each box a class of width and a class of height. Put it on the open shelf of its classes.",
+    cost: "`O(n)`",
+  },
+  "shelf-lookahead": {
+    stage: "placement",
+    rule: "Look at the next few boxes. Fill the row with the best set, and leave the other boxes for the next row.",
+    cost: "`O(n k)` for a window of `k`",
+  },
+  "rank-maxrects": {
+    stage: "placement",
+    rule: "Keep the free rectangles. Take the lowest place, with a cost for each placed box in the wrong order.",
+    cost: "the time of maxrects",
+  },
+  "reverse-fit": {
+    stage: "placement",
+    rule: "Stack the wide boxes. Then fill one level from the left, and push the next level down against it from the right.",
+    cost: "`O(n^2)`",
+  },
+  steinberg: {
+    stage: "placement",
+    rule: "Cut the rectangle and the boxes into two smaller problems that keep the same condition, again and again.",
+    cost: "`O(n^2)` at most",
+  },
+  insertion: {
+    stage: "placement",
+    rule: "Take the next box. Try it at each side of each node of the tree, and keep the lowest result.",
+    cost: "`O(n^2)`",
+  },
+  "grid-template": {
+    stage: "placement",
+    rule: "Split the order into pages with a dynamic program. Give each page the template with the least empty area.",
+    cost: "`O(n t)` for `t` cells of the templates",
+  },
+  "treemap-shelf": {
+    stage: "placement",
+    rule: "Make a squarified treemap. Pack the boxes of each of its rows on shelves, then join the rows.",
+    cost: "`O(n log n)`",
+  },
+  "treemap-voronoi": {
+    stage: "placement",
+    rule: "Move the sites to the centers of their cells and change their weights until each cell has its area.",
+    cost: "at most 300 iterations of `O(n^2)`",
+  },
+  "word-spiral": {
+    stage: "placement",
+    rule: "Start with the largest box in the center. Move each next box along a spiral until it touches no other box.",
+    cost: "`O(n s)` for `s` steps of the spiral",
+  },
+  "polygon-blf": {
+    stage: "placement",
+    rule: "Put each shape at its lowest, then leftmost place where it touches no shape. Then change the order and try again.",
+    cost: "trials x `O(n^2)` tests of pairs",
+  },
+  "polygon-gls": {
+    stage: "placement",
+    rule: "Make the strip a little shorter. Move each shape that overlaps to its place of the least weighted depth, until no shape overlaps.",
+    cost: "passes x `O(n^2)` tests of pairs",
+  },
+  "front-chain": {
+    stage: "placement",
+    rule: "Put each circle where it touches two circles of the outer chain, near the center. Then find the smallest circle around all.",
+    cost: "`O(n^2)` at most",
+  },
+  legalize: {
+    stage: "placement",
+    rule: "Keep each box at its old place when that place is free. Move it to the nearest free place when it is not.",
+    cost: "`O(n^3 log n)` at worst",
+  },
   masonry: { stage: "placement" },
   treemap: { stage: "placement" },
   "side-anchors": {
@@ -227,7 +321,7 @@ export const STRATEGY_STAGES: Readonly<Record<string, StageInfo>> = {
   },
   walk: {
     stage: "local-search",
-    rule: "Change the order with one move at each step. An acceptance rule tells when a worse order replaces the current order.",
+    rule: "Change the order with one move at each step. An acceptance rule tells when a worse order replaces the current order. A restart rule can start a new round.",
     cost: "one pack of the member for each new order: 64 packs by default",
   },
 };
@@ -406,6 +500,7 @@ export const OPTION_INFO: Readonly<Record<keyof AnyOptions, OptionInfo>> = {
   rule: { type: oneOf(MAXRECTS_RULES), note: "The rule to choose a free rectangle." },
   rotate: { type: "boolean", note: "The value `true` lets each turnable box turn by 90 degrees." },
   bandHeight: { type: "number", note: "The largest band height of the approximation of a container that is not a rectangle." },
+  orbitCost: { type: "number", note: "The cost of one unit of depth in the orbit of a box, against one unit of free length. The default is 2." },
   maxShovesPerItem: { type: "number", note: "The most shoves for each box. The cascade stops at this limit." },
   k: { type: "2 | 3", note: "The size of the set of the cell." },
   maxMembers: { type: "number", note: "The largest count of the members that the strategy starts." },
@@ -441,10 +536,14 @@ export const OPTION_INFO: Readonly<Record<keyof AnyOptions, OptionInfo>> = {
   tenure: { type: "number", note: "The count of the steps of `tabu` in which a swapped pair stays tabu." },
   neighbors: { type: "number", note: "The count of the random swaps that one step of `tabu` tries." },
   accept: { type: oneOf(WALK_ACCEPTS), note: "The acceptance rule of `walk`: no worse order, a falling band, a band from the best order, or a history." },
-  move: { type: oneOf(WALK_MOVES), note: "The change of the order at each step of `walk`: a swap, an insert, a reversed block, or a swap or an insert." },
+  move: { type: oneOf(WALK_MOVES), note: "The change of the order at each step of `walk`: a swap, an insert, a reversed block, a swap or an insert, or a turn." },
   band: { type: "number", note: "The largest loss that the rules `threshold` and `record` of `walk` take, from 0.0001 to 1." },
-  direction: { type: oneOf(COMPACT_DIRECTIONS), note: "The direction of the compaction of `compact`: up, left, or left and then up." },
+  direction: { type: oneOf(COMPACT_DIRECTIONS), note: "The direction of the compaction of `compact`: up, left, or left and then up. `linked` also holds the linked pairs together, and `exact` compacts the two axes at once." },
   history: { type: "number", note: "The count of the steps back that the rule `late` of `walk` compares with, from 1 to 1024." },
+  restart: { type: oneOf(WALK_RESTARTS), note: "The restart rule of `walk`: one round, a random greedy order, the same with a learned share, the best order after some swaps, or the best order after one move." },
+  patience: { type: "number", note: "The count of the steps of `walk` with no better order that end a round, from 1 to 1024." },
+  alpha: { type: "number", note: "The share of the items that remain from which `grasp` picks the next item, above 0 and to 1." },
+  kicks: { type: "number", note: "The count of the random swaps of `ils`, from 1 to 1024." },
 };
 
 /** The type and the note of an option of one strategy, when they are not the values of `OPTION_INFO`, by strategy id. */
@@ -495,7 +594,7 @@ export const STRATEGY_OPTION_INFO: Readonly<Record<string, Readonly<Record<strin
 /** The options of each strategy that have no default. The types of the package make sure that each name is an option of the strategy. */
 export const OPTIONAL_OPTIONS: Readonly<Record<string, readonly (keyof AnyOptions)[]>> = {
   shelf: ["fit"] satisfies (keyof LayoutStrategyOptions)[],
-  maxrects: ["bandHeight"] satisfies (keyof MaxRectsStrategyOptions)[],
+  maxrects: ["bandHeight", "orbitCost"] satisfies (keyof MaxRectsStrategyOptions)[],
   portfolio: ["k", "maxMembers", "budgetMs", "budgetWork", "members", "key"] satisfies (keyof PortfolioStrategyOptions)[],
   "aspect-fit": ["strategy", "options", "targetAspect"] satisfies (keyof AspectFitStrategyOptions)[],
   select: ["members", "table"] satisfies (keyof SelectStrategyOptions)[],
@@ -581,31 +680,16 @@ export function cellsOfStrategy(s: Strategy): CardCells[] {
 
 // ---- The verdicts ----
 
-/** The state of one verdict of a strip: a label of the snapshot, or `baseline` for the baseline of the corpus */
-export type StripLabel = Label | "baseline";
-
-/** The verdicts of one entry on one corpus */
-export interface CorpusStrip {
-  corpus: string;
-  label: string;
-  cells: { measure: string; label: StripLabel; summary: string }[];
-}
-
-/** The measures of a verdict strip, in order: fill, order, aspect, overflow */
-export const STRIP_MEASURES: readonly string[] = Object.keys(MEASURE_LABELS);
-
 /** This function gives the verdict strip of an entry: one row for each snapshot, one cell for each measure of `STRIP_MEASURES`. */
 export function stripOf(entry: string, snapshots: readonly StrategySnapshot[]): CorpusStrip[] {
   return snapshots.map((snap) => {
-    const label = CORPUS_LABELS[snap.corpus]?.label ?? snap.corpus;
     const s = snap.strategies.find((x) => x.strategy === entry);
-    const cells = STRIP_MEASURES.map((measure) => {
-      if (entry === snap.baseline) return { measure, label: "baseline" as const, summary: `The baseline of the verdicts of ${label}.` };
+    const cells = STRIP_MEASURES.map((measure): StripCell => {
+      if (entry === snap.baseline) return { label: "baseline", summary: null };
       const v = s?.verdicts.find((x) => x.measure === measure);
-      if (v === undefined) return { measure, label: "not measured" as const, summary: `The snapshot of ${label} has no verdict of this entry.` };
-      return { measure, label: v.label, summary: v.summary };
+      return v === undefined ? { label: "not measured", summary: null } : { label: v.label, summary: v.summary };
     });
-    return { corpus: snap.corpus, label, cells };
+    return { corpus: snap.corpus, cells };
   });
 }
 
@@ -627,7 +711,6 @@ export interface CardEntry {
   base: string | undefined;
   /** The catalog row with the id of the entry, or `undefined` */
   row: CatalogRow | undefined;
-  strip: CorpusStrip[];
 }
 
 /** The card of one strategy of the registry */
@@ -652,8 +735,6 @@ export interface StrategyCard {
   options: CardOption[];
   cells: CardCells[];
   entries: CardEntry[];
-  // Part 2 of roadmap item k74 adds the response curve and the Sobol indices of each option here. They need `packSpace`
-  // of roadmap item k68.
 }
 
 /** The inputs of `buildCards` */
@@ -662,7 +743,6 @@ export interface CardInputs {
   composites: readonly Strategy[];
   entries: readonly EntryLike[];
   catalog: Catalog;
-  snapshots: readonly StrategySnapshot[];
 }
 
 /**
@@ -693,7 +773,7 @@ export function buildCards(input: CardInputs): StrategyCard[] {
       cells: cellsOfStrategy(s),
       entries: input.entries
         .filter((e) => e.strategy === s.id)
-        .map((e) => ({ id: e.id, options: JSON.stringify(e.options), base: e.base, row: input.catalog.rows.get(e.id), strip: stripOf(e.id, input.snapshots) })),
+        .map((e) => ({ id: e.id, options: JSON.stringify(e.options), base: e.base, row: input.catalog.rows.get(e.id) })),
     };
   });
 }
@@ -707,9 +787,4 @@ export function byFamily(cards: readonly StrategyCard[]): [string, StrategyCard[
     else list.push(c);
   }
   return [...groups];
-}
-
-/** This function tells if a card passes the filters. The value `all` passes each card. */
-export function passes(card: StrategyCard, family: string, stage: Stage | "all"): boolean {
-  return (family === "all" || card.family === family) && (stage === "all" || card.stage === stage);
 }

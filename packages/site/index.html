@@ -13,19 +13,18 @@
   </head>
   <body>
     <a class="skip" href="#stages">Skip to the layout</a>
-    <header class="top">
-      <div class="brand">
-        <h1 class="wordmark"><span class="mark" aria-hidden="true"></span>packing</h1>
-        <div class="lead" id="lead"></div>
-        <div class="lead"><p id="explorer-line">How does a measure change when one or two dimensions of the input change? The <a href="./explorer/">response explorer</a> shows each measured point of a coverage run.</p></div>
-      </div>
-      <nav class="links" id="links" aria-label="Links">
-        <a href="#about">About</a>
-        <button type="button" class="theme" id="theme" aria-label="Color theme">Auto</button>
-      </nav>
-    </header>
-
     <main class="app" id="app">
+      <div class="top">
+        <div class="brand">
+          <h1 class="wordmark"><span class="mark" aria-hidden="true"></span>packing</h1>
+          <div class="lead" id="lead"></div>
+          <div class="lead"><p id="explorer-line">How does a measure change when one or two dimensions of the input change? The <a href="./explorer/">response explorer</a> shows each measured point of a coverage run.</p></div>
+        </div>
+        <nav class="links" id="links" aria-label="Links">
+          <a href="#about">About</a>
+          <button type="button" class="theme" id="theme" aria-label="Theme: auto. Select to change.">Theme: auto</button>
+        </nav>
+      </div>
       <section class="items-bar" aria-label="Items and container">
         <div class="field source">
           <span class="label" id="source-label">Input</span>
@@ -86,7 +85,7 @@
         </div>
       </section>
 
-      <section class="stages" id="stages" aria-label="Layouts"></section>
+      <section class="stages" id="stages" aria-label="Layouts"><p class="stage hint" role="status">The demo loads.</p></section>
 
       <section class="editor" aria-label="Edit the items">
         <div class="editor-head">

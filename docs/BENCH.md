@@ -116,23 +116,67 @@ An entry is a strategy of the registry with some options. `packages/packing/benc
 
 ## The free forms by composition
 
-20 entries pack only a strip, so they skip each input with a free area or a free aspect. `aspectFit` over an entry gives it these forms.
+45 entries pack only a strip, so they skip each input with a free area or a free aspect. `aspectFit` over an entry gives it these forms.
 
 - `bench/entries.ts` holds the compositions in `FREE_FORM_ENTRIES`. The id `aspect-fit-<entry>` shows the wrapper. Its figures do not merge with the figures of the base.
 - The value `all` of `--strategies` does not include them, because on each other cell the output is the output of the base.
 - The word `free-forms` names each one. This command packs them with a baseline: `--corpus pack-free-v1 --strategies rows,free-forms`.
-- The prediction `p-2026-12-22-free-forms` is for that run. No run has measured them yet.
+- The prediction `p-2026-12-22-free-forms` is met: run 52735513109 packed `aspect-fit-overlap-min-skyline-k8192` on 720 of 720 inputs.
+- The weekly job `free` of `site-rerun.yml` packs the words `free-forms` and `rank-forms` too. Thus the results page has a row for each composition, under its own name.
+- `measured-rows.test.ts` of the site walks this path on one input of each container shape. Each composition gets a row there, with its measures or with the reason of each refusal.
+- `bench/prediction-result.ts` wrote the result on the line of the prediction ("The result of a prediction").
 
 This table names each refusal before the first run. The counts come from one pack of each of the 360 inputs with 10 items.
 
 | Entries | Inputs with an output | The refusal that stays |
 | --- | --- | --- |
 | `aspect-fit-overlap-min-maxrects-bl-k8192`, `aspect-fit-overlap-min-skyline-k8192` | 360 of 360 | none |
+| `aspect-fit-five-block` | 20 of 360, each `rect` | It takes only equal items, so it refuses 40 `rect` inputs. The base also refuses the other shapes. |
 | `aspect-fit-exact-strip` | 0 of 360 | It takes 16 items or fewer, each with a whole width and height. The corpus has other sizes, and it has shapes. |
-| the 17 other entries | 60 of 360, each `rect` | `unsupported containerShape` for `convex`, `polygon`, `circle`, `ellipse` and `holes`. The base refuses these shapes also on a strip. |
+| the 41 other entries | 60 of 360, each `rect` | `unsupported containerShape` for `convex`, `polygon`, `circle`, `ellipse` and `holes`. The base refuses these shapes also on a strip. |
 
 - Each of these outputs has 0 hard breaks and no overflow.
-- The inputs with 100 items have the same cells. `aspect-fit-beam` and `aspect-fit-raster-nofit` are slow there, so use a run with a budget.
+
+The weekly run 52735513109 of 2026-12-30 packed the full corpus: 720 inputs, half of them with 100 items. Each composition has a row. Each refusal is in the first table, and only the budget adds inputs without an output.
+
+| Entries | Inputs with an output | The inputs without an output |
+| --- | --- | --- |
+| the 2 entries `aspect-fit-overlap-min-*` | 720 of 720 | none |
+| `aspect-fit-five-block` | 40 of 720 | 600 have a refused shape, and 80 have items of different sizes |
+| `aspect-fit-exact-strip` | 0 of 720 | 600 have a refused shape, 60 have a broken size, and 60 have more than 16 items |
+| `aspect-fit-phi-nlp`, `aspect-fit-polygon-gls` | 60 of 720 | 300 have a refused shape, and the budget stopped 360 |
+| the 39 other entries | 120 of 720 | 600 have a refused shape |
+
+- The sum of the hard breaks of each row is 0.
+- `bench/fuzz.test.ts` holds this rule on random inputs for each of the 45 compositions. No two items overlap, and each item stays in the size that the output states.
+- The inputs with 100 items have the same cells. `aspect-fit-beam`, `aspect-fit-raster-nofit`, `aspect-fit-phi-nlp` and `aspect-fit-polygon-gls` are slow there, so use a run with a budget.
+
+## The ranks by composition
+
+The 3 entries of `best-fit` refuse each input with a rank on an item. The wrapper `drop-rank` packs such an input without its ranks.
+
+- `bench/drop-rank.ts` holds the wrapper and its entries `DROP_RANK_ENTRIES`. The id `drop-rank-<entry>` shows the wrapper. Its figures do not merge with the figures of the base.
+- The items go to the base in the order of their ranks. Thus a rank only breaks a tie between two boxes that the base sees as equal.
+- The record reads the ranks of the input, so `pack.order.inversions` shows the cost. The trace measure `move.dropRank` counts the items that lost a rank.
+- The word `rank-forms` names each entry, and the value `all` does not include them. The command is `--corpus pack-free-v1 --strategies rows,rank-forms`.
+- The wrapper is only in the bench. It is not in the registry, the picker or the sites.
+- The prediction `p-2026-12-22-rank-forms` is met: run 52735513109 packed `drop-rank-best-fit` on 720 of 720 inputs. The other 2 entries also have 720.
+
+This table is a local read of the 600 inputs of `pack-order-v1` with a free height. It is not a record of a run.
+
+| Packer | Mean `pack.fill` | Mean `pack.order.inversions` |
+| --- | --- | --- |
+| `drop-rank-best-fit` | 0.719 | 0.498 |
+| `best-fit` on 2 bands of the ranks, one above the other | 0.603 | 0.231 |
+| `best-fit` on 4 bands | 0.510 | 0.101 |
+| `rows` | 0.729 | 0.507 |
+| `skyline` | 0.749 | 0.507 |
+| `maxrects-bl` | 0.761 | 0.505 |
+| `maxrects-bl` in the input order | 0.666 | 0.168 |
+| `skyline` in the input order | 0.651 | 0.142 |
+
+- The entries that take ranks and sort by a size have the same inversions as `drop-rank-best-fit`. Thus the wrapper makes a fair row.
+- A wrapper with bands keeps more of the order. But `maxrects-bl` in the input order has more fill and fewer inversions than 2 bands. So the bands are not an entry.
 
 ## The controls of a measure
 
@@ -212,6 +256,7 @@ The fuzzer (`packages/packing/bench/fuzz.ts`, roadmap item k49) packs random inp
 ```sh
 node bench/fuzz.ts --strategies all --runs 600 --seed 77
 node bench/fuzz.ts --strategies side-anchors-first-left --seed 1 --path 3:0:0:0
+node bench/fuzz.ts --strategies free-forms --runs 40 --max-items 8
 ```
 
 | Property | It breaks when |
@@ -225,8 +270,9 @@ node bench/fuzz.ts --strategies side-anchors-first-left --seed 1 --path 3:0:0:0
 
 - The inputs come from `fast-check`. They have from 0 to 12 items, with sizes in whole numbers or in tenths.
 - An entry gets only the cells of its `supports`. An input can have a gap, an inset, margins, ranks, obstacles, locked items or a shape.
+- An entry of `FREE_FORM_ENTRIES` gets the other cells of its base, and only a free area or a free aspect. Thus the width search makes each output.
 - An entry can refuse an input. A refusal is not a failure, and it does not count as one of the `--runs` inputs.
-- The test `bench/fuzz.test.ts` runs 40 inputs for each entry. It also gives the fuzzer 8 faulty packs, one for each property that a small change can break.
+- The test `bench/fuzz.test.ts` runs 40 inputs for each entry. Four slow compositions get 8 to 20 inputs. The test also gives the fuzzer 8 faulty packs, one for each property that a small change can break.
 - A failure prints the smallest input, its seed and its path. With `--seed` and `--path`, the run starts at that input.
 
 The first run found one fault. `side-anchors` locked an item that was taller than the container, so a part of the item was out of it. Such an item goes to the overflow. A run of 600 inputs for each entry with the seed 77 found no other fault.
@@ -252,18 +298,29 @@ The budgets are a committed record. Thus the size goes only down by default:
 
 ## The page weight gate
 
-The job of `site-check.yml` weighs each page of the built site with `bench/page-weight.ts`. The measure is the gzip bytes at level 9, from the Vite manifest of the build.
+`bench/page-weight.ts` weighs each page of the built site. Each page is below its limits. `site-check.yml` starts the gate on each change of the site. The measure is the gzip bytes at level 9 of each file.
 
-- The first load is the HTML of the page, and each script and style that it imports at once. The full load adds the parts that the page imports later.
+- The first load is the HTML of the page, and each script and style that it imports at once. The gate reads it from the Vite manifest of the build.
+- The full load is each file that a person loads before the first action. It adds the chunks and the records that the page loads by itself.
+- The gate reads this list in a browser. It opens each page in a phone window and in a desktop window, and nobody scrolls, clicks or presses a key. So a dynamic import or a fetch at the start cannot hide bytes.
+- The browser waits three seconds after the page has no open request. A load that a timer starts after that time is not in the list.
+- With `--start <file>`, the list comes from a file, and no browser starts. The gate fails when the list does not have a file of the first load.
 - Each page has two targets and two limits in `bench/gates/page-weight.json`. The gate fails when a load is above its limit, or when a page has no entry.
 - The first load of the home page has a target of 10,369 bytes: its HTML, its styles and its page script on 2026-11-05. Its full load has a target of 128,935 bytes.
 - The targets of the explorer and the results page are their weights on the same day: 34,062 and 85,756 bytes.
-- A limit is the measured bytes plus 5 %, rounded up to a whole KiB. The target is the largest limit.
+- The full load of the explorer has a target of 45,056 bytes. On 2026-12-22 the page got each view of the record, in a part that loads later.
+- On 2026-12-24 the solved regions moved from the results page to the explorer. Thus 4,096 bytes of the target of the full load moved too. The sum of the two targets is the same.
+- On 2026-12-27 the full load of the strategy page went from 210,325 to 56,699 bytes. Its verdicts and its measured responses are in a record that the page fetches after the cards.
+- On the same day the record of the cards became two files. The page fetches the record of its first family at its start, and that record is in the full load. The other record and the survey load when a person comes near them.
+- On the same day the full load of the explorer went from 65,066 to 43,000 bytes. The build ranks the strategies of the record and writes the facts of the record into the page.
+- On the same day the packers got a load for each family. The home page went from 185,514 to 96,967 bytes, and the compare page from 186,081 to 132,613 bytes.
+- The explorer went from 183,867 to 19,836 bytes, with its record in the count. The build paints its first picture, and the record loads at the first action.
+- A limit is the measured bytes plus 5 %, rounded up to a whole KiB. The target is the largest limit. The command `--derive` only lowers a limit, and a person raises one by hand.
 - A page more than 5 % under its record also fails. Then the same change lowers the limit with `--derive <commit>`.
-- The report names each data file that a page fetches. Those files are not in the two loads. The fonts of another host are also not in them.
-- The flip test `gate-flip.ts pages` grows the page script, puts the demo in the first load, and adds a page with no entry. Each fault goes red.
+- The report names each file that a page can load after an action, with its bytes. Those files are not in the two loads. The fonts of another host are also not in them.
+- The flip test `gate-flip.ts pages` has four faults, and each fault goes red. They are a hidden record, a larger page script, the demo in the first load, and a page with no entry.
 
-To make the record again, build the site with `SITE_BASE=/packing`. Then start `node bench/page-weight.ts --dist ../site/dist --derive <commit>` in `packages/packing`.
+To make the record again, build the site with `SITE_BASE=/packing`. Then start `SITE_BASE=/packing node bench/page-weight.ts --dist ../site/dist --derive <commit>` in `packages/packing`. The command needs the Chromium of Playwright.
 
 ## The output rows
 
@@ -312,18 +369,66 @@ An operator of `packSpace` is one mechanism at one stage. A value of a param is 
 
 - The base config of an operator is the first named config with its option, and each param of the option has its default.
 - A variant changes one param of the base config. A number param has 3 levels: its ends and its middle. A param that reads a clock gives no variant.
-- Each config packs the probes of the output fingerprints with 20 items or fewer: 91 probes.
+- Each config packs the probes of the output fingerprints with 20 items or fewer: 93 probes.
 - The verdict comes from `distinctness` of `@mark1russell7/strategy-space`, and the count comes from `distinctCount`. This package adds no verdict.
 - The gate gets only the operators that pack at least one probe that the variant packs too. For example, `hole-degree` packs only circles, so it has no output to compare with a shelf. Without this rule, the count is 65, because most placement variants read `no-read`.
 
-On 2026-12-22, 115 of 152 variants are distinct. 28 variants are the same as an operator, 8 have no read, and 1 repeats another variant. A variant that reads `same` does nothing on small probes. For example, `tabu.tenure` of 32 or 64 has no effect there.
+On 2026-12-22, 279 of 468 variants are distinct. 107 variants are the same as an operator, 61 have no read, and 21 repeat another variant. A variant that reads `same` does nothing on small probes. For example, `tabu.tenure` of 32 or 64 has no effect there.
 
-The script writes `packages/site/data/distinct-variants.json`, with the verdict of each variant. The job `rows` of `output-rows.yml` compares the file with a new read. A read takes approximately 1 minute.
+The script writes `packages/site/data/distinct-variants.json`, with the verdict of each variant. The job `rows` of `output-rows.yml` compares the file with a new read. `bench/split-read.ts` reads the configs in up to 4 threads, and the count of threads does not change the file. A read takes approximately 1 minute on 4 cores.
+
+The base config of an operator is the first named config with its option. With no such config, it is the first named config that takes the option. Thus the stages `order-rule` and `local-search` have variants too.
 
 ```sh
 node --no-warnings bench/variants.ts            # Writes the file
 node --no-warnings bench/variants.ts --check    # The check of the job
 ```
+
+## The measured response of each strategy
+
+The strategy cards of the site show how each strategy responds to its input and to its params. The section "Measured response" of a card has two parts.
+
+**The dimensions of the input.** The build derives this part from the record of the explorer, so it has no file of its own.
+
+- The exponent is the slope of log time over log box count, with the 95 % interval of `bench/scaling.ts`. The record has 5 counts, from 20 to 100 boxes, so the exponent holds only there.
+- The share of a dimension is its first-order Sobol index. It is the share of the variance of a measure that the dimension alone explains.
+- The bars give the mean at each level. A time uses its logarithm, so its bars give the geometric mean.
+
+**The params.** The script `bench/param-response.ts` writes `packages/site/data/param-response.json`.
+
+- The design of an operator is the full grid of its levels: the default, the two ends and the middle. A grid with more than 48 configs gives a seeded sample of 48.
+- Each config packs the same 8 inputs of `pack-select-v2`, with 40 items or fewer. An operator that packs none of them gets up to 8 probes of the output fingerprints.
+- The value is the loss of `bench/halving.ts`, from 0 (the bound) to 1. No time is in the file, so each start gives the same bytes.
+- A share below 1 for the sum of all params tells that the params act together. The first-order index does not show that part. The pairs show it.
+- A config with no output on one input is not in the means. The row counts it in `leftOut`.
+
+**The pairs of params.** The field `pairs` of an operator has the second-order Sobol index of each pair.
+
+- The design of a pair is the full grid of its two params. Each other param has its default. Thus the three shares of a pair have the sum 1.
+- The index is the share of the variance that no param of the pair explains alone. The card shows the 5 largest ones.
+- The field `range` is the largest loss of the grid less the smallest loss. A large index on a small range is not important.
+- A level that switches the other param off counts as an interaction, because the other param has no effect there.
+- A level that refuses each input leaves the grid. For example, 4 methods of `masonry` take only a rectangle container.
+- A pair gets no index when a config of the levels that stay has no output. The field `leftOut` counts it.
+- The first-order share of a param on the card comes from the design of all params. Do not add it to the share of a pair.
+
+The largest share with a range above 0.03 is `perturb` with `strength` of `restarts`: 0.68 of a range of 0.036. For `guillotine`, `choice` with `merge` has 0.39 of a range of 0.068.
+
+**The strategies with a choice.** The strategies `walk` and `compact` have no operator with their own id. An option of each one names an operator.
+
+- `CHOICE_STRATEGIES` gives each one a row with one param: `rule` for `walk`, and `direction` for `compact`. The levels are the operators with their defaults.
+- The directions `linked` and `exact` take only a rectangle container, so the row of `compact` counts them in `leftOut`.
+- On these inputs, `ils` has the smallest loss of the 8 rules of `walk`: 0.292, against 0.305 for the default `climb`.
+- A strategy with no param and with no entry in the record of the explorer has no response. The card tells it.
+
+A param with a share of 0 has no effect on these inputs. It can have an effect on larger inputs. For example, `log-sweep.samples` changes nothing here.
+
+```sh
+node --no-warnings bench/param-response.ts            # Writes the file
+node --no-warnings bench/param-response.ts --check    # Compares the file with a new read
+```
+
+The script reads the operators in up to 4 threads, as `bench/variants.ts` does. A read takes approximately 1 minute on 4 cores. The job `rows` of `output-rows.yml` starts the check.
 
 ## The measures of the space
 
@@ -332,17 +437,24 @@ The file `kpi.json` of the site has these measures of the space of strategies. T
 | Measure | What it counts | Targets |
 |---|---|---|
 | `operators` and `operators-<stage>` | The operators of `packOperators`, in total and by stage | 120 by 2026-11-15 and 250 by 2026-11-22 |
-| `distinct-variants` | The variants that the gate reads as distinct | none |
+| `distinct-variants` | The variants that the gate reads as distinct | 1000 by 2027-03-31 |
 | `grammar-strategies` | The configs with no composite, at 3 levels of each number param | none |
 | `screened-strategies` | The strategies with a record on each input of `pack-screen-v1` | 1000 by 2026-11-15 and 5000 by 2026-11-22 |
-| `fully-measured-strategies` | The entries of the bench with each owed record measured and no stop by a budget | none |
-| `input-families` | The pairs of an area law and an aspect law that the corpora have | none |
-| `fitted-model-share` | The share of the measured records with `pack.fill` within 0.02 of the held-out prediction | none |
-| `fitted-model-share-space` | The same share over a stratified sample of the space | none |
+| `fully-measured-strategies` | The entries of the bench with each owed record measured and no stop by a budget | Each entry with a record by 2027-03-31 |
+| `input-families` | The pairs of an area law and an aspect law that the corpora have | 45 by 2026-12-31, each cell of 9 area laws and 5 aspect laws |
+| `fitted-model-share` | The share of the measured records with `pack.fill` within 0.02 of the held-out prediction | 0.9 by 2027-03-31 |
+| `fitted-model-share-space` | The same share over a stratified sample of the space | 0.1 by 2027-03-31 |
 | `generated-views` | The pairs of a measure and a dimension that the explorer draws | none |
 | `solved-share` | The solved regions, as a share of the regions with a read | none |
 
-A target only rises. The two dates passed with no result at the target, and the file keeps them, so the gap stays in view.
+A target only rises. The two dates of 2026-11 passed with no result at the target, and the file keeps them, so the gap stays in view.
+
+The other measures of the file have these targets:
+
+- `picker-strategies` reads each strategy of the registry, and `coverage-shown` and `explorer-live` read 1. `stale-text` reads 0. The date is 2026-12-31.
+- `law-pairs-covered` reads 87 (k146). `unmeasured-entries`, `entries-under-half`, `skips-owed` and `skips-not-read` read 0. The date is 2027-01-31.
+
+A measure with no target gives its reason in the field `noTarget`. A test refuses a measure with no target and no reason. The published file shows the reason after the next release of `site-pages`.
 
 ## The home functions
 
@@ -353,7 +465,12 @@ A scan of the code gave 18 functions that look like functions of a shared packag
 | `canonicalJson` | Moved: it rounds each number, then it calls `canonicalJson` of `@mark1russell7/rigor-generators` |
 | `quantile` | Stays: the home gives the same values, but its one entry adds 7 KB (gzip) to the home page. It can move when the home has a small entry |
 | `wilson` | Stays: the home gives the same values for whole counts, but it refuses the effective count of a weighted share |
+| `medianOrZero` of `bench/median.ts` | Moved: four copies are one function that calls `median` of `@mark1russell7/rigor-statistics`. No value gives 0 |
+| `mulberry32` of `bench/coverage.ts`, of the site and of three tests | Moved to `@mark1russell7/rigor-generators` |
+| `sleatorCase` of `bench/sleator.ts` | Moved: it takes its sizes from `int` of `@mark1russell7/rigor-generators` |
+| `shuffleRange`, `shuffle` of `src` and `int` of `bench/adversary.ts` | Stay: they read one source of numbers in a hot loop, and `int` of the home needs its own object |
 | `regionBounds` of the site | Moved to `boundsOf` of `@mark1russell7/layout-contract` |
+| `signTestP` of `bench/promote.ts` | Stays: `signTest` of the home gives the same verdicts, but the p differs after the 12th digit. Then the replay of a stored verdict is not equal |
 | `bootstrapMedian` | Stays: a run with the median `Infinity` counts here, and the home leaves it out |
 | `corpus`, `anchorCorpusText`, `generateInput` of `bench/sample-space.ts` and of the site | Stay: the home `rigor-generators` has no corpus. They use the manifest and the family registry of `@mark1russell7/layout-contract` |
 | `strataOf` | Stays: no home function. The area that fits is `@mark1russell7/strategy-space` |
@@ -406,7 +523,7 @@ A gate that has not gone red on a known fault is not known to work. `packages/pa
 | Equality of the runs of `skyline` | A break rule with no breaks of the limit, a break rule with no falling breaks, and a search that takes the last of equal windows. See "The width of `skyline`". |
 | Slope of `skyline` | The search reads each cell of the width again. The output does not change. Each cell of the read must go over its limit. |
 | Output rows | Half a position in each output of a strategy with whole rows, and half a size. The output must name the property. The table does not change. |
-| Data files of the site | The old `gaps-pack-known-v1.json` of the branch `site-data` must fail, name that file and `atMargin`, and print the order of a new field. A file with no reader must fail with its name. A clean copy must pass. |
+| Data files of the site | The old `gaps-pack-known-v1.json` of the branch `site-data` must fail, name that file and `atMargin`, and print the order of a new field. A file with no reader must fail with its name. A clean copy must pass. A new `gaps-<corpus>.json` has a reader from its name. |
 | Tie moves | A move of 100 on each change of a strategy. The output must name the arm. The table does not change. |
 | Time test of the win test | The records have one CPU model and the floor is the usual one. `maxrects-bl` over `maxrects-cp` gives a pass. A copy with a candidate 10 times slower gives a fail, and the only failed part is the time test. |
 
@@ -424,6 +541,24 @@ A gate that cannot read a case does not show a green check alone. `bench/no-read
 | Time budget (`paired-time.yml`) | The verdict `cannot decide`, with the reasons and the jobs on each CPU model. The budget does not test the models, so jobs on more than one model are a no-read of the case `the CPU models`, also on a decided verdict. |
 
 A missing verdict file also gives a warning. The step of the gate failed then, so the check is red.
+
+## The record of a gate run
+
+Each gate with a limit writes the result of each case as a record `gate-run/1` of `rigor-bench`. A page of all gates then reads data, and not the text of a job log. `bench/gate-records.ts` maps the verdict of each gate to the cases of its record.
+
+| Gate | The id of the record | A case |
+|---|---|---|
+| A time gate of `bench/gates` | The id of the gate, for example `k130-time` | A measure with a limit, as a ratio. A reason of a refused report is a case with no value. |
+| Size gate | `size` | A published entry, in gzip bytes |
+| Page weight gate | `page-weight` | One load of one page, in gzip bytes |
+| Slope of `skyline` | `skyline-width` | A cell of the gate, with its median slope |
+
+- The outcome of a record is the verdict of its gate. A run above the noise cap is a no read, and a failure of the gate is a block.
+- A bundle or a page under its record also blocks. It gets a second case with no limit, because it is not above its limit.
+- The folder of the records is the variable `GATE_RECORD_DIR`. The shared action `gate-record` sets it and uploads the folder. With no folder, a gate writes no record.
+- A flip test starts the real command of a gate. `gate-flip.ts` removes the variable from its children, so an injected fault does not take the place of the real record.
+- Each workflow of a gate in this table has the two steps of `gate-record`, except the workflow of the page weight gate.
+- The page weight gate has its steps in `site-check.yml`, with two `gate-record` steps.
 
 ## The width of `skyline`
 
@@ -558,7 +693,7 @@ A strategy that refuses a cell leaves a skip record. A reader of the results nee
 
 The table holds each skip of `pack-free-v1` in run 41975155011: 99 pairs, with 38 `not done`, 34 `composition`, 25 `other algorithm` and 2 `no meaning`. The same refusal has the same word on another corpus. A new pair on another corpus reads `not read` until a person reads it.
 
-Roadmap item k169 lifts 8 entries to each shape: the 2 of `bottom-left`, the 3 of `best-fit` and the 3 of `masonry`. Thus 40 pairs leave the table. Of the 38 pairs with the word `not done`, 3 stay: the rank of `best-fit`.
+Roadmap item k169 lifts 8 entries to each shape: the 2 of `bottom-left`, the 3 of `best-fit` and the 3 of `masonry`. Thus 40 pairs leave the table. Of the 38 pairs with the word `not done`, 3 stay: the rank of `best-fit`. They have the word `composition` since the wrapper `drop-rank`.
 
 ## The budget of a pair
 
@@ -629,6 +764,56 @@ The first estimate of the job minutes for `all` came from a power law, before th
 
 The first estimate had fewer entries than the count of the pairs. Thus do not divide one column by the other. Before the next run of `all`, get a new cost with the command from the records of the last run.
 
+### The screen by halving
+
+`bench/halving.ts` screens 1,008 configs of `packSpace` with 1 of 5 of the packs of a full screen. Successive halving gives few inputs to each config first, and more inputs only to the better configs.
+
+```
+node bench/halving.ts plan --out <dir> [--corpus pack-classes-free-v1] [--configs 1008] [--seed 1] [--max-shards 24] [--target-minutes 20]
+node bench/halving.ts run --plan <plan.json> --shard 0/24 --out <dir>
+node bench/halving.ts join --plan <plan.json> --out <dir> <shard dir>...
+```
+
+- Each placement option and each search of the stage `local-search` is a family. The families take turns, so each option is in the screen.
+- A family has a seeded sample of 64 configs. The grid of the grammar is too large, because the order rules, the passes and the compactions multiply.
+- In a sample, the options of each stage have equal shares. No config has a `combine` option or a clock limit.
+- The screen has 24 groups of 42 configs. Each group halves alone on 4, 8, 16, 32 and 64 inputs, and it keeps 21, 11, 6 and 3 configs.
+- One matrix thus holds the whole screen, because no group waits for another group. The plan sets the groups, so the count of the jobs does not change the result.
+- The cost of this rule is one error: a group with many good configs can drop a config that another group keeps.
+- The loss of a pair is `pack.gapToBound` plus `pack.overflow.excessArea`, at most 1. A refusal, a pack of more than 5 seconds, an error and a broken hard rule have the loss 1.
+- Thus the screen finds general configs. An option that takes only a few inputs, for example `exact-strip`, drops at the first rung.
+- A config with the same outputs as a better config goes after the configs with their own outputs. The field `sameAs` names the better config.
+- The specs of the corpus take turns in a seeded order, so the first inputs come from different specs.
+- `plan` packs a pilot of 5 configs of each placement option. `runCost` of `@mark1russell7/rigor-bench` gives the minutes of each group from it, and the minutes give the count of the jobs.
+- `run` writes `cells.jsonl` and `shard.json`. `join` writes `screen.json` and `screen.md`. It stops on a missing group, and its exit code is 1 when a config has an error or breaks a hard rule.
+- The mean loss of a finalist is too low, because the same inputs selected the finalist. Measure the finalists with `bench.yml` on another corpus before a claim.
+
+A rung with few inputs can drop the best config. The chance of this depends on the gap of the best config to the others:
+
+- The gap is in standard deviations of the difference of two losses on one input.
+- The figures below are for differences with a normal distribution. `halving.test.ts` draws such losses.
+- With a gap of 1 or more, the best config is a finalist of its group with a chance of 94 % or more. The test holds this on 600 seeded groups.
+- Real losses are not normal, because a refusal has the loss 1. Thus the figures do not give the chance of a real screen.
+- The bound adds the limits of the four drops: the expected count of better configs over the count that the next rung keeps.
+- With a gap of 0.5, the bound is only 21 %. Thus two configs that are near each other need a paired run and not this screen.
+- The gaps of the real configs are not known before the first run.
+
+The rule of the halving moves to `strategy-search`. The patch `notes/halving-from-strategy-search.patch` uses it, and it waits for the release that has `halve`. On 2026-12-28, the tests of `halving.test.ts` passed with the patch and a local build of that change. Start them again with the released version.
+
+The workflow `halving.yml` has the jobs `plan`, `screen` and `join`. A person starts it.
+
+The joined screen has the cost of each round: its inputs, its configs, its cells and the seconds of one pack of each cell. A cell belongs to the first round that needs its input, so the rounds add up to the screen.
+
+A small screen of 240 configs has two reads, one for each corpus of the 24 classes. It ran on a shared computer, so its seconds are not a result.
+
+| Corpus | Cells | Refused | Slow | Errors and broken rules |
+|---|---:|---:|---:|---:|
+| `pack-classes-free-v1` | 5,472 of 15,360 | 4,545 | 0 | 0 |
+| `pack-classes-v1` | 5,472 of 15,360 | 1,088 | 4 | 0 |
+
+- On `pack-classes-free-v1`, the default corpus, 83 % of the packs are refusals. That screen thus ranks a config mostly by the inputs that it accepts.
+- On `pack-classes-v1`, 20 % of the packs are refusals. Use this corpus to compare the outputs of the configs.
+
 ## The baseline arm
 
 The times of two runs compare only on the same kind of computer, and a shared runner drifts in one job too. The flag `--baseline <dir>` of `run` names a checkout of another commit, with its dependencies. The runner loads the packer of that folder in the same process.
@@ -672,6 +857,8 @@ Each corpus is a `layout-corpus/1` manifest with its `specs` and no `inputs`. Th
 | `pack-obstacle-v1` | 240 | The chains of a moved obstacle of roadmap item k48. [The moved obstacle](#the-moved-obstacle) tells the rules. Write its prediction first. |
 | `pack-order-v1` | 1200 | The inputs with a rank on each item of roadmap item k181. [The power of the order read](#the-power-of-the-order-read) tells the count. Write its prediction first. |
 | `pack-knobs-v1` | 396 | The margins 0, 8 and 24 with the gaps 0, 8 and 24 on 11 kinds of inputs, of roadmap item k65. The points of the two axes have the same boxes, so they are pairs. Write its prediction first. |
+| `pack-scale-v1` | 120 | The counts 1, 10, 100, 1000 and 10,000 with each kind of sizes, of roadmap item k228. The container is fixed or has a free height. Write its prediction first. |
+| `pack-online-v1` | 72 | The strips whose items arrive one at a time, of roadmap item k228. `bench/online.ts` reads them. Write its prediction first. |
 
 A corpus file can have the field `heldOut`: a seed, or `all`. It sets the held-out split of the portfolio report. The default is the seed 3.
 
@@ -1129,6 +1316,9 @@ The file `packages/packing/bench/predictions.jsonl` keeps the predictions of thi
 | `cell` | Only for `pack.coverage`: `{ "containerShape": "circle" }` uses the coverage of one container shape. |
 | `expected`, `op` | The expected value and the comparison. Without `op`, a measure where lower is better gets `<=`, and the others get `>=`. |
 | `reason` | The reason for the prediction. |
+| `result` | The result of the run that tested the prediction: `run`, `date`, `commit`, `measured`, `records`, `missed` and `met`. A script writes it after the run. |
+
+The script that writes the field `result` is in [The result of a prediction](#the-result-of-a-prediction).
 
 Without `input`, the summary compares the median of the measure over the records with the expected value.
 
@@ -1137,6 +1327,27 @@ The measure `pack.coverage` does not come from the records. It comes from the fi
 ```json
 { "schema": "layout-prediction/1", "id": "p-2026-10-28-circle", "strategy": "skyline", "measure": "pack.coverage", "cell": { "containerShape": "circle" }, "expected": 1, "reason": "The container layer packs each circle container." }
 ```
+
+### The result of a prediction
+
+`bench/prediction-result.ts` reads the folder of a finished run, and writes the field `result` on each line of the prediction. It does not change another line.
+
+```sh
+node bench/prediction-result.ts <run folder> --run <id> --date YYYY-MM-DD [--id <prediction>] [--predictions <file>] [--replace]
+node bench/prediction-result.ts --served <strategy file> --id <prediction> [--predictions <file>] [--replace]
+```
+
+- The folder is the artifact `bench-<corpus>` of the run, with `run.json` and `records.jsonl`.
+- With `--served`, the source is the file `strategies-<corpus>.json` of the branch `site-data`. It names its run, its date and its commit, and it stays after the artifact expires.
+- A strategy file holds counts and no records. Thus it tests only `pack.coverage` of one strategy over all the inputs, and the command needs `--id`.
+- The count of the inputs comes from `bench/corpora/`, because the count in the file leaves out an input on which the baseline had an error.
+- For the folder of a run, the default of `--id` is the prediction that the run names. A weekly run can also test another prediction of the same corpus. Then give its id.
+- `met` comes from the comparison of the summary (`checkPrediction`).
+- `records` is the count of the pairs that gave the value, and `missed` is the count of the pairs without one. The value does not hold a missed pair.
+- A prediction with no `set` gets a result only from a run that names it.
+- An id can be on many lines, one for each measure or strategy. Each line gets its own result, or no line gets one.
+- The script stops when the run packed another corpus, or when the run has no value of the measure. Then it writes nothing.
+- A line that has the result of another run stays as it is. With `--replace`, the script writes the new result.
 
 ## The artifacts
 
@@ -1225,6 +1436,30 @@ node bench/response.ts --site <response.json> --out packages/site/data/response-
 The file keeps each point, each model and the error of each fold. It leaves out the predictions of the folds, because they are 60 % of the gzip size and the page does not read them.
 - A measure has the range of `MEASURE_SPECS` only when each value is in it. A record from before k118 can have a `pack.gap` above 1.
 - A corpus with fewer than 3 specs gives no file.
+
+### Each view of the record
+
+The page `explorer/` draws each measure against each dimension for all strategies, with no choice. The code is in `packages/site/src/views-model.ts`. The lists come from the record, so a new measure or dimension gets its views with no change of the page.
+
+`recordViews` gives the HTML of all the views from the text of the record, and `src/views.ts` puts it into the page. `src/record-views.test.ts` adds a measure and a dimension to a small record and finds each new chart.
+
+- A dimension with an order gives one line for each strategy. A dimension with no order gives one mark for each strategy at each level.
+- A measure with a log scale in its model gets the geometric mean.
+- A win map names the strategy with the best mean at each pair of levels. A strategy without a value on each spec of the cell cannot win it.
+- A win is clear when no other strategy beats the winner on a spec of the cell. The winner also beats each other strategy on one spec or more.
+- The record has 2 specs for each pair of a class and a count. Thus a win there is a description of the record, not a test.
+- A front shows each pair of measures over the means of the strategies.
+- The rank uses tiers: the excess area, then the fill, then the time. The text of the page comes from the objective (`ruleText`), so a new tier changes the text too. The compare page ranks with the same function, `rankByObjective` of `@mark1russell7/layout-contract`.
+- Each objective is a document of the format `layout-objective/1`. `src/objective-model.ts` has the presets, and `RECORD_OBJECTIVE` in `src/record-rank.ts` has the rank of the record.
+- A tier compares losses from 0 to 1. A measure with a range has the same loss in each set. A measure with no range, for example a time, has a loss relative to the set.
+- The fill of the compare page is `pack.shapeFill`. On circles, `pack.fill` reads the boxes and can pass 1, and the contract refuses a value out of its range.
+
+The views stay in this repository (decision of 2026-12-24, k216). They do not move to `@mark1russell7/site-pages` yet, for these reasons:
+
+- The front chart (`src/front.ts`) also draws the compare page. A move of the views alone makes a second copy of it.
+- No page of another repository draws these views today. The shared part, the explorer of one or two dimensions, is in `site-pages` already.
+
+The decision ends when a second site draws these views. Then `everyView`, `everyWinMap` and `everyFront` move to the entry `/explorer` of `site-pages`. They read their lists from the record and name no measure of this package. Only `RECORD_OBJECTIVE` names two, and it is the default of a parameter.
 
 The regression tree of `bench/coverage.ts` stays the coverage model. The surface of this record is for a view, and the coverage share does not read it.
 
@@ -1606,6 +1841,41 @@ The family gives these densities with 30 seeds, 30 items and 64 trials. No row h
 - A coarse cell costs density, because each shape blocks each cell that it touches.
 - The rows of the 12 instances come only from the workflow, because it fetches the files.
 
+## The gap to an exact nest
+
+`bench/exact-nest.ts` compares the shape packs with the proved optimum of `exactNest` (roadmap item k104, `docs/PACKER.md`, "The exact nest").
+
+```sh
+node bench/exact-nest.ts --sizes 4,6,8 --seeds 20 --columns 16
+```
+
+- Each input is a made-up strip of triangles, trapezoids, L shapes and darts. Each item is turnable with a chance of one half.
+- The gap is `height / optimum - 1`, as the mean over the inputs with a proved optimum. The range is the bootstrap interval of 95 %.
+- `raster-nofit` uses the same dots as the exact search, so its gap is the cost of its cells and of its order search.
+- The other packs can use places between the dots. Thus `phi-nlp` goes under the optimum on the dots for 13 of 20 inputs.
+- The report has no time, so it is the same on each computer. `bench/exact-nest.test.ts` fails when `raster-nofit` goes under the optimum on its dots.
+
+| Polygons | Pack | Mean gap to the optimum on the dots | At or under the optimum |
+| --- | --- | --- | --- |
+| 4 | `bbox` | 38.4 % (28.0 % to 49.8 %) | 1 of 20 |
+| 4 | `near-rects` | 27.6 % (20.9 % to 34.6 %) | 1 of 20 |
+| 4 | `raster-nofit` | 14.6 % (9.9 % to 20.4 %) | 1 of 20 |
+| 4 | `phi-nlp` | -2.9 % (-5.8 % to 0.2 %) | 13 of 20 |
+| 6 | `bbox` | 45.7 % (38.0 % to 54.1 %) | 0 of 20 |
+| 6 | `near-rects` | 31.3 % (25.5 % to 37.0 %) | 0 of 20 |
+| 6 | `raster-nofit` | 18.7 % (16.6 % to 21.2 %) | 0 of 20 |
+| 6 | `phi-nlp` | -2.8 % (-6.4 % to 0.7 %) | 13 of 20 |
+| 8 | `bbox` | 45.5 % (40.4 % to 51.3 %) | 0 of 19 |
+| 8 | `near-rects` | 36.1 % (30.2 % to 41.4 %) | 0 of 19 |
+| 8 | `raster-nofit` | 25.9 % (23.3 % to 28.4 %) | 0 of 19 |
+| 8 | `phi-nlp` | 3.3 % (0.2 % to 6.4 %) | 7 of 19 |
+
+| Polygons | Proved inputs | Median nodes | Most nodes |
+| --- | --- | --- | --- |
+| 4 | 20 of 20 | 328 | 2494 |
+| 6 | 20 of 20 | 5922 | 18187 |
+| 8 | 19 of 20 | 25436 | 200000 |
+
 ## The nesting sets
 
 `bench/nesting-sets.ts` imports the published nesting sets of ESICUP (CC0): polygon pieces in a strip of a fixed width. The reference is the table of Sparrow in `docs/research/SURVEY.md`.
@@ -1666,7 +1936,8 @@ gh workflow run paired-time.yml -f arms=select-rows-bl,portfolio-fill-rows-bl -f
 | `only` | empty | The test uses only the inputs with this text in their id, for example `.fixed.`. |
 | `gate` | empty | The name of a time gate in `bench/gates/`, for example `k66-time`. The job fails when the gate fails. |
 | `budget` | empty | The id of a candidate arm for the time budget of a promotion (k128). It needs `runs` 5 and mode `fresh`. |
-| `runs` | `1` | The count of the same test, from 1 to 9. Each run is a job, at most 3 at one time. |
+| `runs` | `1` | The count of the same test, from 1 to 9. |
+| `shards` | empty | The jobs of each run, from 1 to 32. At most 3 jobs work at one time. An empty value gives each job at most 8,000 children. |
 
 The job starts `node bench/main.ts paired`. The helper `bench/paired-time.ts` writes the report of the shared interface `paired-time/4`. The harness is `@mark1russell7/rigor-bench` (R13). The two modes are:
 
@@ -1682,9 +1953,21 @@ The artifact `paired-time-<corpus>-<mode>-run<n>` of each run has `run.json`, `p
 
 A claim gives the median, p10, p90 and `moved` of each arm, and the noise floor. A difference inside the noise floor is not a result.
 
+### The shards of a paired time test
+
+A job that stops at its time limit gives no report. The run 41547217059 has 30,375 children, and 2 of its 5 jobs stopped at 120 minutes. So a large test has shards (`bench/paired-shards.ts`).
+
+- `paired-cells` gives the jobs. A run gets the smallest count of shards with at most 8,000 children in a job. A child is one arm on one input in one round.
+- `paired --shard <index>/<count>` packs each `count`-th input. All arms and all rounds of an input run in one job, so each ratio has one computer.
+- `paired-join` puts the inputs back in their order, and calculates the ratios, the noise floor and the warm check again from all the inputs.
+- The report names each CPU model in `env.cpu`. The field `shards` has the computer, the count of inputs and the time of each shard.
+- When a shard gives no report, the job `join` fails. The field `missing` of `run.json` names each input with no result, and `paired-time.partial.json` has the results of the other shards.
+
+The time gates of `time-gate.yml` run in one job, as their limits do. No shard changes them.
+
 Schema `paired-time/4` is `paired-time/3` with the turn by the input (R13). Each input keeps the order of the arms of each round in `orders`. A pair reader reads the first arm of a pair from `orders`. A stored report of schema 3 has no turn, so a reader uses `armOrder` of its arms for it.
 
-Schema `paired-time/3` is `paired-time/2` in the order of `armOrder` (k165). A pair reader refuses a report of schema 1 or 2, because it cannot read which arm of a pair started first. Schema `paired-time/2` is `paired-time/1` with three more fields (k130).
+Schema `paired-time/3` is `paired-time/2` in the order of `armOrder` (k165). A pair reader refuses a report of schema 1 or 2, because it cannot read which arm of a pair started first. Only `bench/order-read.ts` reads schema 2, with the rotation of the old code. Schema `paired-time/2` is `paired-time/1` with three more fields (k130).
 
 - `wallMs` is the time of all the rounds of the job.
 - `passes` is the count of timed passes of each child of mode `fresh`.
@@ -1726,6 +2009,8 @@ A time gate (`bench/time-gate.ts`, schema `packing-time-gate/3`) is a record in 
 - A measure that the item does not gate is a report, with the reason in the record.
 - `node bench/main.ts paired-gate --gate <file> --dir <out>` applies the gate to a run. It writes `gate.json` and `gate.md`.
 - `node bench/main.ts paired-gate-derive --gate <file> --dirs <out dirs> --runs <run ids>` writes the values of a record from its runs.
+- The gate prints the line `Run facts:` in the job log and in the job summary. It has the CPU, the A/A facts and each value of the run, with 6 decimals.
+- `--facts <file>` replaces `--dirs`. The file has the lines `Run facts:` of the runs, in the order of `--runs`. Thus a derivation needs no artifact.
 - `time-gate.yml` makes one job of the paired test of each gate in its list, with the settings of the gate record. `ci.yml` uses it, so CI OK needs it.
 - A pull request starts these jobs only when a file of the gates changed. The workflow names the files. A push or a release does not start them again.
 - The gate refuses a report of another corpus, mode or base, and a report without the A/A arm. It also refuses records that break a rule of rigor-bench.
@@ -1739,6 +2024,7 @@ The noise cap (2026-11-03) stops a pass on a noisy run.
 - The line `aa.noise` gives the noise of the run and the cap. A run above the cap gets the verdict `cannot-decide`, with the exit code 3.
 - On `cannot-decide`, the job `retry` of `time-gate.yml` runs the gate one more time on a fresh runner. A second noisy run fails.
 - The limit comes from the runs of the derivation, not from the run that the gate examines. A noisy run cannot make the limit wider.
+- The derivation leaves out a run above the cap, because such a run cannot decide. The noise alone selects the run, not its value. The field `noisy` of the record names it.
 
 The other rules of a gate:
 
@@ -1758,15 +2044,55 @@ The gate `k66-time` replaces the time test of k66 for `select-rows-bl` on `pack-
 The gate `k130-time` is the cost of the portfolio `portfolio-fill-rows-bl` against the sum of its members `rows` and `maxrects-bl`. It uses mode `fresh` on the `.fixed.` inputs of `pack-classes-v1`, with 5000 untimed passes and 200 timed passes.
 
 - The gate measures all 250 inputs. The slow tail of the portfolio is what a user pays, so a change that makes the tail worse fails the gate.
-- The 5 jobs of run 41470082104 give 1.3132, 1.3765, 1.3709, 1.3813 and 1.3080. The limit is 1.381275 + 0.073245, rounded up to 1.4546. The limit of schema 2 was 1.4624.
-- The A/A noise of the 5 jobs is 0.027 to 0.062. The quiet noise is 0.0308, so the cap is 0.0924.
-- The portfolio arm fails the warm rule at 5000 untimed passes (`outside` 0.30 to 0.46). The steady inputs (101 to 151 of 250 per job) give a second number, a report.
-- On the steady inputs, the 5 jobs give 1.2914 to 1.3777. The band that picks these inputs comes from the data of each run, so this number does not gate.
-- On all the inputs, the portfolio costs 1.35 times the sum of its members (the mean of the 5 jobs).
-- The 5 jobs of the limit used the old order of the arms. Ten later runs (50290275764 to 50806516991) used the mirrored order of `armOrder` with the turn by the input.
-- Those 10 runs give 1.3227 to 1.3904, and each one passes the limit 1.4546. Their A/A noise is 0.017 to 0.041.
-- Their order effect is -0.0184 to 0.0077: 4 values above 0 and 6 below. Thus the order of the arms gives no lean, and the limit holds.
-- The 5 newest runs give a worst value of 1.3846 and a spread of 0.0478. A limit from them is approximately 1.4324. A new limit needs the exact values of the reports.
+- The limit comes from 6 runs of December 2026 in the mirrored order of the arms (51693516598 to 51722397285). They give 1.3370, 1.3105, 1.3483, 1.3616, 1.3147 and 1.3110.
+- The limit is 1.361562 + 0.051106, rounded up to 1.4127. The limit in the old order of the arms was 1.4546, and the limit of schema 2 was 1.4624.
+- The A/A noise of the 6 runs is 0.014 to 0.038. The quiet noise is 0.0210, so the cap is 0.0630. It was 0.0924.
+- Run 51646832837 has the noise 0.0709, above that cap, so the derivation leaves it out. Its value is 1.3313, so the limit is the same with it.
+- The 5 jobs of the old limit (run 41470082104) give 1.3132, 1.3765, 1.3709, 1.3813 and 1.3080.
+- The portfolio arm fails the warm rule at 5000 untimed passes (`outside` 0.30 to 0.46). The steady inputs (101 to 151 of 250 per job of run 41470082104) give a second number, a report.
+- On the steady inputs, the 5 old jobs give 1.2914 to 1.3777, and the 6 new runs give 1.2720 to 1.3514. The band that picks these inputs comes from the data of each run, so this number does not gate.
+- On all the inputs, the portfolio costs 1.35 times the sum of its members (the mean of the 5 old jobs). The mean of the 6 new runs is 1.33.
+- The 5 old jobs used the old order of the arms. Ten later runs (50290275764 to 50806516991) used the mirrored order of `armOrder` with the turn by the input.
+- Those 10 runs give 1.3227 to 1.3904, and each one passes the limit 1.4127. Their A/A noise is 0.017 to 0.041. Their exact values are gone with their logs, so they are not in the derivation.
+- The order effect of those 10 runs gave no lean. The 85 kept runs of the next section have one, and it is small.
+- A job log expires. The file `bench/gates/k130-time.facts.txt` keeps the facts line of each run, with its run id. Add the line of each new run. With 5 lines, `paired-gate-derive --facts` makes the new record from this file.
+
+### The order effect of the kept runs
+
+The order effect is the log ratio of the arm to the base with the arm first, less the same ratio with the base first. `bench/order-read.ts` reads it from the reports of finished CI runs.
+
+```sh
+node bench/order-read.ts --gate bench/gates/k130-time.json --runs <folder> --keep bench/gates/k130-time.order.json
+node bench/order-read.ts --write ../../docs/BENCH.md
+```
+
+The folder has one folder for each run, with the `paired-time.json` and the `run.json` of its artifact. A kept file `bench/gates/<gate>.order.json` has one row for each run. A test compares this table with the kept files. The reader refuses a run that the gate refuses.
+
+<!-- order effect: start -->
+
+| Gate | Order of the arms | Runs | Records with the base first and with the arm first | Order effect, 95 % interval | Runs above and below 0 | p | Largest shift | Verdicts that change |
+|---|---|---|---|---|---|---|---|---|
+| `k130-time` | mirrored | 85 | 42500 and 21250 | -0.0030 (-0.0048 to -0.0020) | 28 and 57 | 0.002 | 0.0159 | 0 |
+| `k66-time` | rotated | 5 | 30375 and 20250 | 0.0036 (0.0006 to 0.0092) | 5 and 0 | 0.063 | 0.0092 | 0 |
+
+<!-- order effect: end -->
+
+- The column `Largest shift` is the largest change of a value on a log scale when the two orders of each input get the same weight.
+- The runs of `k130-time` are all kept artifacts from 2026-12-22 to 2026-12-29. They use `armOrder` of rigor-bench.
+- With the arm first, the portfolio is 0.3 % faster. The effect is below 0 in 57 of 85 runs, so the lean is real, and it is small.
+- The base side of `k130-time` is two members. One of them starts before the arm in 2 of 3 rounds, in each fair order. Each single pair of arms is balanced within one round.
+- The margin rule reads the order effect, 0.0030. The highest quiet run is 1.3743, so the margin to the limit 1.4127 is 0.0276 on a log scale. That is 9 times the effect, and the rule asks for 3 times.
+- `Largest shift` is not the order effect. It is the one run with the largest change, and other weights of the noisy rounds also move a value.
+- The runs of `k66-time` are the 5 runs of its limit. They are older than `armOrder`, so `rows` goes first in 3 of 5 rounds on each input.
+- No verdict changes in the two gates. The limit of `k66-time` still needs 5 runs in the mirrored order.
+
+This command starts those 5 runs. One run takes 91 to 105 minutes, so only a person starts it.
+
+```sh
+gh workflow run paired-time.yml -f arms=rows,select-rows-bl -f corpus=pack-select-v2 -f prediction=p-2026-12-29-select-rows-mirrored -f mode=fresh -f repeats=5 -f runs=5 -f shards=1 -f gate=k66-time
+```
+
+After the runs, `paired-gate-derive` gives the new record, and `order-read.ts` gives the new rows.
 
 ### The time budget of a promotion
 
@@ -1847,45 +2173,80 @@ A fit is `curved` when two conditions are true. The interval of the coefficient 
 
 The interval is a little narrow. On 300 made-up sets at each of 4 noise levels, it holds the true exponent in 91 % to 93 % of the sets. A power law gets the reading `curved` in at most 1 % of the sets.
 
+### The tables of the last run
+
+The tables below come from `bench/fixtures/ladder-count.json`. That file keeps the values of one CI run on the ladder, because the artifact of a run expires. A test compares this document with the file, so no person edits a number here.
+
+The first command keeps the values of a run. The second command writes the tables between the two marks of this section.
+
+```sh
+node bench/scaling.ts --records <records.jsonl> --run <id> --out <dir> --keep bench/fixtures/ladder-count.json
+node bench/scaling.ts --kept bench/fixtures/ladder-count.json --write ../../docs/BENCH.md
+```
+
+- The time table has a row for each measured entry. It also names each entry with a pair that has no measured value, with the reason or the error.
+- The table of the memory comes from the same run. A run without the memory gives a line that tells it.
+- A run without the memory does not replace a kept run that has it. A run without an entry of the kept run does not replace it.
+- The errors come from the `run.json` beside the records. Without that file, the report tells that it does not know them.
+
+Keep only a run of all the entries. A run of some entries gives tables of only these entries.
+
+The step for `bench.yml` is in `notes/bench-scaling-step.patch`, because a change of a workflow has its own review. Until then, start the script on the artifact of the run.
+
+<!-- scaling tables: start -->
+
+- The commit of the records: `dce931a`.
+- The timed passes of each input: 1.
+- The CPU models of the 27 entries: 6. Compare the exponents, and not the times of two entries.
+- The run has no `allocBytes`, so it gives no table of the memory.
+
+#### Time in ms, in order, run 40789873220
+
+| Arm | Rows | Rungs | n | Exponent | 95 % interval | Lower half | Upper half | Largest rung | Reading |
+|---|---|---|---|---|---|---|---|---|---|
+| `aspect-fit-maxrects-bl` | 45 | 9 | 10 to 2560 | 0.66 | 0.07 to 1.23 | -0.28 | 1.25 to 1.84 | 48.23 | curved, upper half: `n^1.5` |
+| `aspect-fit-maxrects-bssf` | 45 | 9 | 10 to 2560 | 0.75 | 0.22 to 1.51 | -0.27 | 1.34 to 1.83 | 29.99 | curved, upper half: `n^1.5` |
+| `aspect-fit-portfolio-k2` | 45 | 9 | 10 to 2560 | 0.99 | 0.41 to 1.53 | -0.01 | 1.71 to 2.15 | 719.52 | curved, upper half: `n^2` |
+| `bbox-maxrects-bl` | 45 | 9 | 10 to 2560 | 0.91 | 0.82 to 0.99 | 0.91 | 0.84 to 1.08 | 2.65 | between the growths |
+| `bbox-skyline` | 45 | 9 | 10 to 2560 | 0.90 | 0.80 to 0.98 | 0.85 | 0.81 to 0.96 | 21.49 | between the growths |
+| `maxrects-baf` | 45 | 9 | 10 to 2560 | 0.98 | 0.93 to 1.07 | 0.89 | 0.77 to 1.07 | 2.99 | `n` |
+| `maxrects-bl` | 45 | 9 | 10 to 2560 | 0.92 | 0.80 to 1.01 | 1.15 | 0.33 to 1.01 | 2.56 | `n` |
+| `maxrects-blsf` | 45 | 9 | 10 to 2560 | 1.06 | 1.00 to 1.13 | 0.97 | 1.01 to 1.12 | 4.55 | between the growths |
+| `maxrects-bssf` | 45 | 9 | 10 to 2560 | 1.01 | 0.94 to 1.09 | 0.85 | 0.98 to 1.22 | 3.23 | `n` |
+| `maxrects-cp` | 45 | 9 | 10 to 2560 | 1.84 | 1.72 to 1.98 | 1.68 | 1.95 to 2.12 | 439.27 | curved, upper half: `n^2` |
+| `portfolio-area-rows-bl` | 45 | 9 | 10 to 2560 | 1.41 | 1.22 to 1.60 | 1.13 | 1.50 to 1.89 | 126.50 | curved, upper half: `n^1.5` |
+| `portfolio-k2` | 45 | 9 | 10 to 2560 | 1.42 | 1.11 to 1.72 | 0.89 | 1.78 to 2.16 | 658.67 | curved, upper half: `n^2` |
+| `portfolio-k3` | 45 | 9 | 10 to 2560 | 1.36 | 1.04 to 1.67 | 0.87 | 1.55 to 2.16 | 666.32 | curved, upper half: `n^2`, `n^2 log n` |
+| `restarts-maxrects-bl-k16` | 45 | 9 | 10 to 2560 | 1.38 | 1.20 to 1.55 | 1.11 | 1.47 to 1.83 | 1324.39 | curved, upper half: `n^1.5` |
+| `restarts-maxrects-bl-shuffle-k16` | 45 | 9 | 10 to 2560 | 1.38 | 1.18 to 1.57 | 1.07 | 1.52 to 1.82 | 1276.55 | curved, upper half: between the growths |
+| `restarts-rows-k16` | 45 | 9 | 10 to 2560 | 1.38 | 1.19 to 1.58 | 1.05 | 1.54 to 1.84 | 1102.94 | curved, upper half: between the growths |
+| `rows` | 45 | 9 | 10 to 2560 | 0.94 | 0.75 to 1.13 | 0.56 | 1.05 to 1.52 | 4.17 | curved, upper half: `n log n`, `n^1.5` |
+| `select-rows-bl` | 45 | 9 | 10 to 2560 | 1.07 | 0.84 to 1.29 | 0.72 | 1.18 to 1.56 | 4.12 | curved, upper half: `n^1.5` |
+| `shelf` | 45 | 9 | 10 to 2560 | 0.94 | 0.80 to 1.07 | 0.73 | 1.02 to 1.25 | 1.06 | curved, upper half: `n log n` |
+| `shelf-best` | 45 | 9 | 10 to 2560 | 1.77 | 1.59 to 1.93 | 1.50 | 1.87 to 2.07 | 158.16 | curved, upper half: `n^2` |
+| `shelf-first` | 45 | 9 | 10 to 2560 | 1.68 | 1.46 to 1.92 | 1.28 | 1.88 to 1.98 | 86.61 | curved, upper half: between the growths |
+| `shelf-first-input` | 45 | 9 | 10 to 2560 | 1.62 | 1.40 to 1.85 | 1.25 | 1.77 to 1.94 | 44.90 | curved, upper half: between the growths |
+| `shelf-next` | 45 | 9 | 10 to 2560 | 0.98 | 0.92 to 1.10 | 0.91 | 0.63 to 1.34 | 1.43 | `n` |
+| `skyline` | 45 | 9 | 10 to 2560 | 0.83 | 0.74 to 0.94 | 0.69 | 0.78 to 1.07 | 12.25 | between the growths |
+| `skyline-bl-waste` | 45 | 9 | 10 to 2560 | 0.96 | 0.87 to 1.00 | 1.06 | 0.81 to 1.08 | 49.32 | between the growths |
+| `skyline-mw` | 45 | 9 | 10 to 2560 | 0.99 | 0.91 to 1.04 | 1.05 | 0.93 to 1.14 | 54.55 | `n` |
+| `skyline-mw-waste` | 45 | 9 | 10 to 2560 | 0.96 | 0.87 to 1.00 | 1.02 | 0.99 to 1.06 | 28.44 | between the growths |
+
+These entries of the run have no measured pair on the ladder:
+
+- `push`: `unsupported mode: offline`
+
+<!-- scaling tables: end -->
+
 ### The first result
 
-The records of run 40789873220 (`bench-pack-worst-v1`, commit `dce931a`, EPYC 7763) give this table. The times are in milliseconds.
-
-| Entry | Exponent | 95 % interval | Lower half | Upper half | Time at 2560 | Reading |
-|---|---|---|---|---|---|---|
-| `aspect-fit-maxrects-bl` | 0.66 | 0.07 to 1.23 | -0.28 | 1.25 to 1.84 | 48.23 | curved, upper half: `n^1.5` |
-| `aspect-fit-maxrects-bssf` | 0.75 | 0.22 to 1.51 | -0.27 | 1.34 to 1.83 | 29.99 | curved, upper half: `n^1.5` |
-| `aspect-fit-portfolio-k2` | 0.99 | 0.41 to 1.53 | -0.01 | 1.71 to 2.15 | 719.52 | curved, upper half: `n^2` |
-| `bbox-maxrects-bl` | 0.91 | 0.82 to 0.99 | 0.91 | 0.84 to 1.08 | 2.65 | between the growths |
-| `bbox-skyline` | 0.90 | 0.80 to 0.98 | 0.85 | 0.81 to 0.96 | 21.49 | between the growths |
-| `maxrects-baf` | 0.98 | 0.93 to 1.07 | 0.89 | 0.77 to 1.07 | 2.99 | `n` |
-| `maxrects-bl` | 0.92 | 0.80 to 1.01 | 1.15 | 0.33 to 1.01 | 2.56 | `n` |
-| `maxrects-blsf` | 1.06 | 1.00 to 1.13 | 0.97 | 1.01 to 1.12 | 4.55 | between the growths |
-| `maxrects-bssf` | 1.01 | 0.94 to 1.09 | 0.85 | 0.98 to 1.22 | 3.23 | `n` |
-| `maxrects-cp` | 1.84 | 1.72 to 1.98 | 1.68 | 1.95 to 2.12 | 439.27 | curved, upper half: `n^2` |
-| `portfolio-area-rows-bl` | 1.41 | 1.22 to 1.60 | 1.13 | 1.50 to 1.89 | 126.50 | curved, upper half: `n^1.5` |
-| `portfolio-k2` | 1.42 | 1.11 to 1.72 | 0.89 | 1.78 to 2.16 | 658.67 | curved, upper half: `n^2` |
-| `portfolio-k3` | 1.36 | 1.04 to 1.67 | 0.87 | 1.55 to 2.16 | 666.32 | curved, upper half: `n^2`, `n^2 log n` |
-| `restarts-maxrects-bl-k16` | 1.38 | 1.20 to 1.55 | 1.11 | 1.47 to 1.83 | 1324.39 | curved, upper half: `n^1.5` |
-| `restarts-maxrects-bl-shuffle-k16` | 1.38 | 1.18 to 1.57 | 1.07 | 1.52 to 1.82 | 1276.55 | curved, upper half: between the growths |
-| `restarts-rows-k16` | 1.38 | 1.19 to 1.58 | 1.05 | 1.54 to 1.84 | 1102.94 | curved, upper half: between the growths |
-| `rows` | 0.94 | 0.75 to 1.13 | 0.56 | 1.05 to 1.52 | 4.17 | curved, upper half: `n log n`, `n^1.5` |
-| `select-rows-bl` | 1.07 | 0.84 to 1.29 | 0.72 | 1.18 to 1.56 | 4.12 | curved, upper half: `n^1.5` |
-| `shelf` | 0.94 | 0.80 to 1.07 | 0.73 | 1.02 to 1.25 | 1.06 | curved, upper half: `n log n` |
-| `shelf-best` | 1.77 | 1.59 to 1.93 | 1.50 | 1.87 to 2.07 | 158.16 | curved, upper half: `n^2` |
-| `shelf-first` | 1.68 | 1.46 to 1.92 | 1.28 | 1.88 to 1.98 | 86.61 | curved, upper half: between the growths |
-| `shelf-first-input` | 1.62 | 1.40 to 1.85 | 1.25 | 1.77 to 1.94 | 44.90 | curved, upper half: between the growths |
-| `shelf-next` | 0.98 | 0.92 to 1.10 | 0.91 | 0.63 to 1.34 | 1.43 | `n` |
-| `skyline` | 0.83 | 0.74 to 0.94 | 0.69 | 0.78 to 1.07 | 12.25 | between the growths |
-| `skyline-bl-waste` | 0.96 | 0.87 to 1.00 | 1.06 | 0.81 to 1.08 | 49.32 | between the growths |
-| `skyline-mw` | 0.99 | 0.91 to 1.04 | 1.05 | 0.93 to 1.14 | 54.55 | `n` |
-| `skyline-mw-waste` | 0.96 | 0.87 to 1.00 | 1.02 | 0.99 to 1.06 | 28.44 | between the growths |
+The table comes from run 40789873220, the only run of the ladder. The times are in milliseconds.
 
 Read the table with these limits:
 
-- The run has 1 timed pass, in order, so it has no check of the noise of a rung. A later dispatch with 5 repeats replaces this table.
+- The run has 1 timed pass, in order, so it has no check of the noise of a rung. A later dispatch with 5 repeats replaces this table, and it also gives the memory.
 - The run is older than the current code. It has 27 entries, and `push` is skipped. It has none of the later entries.
-- Each entry has its own job, so compare the exponents and not the times (k127). Each of the 243 cells of an entry and a rung has 5 rows. The records have 0 overflow and 0 hard breaks.
+- Each entry has its own job, and the jobs had 6 CPU models. So compare the exponents and not the times (k127). Each of the 243 cells of an entry and a rung has 5 rows. The records have 0 overflow and 0 hard breaks.
 - The exponent of the top 5 rungs differs from the exponent of all rungs by more than 0.3 for 9 of the 27 entries. The cost of the order in the process is thus not small on some entries. `aspect-fit-maxrects-bl` takes 0.92 ms on rung 0 and 0.39 ms on rung 3. A paired run of mode `fresh` measures this cost.
 
 The main results:
@@ -1903,7 +2264,8 @@ The flag `--heap` of `run` gives `allocBytes` to each measured record: the bytes
 - `bench/heap.ts` reads the counter `total_allocated_bytes` of `node:v8` around a window of passes, after the timed passes. So a time does not change.
 - A window starts with 1 pass. The count doubles until the window has 8 MiB, 64 passes or 500 ms of passes. A pass over 500 ms gets 1 pass.
 - The value counts each allocated byte, also a byte that the garbage collector takes back. It is not the peak of the live heap.
-- `bench/scaling.ts --records` fits the growth of `allocBytes` with the count of the items when the records have it. No CI run has the flag yet, so this document has no table of it.
+- `bench/scaling.ts --records` fits the growth of `allocBytes` with the count of the items when the records have it. No CI run on the ladder has the flag yet, so this document has no table of it.
+- The prediction `p-2026-12-24-ladder-heap` is for that run. Start `bench.yml` with the corpus `pack-worst-v1`, 5 repeats, `sample` 0, `budget` and `heap`.
 
 A report of mode `fresh` has `peakRss`, the highest memory peak of a child.
 
@@ -2090,6 +2452,8 @@ The file `measured-entries.json` gives the count of the entries over the corpora
 - Each entry stands with its corpus and its run. A row says nothing about the other corpora, and it does not cover each form of its own corpus.
 - A row stops early when a budget stopped some of its records, or when its measured records stop at a smaller item count. The page names each such row, and `kpi.json` counts them.
 - A run of a corpus replaces only the row of that corpus. Each row keeps its date, because a corpus can be older than the others.
+- The corpora have only rectangles, so 4 strategies of circles have no entry. `bench/outside-entries.ts` gives each one its reason and its own benchmark, and the page shows them.
+- A test fails when a strategy of the registry has no entry and no reason.
 - The count uses the planned list of the last write. A new entry changes the count at the next run of `Site data`.
 - A row keeps each planned entry with a record, also with 0 measured records. Such an entry does not count as measured (k197).
 - Each entry of a row has `leftOut`: its refused records with the word `other algorithm` or `no meaning` of `bench/skip-words.ts`, by word.
@@ -2099,6 +2463,8 @@ The file `measured-entries.json` gives the count of the entries over the corpora
 - A new pair of entry and reason with a left-out word needs a test that the entry has no defined result on that form. `bench/skip-words.test.ts` pins the pairs.
 
 The workflow `site-data.yml` starts these commands in CI from finished runs on `main`. Its input `runs` has the form `pack-free-v1=<id> pack-classes-v1=<id>`.
+
+The command `strategies` makes the summary of each strategy in up to 4 threads (`bench/split-read.ts`). A test holds that the count of threads does not change the file. One thread was too slow for 116 entries: run 51478929408 stopped at its limit of 30 minutes, in the fourth corpus.
 A completed run of `coverage-nightly.yml` on `main` also starts this workflow, with its grid as the run of `pack-classes-v1`. So each Monday gives a point of the coverage trend with no dispatch.
 
 A run that a person starts gives a point too, because a point is a measure. A cancelled run gives no point, with one exception. A job at its time limit gives the run of `Coverage nightly` the end `cancelled`. That run gives its point when the job `grid / merge` passed.
@@ -2106,6 +2472,21 @@ Each point records the start of its run: `schedule`, `dispatch` or `push`. The t
 `bench/site-data-trigger.test.ts` holds the condition of the job. Before this change, a filter on the event lost the point of run 41993720877, which measured for 8 hours.
 
 The workflow `site-rerun.yml` reruns the other six corpora of the site each Wednesday, one corpus after another, with the wall budget of each pair. A completed run on `main` also starts `site-data.yml`, which writes the files of each corpus with merged records in that run. A corpus that failed keeps its earlier file. `bench/site-rerun.test.ts` compares the corpora of the two workflows.
+
+The file `bench/site-corpora.json` is the registry of the corpora of the site. Each row has a corpus and the steps of `site-data.yml` for its records:
+
+| Step | What the workflow does |
+|---|---|
+| `strategies` | It writes the summary of each strategy |
+| `gaps <measure>` | It writes the table of the gaps with that measure |
+| `train`, `test` | It gives the run to the table of the selector, on that side |
+| `coverage` | It writes a point of the coverage trend and its headline |
+| `coverage-line` | It writes a point on a line of its own in the trend |
+
+- A corpus with no step has only its row in the count of the entries.
+- `bench/site-corpora.ts list` prints the corpora, and `list --with <step>` prints the corpora of one step. `steps <corpus>` prints the steps, and it fails on a corpus with no row.
+- For a new corpus of the site, add its manifest to `bench/corpora` and its row to the registry. Then add its weekly job to `site-rerun.yml`. A test fails while the registry and the weekly jobs differ.
+- `site-data.yml` reads the registry, so a new corpus needs no change in the workflow. A test holds this.
 
 - A point of the coverage trend has its corpus, its list of strategies and its method. The method is the timed runs, the warm-up runs and the wall budget. A line of the trend joins only points with one corpus and one method.
 - A newly measured entry does not restart a line. The snapshot also fits the records of the run over each earlier list with the same method. That share continues the line of the list. The page states the count, for example `54 common of 55`, and the new entry starts its own line.
@@ -2158,7 +2539,9 @@ The workflow `site-rerun.yml` reruns the other six corpora of the site each Wedn
 
 ## The solved regions
 
-The results page reads each cell of a gap snapshot as a region (roadmap item k109). `packages/site/data/solved-rule.json` holds the floor, the margins, the words and the search reads as data. This file is a rule and not a result, so a person edits it and `bench/snapshot.ts` only reads it. The page and this section tell the rule in one wording, and a test compares them.
+The explorer page shows each cell of a gap snapshot as a region (roadmap items k109 and k216). The build makes the HTML of the section, so the page loads no snapshot and no parser (`packages/site/scripts/solved-regions.ts`). The results page links to the section. `packages/site/data/solved-rule.json` holds the floor, the margins, the words and the search reads as data. This file is a rule and not a result, so a person edits it and `bench/snapshot.ts` only reads it. The page and this section tell the rule in one wording, and a test compares them.
+
+The build reads each file `gaps-<corpus>.json` of `packages/site/data/` (`gapFilesOf` in `src/data.ts`). So a new gap snapshot gets its regions, its table and its run in the stamp with no change of the code.
 
 - The test reads the share of inputs at or under the margin. The 95 % Wilson lower bound of this share must be 0.90 or more.
 - The bound of all inputs at the margin decides the smallest count. Thus 35 inputs can pass, and a cell with fewer inputs reads `too few inputs`, with the count.
@@ -2400,6 +2783,7 @@ A stratum is a strategy family with one size. `strataOf` and `stratumOf` of `ben
 - Each one is one stratum. The family of their member does not count.
 - Thus `packSpace` has 29 strata. The id of a stratum is `<family>:<size>`, for example `portfolio:3`.
 - A new option of `placement` or `combine` gives new strata.
+- A search of the stage `local-search` is a family of its own, for example `local-search.anneal:1`. Its draw gives each placement the same chance.
 
 ```sh
 node bench/sample-space.ts --out <folder>/sample --n 400 --seed 1 --stratify
@@ -2782,6 +3166,26 @@ The hypothesis: with `draw` `active`, the share of the sample after the last rou
 - The test: the share "sample after" of the last round is above the share of the grid only, and the gap does not shrink over 4 weeks.
 - A share after the rounds that stays at the start tells that the model features do not separate the region. Then the features change, not the draw.
 
+#### The points of one line
+
+A line of the trend joins only points with one corpus, one method and one family set. `familySet` of `bench/prior.ts` gives the hash of the set.
+
+- The set is the families of the sampler with their versions, and the ids of the committed corpora.
+- A new family or a new corpus changes the prior and the draws of a point. Thus it changes the hash, and the next point starts a new line.
+- The counts and the weights are not in the hash. The ids of the corpora have a version, so new inputs mean a new id.
+- A point from before the field `families` has no hash. It joins only the other points without a hash.
+- The first point of a new line has no earlier point. Thus `coverage-shown` is 0 until the second weekly run with the same set.
+- The page shows the hash of each line under the chart.
+
+The headline of `coverage.json` is the corpus `pack-classes-v1`. The command `snapshot.ts coverage-line` adds a point of a second corpus to the trend.
+
+- The corpus `pack-classes-free-v1` has its own line, for the entries of masonry, treemap, columns and `exact-strip`.
+- The command does not change the tiles, the sample or the origin of the headline.
+- The chart shows the line of a second corpus with dashes, and the note under the chart names its corpus.
+- The measure `coverage-shown` reads only the lines of the headline corpus.
+- A step in `site-data.yml` starts the command.
+- One run gives a dot, and the second run with the same corpus, method and family set draws the line. `measured-rows.test.ts` of the site shows both on 20 inputs.
+
 #### The first CI run
 
 The run 40810883047 (2026-10-29) used `pack-classes-v1`, `sample` 400, `draw` `active` and `features` `input`.
@@ -2824,11 +3228,12 @@ The section `#coverage` of the results page reads `packages/site/data/coverage.j
 
 ## The row legalizer
 
-`bench/legalize.ts` compares three arms on the chains of `change-walk` (roadmap item k82). The counts are 20 and 60, the steps are 1 to 5, and the seeds are 1 to 10. Each arm starts from `rows` on step 0.
+`bench/legalize.ts` compares seven arms on the chains of `change-walk` (roadmap item k82). The counts are 20 and 60, the steps are 1 to 5, and the seeds are 1 to 10. Each arm starts from `rows` on step 0.
 
 - `fresh` packs each step again with `rows`.
 - `legalizeRows` starts each step from the layout of the step before it.
 - `Tetris` is the same code with `placeRow: false`.
+- `near-x`, `near-y`, `near-area` and `near-rank` are `legalizeNear` with each order.
 
 A value of this table is the mean of the 100 chains of a kind. `moved` and `distance` come from `pack.stability.*`. The height is the height at step 5.
 
@@ -2846,13 +3251,168 @@ A value of this table is the mean of the 100 chains of a kind. `moved` and `dist
 | `Tetris` | remove | 0 | 0 | 125.6 |
 | `Tetris` | resize | 0.104 | 0.0031 | 159.2 |
 | `Tetris` | reorder | 0 | 0 | 126.7 |
+| `near-x` | resize | 0.088 | 0.0029 | 145.4 |
+| `near-y` | resize | 0.052 | 0.0020 | 146.2 |
+| `near-area` | resize | 0.040 | 0.0023 | 143.8 |
+| `near-rank` | resize | 0.035 | 0.0026 | 152.5 |
+| each `near` | add | 0 | 0 | 171.9 |
+| each `near` | remove | 0 | 0 | 125.6 |
+| each `near` | reorder | 0 | 0 | 126.7 |
 
 - Over add, remove and resize, `legalizeRows` moves 0.267 of the share of `fresh`.
-- All 400 steps have 0 breaks and no overflow.
+- All 400 steps of each legalizer have 0 breaks and no overflow.
+- `legalizeNear` moves no box for a new box, because a new box goes in the free space or under the layout. Its height after add is that of `legalizeRows` within 1 %.
+- After a resize, each order of `legalizeNear` moves a smaller share of the boxes than `legalizeRows`, and three of the four orders are also lower. `area` has the least height and `y` the least distance.
 - `placeRow` gives 0.963 of the distance of `Tetris`. The paper reports 0.68 on circuits, and that claim does not transfer here. The main gain of `placeRow` here is the height after add: 170.7 against 232.6.
 - The mean height over the four edits is 1.142 times the height of `fresh`. Add is the largest cost: 1.240 times `fresh`.
 
 These values are from one bench on made-up chains, and they have no interval. `pack.time.ms` is not a part of this bench.
+
+## The strategies of the zoo
+
+`bench/zoo.ts` measures the strategies of roadmap item k9 on the classes I to X of the literature, up to 100 boxes. A geometry is not a time, so any computer can start it.
+
+```bash
+node bench/zoo.ts --out <file.json> [--entries flex-wrap,steinberg] [--most 100]
+```
+
+The area is the area of the layout over the area of the boxes, so 1 is a layout with no free space. The first table has 250 strips of `pack-classes-v1`. The first three rows are known packers.
+
+| Entry | Area, mean | Area, 90 percent | Pairs in the wrong order |
+| --- | --- | --- | --- |
+| `shelf` | 1.290 | 1.395 | 0.496 |
+| `shelf-breaks` | 1.585 | 1.814 | 0.000 |
+| `maxrects-bl` | 1.145 | 1.258 | 0.498 |
+| `flex-wrap` | 1.643 | 1.902 | 0.000 |
+| `flex-grow` | 1.643 | 1.902 | 0.000 |
+| `justified-greedy` | 3.112 | 5.826 | 0.000 |
+| `ragged-breaks` | 1.647 | 1.909 | 0.000 |
+| `rows-stack` | 1.581 | 1.786 | 0.001 |
+| `shelf-harmonic` | 2.423 | 3.183 | 0.151 |
+| `shelf-lookahead` | 1.412 | 1.606 | 0.033 |
+| `rank-maxrects` | 1.161 | 1.271 | 0.468 |
+| `reverse-fit` | 1.269 | 1.364 | 0.404 |
+| `steinberg` | 1.640 | 1.955 | 0.499 |
+| `insertion` | 1.306 | 1.496 | 0.320 |
+| `grid-template` | 3.296 | 4.813 | 0.000 |
+
+- `reverse-fit` and `insertion` are near to `shelf`. `reverse-fit` is the best of the packers with a proved bound of 2.
+- `rank-maxrects` is 0.016 above `maxrects-bl`, and it has 3 points fewer pairs in the wrong order.
+- `rows-stack` is the lowest of the packers that keep the breaks of the reading order. `shelf-breaks` is second.
+- `ragged-breaks` has an even right edge as its goal, not a low height. It is no lower than `flex-wrap`.
+- `justified-greedy` and `grid-template` lose here. The boxes have no `resize`, so a row cannot fill its width, and the templates fit cards of one kind.
+- `flex-grow` gives the layout of `flex-wrap`, because no box of the classes can be wider.
+
+The second table has 500 inputs of `pack-classes-free-v1` with a free width and a free height.
+
+| Entry | Area, mean | Area, 90 percent | Pairs in the wrong order |
+| --- | --- | --- | --- |
+| `maxrects-bl` | 1.074 | 1.123 | 0.498 |
+| `masonry-shortest` | 2.102 | 2.682 | 0.057 |
+| `treemap-squarified` | 45.110 | 102.824 | 0.507 |
+| `masonry-differencing` | 1.994 | 2.572 | 0.108 |
+| `columns-css-balance` | 2.080 | 2.761 | 0.311 |
+| `css-grid-lanes` | 2.102 | 2.682 | 0.058 |
+| `css-grid-sparse` | 3.973 | 4.743 | 0.000 |
+| `treemap-shelf` | 2.468 | 3.127 | 0.510 |
+| `treemap-voronoi` | 18.438 | 32.354 | 0.498 |
+| `word-spiral` | 1.389 | 1.492 | 0.504 |
+
+- `word-spiral` is the best of the new entries. It is far above `maxrects-bl`.
+- `masonry-differencing` has less area than `masonry-shortest`, with two times the share of the pairs in the wrong order.
+- `css-grid-lanes` gives the area of `masonry-shortest`. `css-grid-sparse` keeps the order and has the most area of the column layouts.
+- The two treemaps with one cell for each box lose, because the smallest cell sets the scale of the map. `treemap-voronoi` has 0.41 times the area of `treemap-squarified`.
+
+Each layout of the two tables has 0 breaks of a hard rule. No entry refused an input. The tables have no interval.
+
+## The entries with a free size only
+
+The 7 entries of `masonry`, `treemap` and columns take only `freeAspect` and `freeArea`. `bench/free-rows.ts` gives the row of each one on `pack-classes-free-v1`. A geometry is not a time, so any computer can start it.
+
+```bash
+node bench/free-rows.ts [--records <records.jsonl of a run>] [--write ../../docs/BENCH.md]
+```
+
+<!-- free rows: start -->
+
+| Entry | Inputs | Measured | Refused | Hard rule breaks |
+|---|---:|---:|---|---:|
+| `columns-linear-partition` | 600 | 500 | 100: `unsupported containerSize: freeHeight` | 0 |
+| `masonry-lpt` | 600 | 500 | 100: `unsupported containerSize: freeHeight` | 0 |
+| `masonry-shortest` | 600 | 500 | 100: `unsupported containerSize: freeHeight` | 0 |
+| `treemap-pivot-split` | 600 | 500 | 100: `unsupported containerSize: freeHeight` | 0 |
+| `treemap-slice-dice` | 600 | 500 | 100: `unsupported containerSize: freeHeight` | 0 |
+| `treemap-squarified` | 600 | 500 | 100: `unsupported containerSize: freeHeight` | 0 |
+| `treemap-strip` | 600 | 500 | 100: `unsupported containerSize: freeHeight` | 0 |
+
+Each cell of the second table has the median, then the worst value.
+
+| Measure | Better | `columns-linear-partition` | `masonry-lpt` | `masonry-shortest` | `treemap-pivot-split` | `treemap-slice-dice` | `treemap-squarified` | `treemap-strip` |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| `pack.fill` | higher | 0.505, 0.299 | 0.523, 0.311 | 0.499, 0.308 | 0.013, 0 | 0.029, 0.01 | 0.041, 0.005 | 0.009, 0 |
+| `pack.order.inversions` | lower | 0.32, 0.401 | 0.498, 0.705 | 0.045, 0.163 | 0.314, 0.484 | 0, 0 | 0.505, 0.637 | 0, 0 |
+| `pack.aspectError` | lower | 0.703, 1.54 | 0.665, 1.521 | 0.71, 1.587 | 0.025, 0.236 | 6.225, 8.377 | 0.016, 0.095 | 0.056, 0.16 |
+| `pack.overflow.excessArea` | lower | 0, 0 | 0, 0 | 0, 0 | 0, 0 | 0, 0 | 0, 0 | 0, 0 |
+| `pack.balance.side.right` | lower | 0.471, 0.805 | 0.467, 0.787 | 0.556, 0.856 | 0.988, 1 | 1, 1 | 0.966, 0.997 | 0.992, 1 |
+| `pack.raggedness` | lower | 0.738, 0.99 | 0.225, 0.997 | 0.749, 0.983 | 0.962, 1 | 0.053, 0.948 | 0.956, 0.987 | 0.976, 0.999 |
+| `pack.balance.sideRange` | lower | 0.164, 0.692 | 0.142, 0.653 | 0.179, 0.837 | 0.002, 0.05 | 0, 0.007 | 0.006, 0.057 | 0.002, 0.075 |
+| `pack.balance.gapCv` | lower | 0, 0 | 0, 0 | 0, 0 | 0.344, 0.491 | 0.652, 0.923 | 0.556, 0.771 | 0.363, 0.682 |
+| `pack.gap` | lower | 0.495, 0.701 | 0.477, 0.689 | 0.501, 0.692 | 0.988, 1 | 0.971, 0.99 | 0.96, 0.995 | 0.991, 1 |
+
+<!-- free rows: end -->
+
+- Each entry has a measured value on 500 of 500 inputs with a free size. The 100 refused inputs are the short strips for `exact-strip`.
+- The corpus gives boxes with a width and a height. The adapter of a treemap reads the area of each box, so the set needs no converter.
+- A treemap puts each box in the center of its cell with no resize, and the cells scale up until each box fits. Thus one thin cell can set the scale. The fill of the 4 treemaps is near 0.
+- A record keeps 3 decimals, so a value of 0 can be a small number.
+- These tables come from one pack of the corpus on a local computer, not from the weekly run. With `--records`, the script reads the records of a run.
+- The weekly run 51309773060 measured the same inputs. On 2026-12-30, the served means of its 8 measures were equal to the means of these records within 0.0003. That comparison ran one time, and no test repeats it.
+- `free-rows.test.ts` packs the complete corpus and compares these tables. The script writes no table when an entry has a fault.
+- The gate of the served data goes red when a row of these entries is not there. It also goes red when an entry refuses a free size. A pair that a time budget stopped does not make it red.
+
+The tables have no interval. The times are in the weekly run only.
+
+## The physical passes
+
+`bench/physical.ts` measures the passes of the stages `refine` and `compact` on made-up inputs (roadmap item k217). A geometry is not a time, so any computer can start it.
+
+```bash
+node bench/physical.ts --out <file.json> [--seeds 30]
+```
+
+The first table has 30 rooms of 200 by 200. Each room has 14 boxes with sides from 10 to 49, and 6 links. The start is `maxrects` with the rule `bl`. Each value is a mean over the rooms.
+
+| Pass | Clearance to the nearest box | Distance of a linked pair | Movement of a box |
+| --- | --- | --- | --- |
+| `start` | 0.0 | 82.0 | 0.0 |
+| `relax` | 4.1 | 126.6 | 51.1 |
+| `relax-pull` | 0.0 | 69.8 | 13.1 |
+| `force` | 17.3 | 109.0 | 61.6 |
+| `spring` | 0.7 | 85.6 | 30.3 |
+| `repulsion` | 11.1 | 124.2 | 68.2 |
+| `stress` | 0.8 | 85.5 | 19.4 |
+| `prism` | 8.5 | 110.1 | 56.6 |
+| `vpsc` | 3.4 | 93.6 | 28.2 |
+| `force-scan` | 1.1 | 107.2 | 77.5 |
+
+- `force` gives the largest clearance, then `repulsion`, then `prism`.
+- `relax-pull` gives the shortest links. `stress` and `spring` keep the links near to the start with some clearance.
+- `stress` moves a box the least of the six physical passes. `force-scan` moves a box the most, and it gives little clearance. Its result stays in the table.
+
+The second table has 30 strips with the width 100 and 12 boxes. The start is a shelf pack with free space between its rows. The height is a share of the height of the start.
+
+| Direction | Height | Distance of a linked pair | Shorter than `left-up` |
+| --- | --- | --- | --- |
+| `up` | 0.667 | 58.2 | 0 of 30 |
+| `left` | 1.000 | 81.6 | 0 of 30 |
+| `left-up` | 0.667 | 58.2 | 0 of 30 |
+| `linked` | 0.667 | 57.8 | 0 of 30 |
+| `exact` | 0.598 | 57.3 | 27 of 30 |
+
+- `exact` is shorter than `left-up` on 27 of the 30 strips. Its mean height is 0.897 times the mean height of `left-up`.
+- Each layout of the two tables has 0 breaks of a hard rule, and no pass gave its start back.
+
+These values are from made-up inputs, and they have no interval.
 
 ## The Sleator strip
 
@@ -3004,6 +3564,58 @@ With 256 starts, the search takes near 10 times as long:
 | `circles` | `hole-degree` | 80.96 % against 81.44 % | -0.48 | 11 and 19 | 0.20 |
 
 The raster no-fit had 64 trials in both runs, so the row with 256 starts does not compare at an equal time.
+
+## Packers on no-fit polygons
+
+`bench/polygon-nest.ts` compares the packers on exact no-fit polygons with one box for each shape and with the other nesting packers. The densities do not depend on the machine, so any computer can start it. The times need a CI run.
+
+```bash
+node bench/polygon-nest.ts --out <file.json> [--seeds 30] [--count 30] [--trials 32] [--passes 400]
+```
+
+- The inputs are the family `raster-k92`: stars, boxes and circles on a strip.
+- `auditShapes` counts the overlaps of each output with the collision engine, not with the no-fit polygons. The count was 0 for each output.
+- `polygon-blf-1` decodes one order, by area. `polygon-blf` and `raster-nofit` decode 32 orders, and `phi-nlp` has 32 starts.
+- `polygon-gls` starts from the layout of `polygon-blf`, and it has 400 passes.
+
+These values are from a run of 2026-12-22. The test is a two-sided sign test over the seeds.
+
+| Arm | 30 seeds of 30 items | 10 seeds of 60 items |
+|---|---|---|
+| `bbox` | 67.09 % | 69.21 % |
+| `near-rects` | 69.68 % | 72.87 % |
+| `raster-nofit` | 74.68 % | 76.42 % |
+| `phi-nlp` | 75.75 % | 76.94 % |
+| `polygon-blf-1` | 74.04 % | 77.53 % |
+| `polygon-blf` | 77.60 % | 80.08 % |
+| `polygon-gls` | 78.78 % | 80.27 % |
+
+| Arm | Against | Items | Points | Wins and losses | p |
+|---|---|---|---|---|---|
+| `polygon-blf` | `bbox` | 30 | +10.51 | 30 and 0 | below 0.00001 |
+| `polygon-blf` | `raster-nofit` | 30 | +2.92 | 28 and 2 | below 0.00001 |
+| `polygon-blf` | `phi-nlp` | 30 | +1.85 | 27 and 3 | 0.00001 |
+| `polygon-blf` | `polygon-blf-1` | 30 | +3.56 | 30 and 0 | below 0.00001 |
+| `polygon-blf` | `raster-nofit` | 60 | +3.66 | 10 and 0 | 0.002 |
+| `polygon-blf` | `phi-nlp` | 60 | +3.14 | 10 and 0 | 0.002 |
+| `polygon-gls` | `phi-nlp` | 30 | +3.03 | 29 and 1 | below 0.00001 |
+| `polygon-gls` | `polygon-blf` | 30 | +1.18 | 27 and 0 | below 0.00001 |
+| `polygon-gls` | `polygon-blf` | 60 | +0.18 | 3 and 0 | 0.25 |
+
+- The exact places are worth 3 to 4 points against the same fill on a grid of 1/32 of the mean box side.
+- The search over the order is worth 3 to 4 points against one order.
+- With 256 starts, `phi-nlp` gets 78.63 % on the 30 items (see "Phi-functions"). Thus a longer search of `phi-nlp` is denser than 32 orders of the fill.
+- The overlap minimization is worth 1.2 points on 30 items and near nothing on 60 items with 400 passes. It cannot lose, because it starts from the fill.
+
+The time of the overlap minimization is near 5 times the time of the fill. Thus a second run gave more orders to the fill, on 8 seeds. In this run `polygon-gls` started from 8 orders:
+
+| Items | `polygon-blf` | `polygon-gls` | Wins of `polygon-gls` |
+|---|---|---|---|
+| 30 | 79.63 % with 256 orders | 80.10 % with 2000 passes | 4 of 8 |
+| 60 | 80.80 % with 160 orders | 80.29 % with 1200 passes | 3 of 8 |
+
+- The fill took 0.6 s and 2.2 s, and the overlap minimization took 3.2 s and 7.1 s on one computer. Thus more orders of the fill are the better use of time on this family.
+- The published result of the survey is different: there the overlap minimization has the best densities. This function has fewer moves and no pool of layouts, and the inputs here are small.
 
 ## The learned order
 
@@ -3200,6 +3812,32 @@ Each `circle-threshold` pack has 800 moves for `unit` and 300 for `equal`. The o
 - The gain is clear for 10 to 16 circles with unequal radii. At 20 circles there is no gain, and at 30 it is small.
 - For equal circles, the two strategies give the same radius.
 
+## The front chain
+
+`bench/front-chain.ts` compares `packFrontChain` of roadmap item k93 with `circle-quasi-physical` at 256 moves. Each arm packs circles into the smallest circle. The script reads no time, so any computer can start it.
+
+```bash
+node bench/front-chain.ts [--iterations 256] [--seeds 10] [--out <file.json>]
+```
+
+The density is the area of the circles over the area of the container. The radius is the radius of the order `radius` over the radius of the search. The family `drawn` has radii from 1 to 16, uniform in their logarithm.
+
+| Family | `n` | Inputs | Density, `radius` | Density, `input` | Density, search | Radius | Breaks |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `equal` | 10 | 1 | 0.502 | 0.502 | 0.688 | 1.171 | 0 |
+| `equal` | 30 | 1 | 0.758 | 0.758 | 0.781 | 1.015 | 0 |
+| `equal` | 100 | 1 | 0.745 | 0.745 | 0.814 | 1.045 | 0 |
+| `unit` | 10 | 1 | 0.703 | 0.504 | 0.773 | 1.049 | 0 |
+| `unit` | 30 | 1 | 0.766 | 0.639 | 0.830 | 1.041 | 0 |
+| `unit` | 100 | 1 | 0.785 | 0.611 | 0.842 | 1.036 | 0 |
+| `drawn` | 10 | 10 | 0.730 | 0.588 | 0.751 | 1.014 | 0 |
+| `drawn` | 30 | 10 | 0.774 | 0.635 | 0.841 | 1.043 | 0 |
+| `drawn` | 100 | 10 | 0.791 | 0.668 | 0.852 | 1.038 | 0 |
+
+- With the largest circle first, the radius is 1 to 5 percent over the radius of the search. The one exception is 10 equal circles.
+- The reading order costs 0.12 to 0.20 of the density on circles of different sizes.
+- The search is denser on each row. The front chain has no search, so it is the choice for a tree with many groups.
+
 ## The standalone strategies
 
 Roadmap item k141 adds 14 entries to `ENTRIES`: `STANDALONE_ENTRIES` of `bench/entries.ts`. `docs/PACKER.md` tells the strategies.
@@ -3233,20 +3871,88 @@ node bench/global-place.ts --out report.json --sizes 1000,10000 --seeds 5
 
 The heights and the wires do not change with the computer. One local run took 0.7 to 2.0 seconds for 10,000 boxes with `global-place`, and less than 0.1 seconds with `maxrects`. The workflow `global-place.yml` gives the times of a CI runner.
 
+## The graph order
+
+`bench/graph-order.ts` compares the order `graph-bfs` with `area-desc` and `input` on inputs with links (roadmap item k131). The inputs of the corpora have no links. There, `graph-bfs` gives the layout of `area-desc`, so an entry of `ENTRIES` tells nothing.
+
+```
+node bench/graph-order.ts --sizes 100 --seeds 30
+```
+
+- The strips are those of `bench/global-place.ts`. The family `tree` links each box to one box before it, so it has no cycle.
+- Each value is the geometric mean of the ratio of `graph-bfs` to the base order, over 30 pairs. The range is the bootstrap interval of 95 %. A value below 1 is a gain of `graph-bfs`.
+- The order makes the wires 21 % to 40 % shorter than `area-desc`, and the strip 2 % to 10 % higher.
+- Against `input`, the wires are 26 % to 46 % shorter. The height is the same within 2 %, or lower.
+- The largest gain on the wires against `area-desc` comes with the rule `wire` of `maxrects`, which also reads the links.
+- The report has no time, so it is the same on each computer. `bench/graph-order.test.ts` is the gate: it fails when a packer loses the shorter wires.
+
+| Links | Boxes | Packer | Base order | Wire | Height |
+| --- | --- | --- | --- | --- | --- |
+| `grid` | 100 | `rows` | `area-desc` | 0.73 (0.71 to 0.76) | 1.07 (1.05 to 1.10) |
+| `grid` | 100 | `rows` | `input` | 0.56 (0.54 to 0.58) | 0.72 (0.71 to 0.73) |
+| `grid` | 100 | `shelf-first` | `area-desc` | 0.72 (0.70 to 0.74) | 1.08 (1.06 to 1.10) |
+| `grid` | 100 | `shelf-first` | `input` | 0.68 (0.67 to 0.70) | 1.00 (0.98 to 1.01) |
+| `grid` | 100 | `skyline` | `area-desc` | 0.65 (0.63 to 0.67) | 1.03 (1.02 to 1.05) |
+| `grid` | 100 | `skyline` | `input` | 0.60 (0.58 to 0.62) | 0.99 (0.98 to 1.00) |
+| `grid` | 100 | `maxrects-bl` | `area-desc` | 0.73 (0.72 to 0.75) | 1.06 (1.05 to 1.07) |
+| `grid` | 100 | `maxrects-bl` | `input` | 0.69 (0.68 to 0.71) | 1.00 (0.99 to 1.01) |
+| `grid` | 100 | `maxrects-wire` | `area-desc` | 0.60 (0.58 to 0.62) | 1.10 (1.09 to 1.12) |
+| `grid` | 100 | `maxrects-wire` | `input` | 0.54 (0.53 to 0.55) | 1.02 (1.01 to 1.04) |
+| `clusters` | 100 | `rows` | `area-desc` | 0.76 (0.75 to 0.78) | 1.07 (1.05 to 1.09) |
+| `clusters` | 100 | `rows` | `input` | 0.59 (0.58 to 0.62) | 0.71 (0.70 to 0.73) |
+| `clusters` | 100 | `shelf-first` | `area-desc` | 0.76 (0.74 to 0.78) | 1.07 (1.06 to 1.09) |
+| `clusters` | 100 | `shelf-first` | `input` | 0.73 (0.70 to 0.75) | 0.99 (0.98 to 1.01) |
+| `clusters` | 100 | `skyline` | `area-desc` | 0.72 (0.70 to 0.75) | 1.02 (1.01 to 1.04) |
+| `clusters` | 100 | `skyline` | `input` | 0.68 (0.66 to 0.70) | 0.98 (0.97 to 0.99) |
+| `clusters` | 100 | `maxrects-bl` | `area-desc` | 0.78 (0.76 to 0.80) | 1.05 (1.04 to 1.06) |
+| `clusters` | 100 | `maxrects-bl` | `input` | 0.74 (0.72 to 0.76) | 0.99 (0.98 to 1.00) |
+| `clusters` | 100 | `maxrects-wire` | `area-desc` | 0.70 (0.68 to 0.73) | 1.08 (1.07 to 1.09) |
+| `clusters` | 100 | `maxrects-wire` | `input` | 0.63 (0.62 to 0.65) | 1.00 (0.99 to 1.01) |
+| `tree` | 100 | `rows` | `area-desc` | 0.78 (0.75 to 0.81) | 1.08 (1.05 to 1.10) |
+| `tree` | 100 | `rows` | `input` | 0.58 (0.56 to 0.60) | 0.72 (0.71 to 0.74) |
+| `tree` | 100 | `shelf-first` | `area-desc` | 0.78 (0.76 to 0.80) | 1.07 (1.05 to 1.09) |
+| `tree` | 100 | `shelf-first` | `input` | 0.74 (0.72 to 0.76) | 0.99 (0.97 to 1.00) |
+| `tree` | 100 | `skyline` | `area-desc` | 0.75 (0.73 to 0.77) | 1.02 (1.01 to 1.04) |
+| `tree` | 100 | `skyline` | `input` | 0.68 (0.65 to 0.70) | 0.99 (0.97 to 1.00) |
+| `tree` | 100 | `maxrects-bl` | `area-desc` | 0.79 (0.76 to 0.81) | 1.06 (1.05 to 1.07) |
+| `tree` | 100 | `maxrects-bl` | `input` | 0.74 (0.72 to 0.76) | 1.00 (0.99 to 1.01) |
+| `tree` | 100 | `maxrects-wire` | `area-desc` | 0.66 (0.63 to 0.69) | 1.08 (1.07 to 1.09) |
+| `tree` | 100 | `maxrects-wire` | `input` | 0.58 (0.55 to 0.61) | 1.01 (1.00 to 1.02) |
+
 ## The split of the free space
 
-`bench/split-fill.ts` reads the mean fill of 4 placements alone and through the split `obstacle-cuts` of roadmap item k41. It has 120 inputs of `rect-grid`: 6 obstacle layouts, a fixed size and a free height, 10 seeds and 60 items. The prediction is `packing-k41-split-stage`.
+`bench/split-fill.ts` reads 4 placements alone and through each split of roadmap items k41 and k42. It has 120 inputs of `rect-grid`: 6 obstacle layouts, a fixed size and a free height, 10 seeds and 60 items. The prediction of `obstacle-cuts` is `packing-k41-split-stage`. The split `one-region` is the placement alone. The height is the mean over the inputs with a free height.
 
-| Placement | Fill alone | Fill through `obstacle-cuts` | Overflow alone | Overflow through `obstacle-cuts` |
-| --- | --- | --- | --- | --- |
-| `skyline` | 0.5854 | 0.6260 | 176 | 95 |
-| `maxrects` | 0.5246 | 0.5887 | 45 | 94 |
-| `rows` | 0.7022 | 0.6178 | 265 | 95 |
-| `shelf` | 0.7179 | 0.6152 | 349 | 98 |
+| Placement | Split | Parts | Fill | Overflow | Height |
+| --- | --- | --- | --- | --- | --- |
+| `skyline` | `one-region` | 1.0 | 0.5854 | 176 | 546.3 |
+| `skyline` | `obstacle-cuts` | 11.5 | 0.6260 | 95 | 516.0 |
+| `skyline` | `maximal-rects` | 9.6 | 0.6409 | 51 | 505.1 |
+| `skyline` | `slabs` | 10.7 | 0.5378 | 49 | 508.6 |
+| `skyline` | `cells` | 42.5 | 0.5502 | 112 | 521.0 |
+| `maxrects` | `one-region` | 1.0 | 0.5246 | 45 | 552.0 |
+| `maxrects` | `obstacle-cuts` | 11.5 | 0.5887 | 94 | 548.5 |
+| `maxrects` | `maximal-rects` | 9.6 | 0.6037 | 51 | 526.6 |
+| `maxrects` | `slabs` | 10.7 | 0.5656 | 49 | 524.9 |
+| `maxrects` | `cells` | 42.5 | 0.5445 | 112 | 565.7 |
+| `rows` | `one-region` | 1.0 | 0.7046 | 215 | 530.7 |
+| `rows` | `obstacle-cuts` | 11.5 | 0.6178 | 95 | 518.0 |
+| `rows` | `maximal-rects` | 9.6 | 0.6483 | 51 | 504.4 |
+| `rows` | `slabs` | 10.7 | 0.5816 | 49 | 505.4 |
+| `rows` | `cells` | 42.5 | 0.5601 | 112 | 523.1 |
+| `shelf` | `one-region` | 1.0 | 0.7046 | 215 | 530.7 |
+| `shelf` | `obstacle-cuts` | 11.5 | 0.6167 | 95 | 518.0 |
+| `shelf` | `maximal-rects` | 9.6 | 0.6395 | 51 | 505.8 |
+| `shelf` | `slabs` | 10.7 | 0.5555 | 49 | 508.7 |
+| `shelf` | `cells` | 42.5 | 0.5527 | 112 | 524.8 |
 
-- The prediction told a lower fill for `skyline` through the split. The fill is higher, so this outcome is a miss.
-- Through the split, `rows` and `shelf` have a lower fill and fewer overflow items. The fill reads only the placed items, so a placement with more items in the overflow can have a higher fill.
-- `maxrects` packs around the obstacles by itself, and has more overflow items through the split. Thus a split helps a placement that packs one rectangle, and not a placement that packs around obstacles.
+- `maximal-rects` has the highest fill of the four splits that cut the space, for each placement. Its overflow is 51 items, and `obstacle-cuts` has 94 or 95.
+- `maximal-rects` is better than `skyline` and `maxrects` alone in fill and height. For `skyline`, it also lowers the overflow from 176 to 51.
+- `slabs` has the least overflow of the splits, 49 items, because an upright slab holds a tall item. Its fill is lower than that of `maximal-rects`.
+- `cells` has 42.5 parts, and the most overflow of the splits. It cuts space that no obstacle divides.
+- Through a split, `rows` and `shelf` have a lower fill and fewer overflow items. The fill reads only the placed items, so a placement with more items in the overflow can have a higher fill.
+- The prediction told a lower fill for `skyline` through `obstacle-cuts`. The fill is higher, so this outcome is a miss.
+- No layout of the table breaks a hard rule. These values have no interval.
 
 ## The new ideas
 

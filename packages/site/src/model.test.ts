@@ -10,7 +10,6 @@ import {
   PRESETS,
   random,
   resizeItem,
-  runPacking,
   SEARCH_STRATEGIES,
   searchChart,
   STRATEGIES,
@@ -18,6 +17,7 @@ import {
   type Placed,
   type Scene,
 } from "./model.ts";
+import { runPacking } from "./fixtures/full-engine.ts";
 
 // The items of the rect presets are rectangles. A strategy of one other shape kind (`hole-degree` of k90) refuses them.
 const RECT_STRATEGIES = STRATEGIES.filter((id) => registryStrategy(id).supports.itemShape.includes("rect"));
@@ -199,7 +199,7 @@ describe("runPacking with a free width", () => {
   });
 
   it("tells that a strategy of circles does not support the rectangles of the demo", () => {
-    expect(STRATEGIES.filter((id) => !RECT_STRATEGIES.includes(id))).toEqual(["hole-degree", "circle-quasi-physical", "circle-threshold"]);
+    expect(STRATEGIES.filter((id) => !RECT_STRATEGIES.includes(id))).toEqual(["hole-degree", "circle-quasi-physical", "circle-threshold", "front-chain"]);
     const run = runPacking(makeItems("mixed", 10, 3), 640, { strategy: "hole-degree" });
     expect(run.unsupported).toBe(true);
     expect(run.error).toContain("itemShape");

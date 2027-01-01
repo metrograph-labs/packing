@@ -1,0 +1,18 @@
+diff --git a/.github/workflows/bench.yml b/.github/workflows/bench.yml
+index fce5bf9..09a90c4 100644
+--- a/.github/workflows/bench.yml
++++ b/.github/workflows/bench.yml
+@@ -289,6 +289,13 @@ jobs:
+           node packages/packing/bench/main.ts merge --out "$out" "${parts[@]}" || status=$?
+           [ -f "$out/summary.md" ] && cat "$out/summary.md" >> "$GITHUB_STEP_SUMMARY"
+           exit "$status"
++      # The growth of the time and of the memory with the box count. Only this corpus has the ladder of the counts.
++      - name: Fit the scaling of each entry
++        if: ${{ !cancelled() && inputs.corpus == 'pack-worst-v1' }}
++        run: |
++          out="$RUNNER_TEMP/merged"
++          node packages/packing/bench/scaling.ts --records "$out/records.jsonl" --run "$GITHUB_RUN_ID" --out "$out/scaling"
++          cat "$out/scaling/scaling.md" >> "$GITHUB_STEP_SUMMARY"
+       # k105: the space coverage of the merged records, with the folds by spec. It takes some seconds.
+       # A run with fewer than 50 measured records gives a note in coverage.json.
+       # k112: with sample above 0, the sampler packs that many random pairs into merged/sample first.

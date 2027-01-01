@@ -117,22 +117,26 @@ describe("the active draw", () => {
     expect(pairedArms(hits(active), hits(a), { runs: 200 }).measures.map((m) => m.n)).toEqual(hits(a).map((m) => m.at.length));
   });
 
-  it("keeps the pool for each fold seed, and gives the fold seed to the score and to the control order (k120)", () => {
-    const g = grid();
-    const run = (extra: { arm?: "control"; foldSeed?: number }) => activeSample({ ...base, ...g, clock: fakeClock(), coverage: { features: "input" }, ...extra });
-    const picks = (x: ReturnType<typeof run>) => x.records.map((r) => [r.candidate, r.outputHash]);
+  /** This function draws one small sample with a fold seed. The two tests of the fold seed use it. */
+  const foldRun = (extra: { arm?: "control"; foldSeed?: number }) => activeSample({ ...base, ...grid(), clock: fakeClock(), coverage: { features: "input" }, ...extra });
+  const picks = (x: ReturnType<typeof foldRun>) => x.records.map((r) => [r.candidate, r.outputHash]);
+
+  it("gives the fold seed to the score and to the control order (k120)", () => {
     // The default seed of the folds is 1, so the fold seed 1 gives the same active pairs. Only the summary has the field.
-    const plain = run({});
-    const one = run({ foldSeed: 1 });
+    const plain = foldRun({});
+    const one = foldRun({ foldSeed: 1 });
     expect(picks(one)).toEqual(picks(plain));
     expect(one.summary.active.foldSeed).toBe(1);
     expect("foldSeed" in plain.summary.active).toBe(false);
     // The control order takes the fold seed in place of the seed of the pool.
-    expect(picks(run({ arm: "control", foldSeed: base.seed }))).toEqual(picks(run({ arm: "control" })));
-    const seeds = [1, 2, 3, 4, 5].map((foldSeed) => run({ arm: "control", foldSeed }));
+    expect(picks(foldRun({ arm: "control", foldSeed: base.seed }))).toEqual(picks(foldRun({ arm: "control" })));
+    expect(() => foldRun({ foldSeed: 1.5 })).toThrow(/fold seed is a whole number/);
+  });
+
+  it("keeps the pool for each fold seed, and other fold seeds give other control orders (k120)", () => {
+    const seeds = [1, 2, 3, 4, 5].map((foldSeed) => foldRun({ arm: "control", foldSeed }));
     expect(new Set(seeds.map((x) => x.summary.active.pool)).size).toBe(1);
     expect(new Set(seeds.map((x) => JSON.stringify(picks(x)))).size).toBeGreaterThan(1);
-    expect(() => run({ foldSeed: 1.5 })).toThrow(/fold seed is a whole number/);
   });
 
   it("orders a control round by the seed and the round, and not by the order of its input", () => {

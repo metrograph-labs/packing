@@ -1,8 +1,8 @@
 {
   "schema": "page-weight/1",
-  "rule": "The targets of the explorer and the results page are the weights of the served site on 2026-11-05. The target of the first load of the home page is its HTML, its styles and its page script on that date, and the target of its full load is its weight on that date. The target of each other page is the limit of the first record. A limit is the measured gzip bytes plus 5 %, rounded up to a whole KiB, and it is never above the target.",
+  "rule": "The targets of the explorer and the results page are the weights of the served site on 2026-11-05. The target of the first load of the home page is its HTML, its styles and its page script on that date, and the target of its full load is its weight on that date. The target of the full load of the explorer is the limit of the build of 2026-12-22, because the page then loads each view of the record after the explorer. On 2026-12-24 the solved regions moved from the results page to the explorer, so 4,096 bytes of the target of the full load moved with them. The target of each other page is the limit of the first record. A limit is the measured gzip bytes plus 5 %, rounded up to a whole KiB, and it is never above the target. On 2026-12-27 each packer family got its own load, and the full load became each file that the page loads before the first action of a person, with its fetched records. Then each page got a new record. A new record does not raise a limit, so the first load of the home page keeps its limit.",
   "build": "vite build with SITE_BASE=/packing, gzip level 9 of each file",
-  "commit": "1879cda",
+  "commit": "8d7d6f7",
   "pages": [
     {
       "page": "compare/index.html",
@@ -11,27 +11,27 @@
         "full": 158720
       },
       "measured": {
-        "first": 150668,
-        "full": 150668
+        "first": 132613,
+        "full": 132613
       },
       "budget": {
-        "first": 158720,
-        "full": 158720
+        "first": 139264,
+        "full": 139264
       }
     },
     {
       "page": "explorer/index.html",
       "target": {
         "first": 34062,
-        "full": 34062
+        "full": 45056
       },
       "measured": {
-        "first": 30704,
-        "full": 30704
+        "first": 18286,
+        "full": 19836
       },
       "budget": {
-        "first": 32768,
-        "full": 32768
+        "first": 19456,
+        "full": 21504
       }
     },
     {
@@ -41,27 +41,27 @@
         "full": 128935
       },
       "measured": {
-        "first": 8602,
-        "full": 123413
+        "first": 9074,
+        "full": 96967
       },
       "budget": {
         "first": 9216,
-        "full": 128935
+        "full": 102400
       }
     },
     {
       "page": "results/index.html",
       "target": {
         "first": 85756,
-        "full": 85756
+        "full": 81660
       },
       "measured": {
-        "first": 68388,
-        "full": 75337
+        "first": 57529,
+        "full": 57529
       },
       "budget": {
-        "first": 72704,
-        "full": 79872
+        "first": 60416,
+        "full": 60416
       }
     },
     {
@@ -71,12 +71,12 @@
         "full": 34816
       },
       "measured": {
-        "first": 32708,
-        "full": 32708
+        "first": 32143,
+        "full": 32143
       },
       "budget": {
-        "first": 34816,
-        "full": 34816
+        "first": 33792,
+        "full": 33792
       }
     },
     {
@@ -86,12 +86,12 @@
         "full": 202752
       },
       "measured": {
-        "first": 178660,
-        "full": 192202
+        "first": 50119,
+        "full": 57029
       },
       "budget": {
-        "first": 188416,
-        "full": 202752
+        "first": 53248,
+        "full": 60416
       }
     },
     {
@@ -101,8 +101,8 @@
         "full": 22528
       },
       "measured": {
-        "first": 21164,
-        "full": 21164
+        "first": 21876,
+        "full": 21876
       },
       "budget": {
         "first": 22528,

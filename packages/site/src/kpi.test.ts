@@ -1,7 +1,10 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { changelogFaults, changelogVersions, kpiProblems } from "@mark1russell7/site-pages";
-import { emittedCells, fullEntries, kpiInput, OPERATOR_TARGETS, SCREENED_TARGETS, segmentOf, staleText, trendLines, trendSegments, weeklyTrend, type KpiFacts, type SegmentedPoint, type SpaceFacts } from "./kpi.ts";
+import { changelogFaults, changelogVersions, kpiProblems, releaseReading } from "@mark1russell7/site-pages";
+import { emittedCells, fullEntries, kpiInput as kpiInputWith, OPERATOR_TARGETS, SCREENED_TARGETS, segmentOf, staleText, TARGET_DATES, trendLines, trendSegments, weeklyTrend, type KpiFacts, type SegmentedPoint, type SiteKpi, type SpaceFacts } from "./kpi.ts";
+
+/** This function gives the data of the file as the build does: with the release reader of site-pages. */
+const kpiInput = (facts: KpiFacts, now: number): SiteKpi => kpiInputWith(facts, now, releaseReading);
 
 const at = (date: string): number => Date.parse(`${date}T12:00:00Z`);
 
@@ -65,6 +68,14 @@ describe("the stale text", () => {
     expect(changelogFaults(readFileSync(new URL("../../packing/CHANGELOG.md", import.meta.url), "utf8"))).toEqual([]);
   });
 
+  it("marks the break of the next release in its changesets, before the version pull request", () => {
+    const folder = new URL("../../../.changeset/", import.meta.url);
+    const texts = readdirSync(folder).filter((name) => name.endsWith(".md") && name !== "README.md").map((name) => readFileSync(new URL(name, folder), "utf8"));
+    const minor = texts.filter((text) => /^"@mark1russell7\/packing": minor$/m.test(text)).map((text) => `- ${text.replace(/^---[\s\S]*?\n---\n+/, "")}`);
+    const next = minor.length === 0 ? "" : `## 0.99.0\n\n### Minor Changes\n\n${minor.join("\n")}\n`;
+    expect(changelogFaults(`# Changelog\n\n${next}\n## 0.1.0\n\nThe first release.\n`)).toEqual([]);
+  });
+
   it("adds both to the measure of the file", () => {
     const value = (facts: KpiFacts): number | undefined => kpiInput(facts, 0).measures.find((m) => m.id === "stale-text")?.value;
     expect(value(FACTS)).toBe(0);
@@ -120,6 +131,19 @@ describe("the segments of the trend", () => {
     expect(shown([{ ...point("2026-11-02", 1, ["a"]), method: m }, { ...point("2026-11-09", 2, ["a"]), method: `${m}, budget` }], "2026-11-10")).toBe(0);
   });
 
+  it("starts a new line at a new family set, and counts only the points of one set", () => {
+    const at1 = { ...point("2026-11-02", 1, ["a"]), method: m };
+    const one = { ...point("2026-11-09", 2, ["a"]), method: m, families: "one" };
+    const two = { ...point("2026-11-16", 3, ["a"]), method: m, families: "one" };
+    const other = { ...point("2026-11-23", 4, ["a"]), method: m, families: "two" };
+    expect(trendSegments([at1, one, two, other]).map((line) => line.map((p) => p.run))).toEqual([[1], [2, 3], [4]]);
+    expect(measure([at1, one, two], "2026-11-17")).toMatchObject({ value: 1, unit: "2 points on the same 1" });
+    expect(shown([one, other], "2026-11-24")).toBe(0);
+    // A later point with a new entry continues only the line of its own set
+    const wider = { ...point("2026-11-23", 5, ["a", "b"]), method: m, families: "two", over: [{ strategies: ["a"], shares }] };
+    expect(trendSegments([one, wider]).map((line) => line.map((p) => p.run))).toEqual([[2], [5]]);
+  });
+
   it("starts no line from a later point alone: an earlier list with no point gives nothing", () => {
     expect(trendSegments([{ ...point("2026-11-09", 2, ["a", "b"]), method: m, over: [{ strategies: ["a"], shares }] }])).toHaveLength(1);
   });
@@ -164,8 +188,8 @@ describe("the segments of the trend", () => {
   it("gives the count of the entries over the corpora, with the corpora, the early rows and the date of the last run", () => {
     const entries = { measured: 54, planned: 64, notMeasured: 10, corpora: ["pack-a-v1", "pack-b-v1"], stopEarly: 3 };
     const file = kpiInput({ ...FACTS, trend: [{ dates: ["2026-11-05"] }], entries, entriesAt: "2026-11-03T00:00:00Z" }, at("2026-11-06"));
-    expect(file.measures.find((m) => m.id === "measured-entries")).toEqual({ id: "measured-entries", value: 54, unit: "of 64 entries, over pack-a-v1, pack-b-v1; rows that stop early: 3", at: "2026-11-03T00:00:00Z" });
-    expect(file.measures.find((m) => m.id === "unmeasured-entries")).toEqual({ id: "unmeasured-entries", value: 10, unit: "of 64 entries with no measured record", at: "2026-11-03T00:00:00Z" });
+    expect(file.measures.find((m) => m.id === "measured-entries")).toMatchObject({ id: "measured-entries", value: 54, unit: "of 64 entries, over pack-a-v1, pack-b-v1; rows that stop early: 3", at: "2026-11-03T00:00:00Z" });
+    expect(file.measures.find((m) => m.id === "unmeasured-entries")).toMatchObject({ id: "unmeasured-entries", value: 10, unit: "of 64 entries with no measured record", at: "2026-11-03T00:00:00Z" });
     expect(kpiInput(FACTS, at("2026-11-06")).measures.some((m) => m.id === "measured-entries" || m.id === "unmeasured-entries")).toBe(false);
   });
 
@@ -173,7 +197,7 @@ describe("the segments of the trend", () => {
   it("gives the entries under half with each left-out word and its count, and no measure with no read share", () => {
     const shares = { read: 66, underHalf: 21, leftOut: { "other algorithm": 25 } };
     const file = kpiInput({ ...FACTS, trend: [{ dates: ["2026-11-05"] }], shares, entriesAt: "2026-11-03T00:00:00Z" }, at("2026-11-06"));
-    expect(file.measures.find((m) => m.id === "entries-under-half")).toEqual({
+    expect(file.measures.find((m) => m.id === "entries-under-half")).toMatchObject({
       id: "entries-under-half",
       value: 21,
       unit: "of 66 entries with a read share measure under half of their records; left out: other algorithm 25, no meaning 0",
@@ -223,9 +247,25 @@ describe("the measures of the space of strategies", () => {
     expect(measures().find((m) => m.id === "distinct-variants")?.at).toBe(time);
   });
 
-  it("has a target with a date on the operators and on the screened strategies, and on no other measure", () => {
-    const targets = Object.fromEntries(measures().filter((m) => m.targets !== undefined).map((m) => [m.id, m.targets]));
-    expect(targets).toEqual({ operators: [...OPERATOR_TARGETS], "screened-strategies": [...SCREENED_TARGETS] });
+  it("gives each measure a target or the reason for none, and not the two", () => {
+    const more: Partial<KpiFacts> = {
+      space,
+      entries: { measured: 4, planned: 5, notMeasured: 1, corpora: ["a"], stopEarly: 0 },
+      shares: { read: 4, underHalf: 1, leftOut: {} },
+      skips: { owed: 1, composition: 1, otherAlgorithm: 0, noMeaning: 0, notRead: 1 },
+    };
+    const all = kpiInput({ ...FACTS, ...more }, 0).measures;
+    expect(all).toHaveLength(24);
+    expect(all.filter((m) => (m.targets === undefined) === (m.noTarget === undefined)).map((m) => m.id)).toEqual([]);
+    expect(all.filter((m) => m.targets?.length === 0 || m.noTarget?.trim() === "").map((m) => m.id)).toEqual([]);
+  });
+
+  it("puts the target of a share at its denominator, and the first power of ten above a count", () => {
+    const targets = Object.fromEntries(measures().flatMap((m) => (m.targets === undefined ? [] : [[m.id, m.targets]])));
+    expect(targets).toMatchObject({ operators: [...OPERATOR_TARGETS], "screened-strategies": [...SCREENED_TARGETS] });
+    expect(targets["fully-measured-strategies"]).toEqual([{ value: 58, by: TARGET_DATES.rung }]);
+    expect(targets["picker-strategies"]).toEqual([{ value: 31, by: TARGET_DATES.held }]);
+    expect(targets["distinct-variants"]).toEqual([{ value: 1000, by: TARGET_DATES.rung }]);
     // A target only rises
     for (const list of [OPERATOR_TARGETS, SCREENED_TARGETS]) {
       expect(list.map((t) => t.value)).toEqual(list.map((t) => t.value).sort((a, b) => a - b));
@@ -244,6 +284,15 @@ describe("the measures of the space of strategies", () => {
   it("gives a file that the format kpi/1 accepts", () => {
     const file = kpiInput({ ...FACTS, space }, 0);
     expect(kpiProblems({ format: "kpi/1", commit: "0".repeat(40), ...file })).toEqual([]);
+  });
+
+  it("stops the build for a measure with no target and no reason", () => {
+    const { requireTargets, ...file } = kpiInput({ ...FACTS, space }, 0);
+    const problems = (measures: SiteKpi["measures"]): string[] => kpiProblems({ format: "kpi/1", commit: "0".repeat(40), ...file, measures }, at("2026-11-05"), { requireTargets });
+    expect(problems(file.measures)).toEqual([]);
+    const index = file.measures.findIndex((m) => m.targets !== undefined);
+    const { targets: _targets, ...bare } = file.measures[index]!;
+    expect(problems(file.measures.with(index, bare)).join(" ")).toContain("target");
   });
 
   it("counts an entry as fully measured only with each owed record in each row", () => {

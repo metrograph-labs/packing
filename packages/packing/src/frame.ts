@@ -3,9 +3,10 @@
 // are `mA + gap + mB` apart. The area of the frame is the container less the inset, grown by half the gap on each side.
 // An item of `pairGaps` also grows by its pad on each side (`pairPads`). Thus each pair is apart by its pair gap or more.
 
-import { boundsOf } from "@mark1russell7/layout-contract";
+import { boundsOf, marginSides } from "@mark1russell7/layout-contract";
 import { anchorOf } from "./anchors.ts";
-import { EPS, marginOf, turnItem, type Item, type Obstacle, type PackInput, type PackOutput, type Placement, type Region, type StageTrace } from "./contract.ts";
+import { EPS, marginOf, turnItem, type Item, type Obstacle, type PackInput, type Margin, type PackOutput, type Placement, type Region, type StageTrace } from "./contract.ts";
+import { hasOrbit, type RectOrbit } from "./orbit-cost.ts";
 import type { ItemLink } from "./order.ts";
 import { Rect } from "./rect.ts";
 
@@ -64,6 +65,12 @@ export interface Frame {
   entries: Entry[];
   /** The ids of the items that are too large for the area. The frame has no rectangle for them. */
   tooLarge: string[];
+}
+
+/** This function puts the placements and the overflow of an output in the rank order of the input. */
+export function rankSorted(output: PackOutput, index: ReadonlyMap<string, number>): PackOutput {
+  const at = (id: string): number => index.get(id) ?? Number.MAX_SAFE_INTEGER;
+  return { ...output, placements: output.placements.toSorted((a, b) => at(a.id) - at(b.id)), overflow: output.overflow.toSorted((a, b) => at(a) - at(b)) };
 }
 
 /** This function gives the items in the order of their rank. The index in the array is the rank of an item without one. */
@@ -184,6 +191,23 @@ export function frameLinks(input: PackInput, frame: Frame): ItemLink[] | undefin
     const fb = at.get(input.items[b]!);
     if (fa === undefined || fb === undefined) continue;
     out.push(link.weight === undefined ? { a: fa, b: fb } : { a: fa, b: fb, weight: link.weight });
+  }
+  return out;
+}
+
+/**
+ * This function gives the orbit of each item of a frame, by its rectangle, or `undefined` when no item has an orbit above 0.
+ * An obstacle has no value, because an obstacle in an orbit is not a cost. The function `turn` gives an item after a turn in the axes of the frame.
+ */
+export function frameOrbits(frame: Frame, turn: (item: Item) => Item): ReadonlyMap<unknown, RectOrbit> | undefined {
+  if (!frame.entries.some((e) => e.item?.orbit !== undefined && hasOrbit(marginSides(e.item.orbit)))) return undefined;
+  const out = new Map<unknown, RectOrbit>();
+  for (const { rect, item, dx } of frame.entries) {
+    if (item === undefined) continue;
+    // The space outside the margin is the same on each side.
+    const space = dx - marginOf(item).left;
+    const of = (i: Item): RectOrbit => ({ margin: marginOf(i), space, orbit: marginSides(i.orbit) });
+    out.set(rect, { ...of(item), turned: of(turn(item)) });
   }
   return out;
 }
@@ -317,7 +341,7 @@ const TRANSPOSED_SIDE = { top: "left", left: "top", bottom: "right", right: "bot
 
 /** This function gives an item with the axes changed. The ports go, because the adapters of 0.1 do not read them. */
 function transposeItem(item: Item): Item {
-  const { ports: _ports, x, y, shape, margin, ...rest } = item;
+  const { ports: _ports, x, y, shape, margin, orbit, ...rest } = item;
   const anchor = anchorOf(item);
   return {
     ...rest,
@@ -327,10 +351,14 @@ function transposeItem(item: Item): Item {
     ...(y === undefined ? {} : { x: y }),
     ...(x === undefined ? {} : { y: x }),
     ...(shape === undefined ? {} : { shape: transposeRegion(shape) }),
-    ...(margin === undefined
-      ? {}
-      : { margin: typeof margin === "number" ? margin : { top: margin.left, right: margin.bottom, bottom: margin.right, left: margin.top } }),
+    ...(margin === undefined ? {} : { margin: transposeSides(margin) }),
+    ...(orbit === undefined ? {} : { orbit: transposeSides(orbit) }),
   };
+}
+
+/** This function gives a margin or an orbit with the axes changed. */
+function transposeSides(m: Margin): Margin {
+  return typeof m === "number" ? m : { top: m.left, right: m.bottom, bottom: m.right, left: m.top };
 }
 
 /**

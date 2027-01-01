@@ -2,13 +2,13 @@
   "schema": "size-gate/1",
   "rule": "budget = ceil(1.05 x measured / 1024) x 1024: the gzip bytes plus 5 %, rounded up to a whole KiB. A bundle is deterministic for one esbuild version, so one measure is the record.",
   "bundler": "esbuild ^0.28.2: bundle, minify, format esm, platform neutral, tree shaking, mainFields module and main; gzip level 9 of node:zlib. The consumer imports one name and keeps it in globalThis.keep.",
-  "commit": "f3fc7a496a787f8f9e2b8b1f31c219c19029108a",
+  "commit": "af55f59e20373f3762fcf43309bbb33555a590aa",
   "entries": [
     {
       "specifier": "@mark1russell7/packing",
       "file": "build/index.js",
       "import": "maxrects",
-      "measured": 14077,
+      "measured": 14018,
       "budget": 15360
     },
     {
@@ -22,14 +22,14 @@
       "specifier": "@mark1russell7/packing/default",
       "file": "build/entry/default.js",
       "import": "packDefault",
-      "measured": 17139,
+      "measured": 17096,
       "budget": 18432
     },
     {
       "specifier": "@mark1russell7/packing/guillotine",
       "file": "build/entry/guillotine.js",
       "import": "guillotine",
-      "measured": 13179,
+      "measured": 13120,
       "budget": 14336
     },
     {
@@ -43,43 +43,43 @@
       "specifier": "@mark1russell7/packing/maxrects",
       "file": "build/entry/maxrects.js",
       "import": "maxrects",
-      "measured": 14070,
+      "measured": 14022,
       "budget": 15360
     },
     {
       "specifier": "@mark1russell7/packing/push",
       "file": "build/entry/push.js",
       "import": "push",
-      "measured": 12465,
+      "measured": 12208,
       "budget": 13312
     },
     {
       "specifier": "@mark1russell7/packing/rows",
       "file": "build/entry/rows.js",
       "import": "rows",
-      "measured": 12533,
+      "measured": 12481,
       "budget": 13312
     },
     {
       "specifier": "@mark1russell7/packing/shelf",
       "file": "build/entry/shelf.js",
       "import": "shelf",
-      "measured": 13145,
+      "measured": 13103,
       "budget": 14336
     },
     {
       "specifier": "@mark1russell7/packing/skyline",
       "file": "build/entry/skyline.js",
       "import": "skyline",
-      "measured": 16762,
-      "budget": 18432
+      "measured": 16473,
+      "budget": 17408
     },
     {
       "specifier": "@mark1russell7/packing/strategy-catalog",
       "file": "build/entry/strategy-catalog.js",
       "import": "strategyCatalog",
-      "measured": 117846,
-      "budget": 123904
+      "measured": 145921,
+      "budget": 153600
     }
   ]
 }

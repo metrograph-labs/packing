@@ -1,38 +1,28 @@
 // The anchors of items, and the hard rule `anchor-kept`. An anchor fixes an item to one side of the container.
 // The rule reads the final size of the output. Thus the same rule holds when a free size grows.
 
-import { boundsOf } from "@mark1russell7/layout-contract";
-import { marginOf, RECORD_EPS, turnItem, type AnchoredItem, type Item, type ItemAnchor, type PackInput, type PackOutput } from "./contract.ts";
+import { anchorPoint } from "@mark1russell7/layout-contract";
+import { RECORD_EPS, turnItem, type Item, type ItemAnchor, type PackInput, type PackOutput } from "./contract.ts";
 
 /** This function gives the anchor of an item, or `undefined`. */
 export function anchorOf(item: Item): ItemAnchor | undefined {
-  return (item as AnchoredItem).anchor;
+  return item.anchor;
 }
 
 /** This function gives an item without its anchor. */
 export function withoutAnchor(item: Item): Item {
   if (anchorOf(item) === undefined) return item;
-  const { anchor: _, ...rest } = item as AnchoredItem;
+  const { anchor: _, ...rest } = item;
   return rest;
 }
 
 /**
  * This function gives the position of an item that keeps an anchor in a container of the size `w` by `h`.
  *
- * - The item with its margin touches the side of the container made smaller by `inset`.
- * - An item with a shape counts as the bounding box of the shape.
+ * It is `anchorPoint` of the contract, so the packer and the hard rule of the contract read one place.
  */
 export function anchorPlace(item: Item, anchor: ItemAnchor, w: number, h: number, inset: number): { x: number; y: number } {
-  const m = marginOf(item);
-  const area = item.shape === undefined ? { x: 0, y: 0, w: item.w, h: item.h } : boundsOf(item.shape);
-  const outerW = area.w + m.left + m.right;
-  const outerH = area.h + m.top + m.bottom;
-  const across = anchor.side === "top" || anchor.side === "bottom";
-  const free = across ? w - 2 * inset - outerW : h - 2 * inset - outerH;
-  const along = inset + (anchor.at === undefined ? (anchor.offset ?? 0) : anchor.at * free);
-  const left = anchor.side === "left" ? inset : anchor.side === "right" ? w - inset - outerW : along;
-  const top = anchor.side === "top" ? inset : anchor.side === "bottom" ? h - inset - outerH : along;
-  return { x: left + m.left - area.x, y: top + m.top - area.y };
+  return anchorPoint(item, anchor, { w, h }, inset);
 }
 
 /**

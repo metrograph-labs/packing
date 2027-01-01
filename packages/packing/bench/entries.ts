@@ -170,7 +170,7 @@ export const OVERLAP_MIN_ENTRIES: readonly BenchEntry[] = Object.freeze([
 
 /**
  * The composite entries of roadmap items k26 and k212: the searches over orders. They are not in the pool of the oracle. Each one has 16 packs of its member.
- * The base is that member. The moves are `move.anneal`, `move.genetic`, `move.tabu` and `move.walk`. Each walk entry has one acceptance rule.
+ * The base is that member. The moves are `move.anneal`, `move.genetic`, `move.tabu` and `move.walk`. Each walk entry has one acceptance rule or one restart rule.
  */
 export const ORDER_SEARCH_ENTRIES: readonly BenchEntry[] = Object.freeze([
   { id: "anneal-maxrects-bl-k16", strategy: "anneal", options: { member: { id: "maxrects-bl", strategy: "maxrects", options: { rule: "bl" } }, iterations: 16 }, base: "maxrects-bl" },
@@ -181,6 +181,10 @@ export const ORDER_SEARCH_ENTRIES: readonly BenchEntry[] = Object.freeze([
   { id: "threshold-maxrects-bl-k16", strategy: "walk", options: { member: { id: "maxrects-bl", strategy: "maxrects", options: { rule: "bl" } }, iterations: 16, accept: "threshold" }, base: "maxrects-bl" },
   { id: "record-maxrects-bl-k16", strategy: "walk", options: { member: { id: "maxrects-bl", strategy: "maxrects", options: { rule: "bl" } }, iterations: 16, accept: "record" }, base: "maxrects-bl" },
   { id: "late-maxrects-bl-k16", strategy: "walk", options: { member: { id: "maxrects-bl", strategy: "maxrects", options: { rule: "bl" } }, iterations: 16, accept: "late" }, base: "maxrects-bl" },
+  { id: "grasp-maxrects-bl-k16", strategy: "walk", options: { member: { id: "maxrects-bl", strategy: "maxrects", options: { rule: "bl" } }, iterations: 16, restart: "grasp", patience: 4 }, base: "maxrects-bl" },
+  { id: "reactive-grasp-maxrects-bl-k16", strategy: "walk", options: { member: { id: "maxrects-bl", strategy: "maxrects", options: { rule: "bl" } }, iterations: 16, restart: "reactive-grasp", patience: 4 }, base: "maxrects-bl" },
+  { id: "ils-maxrects-bl-k16", strategy: "walk", options: { member: { id: "maxrects-bl", strategy: "maxrects", options: { rule: "bl" } }, iterations: 16, restart: "ils", patience: 4 }, base: "maxrects-bl" },
+  { id: "vns-maxrects-bl-k16", strategy: "walk", options: { member: { id: "maxrects-bl", strategy: "maxrects", options: { rule: "bl" } }, iterations: 16, restart: "vns", patience: 4 }, base: "maxrects-bl" },
 ]);
 
 /**
@@ -240,6 +244,30 @@ export const STANDALONE_ENTRIES: readonly BenchEntry[] = Object.freeze([
   { id: "treemap-spiral", strategy: "treemap", options: { method: "spiral" } },
   { id: "treemap-hilbert", strategy: "treemap", options: { method: "hilbert" } },
   { id: "treemap-moore", strategy: "treemap", options: { method: "moore" } },
+  { id: "polygon-blf", strategy: "polygon-blf", options: {} },
+  { id: "polygon-gls", strategy: "polygon-gls", options: {} },
+  { id: "legalize", strategy: "legalize", options: {} },
+  { id: "flex-wrap", strategy: "flex-wrap", options: {} },
+  { id: "flex-grow", strategy: "flex-grow", options: {} },
+  { id: "justified-greedy", strategy: "justified-rows", options: { method: "greedy" } },
+  { id: "justified-linear-partition", strategy: "justified-rows", options: { method: "linear-partition" } },
+  { id: "justified-line-break", strategy: "justified-rows", options: { method: "line-break" } },
+  { id: "ragged-breaks", strategy: "ragged-breaks", options: {} },
+  { id: "rows-stack", strategy: "rows-stack", options: {} },
+  { id: "shelf-harmonic", strategy: "shelf-harmonic", options: {} },
+  { id: "shelf-lookahead", strategy: "shelf-lookahead", options: {} },
+  { id: "rank-maxrects", strategy: "rank-maxrects", options: {} },
+  { id: "reverse-fit", strategy: "reverse-fit", options: {} },
+  { id: "steinberg", strategy: "steinberg", options: {} },
+  { id: "insertion", strategy: "insertion", options: {} },
+  { id: "grid-template", strategy: "grid-template", options: {} },
+  { id: "treemap-shelf", strategy: "treemap-shelf", options: {} },
+  { id: "treemap-voronoi", strategy: "treemap-voronoi", options: {} },
+  { id: "word-spiral", strategy: "word-spiral", options: {} },
+  { id: "masonry-differencing", strategy: "masonry", options: { method: "differencing" } },
+  { id: "columns-css-balance", strategy: "masonry", options: { method: "css-balance" } },
+  { id: "css-grid-lanes", strategy: "masonry", options: { method: "grid-lanes" } },
+  { id: "css-grid-sparse", strategy: "masonry", options: { method: "grid-sparse" } },
   { id: "side-anchors-first-left", strategy: "side-anchors", options: { first: { side: "left", at: 0.5 } } },
 ]);
 
@@ -248,6 +276,23 @@ export const STANDALONE_IDS: ReadonlySet<string> = new Set(STANDALONE_ENTRIES.ma
 
 /** The entries that pack only a strip. Each one refuses a container with a free area or a free aspect. */
 const STRIP_ONLY: ReadonlySet<string> = new Set([
+  "polygon-blf",
+  "polygon-gls",
+  "legalize",
+  "flex-wrap",
+  "flex-grow",
+  "justified-greedy",
+  "justified-linear-partition",
+  "justified-line-break",
+  "ragged-breaks",
+  "rows-stack",
+  "shelf-harmonic",
+  "shelf-lookahead",
+  "rank-maxrects",
+  "reverse-fit",
+  "steinberg",
+  "insertion",
+  "grid-template",
   "beam",
   "binary-height",
   "corner-points",

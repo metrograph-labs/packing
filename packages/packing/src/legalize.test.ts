@@ -1,6 +1,6 @@
 // The row legalizer of roadmap item k82. Each test uses made-up rows and made-up chains.
 import { describe, expect, it } from "vitest";
-import { CHANGE_WALK_KINDS, CHANGE_WALK_STEPS, changeWalk, checkHard, legalizeRows, mulberry32, packWith, placeRow, toPackInput, type PackInput, type PackOutput } from "@mark1russell7/packing";
+import { CHANGE_WALK_KINDS, CHANGE_WALK_STEPS, changeWalk, checkHard, legalizeRows, measureChange, mulberry32, packWith, placeRow, toPackInput, type PackInput, type PackOutput } from "@mark1russell7/packing";
 
 /** This function gives the sum of the squared moves of a row. */
 const squares = (x: readonly number[], targets: readonly number[]): number => x.reduce((sum, v, i) => sum + (v - targets[i]!) ** 2, 0);
@@ -34,6 +34,14 @@ function chain(seed: number, kind: (typeof CHANGE_WALK_KINDS)[number], count: nu
   }
   return out;
 }
+
+/** This function gives the height that the boxes of a strip need, with their margins and the inset. */
+const statedHeight = (input: PackInput, output: PackOutput): number =>
+  Math.max(...output.placements.map((p) => {
+    const item = input.items.find((i) => i.id === p.id)!;
+    const margin = typeof item.margin === "object" ? item.margin.bottom ?? 0 : 0;
+    return p.y + item.h + margin;
+  })) + (input.container.inset ?? 0);
 
 describe("placeRow", () => {
   it("keeps boxes with no overlap at their targets", () => {
@@ -139,7 +147,35 @@ describe("legalizeRows", () => {
   it("refuses an input that is not a plain strip", () => {
     const base: PackInput = { container: { fixed: "size", w: 10, h: 10 }, items: [{ id: "a", w: 4, h: 4 }] };
     expect(() => legalizeRows(base, packWith("rows", base, {}, 1), base)).toThrow(RangeError);
-    const gap: PackInput = { container: { fixed: "width", w: 10 }, gap: 1, items: [{ id: "a", w: 4, h: 4 }] };
-    expect(() => legalizeRows(gap, packWith("rows", gap, {}, 1), gap)).toThrow(RangeError);
+    const strip: PackInput = { container: { fixed: "width", w: 10 }, items: [{ id: "a", w: 4, h: 4 }] };
+    const output = packWith("rows", strip, {}, 1);
+    const pairs: PackInput = { ...strip, items: [...strip.items, { id: "b", w: 2, h: 2 }], pairGaps: [{ a: "a", b: "b", gap: 1 }] };
+    const locked: PackInput = { ...strip, items: [{ id: "a", w: 4, h: 4, x: 0, y: 0, locked: true }] };
+    for (const input of [pairs, locked]) expect(() => legalizeRows(strip, output, input)).toThrow(/legalizeNear takes/);
+  });
+
+  it("has 0 hard breaks on each chain with a gap, margins and an inset, and an unchanged input stays", () => {
+    let steps = 0;
+    for (const kind of CHANGE_WALK_KINDS) {
+      for (let seed = 1; seed <= 5; seed++) {
+        const spaced = (step: number): PackInput => {
+          const input = toPackInput(changeWalk.generate(seed, { kind, step, count: 20 }));
+          const items = input.items.map((item, i) => (i % 3 === 0 ? { ...item, margin: { left: 2, top: 1, right: 0, bottom: 3 } } : item));
+          return { ...input, container: { ...input.container, w: input.container.w! + 40, inset: 4 }, gap: 3, items };
+        };
+        let input = spaced(0);
+        let output = packWith("rows", input, {}, seed);
+        expect(measureChange(input, output, input, legalizeRows(input, output, input))["pack.stability.mean"]).toBeLessThan(1e-12);
+        for (let step = 1; step <= CHANGE_WALK_STEPS; step++) {
+          const next = spaced(step);
+          output = legalizeRows(input, output, next);
+          input = next;
+          expect(breaks(input, output), `${kind} seed ${seed} step ${step}`).toBe(0);
+          expect(output.size, `${kind} seed ${seed} step ${step}`).toEqual({ w: input.container.w, h: expect.closeTo(statedHeight(input, output), 6) });
+          steps++;
+        }
+      }
+    }
+    expect(steps).toBe(100);
   });
 });

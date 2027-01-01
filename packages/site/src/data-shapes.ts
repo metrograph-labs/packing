@@ -28,6 +28,8 @@ import type {
   GapStrategy,
   Interval,
   MeasuredEntry,
+  OperatorParams,
+  ParamResponseDoc,
   MeasuredRow,
   MeasuredSnapshot,
   MeasureVerdict,
@@ -315,6 +317,7 @@ const point = fields<CoveragePoint>({
   trigger: optional(oneOf("schedule", "dispatch", "push")),
   strategies: optional(texts),
   method: optional(text),
+  families: optional(text),
   over: optional(list(fields<NonNullable<CoveragePoint["over"]>[number]>({ strategies: texts, shares: numbers, records: optional(num) }))),
   records: optional(num),
   step: optional(step),
@@ -465,6 +468,34 @@ export const VARIANTS_SHAPE: Shape<VariantCounts> = fields<VariantCounts>({
   examined: num,
   distinct: num,
   rows: list(fields<VariantCounts["rows"][number]>({ id: text, stage: text, verdict: oneOf("distinct", "same", "no-read"), canonical: text, sameAs: list(text) })),
+});
+
+/** The shape of `data/param-response.json` */
+export const PARAM_RESPONSE_SHAPE: Shape<ParamResponseDoc> = fields<ParamResponseDoc>({
+  schema: oneOf("packing-param-response/2"),
+  design: fields<ParamResponseDoc["design"]>({ corpus: text, maxItems: num, inputs: num, levels: num, maxConfigs: num, seed: num }),
+  operators: list(
+    fields<OperatorParams>({
+      id: text,
+      stage: text,
+      inputs: num,
+      configs: num,
+      leftOut: num,
+      grid: num,
+      base: num,
+      low: num,
+      high: num,
+      params: list(
+        fields<OperatorParams["params"][number]>({
+          name: text,
+          default: either(text, either(num, bool)),
+          levels: list(fields<OperatorParams["params"][number]["levels"][number]>({ value: nullable(either(text, either(num, bool))), configs: num, loss: num })),
+          index: num,
+        }),
+      ),
+      pairs: fields<OperatorParams["pairs"]>({ read: num, leftOut: num, rows: list(fields<OperatorParams["pairs"]["rows"][number]>({ a: text, b: text, index: num, range: num })) }),
+    }),
+  ),
 });
 
 /** The shape of `data/solved-rule.json` */

@@ -2,12 +2,32 @@
 
 import { packMaxRects } from "./maxrects.ts";
 import { LAYOUT_DEFAULTS, layoutStrategy, type MaxRectsStrategyOptions } from "./layout-strategy.ts";
+import { clearMoves } from "./moves.ts";
 import type { Placer } from "./pack-sized.ts";
+import { Rect } from "./rect.ts";
 import type { Strategy } from "./strategy.ts";
 
-/** This function is the packer of `maxrects`. */
+/**
+ * This function is the packer of `maxrects`. An orbit is a wish, so it does not push a box out of a container with a fixed size.
+ * When a box finds no place there, the packer starts again without the orbits. It keeps that packing only when it has more boxes.
+ */
 const place: Placer = (rects, outer, options) => {
-  packMaxRects(rects, outer, options);
+  if (options.orbits === undefined || !outer.fixedSize) {
+    packMaxRects(rects, outer, options);
+    return;
+  }
+  const turned = options.turned ?? new Set();
+  /** This function packs the rectangles from the start, and gives the number of them with no place. */
+  const pack = (read: typeof options): number => {
+    Rect.resetPacked(rects);
+    clearMoves();
+    packMaxRects(rects, outer, { ...read, turned });
+    return Rect.unpacked(rects).length;
+  };
+  const left = pack(options);
+  if (left === 0 || pack({ ...options, orbitCost: 0 }) < left) return;
+  // The orbits cost no box here. The packer has no clock and no random number, so the same call gives the first packing again.
+  pack(options);
 };
 
 /**
@@ -17,6 +37,7 @@ const place: Placer = (rects, outer, options) => {
  * - The free rectangles go around the locked items and the fixed obstacles. A plain rectangle container gives exact free
  *   rectangles. Another shape gives an inner approximation with horizontal bands.
  * - With `rotate`, each turnable item that is not locked can turn by 90 degrees. Groups and item shapes throw `UnsupportedCell`.
+ * - It reads the `orbit` of each item as a soft cost. An input with no orbit gets the same packing as before that field.
  */
 export const maxrects: Strategy<MaxRectsStrategyOptions> = /* @__PURE__ */ layoutStrategy(
   "maxrects",

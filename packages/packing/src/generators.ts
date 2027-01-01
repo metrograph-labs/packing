@@ -737,10 +737,15 @@ const CUTS: readonly PerfectCutParams["cut"][] = ["guillotine", "free"];
 
 /** A piece of a cut: a rectangle at its place in the container. */
 export interface CutPiece {
+  /** The id of the box of the piece. */
   id: string;
+  /** The x coordinate of the left side. */
   x: number;
+  /** The y coordinate of the top side. */
   y: number;
+  /** The width. */
   w: number;
+  /** The height. */
   h: number;
 }
 
@@ -822,7 +827,14 @@ function shuffled<T>(r: () => number, list: readonly T[]): T[] {
  * This function gives the container and the pieces of an input of `perfect-cut`, at their places in the cut. The pieces
  * are in the order of the boxes of the input, with the ids of the boxes. The pieces tile the container with no free space.
  */
-export function perfectCutOf(seed: number, params: Partial<PerfectCutParams> = {}): { w: number; h: number; pieces: CutPiece[] } {
+export function perfectCutOf(seed: number, params: Partial<PerfectCutParams> = {}): {
+  /** The width of the container. */
+  w: number;
+  /** The height of the container. */
+  h: number;
+  /** The pieces, at their places in the cut. */
+  pieces: CutPiece[];
+} {
   const p = perfectCut.withDefaults(params);
   if (p.count < (p.cut === "free" ? 5 : 1)) {
     throw new RangeError(`The cut "${p.cut}" of "perfect-cut" needs a count of ${p.cut === "free" ? 5 : 1} or more.`);
@@ -1258,7 +1270,14 @@ const LADDER_AXES: readonly LadderAxis[] = ["count", "ratio"];
 export const LADDER_RUNGS = 8;
 
 /** This function gives the count and the side range of a rung of `ladder`. */
-export function ladderRung(p: Pick<LadderParams, "axis" | "rung" | "count">): { count: number; min: number; max: number } {
+export function ladderRung(p: Pick<LadderParams, "axis" | "rung" | "count">): {
+  /** The count of the items. */
+  count: number;
+  /** The least side of an item. */
+  min: number;
+  /** The largest side of an item. */
+  max: number;
+} {
   const step = 1 << p.rung;
   if (p.axis === "count") return { count: 10 * step, min: LADDER_SIDE / 4, max: LADDER_SIDE };
   return { count: p.count, min: LADDER_SIDE / step, max: LADDER_SIDE };
@@ -1397,7 +1416,14 @@ function perfectStripParts(pieces: readonly CutPiece[], w: number, h: number, si
  * This function gives the object and the pieces of an input of `hopper-turton`, at their places in the cut. The pieces
  * are in the order of the boxes of the input, with the ids of the boxes.
  */
-export function hopperTurtonOf(seed: number, params: Partial<HopperTurtonParams> = {}): { w: number; h: number; pieces: CutPiece[] } {
+export function hopperTurtonOf(seed: number, params: Partial<HopperTurtonParams> = {}): {
+  /** The width of the object. */
+  w: number;
+  /** The height of the object. */
+  h: number;
+  /** The pieces, at their places in the cut. */
+  pieces: CutPiece[];
+} {
   const p = hopperTurton.withDefaults(params);
   const rule = HOPPER_TURTON_RULES[p.category];
   return { w: rule.w, h: rule.h, pieces: stripPieces(seed, p.cut, rule.counts[p.problem - 1]!, rule.w, rule.h) };
@@ -1407,7 +1433,14 @@ export function hopperTurtonOf(seed: number, params: Partial<HopperTurtonParams>
  * This function gives the object and the pieces of an input of `burke-kendall-whitwell`, at their places in the cut.
  * The pieces are in the order of the boxes of the input, with the ids of the boxes.
  */
-export function burkeKendallWhitwellOf(seed: number, params: Partial<BurkeKendallWhitwellParams> = {}): { w: number; h: number; pieces: CutPiece[] } {
+export function burkeKendallWhitwellOf(seed: number, params: Partial<BurkeKendallWhitwellParams> = {}): {
+  /** The width of the object. */
+  w: number;
+  /** The height of the object. */
+  h: number;
+  /** The pieces, at their places in the cut. */
+  pieces: CutPiece[];
+} {
   const p = burkeKendallWhitwell.withDefaults(params);
   const rule = BURKE_KENDALL_WHITWELL_RULES[p.instance];
   return { w: rule.w, h: rule.h, pieces: stripPieces(seed, p.cut, rule.count, rule.w, rule.h) };

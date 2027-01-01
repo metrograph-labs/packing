@@ -13,7 +13,12 @@ import type { FreeSpace } from "./space.ts";
  * With `limit`, a window is valid only when its height plus `rh` is not more than the smallest value of
  * `limit[x, x + rw)`. A second deque keeps that smallest value. No valid window gives the height `Infinity`.
  */
-export function lowestWindow(skyline: ArrayLike<number>, width: number, rw: number, limit?: ArrayLike<number>, rh = 0): { x: number; y: number } {
+export function lowestWindow(skyline: ArrayLike<number>, width: number, rw: number, limit?: ArrayLike<number>, rh = 0): {
+  /** The left end of the window. */
+  x: number;
+  /** The height of the window, or `Infinity` when no window is valid. */
+  y: number;
+} {
   const { x, y } = findWindow(skyline, width, rw, limit, rh);
   return { x, y };
 }

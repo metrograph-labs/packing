@@ -16,6 +16,7 @@ import { corpus, packWith, toPackInput, type PackInput, type PackOutput } from "
 import { fillOf } from "../src/measures.ts";
 import { SkylineRuns } from "../src/skyline-runs.ts";
 import { scanWindows } from "../src/skyline.ts";
+import { keepGateRecord, slopeCases } from "./gate-records.ts";
 import { interleavedOrder, pairedPack, timeRuns, traceSum } from "./run.ts";
 import { parseSlopeGate, slopeMarkdown, slopeVerdicts } from "./skyline-gate.ts";
 
@@ -363,6 +364,7 @@ async function main(): Promise<void> {
   writeFileSync(values.out, `${JSON.stringify({ schema: "skyline-width/3", scales, counts, seeds, repeats, budgetMs, notRun, stopped: Object.fromEntries(stopped), lines, base, verdicts, rows }, null, 1)}\n`);
   if (values.summary !== undefined) writeFileSync(values.summary, markdown, { flag: "a" });
   process.stdout.write(markdown);
+  if (gate !== undefined) keepGateRecord("skyline-width", `The gate on the slope of ${gate.arm}`, slopeCases(verdicts));
   if (verdicts.some((v) => !v.holds)) process.exitCode = 1;
 }
 

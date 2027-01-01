@@ -21,10 +21,15 @@ export interface TreemapVoronoiOptions {
   readonly maxIterations?: number;
   /** The area error that stops the iterations of one level: `Ethreshold` of the paper. */
   readonly threshold?: number;
+  /**
+   * The first site of each node by its id, for example the center of its cell in an old map (Hahn 2014). A branch with no site takes the mean of the sites of its leaves.
+   * A node with no site, and a site that is not inside the cell of its parent, get a random place. The default is no site.
+   */
+  readonly sites?: ReadonlyMap<string, Point>;
 }
 
 /** The default options of `treemapVoronoi`. */
-export const TREEMAP_VORONOI_DEFAULTS: Readonly<Required<TreemapVoronoiOptions>> = Object.freeze({ seed: 1, maxIterations: 300, threshold: 0.01 });
+export const TREEMAP_VORONOI_DEFAULTS: Readonly<Required<Omit<TreemapVoronoiOptions, "sites">>> = Object.freeze({ seed: 1, maxIterations: 300, threshold: 0.01 });
 
 /** The cell of a leaf in a Voronoi treemap: a convex ring with a positive signed area, and the id of the leaf. */
 export interface VoronoiCell {
@@ -40,6 +45,7 @@ export interface VoronoiCell {
  *   divided by 2 times the area of the level. The steps of a level stop at the error `threshold` or after `maxIterations`.
  * - A region with less than 3 corners, a region with no area and a region that is not convex are a `RangeError`.
  * - A weight that is not positive and finite and a branch with no children are a `RangeError`.
+ * - The option `sites` starts the cells at old places. Thus a small change of the weights moves the cells a small distance.
  * - The same nodes, region and options give the same cells.
  */
 export function treemapVoronoi(nodes: readonly TreemapNode[], region: Ring, options: TreemapVoronoiOptions = {}): VoronoiCell[] {
@@ -54,6 +60,7 @@ export function treemapVoronoi(nodes: readonly TreemapNode[], region: Ring, opti
       ring,
       random,
       settings,
+      level.map((kid) => givenSite(kid, options.sites)),
     );
     for (const [index, kid] of level.entries()) {
       if (kid.kids === undefined) cells.push({ id: kid.id, ring: rings[index]! });
@@ -98,9 +105,22 @@ export function treemapVoronoiPack(input: PackInput, options: TreemapVoronoiOpti
   return insideInset(input, { placements, overflow: [], size: { w: w * scale, h: h * scale }, moved: [] });
 }
 
+/** The options of the steps, each with a value. */
+type Settings = Required<Omit<TreemapVoronoiOptions, "sites">>;
+
+/** This function gives the first site of a node: its own site, or the mean of the sites of its leaves. */
+function givenSite(node: Sized, sites: ReadonlyMap<string, Point> | undefined): Point | undefined {
+  const own = sites?.get(node.id);
+  if (own !== undefined || sites === undefined || node.kids === undefined) return own;
+  const below = node.kids.map((kid) => givenSite(kid, sites)).filter((site) => site !== undefined);
+  if (below.length === 0) return undefined;
+  return { x: sumOf(below.map((site) => site.x)) / below.length, y: sumOf(below.map((site) => site.y)) / below.length };
+}
+
 /** The options with their defaults. A seed that is not finite, a count that is not a positive integer and a bad threshold are a `RangeError`. */
-function settingsOf(options: TreemapVoronoiOptions): Required<TreemapVoronoiOptions> {
-  const settings = { ...TREEMAP_VORONOI_DEFAULTS, ...options };
+function settingsOf(options: TreemapVoronoiOptions): Settings {
+  const { sites: _, ...given } = options;
+  const settings = { ...TREEMAP_VORONOI_DEFAULTS, ...given };
   if (!Number.isFinite(settings.seed)) throw new RangeError("The seed of treemapVoronoi must be finite.");
   if (!Number.isInteger(settings.maxIterations) || settings.maxIterations < 1) throw new RangeError("The maxIterations of treemapVoronoi must be a positive integer.");
   if (!(settings.threshold >= 0) || !Number.isFinite(settings.threshold)) throw new RangeError("The threshold of treemapVoronoi must be finite and not negative.");
@@ -138,15 +158,15 @@ function convexRing(region: Ring): Ring {
 
 /**
  * This function gives the cells of one level: Algorithm 1 of the paper in the convex `region`, with the steps of
- * Algorithm 2. The sites start at random places in the region, each with the weight `floor`.
+ * Algorithm 2. The sites start at the places of `given` or at random places in the region, each with the weight `floor`.
  */
-function powerLevel(weights: readonly number[], region: Ring, random: () => number, settings: Required<TreemapVoronoiOptions>): Ring[] {
+function powerLevel(weights: readonly number[], region: Ring, random: () => number, settings: Settings, given: readonly (Point | undefined)[]): Ring[] {
   const n = weights.length;
   if (n === 1) return [region];
   const area = areaOf(region);
   const total = sumOf(weights);
   const targets = weights.map((weight) => (area * weight) / total);
-  const sites = startSites(n, region, random);
+  const sites = startSites(given, region, random);
   // The paper starts each weight at a small constant below the distance between 2 sites (Lemma 1).
   const floor = Math.min(1e-8 * (area / n), (Math.min(...nearestDistances(sites)) / 2) ** 2);
   const power = new Array<number>(n).fill(floor);
@@ -219,10 +239,10 @@ function borderDistance(point: Point, ring: Ring): number {
 }
 
 /**
- * This function gives `n` different random sites inside a convex region. Each site is in a triangle of a fan from the
+ * This function gives different sites inside a convex region. A given place inside the region is a site. Each other site is random, in a triangle of a fan from the
  * first corner, with the chance of the area of the triangle. A site on the border or on an old site gets a new draw.
  */
-function startSites(n: number, region: Ring, random: () => number): Point[] {
+function startSites(given: readonly (Point | undefined)[], region: Ring, random: () => number): Point[] {
   const [ox, oy] = region[0]!;
   const fan: { readonly area: number; readonly b: readonly [number, number]; readonly c: readonly [number, number] }[] = [];
   for (let i = 1; i + 1 < region.length; i++) {
@@ -231,8 +251,17 @@ function startSites(n: number, region: Ring, random: () => number): Point[] {
     fan.push({ area: ((b[0] - ox) * (c[1] - oy) - (c[0] - ox) * (b[1] - oy)) / 2, b, c });
   }
   const total = sumOf(fan.map((part) => part.area));
+  const free = (site: Point, sites: readonly (Point | undefined)[]): boolean => borderDistance(site, region) > 0 && !sites.some((old) => old?.x === site.x && old.y === site.y);
+  const inside = ({ x, y }: Point): boolean => region.every(([ax, ay], i) => (region[(i + 1) % region.length]![0] - ax) * (y - ay) - (region[(i + 1) % region.length]![1] - ay) * (x - ax) > 0);
+  const kept: (Point | undefined)[] = [];
+  for (const site of given) kept.push(site !== undefined && inside(site) && free(site, kept) ? { x: site.x, y: site.y } : undefined);
   const sites: Point[] = [];
-  while (sites.length < n) {
+  while (sites.length < given.length) {
+    const old = kept[sites.length];
+    if (old !== undefined) {
+      sites.push(old);
+      continue;
+    }
     let pick = random() * total;
     let part = fan[fan.length - 1]!;
     for (const candidate of fan) {
@@ -249,7 +278,7 @@ function startSites(n: number, region: Ring, random: () => number): Point[] {
       v = 1 - v;
     }
     const site = { x: ox + u * (part.b[0] - ox) + v * (part.c[0] - ox), y: oy + u * (part.b[1] - oy) + v * (part.c[1] - oy) };
-    if (borderDistance(site, region) > 0 && !sites.some((old) => old.x === site.x && old.y === site.y)) sites.push(site);
+    if (free(site, sites) && free(site, kept)) sites.push(site);
   }
   return sites;
 }

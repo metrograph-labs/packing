@@ -37,11 +37,13 @@ defaults:
 jobs:
   snapshot:
     # A manual start gives data. A run of the weekly workflows on main gives data too, from the schedule or from a dispatch (k185).
-    # A run that failed after a grid still has the records of that grid. A cancelled run gives no data.
+    # A run that failed after a grid still has the records of that grid. A run of the weekly coverage with a job that stopped at
+    # its time limit has the end `cancelled`. It gives data when its grid passed. Each other cancelled run gives no data.
     # bench/site-data-trigger.test.ts holds this condition: a filter on the event lost the point of a dispatch.
     if: >-
       github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' ||
-      (github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.conclusion != 'cancelled'))
+      (github.event.workflow_run.head_branch == 'main' &&
+      (github.event.workflow_run.conclusion != 'cancelled' || github.event.workflow_run.name == 'Coverage nightly')))
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -57,52 +59,63 @@ jobs:
           # The snapshots read the tags and the dates of the commits.
           fetch-depth: 0
           persist-credentials: false
-      - uses: mark1russell7/template/.github/actions/setup-pnpm@07b6c23e2b9df1b144b41e230bf37f70a1f86c2c # main
+      - uses: mark1russell7/template/.github/actions/setup-pnpm@ca945514a1cbabebc74d5382ae0dcc376ce54aee # main
       # This job has no dependency cache. It downloads the artifacts of other runs in the context of the default branch,
       # and each branch reads a cache that this context writes. A clean install keeps a bad artifact out of each cache.
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26
-      - uses: mark1russell7/template/.github/actions/pnpm-install@e925b4eafad204447aa33c6073a737e81e16be57 # main
+      - uses: mark1russell7/template/.github/actions/pnpm-install@ca945514a1cbabebc74d5382ae0dcc376ce54aee # main
       - name: Write the files from the runs
         id: write
         env:
           GH_TOKEN: ${{ github.token }}
           RUNS: ${{ inputs.runs }}
           WEEKLY_RUN: ${{ github.event.workflow_run.id }}
-          # The corpora with a file of the site. bench/site-rerun.test.ts compares this list with the case below.
-          SITE_CORPORA: pack-free-v1 pack-screen-v1 pack-select-v1 pack-select-v2 pack-known-v1 pack-classes-v1 pack-classes-free-v1 pack-change-v1
+          WEEKLY_END: ${{ github.event.workflow_run.conclusion }}
           NO_ROW: ${{ inputs.no-row }}
           # The six strategies of the table of the gaps. The table has one column for each strategy.
           GAP_STRATEGIES: maxrects-bl,portfolio-k2,rows,select-rows-bl,shelf-best,skyline
         run: |
           data="$GITHUB_WORKSPACE/packages/site/data"
+          # A cancelled run gives data only when the merge of its grid passed. A person who stops a run before that gets no file.
+          if [ "$WEEKLY_END" = cancelled ]; then
+            jobs="$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$WEEKLY_RUN/jobs" -q '.jobs[] | select(.conclusion == "success") | .name')"
+            if ! grep -qxF "grid / merge" <<<"$jobs"; then
+              echo "The run $WEEKLY_RUN stopped before its grid passed, so it gives no file."
+              cp -R "$data" "$RUNNER_TEMP/before"
+              exit 0
+            fi
+          fi
           # A weekly run gives each corpus whose merged records it kept. A corpus that failed keeps its earlier file.
           if [ -z "$RUNS" ]; then
             names="$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$WEEKLY_RUN/artifacts" -q '.artifacts[].name')"
-            for corpus in $SITE_CORPORA; do
+            # The registry bench/site-corpora.json has the corpora of the site and the steps of each one, so a new corpus changes only that file.
+            corpora="$(node --no-warnings packages/packing/bench/site-corpora.ts list)"
+            for corpus in $corpora; do
               if grep -qxF "bench-$corpus" <<<"$names"; then RUNS="$RUNS $corpus=$WEEKLY_RUN"; fi
             done
             RUNS="${RUNS# }"
             [ -n "$RUNS" ] || { echo "The run $WEEKLY_RUN has no merged records of a corpus of the site."; exit 1; }
           fi
           # The earlier points of the coverage trend are on the branch. The branch has only files at its root.
-          # The job reads each file with git show and unpacks no archive. The downloaded runs stay data under RUNNER_TEMP.
-          if git fetch -q origin site-data; then
-            mkdir -p "$RUNNER_TEMP/branch"
-            git ls-tree -z --name-only FETCH_HEAD | while IFS= read -r -d '' name; do
-              git show "FETCH_HEAD:$name" > "$RUNNER_TEMP/branch/$name"
-            done
-            node --no-warnings packages/site/scripts/overlay.ts "$RUNNER_TEMP/branch" "$data"
-          fi
+          # The script reads each file with git and unpacks no archive. The downloaded runs stay data under RUNNER_TEMP.
+          # A fetch that GitHub refuses starts again, and then stops the job. It does not read as a branch that does not exist.
+          node --no-warnings packages/site/scripts/overlay.ts --fetch "$data"
           # The job compares the files with this copy, to find the files that this run writes.
           cp -R "$data" "$RUNNER_TEMP/before"
           cd packages/packing
           select_args=()
+          # The table of the selector needs a run of each corpus with the step train or test.
+          select_corpora="$(node --no-warnings bench/site-corpora.ts list --with train && node --no-warnings bench/site-corpora.ts list --with test)"
+          select_count="$(wc -w <<<"$select_corpora")"
+          select_date=""
           for pair in $RUNS; do
             [[ "$pair" =~ ^[a-z0-9][a-z0-9.-]*=[0-9]+$ ]] || { echo "each run must be <corpus>=<run id>, not '$pair'"; exit 1; }
             corpus="${pair%%=*}"
             run="${pair##*=}"
+            # The steps of the corpus. A corpus with no row in the registry stops the job here.
+            steps="$(node --no-warnings bench/site-corpora.ts steps "$corpus")"
             read -r status branch created event < <(gh run view "$run" -R "$GITHUB_REPOSITORY" --json status,headBranch,createdAt,event -q '"\(.status) \(.headBranch) \(.createdAt) \(.event)"')
             [ "$status" = completed ] && [ "$branch" = main ] || { echo "the run $run must be completed and on main, not '$status' on '$branch'"; exit 1; }
             folder="$RUNNER_TEMP/runs/$corpus"
@@ -110,66 +123,67 @@ jobs:
             commit="$(node -p "JSON.parse(require('node:fs').readFileSync(process.argv[1], 'utf8')).commit" "$folder/run.json")"
             release="$(git show "$commit:packages/packing/package.json" | node -p "JSON.parse(require('node:fs').readFileSync(0, 'utf8')).version")"
             origin=(--run "$run" --release "$release" --date "${created%%T*}")
-            case "$corpus" in
-              pack-screen-v1 | pack-free-v1)
-                node bench/snapshot.ts strategies "$folder" "${origin[@]}"
-                select_args+=(--train "$folder=$run")
-                ;;
-              pack-select-v1)
-                node bench/snapshot.ts strategies "$folder" "${origin[@]}"
-                select_args+=(--test "$folder=$run")
-                ;;
-              pack-select-v2)
-                node bench/snapshot.ts strategies "$folder" "${origin[@]}"
-                node bench/snapshot.ts gaps "$folder" "${origin[@]}" --measure pack.gap --strategies "$GAP_STRATEGIES"
-                select_args+=(--test "$folder=$run")
-                ;;
-              pack-classes-free-v1)
-                # The free class corpus gives the verdicts of the entries that take only free sizes (k158). It is not a corpus of the selection table.
-                node bench/snapshot.ts strategies "$folder" "${origin[@]}"
-                ;;
-              pack-known-v1)
-                node bench/snapshot.ts gaps "$folder" "${origin[@]}" --measure pack.gapToOpt --strategies "$GAP_STRATEGIES"
-                ;;
-              pack-classes-v1)
-                # A step between two points reads the pairs measured in both, so it needs the records of the earlier point.
-                # With no records of that run, the step has no figure. Its artifact expires after 90 days.
-                earlier_args=()
-                earlier_run="$(node bench/snapshot.ts coverage-earlier "$folder" --run "$run")"
-                if [ -n "$earlier_run" ]; then
-                  if gh run download "$earlier_run" -R "$GITHUB_REPOSITORY" -n "bench-$corpus" -D "$RUNNER_TEMP/earlier/$corpus"; then
-                    earlier_args=(--earlier "$RUNNER_TEMP/earlier/$corpus")
-                  else
-                    echo "::warning::The records of the run $earlier_run are gone, so the step of $corpus has no figure."
+            # The table of select has one date: the day of its oldest run.
+            if [ -z "$select_date" ] || [[ "${created%%T*}" < "$select_date" ]]; then select_date="${created%%T*}"; fi
+            earlier_args=()
+            if grep -q '^coverage' <<<"$steps"; then
+              # A step between two points reads the pairs measured in both, so it needs the records of the earlier point.
+              # With no records of that run, the step has no figure. Its artifact expires after 90 days.
+              earlier_run="$(node bench/snapshot.ts coverage-earlier "$folder" --run "$run")"
+              if [ -n "$earlier_run" ]; then
+                if gh run download "$earlier_run" -R "$GITHUB_REPOSITORY" -n "bench-$corpus" -D "$RUNNER_TEMP/earlier/$corpus"; then
+                  earlier_args=(--earlier "$RUNNER_TEMP/earlier/$corpus")
+                else
+                  echo "::warning::The records of the run $earlier_run are gone, so the step of $corpus has no figure."
+                fi
+              fi
+            fi
+            mapfile -t step_list <<<"$steps"
+            for step in "${step_list[@]}"; do
+              read -r kind measure <<<"$step" || true
+              case "$kind" in
+                strategies)
+                  node bench/snapshot.ts strategies "$folder" "${origin[@]}"
+                  ;;
+                gaps)
+                  node bench/snapshot.ts gaps "$folder" "${origin[@]}" --measure "$measure" --strategies "$GAP_STRATEGIES"
+                  ;;
+                train | test)
+                  select_args+=("--$kind" "$folder=$run")
+                  ;;
+                coverage-line)
+                  # Its own line of the coverage trend. The headline stays on the corpus with the step coverage.
+                  node bench/snapshot.ts coverage-line "$folder" "${origin[@]}" --event "$event" "${earlier_args[@]}"
+                  ;;
+                coverage)
+                  # A Bench run keeps its sample in the folder sample of its records. A coverage run keeps it in the artifact
+                  # nightly-held-out (k188). Without that sample, the point has no read of the whole space by the prior.
+                  sample_args=()
+                  artifacts="$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$run/artifacts" -q '.artifacts[].name')"
+                  if grep -qxF nightly-held-out <<<"$artifacts"; then
+                    gh run download "$run" -R "$GITHUB_REPOSITORY" -n nightly-held-out -D "$RUNNER_TEMP/held-out/$corpus"
+                    sample_args=(--sample "$RUNNER_TEMP/held-out/$corpus")
                   fi
-                fi
-                # A Bench run keeps its sample in the folder sample of its records. A coverage run keeps it in the artifact
-                # nightly-held-out (k188). Without that sample, the point has no read of the whole space by the prior.
-                sample_args=()
-                artifacts="$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$run/artifacts" -q '.artifacts[].name')"
-                if grep -qxF nightly-held-out <<<"$artifacts"; then
-                  gh run download "$run" -R "$GITHUB_REPOSITORY" -n nightly-held-out -D "$RUNNER_TEMP/held-out/$corpus"
-                  sample_args=(--sample "$RUNNER_TEMP/held-out/$corpus")
-                fi
-                # The point records how its run started, so the trend shows a point of a dispatch as one.
-                node bench/snapshot.ts coverage "$folder" "${origin[@]}" --event "$event" --no-row "$NO_ROW" "${earlier_args[@]}" "${sample_args[@]}"
-                ;;
-              pack-change-v1)
-                # This corpus has only its row in the count of the entries, below.
-                ;;
-              *)
-                echo "The corpus $corpus has no file of the site."
-                exit 1
-                ;;
-            esac
+                  # The point records how its run started, so the trend shows a point of a dispatch as one.
+                  node bench/snapshot.ts coverage "$folder" "${origin[@]}" --event "$event" --no-row "$NO_ROW" "${earlier_args[@]}" "${sample_args[@]}"
+                  ;;
+                "")
+                  # A corpus with no step has only its row in the count of the entries, below.
+                  ;;
+                *)
+                  echo "The step $kind of $corpus has no command in this workflow."
+                  exit 1
+                  ;;
+              esac
+            done
             # Each corpus has one row in the count of the entries. The rows of the other corpora stay.
             node bench/snapshot.ts measured "$folder" "${origin[@]}"
           done
           echo "runs=$RUNS" >> "$GITHUB_OUTPUT"
-          # The table needs both training runs and both test runs. A change of the wins stops the command, and the file of the table stays.
-          # The pinned wins then change in a pull request, so the job tells it and the other files still go out.
-          if [ "${#select_args[@]}" -eq 8 ]; then
-            if ! node bench/snapshot.ts select "${select_args[@]}" 2> "$RUNNER_TEMP/select.txt"; then
+          # The table needs each training run and each test run. A change of the wins stops the command, and the file of the table stays.
+          # The pinned wins then change in the pull request of select-train.yml, so the job tells it and the other files still go out.
+          if [ "${#select_args[@]}" -eq "$((2 * select_count))" ]; then
+            if ! node bench/snapshot.ts select "${select_args[@]}" --date "$select_date" 2> "$RUNNER_TEMP/select.txt"; then
               {
                 echo "### The file select-table.json did not change"
                 echo '```'
@@ -203,7 +217,9 @@ jobs:
 
   publish:
     needs: snapshot
-    if: needs.snapshot.outputs.written == 'true'
+    # Only main writes the branch that the page serves. The job snapshot has the same limit, and this job does not depend on it.
+    # bench/site-data-trigger.test.ts reads both conditions on main and on another ref.
+    if: github.ref == 'refs/heads/main' && needs.snapshot.outputs.written == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     # Only this job writes, and it starts no code of the repository.
@@ -224,7 +240,14 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if git fetch --depth 1 origin site-data; then git switch -C site-data FETCH_HEAD; else git switch --orphan site-data; fi
+          # A read of the remote that fails stops the job. Only a remote with no branch starts a new one.
+          heads="$(git ls-remote --heads origin refs/heads/site-data)"
+          if [ -n "$heads" ]; then
+            git fetch --depth 1 origin site-data
+            git switch -C site-data FETCH_HEAD
+          else
+            git switch --orphan site-data
+          fi
           cp -R "$RUNNER_TEMP/out/." .
           git add -A
           if git diff --cached --quiet; then echo "The runs give no change."; exit 0; fi

@@ -45,6 +45,44 @@ export const SORT_ORDERS: readonly SortOrder[] = [
   "input",
 ];
 
+/**
+ * A change of the direction or of the tie-break of a sort order (roadmap item k210).
+ *
+ * - `reverse` gives the item with the smaller key first. Equal keys keep the input order, so the result is not the reversed list.
+ * - `tie-area` puts the larger area first when the keys are equal. Then equal areas keep the input order.
+ * - `reverse-tie-area` does both: the smaller key first, and the larger area first when the keys are equal.
+ *
+ * A tie-break by the id has no value here. It is the input order of items that the caller sorts by their id.
+ */
+export type OrderRule = "reverse" | "tie-area" | "reverse-tie-area";
+
+/** This constant lists each order rule. The first one is the default of the stage `order-rule` of `packSpace`. */
+export const ORDER_RULES: readonly OrderRule[] = ["reverse", "tie-area", "reverse-tie-area"];
+
+/** A sort order that has a key. `input` has none, so no rule changes it. */
+export type KeyedOrder = Exclude<SortOrder, "input">;
+
+/** A sort order with an order rule, for example `area-desc:reverse` for the smallest area first. */
+export type RuledOrder = `${KeyedOrder}:${OrderRule}`;
+
+/** The parts of a sort order: its key and its rule. A sort order of `SORT_ORDERS` has no rule. */
+export interface OrderParts {
+  readonly order: SortOrder;
+  readonly rule: OrderRule | undefined;
+}
+
+/**
+ * This function gives the parts of a sort order.
+ *
+ * @throws RangeError for an order that is not in `SORT_ORDERS`, for a rule that is not in `ORDER_RULES`, and for `input` with a rule.
+ */
+export function orderParts(order: SortOrder | RuledOrder): OrderParts {
+  const [key = "", rule, ...rest] = order.split(":");
+  const known = (SORT_ORDERS as readonly string[]).includes(key) && rest.length === 0;
+  if (!known || (rule !== undefined && (key === "input" || !(ORDER_RULES as readonly string[]).includes(rule)))) throw new RangeError(`${order} is not a sort order.`);
+  return { order: key as SortOrder, rule: rule as OrderRule | undefined };
+}
+
 /** The key of each sort order from the width `w` and the height `h`. The item with the larger key comes first. */
 const KEYS: Readonly<Record<SortOrder, (w: number, h: number) => number>> = {
   "height-desc": (_w, h) => h,
@@ -76,12 +114,21 @@ export interface BoxSize {
   readonly h: number;
 }
 
-/** This function gives the comparator of the sizes of a sort order. */
-function compareSizes(order: SortOrder): (a: BoxSize, b: BoxSize) => number {
+/** This function gives the comparator of the sizes of a sort order without a rule. */
+function compareKeys(order: SortOrder): (a: BoxSize, b: BoxSize) => number {
   const key = KEYS[order];
   const second = SECOND_KEYS[order];
   if (second === undefined) return (a, b) => key(b.w, b.h) - key(a.w, a.h);
   return (a, b) => key(b.w, b.h) - key(a.w, a.h) || second(b.w, b.h) - second(a.w, a.h);
+}
+
+/** This function gives the comparator of the sizes of a sort order. A reversed order of two keys turns the two keys. */
+function compareSizes(order: SortOrder | RuledOrder): (a: BoxSize, b: BoxSize) => number {
+  const parts = orderParts(order);
+  const keys = compareKeys(parts.order);
+  if (parts.rule === undefined) return keys;
+  const compare = parts.rule === "tie-area" ? keys : (a: BoxSize, b: BoxSize): number => keys(b, a);
+  return parts.rule === "reverse" ? compare : (a, b) => compare(a, b) || b.w * b.h - a.w * a.h;
 }
 
 /**
@@ -89,13 +136,16 @@ function compareSizes(order: SortOrder): (a: BoxSize, b: BoxSize) => number {
  * comes first. The key of `input` is 0 for each box. The key of `ratio-desc` is the longer side over the shorter side, and
  * `Number.MAX_VALUE` for a side of 0. The keys of `perimeter-desc` and `diagonal-desc` keep the order of the perimeter
  * and of the diagonal: they are `w + h` and `w * w + h * h`. An order with two keys gives its first key.
+ * A reversed order gives the key with the other sign.
  */
-export function sortKey(order: SortOrder, w: number, h: number): number {
-  return KEYS[order](w, h);
+export function sortKey(order: SortOrder | RuledOrder, w: number, h: number): number {
+  const parts = orderParts(order);
+  const key = KEYS[parts.order](w, h);
+  return parts.rule === undefined || parts.rule === "tie-area" ? key : -key;
 }
 
 /** This function gives the comparator of a sort order. The sort is stable, so `input` and equal keys keep the order. */
-export function compareRects(order: SortOrder): <T>(a: Rect<T>, b: Rect<T>) => number {
+export function compareRects(order: SortOrder | RuledOrder): <T>(a: Rect<T>, b: Rect<T>) => number {
   const compare = compareSizes(order);
   return (a, b) => compare({ w: a.size.x, h: a.size.y }, { w: b.size.x, h: b.size.y });
 }
@@ -147,8 +197,8 @@ export type BinOrder = "area-bins";
 /** This constant lists each bin order. */
 export const BIN_ORDERS: readonly BinOrder[] = ["area-bins"];
 
-/** An order of the items: a sort order, a graph order or a bin order. */
-export type ItemOrder = SortOrder | GraphOrder | BinOrder;
+/** An order of the items: a sort order, a sort order with a rule, a graph order or a bin order. */
+export type ItemOrder = SortOrder | RuledOrder | GraphOrder | BinOrder;
 
 /** This function tells if an order is a graph order. */
 export function isGraphOrder(order: ItemOrder): order is GraphOrder {

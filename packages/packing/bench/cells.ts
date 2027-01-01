@@ -238,7 +238,7 @@ export function featuresOf(cell: CorpusCell | undefined): Features {
 export const fillRatio = (a: number, b: number): number => pairedRatio(a, b, "lower");
 
 /** This function gives the median of some values, or `NaN` for no value. */
-const medianOf = (values: readonly number[]): number => (values.length === 0 ? NaN : medianRatio(values));
+const medianOrZero = (values: readonly number[]): number => (values.length === 0 ? NaN : medianRatio(values));
 
 /** This function gives the mean of some values, or `NaN` for no value. */
 const meanOf = (values: readonly number[]): number => (values.length === 0 ? NaN : values.reduce((a, b) => a + b, 0) / values.length);
@@ -293,7 +293,7 @@ function groupBy<T>(values: readonly T[], key: (v: T) => string): Map<string, T[
 }
 
 /** This function gives the pick of the selector rule from the training ratios: the candidate when their median is `WIN_RATIO` or more. */
-export const pickOf = (trainRatios: readonly number[]): Choice => (trainRatios.length > 0 && medianOf(trainRatios) >= WIN_RATIO ? "candidate" : "default");
+export const pickOf = (trainRatios: readonly number[]): Choice => (trainRatios.length > 0 && medianOrZero(trainRatios) >= WIN_RATIO ? "candidate" : "default");
 
 /** This function gives the facts of each cell, with the pick of the cell selector from the training seeds of a fold. */
 export function cellFactsOf(inputs: readonly CellInput[], heldOut: HeldOut | FoldTest): CellFacts[] {
@@ -307,9 +307,9 @@ export function cellFactsOf(inputs: readonly CellInput[], heldOut: HeldOut | Fol
       inputs: own.length,
       wins,
       winShare: wins / own.length,
-      medianRatio: medianOf(own.map((i) => i.candidateOverDefault)),
+      medianRatio: medianOrZero(own.map((i) => i.candidateOverDefault)),
       trainInputs: train.length,
-      trainMedian: medianOf(train),
+      trainMedian: medianOrZero(train),
       pick: pickOf(train),
       heldOutInputs: own.filter((i) => fold.heldOut(i.seed)).length,
     };
@@ -399,9 +399,9 @@ export function groupsOf(inputs: readonly CellInput[], cells: readonly CellFacts
       cells: ownCells.length,
       candidateCells: ownCells.filter((c) => pickOfCell.get(c) === "candidate").length,
       winShare: own.filter((i) => i.win).length / own.length,
-      medianRatio: medianOf(own.map((i) => i.candidateOverDefault)),
-      ...(candidateMs.length === 0 ? {} : { candidateMs: medianOf(candidateMs) }),
-      ...(defaultMs.length === 0 ? {} : { defaultMs: medianOf(defaultMs) }),
+      medianRatio: medianOrZero(own.map((i) => i.candidateOverDefault)),
+      ...(candidateMs.length === 0 ? {} : { candidateMs: medianOrZero(candidateMs) }),
+      ...(defaultMs.length === 0 ? {} : { defaultMs: medianOrZero(defaultMs) }),
     };
   });
   return rows.toSorted((a, b) => valuesKey(a.values, features).localeCompare(valuesKey(b.values, features)));
@@ -435,7 +435,7 @@ function leavesOf(inputs: readonly CellInput[], features: readonly Feature[], fo
       inputs: own.length,
       trainInputs: train.length,
       winShare: own.filter((i) => i.win).length / own.length,
-      trainMedian: medianOf(train),
+      trainMedian: medianOrZero(train),
       pick: pickOf(train),
     };
   });
@@ -529,7 +529,7 @@ export function cellsReportOf(records: readonly CellRecord[], options: CellsOpti
     leftOut,
     wins,
     winShare: inputs.length === 0 ? NaN : wins / inputs.length,
-    medianRatio: medianOf(inputs.map((i) => i.candidateOverDefault)),
+    medianRatio: medianOrZero(inputs.map((i) => i.candidateOverDefault)),
     clearShare: inputs.length === 0 ? NaN : clear / inputs.length,
     trainInputs: inputs.filter((i) => folds[0]!.train(i.seed)).length,
     defaultShareAll: inputs.length === 0 ? NaN : inputs.filter((i) => pickFor(i) === "default").length / inputs.length,

@@ -173,7 +173,16 @@ export interface PairedReport {
   passes?: number;
   /** The warm check of each arm. Only mode `fresh` with 2 passes or more has it. */
   warm?: Record<string, PairedWarm>;
-  /** The time of all the rounds, in milliseconds */
+  /** The time of all the rounds, in milliseconds. A joined report has the sum of its shards. */
+  wallMs?: number;
+  /** The computer, the inputs and the time of each shard. Only a report that `joinPaired` made from shards has it. */
+  shards?: PairedShard[];
+}
+
+/** One shard of a joined report. All arms of an input ran in one shard, so each ratio has one computer. */
+export interface PairedShard {
+  env: PairedEnv;
+  inputs: number;
   wallMs?: number;
 }
 
@@ -284,7 +293,6 @@ export function pairedReport<I>(
   run: { passes?: number; wallMs?: number } = {},
 ): PairedReport {
   const base = arms[0]!.id;
-  const aa = arms.find((a) => a.id === aaId(base))?.id;
   const rows: PairedInput[] = inputs.map((input) => {
     const own = raw.ms.get(input.id)!;
     const ms: Record<string, number[]> = {};
@@ -310,15 +318,26 @@ export function pairedReport<I>(
     if (mode === "fresh" && events.size > 0) row.events = Object.fromEntries(events);
     return row;
   });
+  return reportOfRows({ mode, ...(context === undefined ? {} : { context }), env, arms: arms.map((a) => a.id), rows, ...run });
+}
+
+/**
+ * This function gives the report of the inputs of a run: the ratios, the noise floor and the warm check over all the rows.
+ * The first arm is the base. `pairedReport` gives it the rows of one job, and `joinPaired` gives it the rows of all the shards.
+ */
+export function reportOfRows(o: { mode: Mode; context?: string; env: PairedEnv; arms: readonly string[]; rows: PairedInput[]; passes?: number; wallMs?: number }): PairedReport {
+  const { mode, context, env, rows } = o;
+  const base = o.arms[0]!;
+  const aa = o.arms.find((a) => a === aaId(base));
   const rowsOf = (id: string) => rows.filter((r) => r.ratio[id] !== undefined).map((r) => ({ ...(r.group === undefined ? {} : { group: r.group }), ratio: r.ratio[id]! }));
   const floor = aa === undefined ? undefined : ratioOf(rowsOf(aa), undefined);
   const band = floor === undefined ? undefined : { p10: floor.p10, p90: floor.p90 };
   const ratios: Record<string, PairedRatio> = {};
-  for (const a of arms.slice(1)) ratios[a.id] = ratioOf(rowsOf(a.id), band);
-  const report: PairedReport = { schema: PAIRED_SCHEMA, mode, ...(context === undefined ? {} : { context }), env, base, arms: arms.map((a) => a.id), inputs: rows, ratios, noiseFloor: floor === undefined ? null : { median: floor.median, p10: floor.p10, p90: floor.p90 } };
-  if (mode === "fresh" && run.passes !== undefined) report.passes = run.passes;
-  if (rows.some((r) => r.warm !== undefined)) report.warm = Object.fromEntries(arms.map((a) => [a.id, warmOf(rows.flatMap((r) => (r.warm?.[a.id] === undefined ? [] : [r.warm[a.id]!])), band)]));
-  if (run.wallMs !== undefined) report.wallMs = run.wallMs;
+  for (const a of o.arms.slice(1)) ratios[a] = ratioOf(rowsOf(a), band);
+  const report: PairedReport = { schema: PAIRED_SCHEMA, mode, ...(context === undefined ? {} : { context }), env, base, arms: [...o.arms], inputs: rows, ratios, noiseFloor: floor === undefined ? null : { median: floor.median, p10: floor.p10, p90: floor.p90 } };
+  if (mode === "fresh" && o.passes !== undefined) report.passes = o.passes;
+  if (rows.some((r) => r.warm !== undefined)) report.warm = Object.fromEntries(o.arms.map((a) => [a, warmOf(rows.flatMap((r) => (r.warm?.[a] === undefined ? [] : [r.warm[a]!])), band)]));
+  if (o.wallMs !== undefined) report.wallMs = o.wallMs;
   return report;
 }
 
@@ -505,7 +524,7 @@ export function pairedMarkdown(r: PairedReport, title = "A paired time test"): s
     `- Base \`${r.base}\`. The ratio of an input is the median time of the arm over the median time of the base.`,
     `- Noise floor (the A/A arm): ${floor}.`,
     ...(r.passes === undefined ? [] : [`- Each child times ${r.passes} passes after its warm-up. The time is their median.`]),
-    ...(r.wallMs === undefined ? [] : [`- The rounds took ${(r.wallMs / 60000).toFixed(1)} min.`]),
+    ...(r.wallMs === undefined ? [] : [`- The rounds took ${(r.wallMs / 60000).toFixed(1)} min${r.shards === undefined ? "" : `, over ${r.shards.length} shards: ${r.shards.map((x) => `${x.inputs} inputs on ${x.env.cpu}${x.wallMs === undefined ? "" : ` in ${(x.wallMs / 60000).toFixed(1)} min`}`).join("; ")}`}.`]),
     "",
     `| Arm | Inputs | Median | p10 | p90 | Moved | ${groups.map((g) => `Group ${g}`).join(" | ")}${groups.length > 0 ? " | " : ""}Group mean | Group SD |`,
     `|---|---|---|---|---|---|${groups.map(() => "---|").join("")}---|---|`,

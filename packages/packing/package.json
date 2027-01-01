@@ -1,7 +1,7 @@
 {
   "$schema": "https://json.schemastore.org/package",
   "name": "@mark1russell7/packing",
-  "version": "0.20.0",
+  "version": "0.22.3",
   "description": "Rectangle packing: shelf, guillotine and skyline strategies, push cascades and measures of a layout.",
   "keywords": [
     "rectangle-packing",
@@ -40,7 +40,13 @@
     "./skyline": "./src/entry/skyline.ts",
     "./strategy-catalog": "./src/entry/strategy-catalog.ts",
     "./strategy-catalog.json": "./strategy-catalog.json",
+    "./standalone/*": "./src/standalone/*.ts",
+    "./bench/coverage": "./bench/coverage.ts",
     "./bench/entries": "./bench/entries.ts",
+    "./bench/outside-entries": "./bench/outside-entries.ts",
+    "./bench/run": "./bench/run.ts",
+    "./bench/scaling": "./bench/scaling.ts",
+    "./bench/snapshot": "./bench/snapshot.ts",
     "./package.json": "./package.json"
   },
   "files": [
@@ -110,7 +116,7 @@
   },
   "dependencies": {
     "@mark1russell7/collections": "^0.12.1",
-    "@mark1russell7/layout-contract": "^0.12.0",
+    "@mark1russell7/layout-contract": "^0.13.4",
     "@mark1russell7/predicates": "^0.1.2",
     "@mark1russell7/rigor-generators": "^0.2.9",
     "@mark1russell7/rigor-statistics": "^0.2.8",
@@ -119,15 +125,16 @@
   "scripts": {
     "bench": "node bench/main.ts",
     "build": "tsdown",
+    "prepack": "tsx bench/write-catalog.ts",
     "test": "vitest run",
     "test:watch": "vitest",
     "version": "node --no-warnings bench/whole-positions.ts --write && node --no-warnings bench/fingerprints.ts --write && node --no-warnings bench/write-catalog.ts",
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json"
   },
   "devDependencies": {
-    "@mark1russell7/cue": "^2.1.1",
+    "@mark1russell7/cue": "^9.0.0",
     "@mark1russell7/rigor-bench": "^0.3.14",
-    "@mark1russell7/site-pages": "^0.9.2",
+    "@mark1russell7/site-pages": "^0.14.2",
     "@types/node": "^26.6.4",
     "@vitest/coverage-v8": "^5.0.3",
     "esbuild": "^0.28.2",

@@ -164,6 +164,20 @@ describe("justifiedRows", () => {
     expect(output.size).toEqual({ w: 10, h: 0 });
   });
 
+  it("packs a box as wide as the strip with each method, also when the sums round", () => {
+    const random = mulberry32(7);
+    for (let c = 0; c < 200; c++) {
+      const items = Array.from({ length: 6 }, (_, i): Item => ({ id: `b${i}`, w: 1 + 60 * random(), h: 1 + 40 * random() }));
+      const input = strip(Math.max(...items.map((i) => i.w)), items);
+      expect(justifiedRowsRefusal(input)).toBeNull();
+      for (const method of JUSTIFIED_METHODS) {
+        const { output, rows } = justifiedRows(input, { method });
+        expect([method, output.placements.length, rows > 0]).toEqual([method, 6, true]);
+        expect(hardBreaks(input, output)).toBe(0);
+      }
+    }
+  });
+
   it("refuses an input that it cannot pack, and a bad option", () => {
     expect(justifiedRowsRefusal(strip(100, [photo("a", 10, 10)]))).toBeNull();
     expect(justifiedRowsRefusal({ container: { fixed: "height", h: 10 }, items: [] })).toMatch(/fixed "width"/);

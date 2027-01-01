@@ -3,23 +3,15 @@
 import type { SnapshotBudget, StrategyFinished, CoverageEntries, CoverageEval, CoverageMeasure, CoveragePart, CoveragePoint, CoveragePriorBasis, CoveragePriorCount, CoverageSampled, CoverageSnapshot, CoverageStratum, CoverageStratumPairs, GapCell, GapSnapshot, GapStrategy, Label, MeasuredEntry, MeasuredRow, MeasuredSnapshot, MeasureVerdict, SelectLeaf, SkipWord, StrategySnapshot, StrategySummary } from "./data.ts";
 import { entryShares, LEFT_OUT_WORDS, stopsEarly, UNDER_HALF, type EntryShare } from "./data.ts";
 import { esc, REPO } from "./format.ts";
+import { OUTSIDE_ENTRIES, type OutsideEntry } from "@mark1russell7/packing/bench/outside-entries";
 import { oldGapNote } from "./gap-definition.ts";
 import { isBudgetReason, segmentOf, skipCounts, trendSegments, type SkipSummary } from "./kpi.ts";
+import { partnerOrder } from "./verdicts.ts";
+
+export { parseVerdictHash, partnerOrder, verdictHash, verdictSnapshot } from "./verdicts.ts";
 
 /** This function gives the verdict of a strategy on a measure, or `undefined`. */
 export const verdictOf = (s: StrategySummary, measure: string): MeasureVerdict | undefined => s.verdicts.find((v) => v.measure === measure);
-
-/**
- * This function orders items by a fill, best first. The results page and the compare page rank with it, so they rank in one way.
- *
- * - An item that keeps the partner of the fill comes before each item that gives up the partner. Thus a fill that a packer buys with its partner does not lead a list.
- * - An item with no fill comes last.
- * - A tie keeps the order of `tie`.
- */
-export function partnerOrder<T>(items: readonly T[], fill: (item: T) => number | undefined, keeps: (item: T) => boolean, tie: (a: T, b: T) => number): T[] {
-  const tier = (item: T): number => (fill(item) === undefined ? 2 : keeps(item) ? 0 : 1);
-  return items.toSorted((a, b) => tier(a) - tier(b) || (fill(b) ?? 0) - (fill(a) ?? 0) || tie(a, b));
-}
 
 /**
  * This function gives the strategies other than the baseline, by the stratified mean of a measure, best first.
@@ -150,35 +142,6 @@ export function budgetText(b: SnapshotBudget): string {
   }
   if (b.noFactor !== undefined) parts.push(`${b.noFactor} jobs have too few control times for a factor.`);
   return parts.join(" ");
-}
-
-/** This function gives the hash of the results page that opens the verdict of a strategy on a corpus. */
-export const verdictHash = (corpus: string, strategy: string): string => `#verdict/${encodeURIComponent(corpus)}/${encodeURIComponent(strategy)}`;
-
-/** This function reads a hash of `verdictHash`. Another hash gives `undefined`. */
-export function parseVerdictHash(hash: string): { corpus: string; strategy: string } | undefined {
-  const m = /^#verdict\/([^/]+)\/([^/]+)$/.exec(hash);
-  if (m === null) return undefined;
-  try {
-    return { corpus: decodeURIComponent(m[1]!), strategy: decodeURIComponent(m[2]!) };
-  } catch {
-    return undefined;
-  }
-}
-
-/**
- * This function gives a snapshot with a verdict for a strategy. The snapshot has the strategy, and its baseline is
- * another strategy. The corpora of `prefer` come first, in their order. No such snapshot gives `undefined`.
- */
-export function verdictSnapshot(snapshots: readonly StrategySnapshot[], strategy: string, prefer: readonly string[] = []): StrategySnapshot | undefined {
-  const rank = (s: StrategySnapshot): number => {
-    const i = prefer.indexOf(s.corpus);
-    return i < 0 ? prefer.length : i;
-  };
-  return snapshots
-    .filter((s) => s.baseline !== strategy && s.strategies.some((x) => x.strategy === strategy))
-    .map((s, i) => ({ s, i }))
-    .sort((a, b) => rank(a.s) - rank(b.s) || a.i - b.i)[0]?.s;
 }
 
 /** This function counts the strategies of each label on a measure. */
@@ -593,7 +556,8 @@ export interface TrendPoint {
 
 /** The geometry of the trend chart: a series for each measure and the ticks of the dates. A line joins only the points of one segment. */
 export interface TrendChart {
-  series: { id: string; points: (TrendPoint & { current: boolean })[]; lines: { points: TrendPoint[]; current: boolean }[] }[];
+  /** The value `current` marks the line of the last point of a corpus. The value `other` marks a corpus that is not the headline. */
+  series: { id: string; points: (TrendPoint & { current: boolean; other: boolean; corpus: string })[]; lines: { points: TrendPoint[]; current: boolean; other: boolean }[] }[];
   ticks: { x: number; date: string }[];
 }
 
@@ -613,33 +577,36 @@ export const triggerText = (p: CoveragePoint): string =>
 /**
  * This function gives the geometry of the trend chart in a box of `width` by `height`, with a margin `pad` on each side.
  * The x axis is the date, and the y axis is the share from 0 at the bottom to 1 at the top. One date goes to the middle.
+ * The optional `headline` is the corpus of the large numbers. A line of another corpus is `other`. The default is the corpus of the last point.
  */
-export function trendChart(trend: readonly CoveragePoint[], measures: readonly string[], width: number, height: number, pad: number): TrendChart {
+export function trendChart(trend: readonly CoveragePoint[], measures: readonly string[], width: number, height: number, pad: number, headline: string | undefined = trend.at(-1)?.corpus): TrendChart {
   const days = trend.map((p) => dayOf(p.date));
   const lo = Math.min(...days);
   const hi = Math.max(...days);
   const x = (date: string): number => (hi === lo ? width / 2 : pad + ((dayOf(date) - lo) / (hi - lo)) * (width - 2 * pad));
   const y = (share: number): number => height - pad - Math.max(0, Math.min(1, share)) * (height - 2 * pad);
-  const last = trend.at(-1);
-  const current = (p: CoveragePoint): boolean => last !== undefined && segmentOf(p) === segmentOf(last);
+  const last = new Map(trend.map((p) => [p.corpus, segmentOf(p)]));
+  const current = (p: CoveragePoint): boolean => last.get(p.corpus) === segmentOf(p);
+  const other = (p: CoveragePoint): boolean => p.corpus !== headline;
   const at = (p: CoveragePoint, id: string): TrendPoint[] => (p.shares[id] === undefined ? [] : [{ x: x(p.date), y: y(p.shares[id]), date: p.date + commonText(p), share: p.shares[id] }]);
   const series = measures.map((id) => ({
     id,
-    points: [...trend, ...trendSegments(trend).flat().filter((p) => p.commonOf !== undefined)].flatMap((p) => at(p, id).map((point) => ({ ...point, current: current(p) }))),
-    lines: trendSegments(trend).map((segment) => ({ points: segment.flatMap((p) => at(p, id)), current: current(segment[0]!) })),
+    points: [...trend, ...trendSegments(trend).flat().filter((p) => p.commonOf !== undefined)].flatMap((p) => at(p, id).map((point) => ({ ...point, current: current(p), other: other(p), corpus: p.corpus }))),
+    lines: trendSegments(trend).map((segment) => ({ points: segment.flatMap((p) => at(p, id)), current: current(segment[0]!), other: other(segment[0]!) })),
   }));
   const dates = [...new Set(trend.map((p) => p.date))];
   return { series, ticks: dates.map((date) => ({ x: x(date), date })) };
 }
 
-/** This function gives the words of a segment of the trend: its corpus, its count of strategies, its method and its dates. */
+/** This function gives the words of a segment of the trend: its corpus, its count of strategies, its method, its family set and its dates. */
 const segmentText = (segment: readonly CoveragePoint[]): string => {
   const first = segment[0]!;
   const count = first.strategies === undefined ? "a list that the point does not record" : `${first.strategies.length} strategies`;
   const method = first.method === undefined ? "" : ` (${esc(first.method)})`;
+  const families = first.families === undefined ? "" : `, family set <code>${esc(first.families)}</code>`;
   const counts = [...new Set(segment.flatMap((p) => (p.records === undefined ? [] : [p.records])))];
   const pairs = counts.length < 2 ? "" : ` The measured records differ: ${counts.join(", ")}. A slow pair that loses its row can move a share, so read the step with its common pairs.`;
-  return `<li><code>${esc(first.corpus)}</code> on ${count}${method}: ${segment.map((p) => esc(p.date + commonText(p)) + triggerText(p)).join(", ")}.${pairs}</li>`;
+  return `<li><code>${esc(first.corpus)}</code> on ${count}${method}${families}: ${segment.map((p) => esc(p.date + commonText(p)) + triggerText(p)).join(", ")}.${pairs}</li>`;
 };
 
 /** This function gives the words of the reasons of an entry with no measured record. A censored reason gives its lower bound on the time. */
@@ -696,7 +663,7 @@ const stepNote = (trend: readonly CoveragePoint[]): string => {
     if (step === undefined) return [];
     const head = `${esc(later.date)}, <code>${esc(later.corpus)}</code>`;
     if ("noRead" in step) return [`<li>${head}: no read: ${esc(step.noRead)}</li>`];
-    const earlier = trend.find((p) => p.run === step.from);
+    const earlier = trend.find((p) => p.run === step.from && p.corpus === later.corpus);
     const reads = earlier === undefined ? [] : stepReads(earlier, later);
     const text = reads.map((r) => `<code>${esc(r.measure)}</code>: plain ${shareText(r.plain)}, common pairs ${shareText(r.common)}${r.gain ? ": a gain" : ""}`).join(". ");
     return [`<li>${head}: ${step.common} common of ${step.of} pairs. ${text}.</li>`];
@@ -709,7 +676,7 @@ const stepNote = (trend: readonly CoveragePoint[]): string => {
 /** This function gives the HTML of the note of the trend. The note tells why the lines are separate, which entry lost its row, and if a point has an older `pack.gap`. */
 export function trendNote(trend: readonly CoveragePoint[]): string {
   const older = oldGapNote(trend.map((p) => p.run));
-  return `<p class="hint">A line joins only points with one corpus and one method. A later point with a new strategy continues the line over the strategies common to both points, and the new strategy starts its own line. The trend has these lines:</p><ul class="hint">${trendSegments(trend).map(segmentText).join("")}</ul>${stepNote(trend)}${lostNote(trend)}${older === "" ? "" : `<p class="hint">${older}</p>`}`;
+  return `<p class="hint">A line joins only points with one corpus, one method and one family set. A new family of inputs or a new corpus changes the draws, so it starts a new line. A later point with a new strategy continues the line over the strategies common to both points, and the new strategy starts its own line. A dashed line is a second corpus with its own records, so do not compare its shares with the headline. The trend has these lines:</p><ul class="hint">${trendSegments(trend).map(segmentText).join("")}</ul>${stepNote(trend)}${lostNote(trend)}${older === "" ? "" : `<p class="hint">${older}</p>`}`;
 }
 
 /** This function gives the HTML of the count of the entries with a measured record, with the reason of each other entry. */
@@ -762,8 +729,21 @@ export function shareNote(snap: MeasuredSnapshot): string {
   ].join("");
 }
 
-/** This function gives the HTML of the count of the entries over the corpora. Each entry stands with its corpus and its run, and the note names each row that stops early. */
-export function measuredNote(snap: MeasuredSnapshot): string {
+/** This function gives the address of a section of `docs/BENCH.md` from its title, as GitHub makes it. */
+export const benchSection = (title: string): string => `${REPO}/blob/main/docs/BENCH.md#${title.toLowerCase().replace(/[^a-z0-9 -]/g, "").replaceAll(" ", "-")}`;
+
+/** This function gives the HTML of the strategies with no entry on the corpora. Each one stands with its reason and the link of its own benchmark. */
+export function outsideNote(outside: readonly OutsideEntry[]): string {
+  if (outside.length === 0) return "";
+  const rows = outside.map((o) => `<li><code>${esc(o.strategy)}</code>: ${esc(o.because)}. Its own benchmark: <a href="${benchSection(o.section)}">${esc(o.section)}</a>.</li>`);
+  return `<p class="hint"><b>${outside.length} strategies</b> have no entry here, because these corpora have only rectangles:</p><ul class="hint">${rows.join("")}</ul>`;
+}
+
+/**
+ * This function gives the HTML of the count of the entries over the corpora. Each entry stands with its corpus and its run, and the note names each row that stops early.
+ * The optional `outside` is the list of the strategies with no entry. The default is the list of the benchmark.
+ */
+export function measuredNote(snap: MeasuredSnapshot, outside: readonly OutsideEntry[] = OUTSIDE_ENTRIES): string {
   const runs = snap.rows.map((row) => {
     const found = row.entries.filter((e) => e.measured > 0);
     const names = found.map((e) => `<code>${esc(e.entry)}</code>`).join(", ");
@@ -776,6 +756,7 @@ export function measuredNote(snap: MeasuredSnapshot): string {
     `<p class="hint"><b>${snap.measured} of ${snap.planned} entries</b> have measured records in one or more of these runs: ${snap.rows.map((row) => `<code>${esc(row.corpus)}</code>`).join(", ")}. An entry counts when one run measures it. That run tells nothing about the other corpora, and the entry can refuse some forms of its own corpus.${none === "" ? "" : ` No run measures ${none}.`}</p>`,
     early.length === 0 ? "" : `<p class="hint">These rows count as measured, but they stop early:</p><ul class="hint">${early.join("")}</ul>`,
     shareNote(snap),
+    outsideNote(outside),
     `<details class="notes"><summary>Each entry, with its corpus and its run</summary><ul class="hint">${runs.join("")}</ul></details>`,
   ].join("");
 }

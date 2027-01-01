@@ -3,6 +3,8 @@ import { checkConfig, configId } from "@mark1russell7/layout-contract";
 import { describe, expect, it } from "vitest";
 import {
   checkHard,
+  COMPOSITE_REFINERS,
+  MECHANICS,
   mulberry32,
   outputHash,
   packConfig,
@@ -44,13 +46,13 @@ const member = { id: "maxrects-bl", strategy: "maxrects", options: { rule: "bl" 
 
 describe("refineWith", () => {
   it("gives the output of the composite strategy with the same base", () => {
-    const want: Readonly<Record<Refiner, PackOutput>> = {
+    const want: Readonly<Record<(typeof COMPOSITE_REFINERS)[number], PackOutput>> = {
       relax: packWith("relax", input, { member }, 3),
       "relax-pull": packWith("relax", input, { member, strength: 0, pull: 1 }, 3),
       force: packWith("force", input, { member }, 3),
       "overlap-min": packWith("overlap-min", input, { member, iterations: 1024 }, 3),
     };
-    for (const refiner of REFINERS) expect([refiner, outputHash(refineWith(input, base, refiner, 3))]).toEqual([refiner, outputHash(want[refiner])]);
+    for (const refiner of COMPOSITE_REFINERS) expect([refiner, outputHash(refineWith(input, base, refiner, 3))]).toEqual([refiner, outputHash(want[refiner])]);
   });
 
   it("refines the output of a composite that the space cannot refine", () => {
@@ -79,7 +81,7 @@ describe("the stage refine of packSpace", () => {
   it("packs each standalone placement and refines it, with no new hard rule break", () => {
     let moved = 0;
     for (const id of STANDALONE) {
-      for (const refiner of REFINERS) {
+      for (const refiner of COMPOSITE_REFINERS) {
         const plain = packConfig(input, named[id]!, 3);
         const output = packConfig(input, withRefine(named[id]!, refiner), 3);
         expect([id, refiner, breaks(input, output)]).toEqual([id, refiner, 0]);
@@ -91,13 +93,30 @@ describe("the stage refine of packSpace", () => {
   });
 
   it("gives one config for one layout: a placement that a composite takes has no stage refine, and a composite has none", () => {
-    for (const refiner of REFINERS) {
+    for (const refiner of COMPOSITE_REFINERS) {
       for (const id of ["rows", "skyline", "shelf", "maxrects", "guillotine", "push", "bottom-left", "best-fit", "hole-degree", "circle-quasi-physical", "circle-threshold"]) {
         expect([id, checkConfig(packSpace, withRefine(named[id]!, refiner)).some((b) => b.claim === "constraint")]).toEqual([id, true]);
         expect(() => packConfig(input, withRefine(named[id]!, refiner))).toThrow(RangeError);
       }
     }
     expect(() => packConfig(input, withRefine(named["relax-rows"]!, "force"))).toThrow(/meta option/);
+  });
+
+  it("makes a hybrid from each placement of rectangles and a physical pass, with no hard rule break", () => {
+    let moved = 0;
+    for (const mechanic of MECHANICS) {
+      for (const id of ["rows", "skyline", "shelf", "maxrects-bl", "guillotine", "bottom-left", "corner-points"]) {
+        const config = withRefine(named[id]!, mechanic);
+        expect([id, mechanic, checkConfig(packSpace, config)]).toEqual([id, mechanic, []]);
+        const plain = packConfig(input, named[id]!, 3);
+        const output = packConfig(input, config, 3);
+        expect([id, mechanic, breaks(input, output)]).toEqual([id, mechanic, 0]);
+        expect([id, mechanic, outputHash(output)]).toEqual([id, mechanic, outputHash(refineWith(input, plain, mechanic, 3))]);
+        if (JSON.stringify(output.placements) !== JSON.stringify(plain.placements)) moved++;
+      }
+      for (const id of ["circle-quasi-physical", "circle-threshold"]) expect(checkConfig(packSpace, withRefine(named[id]!, mechanic)).some((b) => b.claim === "constraint")).toBe(true);
+    }
+    expect(moved).toBeGreaterThan(MECHANICS.length * 4);
   });
 
   it("refuses an input before the other stages pack, and keeps the config ids without the stage", () => {

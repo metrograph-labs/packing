@@ -4,15 +4,19 @@
 
 import { boundsOf, translate } from "@mark1russell7/layout-contract";
 import { RECORD_EPS, marginOf, turnItem, type Item, type PackInput, type PackOutput, type Placement } from "./contract.ts";
+import { compactExact, compactLinked, type GraphCompaction } from "./compact-graph.ts";
 import { buildFrame, containerBounds, extentOf } from "./frame.ts";
 import { spaceOf, spanAcross, spanAlong, type FreeSpace } from "./space.ts";
 import { refusal } from "./strategy.ts";
 
 /**
- * The directions of a compaction of roadmap item k213: `up` (`compactUp`), `left` (`compactLeft`), and `left-up`
- * (`compactLeft`, then `compactUp`). They are the options of the stage `compact` of `packSpace`.
+ * The directions of a compaction of roadmap items k213 and k217. They are the options of the stage `compact` of `packSpace`.
+ *
+ * - `up` is `compactUp`, `left` is `compactLeft`, and `left-up` is `compactLeft`, then `compactUp`.
+ * - `linked` is `compactLinked`: left, then up, and a linked pair does not get farther apart.
+ * - `exact` is `compactExact`: the two axes at once. The last two take only a container that is a rectangle.
  */
-export const COMPACT_DIRECTIONS = ["up", "left", "left-up"] as const;
+export const COMPACT_DIRECTIONS = ["up", "left", "left-up", "linked", "exact"] as const;
 
 /** One direction of `COMPACT_DIRECTIONS`. */
 export type CompactDirection = (typeof COMPACT_DIRECTIONS)[number];
@@ -177,16 +181,23 @@ export const COMPACT_STAGE = "compact";
 /**
  * This function compacts a layout in one direction of `COMPACT_DIRECTIONS` (roadmap item k213). The stage `compact` of
  * `packSpace` and the strategy `compact` of the registry use it. The output gets the trace stage `compact` with the
- * measure `move.compact`: the count of the boxes that moved.
+ * measure `move.compact`: the count of the boxes that moved. `linked` and `exact` add the measures of their graph, for example `compact.nodes`.
  *
  * @throws UnsupportedCell for an input that `compactUp` or `compactLeft` refuses, with the reason of the refusal.
  * @throws RangeError for a direction outside `COMPACT_DIRECTIONS`.
  */
 export function compactWith(input: PackInput, output: PackOutput, direction: CompactDirection): PackOutput {
-  if (!COMPACT_DIRECTIONS.includes(direction)) throw new RangeError(`The direction of a compaction is up, left or left-up, not ${String(direction)}.`);
+  if (!COMPACT_DIRECTIONS.includes(direction)) throw new RangeError(`The direction of a compaction is one of ${COMPACT_DIRECTIONS.join(", ")}, not ${String(direction)}.`);
   let compacted: PackOutput;
+  let measures: GraphCompaction["measures"] = {};
   try {
-    compacted = direction === "up" ? compactUp(input, output) : direction === "left" ? compactLeft(input, output) : compactUp(input, compactLeft(input, output));
+    if (direction === "up") compacted = compactUp(input, output);
+    else if (direction === "left") compacted = compactLeft(input, output);
+    else if (direction === "linked") ({ output: compacted, measures } = compactLinked(input, output));
+    else {
+      compacted = compactUp(input, compactLeft(input, output));
+      if (direction === "exact") ({ output: compacted, measures } = compactExact(input, output, compacted));
+    }
   } catch (error) {
     if (error instanceof RangeError) throw refusal(error.message);
     throw error;
@@ -196,6 +207,6 @@ export function compactWith(input: PackInput, output: PackOutput, direction: Com
     const old = before.get(p.id);
     return old === undefined || old.x !== p.x || old.y !== p.y;
   }).length;
-  const stage = { id: COMPACT_STAGE, measures: { "move.compact": moved } };
+  const stage = { id: COMPACT_STAGE, measures: { "move.compact": moved, ...measures } };
   return { ...compacted, trace: [...(compacted.trace ?? []), stage] };
 }

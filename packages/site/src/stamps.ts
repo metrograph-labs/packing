@@ -4,12 +4,12 @@
 
 import { DATA_STAMP_SCHEMA, type DataLimit, type DataRun, type DataStamps, type PageStamp } from "@mark1russell7/site-pages";
 import { SOURCE_URL } from "./chrome.ts";
-import type { Origin } from "./data.ts";
+import { gapFilesOf, type Origin } from "./data.ts";
 
 /** The npm name of the engine of each run. */
 export const ENGINE = "@mark1russell7/packing";
 
-/** The strategy snapshots. Each page that reads `strategy-snapshots.ts` shows them. */
+/** The strategy snapshots. The results page and the strategy page show them. */
 export const STRATEGY_FILES: readonly string[] = [
   "strategies-pack-screen-v1.json",
   "strategies-pack-free-v1.json",
@@ -19,14 +19,23 @@ export const STRATEGY_FILES: readonly string[] = [
 ];
 
 /**
- * The snapshot files of each page with current data, by the path of the page in the site.
- * The pages `results/studies/` and `explorer/` show fixed studies. They get a stamp when a scheduled workflow writes their data again.
+ * This function gives the snapshot files of each page with current data, by the path of the page in the site.
+ *
+ * The gap snapshots come from the names of the files of `data/`. The results page shows their distances, and the explorer page shows their solved regions.
+ * The page `results/studies/` shows fixed studies. It gets a stamp when a scheduled workflow writes its data again.
+ * The stamp of `explorer/` is for its solved regions only. The record of its charts is a fixed study, and the page names its run.
  * The page `compare/` packs in the browser. It links to the verdicts of `results/` and shows no number of a snapshot, so it has no stamp.
+ *
+ * @param names - The names of the files of `packages/site/data/`.
  */
-export const STAMPED_PAGES: Readonly<Record<string, readonly string[]>> = {
-  "results/index.html": [...STRATEGY_FILES, "gaps-pack-known-v1.json", "gaps-pack-select-v2.json", "coverage.json", "measured-entries.json"],
-  "strategies/index.html": STRATEGY_FILES,
-};
+export function stampedPages(names: readonly string[]): Readonly<Record<string, readonly string[]>> {
+  const gaps = gapFilesOf(names);
+  return {
+    "results/index.html": [...STRATEGY_FILES, ...gaps, "coverage.json", "measured-entries.json"],
+    "strategies/index.html": STRATEGY_FILES,
+    "explorer/index.html": gaps,
+  };
+}
 
 /**
  * The age limit of each page with current data. The age rule starts on 2026-11-14, after the first weekly rerun of 2026-11-11.
@@ -75,11 +84,12 @@ export function runOf(file: string, origin: Origin, fullCommit: (commit: string)
 /**
  * This function gives the data stamps of the site.
  *
- * @param read - The function that gives the text of a file of `packages/site/data/`.
+ * @param names - The names of the files of `packages/site/data/`.
+ * @param read - The function that gives the text of a file of that folder.
  * @param fullCommit - The function that gives the full commit of a short commit, or an other text when the history has no such commit.
  */
-export function siteDataStamps(read: (file: string) => string, fullCommit: (commit: string) => string): DataStamps {
-  const pages: PageStamp[] = Object.entries(STAMPED_PAGES).map(([page, files]) => {
+export function siteDataStamps(names: readonly string[], read: (file: string) => string, fullCommit: (commit: string) => string): DataStamps {
+  const pages: PageStamp[] = Object.entries(stampedPages(names)).map(([page, files]) => {
     const runs = new Map<string, DataRun>();
     for (const file of files) {
       for (const origin of originsOf(file, read(file))) {

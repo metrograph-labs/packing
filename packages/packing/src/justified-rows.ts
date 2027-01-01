@@ -51,10 +51,20 @@ interface Cell {
   readonly high: number;
 }
 
+/** The share of a size that the sums and the quotients of a row can round. */
+const ROUNDING = 1e-12;
+
 /** This function gives the least and the largest height of an item that keeps its ratio, in the bounds of its `resize`. */
 function heightRange(item: Item): readonly [number, number] {
   const b = sizeBoundsOf(item);
-  return [Math.max(b.minH, (b.minW * item.h) / item.w), Math.min(b.maxH, (b.maxW * item.h) / item.w)];
+  const low = Math.max(b.minH, (b.minW * item.h) / item.w);
+  const high = Math.min(b.maxH, (b.maxW * item.h) / item.w);
+  // A box of one size has one height. The two quotients can cross by one rounding, and then the height is between them.
+  if (low > high && low <= high * (1 + ROUNDING)) {
+    const h = Math.min(low, Math.max(high, item.h));
+    return [h, h];
+  }
+  return [low, high];
 }
 
 /**
@@ -79,7 +89,7 @@ export function justifiedRowsRefusal(input: PackInput): string | null {
     const [low, high] = heightRange(item);
     if (!(low <= high)) return `The resize bounds of "${item.id}" give no height with the ratio of the item.`;
     const margin = marginOf(item);
-    if (!((low * item.w) / item.h + margin.left + margin.right <= width)) return `The item "${item.id}" with its margins is wider than the container at its least size.`;
+    if (!((low * item.w) / item.h + margin.left + margin.right <= width * (1 + ROUNDING))) return `The item "${item.id}" with its margins is wider than the container at its least size.`;
   }
   return null;
 }
@@ -147,6 +157,12 @@ class RowFits {
 /** This function tells if a row can fill the strip or keep width: its fill height is at least the least height of each box. */
 const feasible = (fit: RowFit): boolean => fit.low <= fit.high && fit.fill >= fit.low;
 
+/**
+ * This function tells if the boxes `from` to `to - 1` can be one row. One box alone always can, because `justifiedRowsRefusal`
+ * examined it. The fill height comes from sums, so for a box as wide as the strip it can be one rounding under the least height.
+ */
+const canFill = (fits: RowFits, from: number, to: number): boolean => to - from === 1 || feasible(fits.fit(from, to));
+
 /** This function gives the height of a row. A row takes its fill height in its bounds. The last row also takes at most the target height. */
 const rowHeight = (fit: RowFit, last: boolean, target: number): number => Math.max(fit.low, Math.min(fit.fill, fit.high, last ? target : Infinity));
 
@@ -195,7 +211,7 @@ function partitionBreaks(fits: RowFits, n: number, width: number, target: number
       for (let i = j; i <= n; i++) {
         for (let s = j - 1; s < i; s++) {
           const before = cost[j - 1]![s]!;
-          if (before === Infinity || !feasible(fits.fit(s, i))) continue;
+          if (before === Infinity || !canFill(fits, s, i)) continue;
           const value = Math.max(before, fits.ratioOf(s, i));
           if (value < cost[j]![i]!) {
             cost[j]![i] = value;
@@ -227,8 +243,8 @@ function lineBreaks(fits: RowFits, n: number, target: number): number[] {
     for (let i = s + 1; i <= n; i++) {
       const fit = fits.fit(s, i);
       // A longer row has a lower fill height, so the rows after the first one that cannot fill the strip cannot fill it either.
-      if (fit.fill < fit.low) break;
-      if (!feasible(fit)) continue;
+      if (i > s + 1 && fit.fill < fit.low) break;
+      if (!canFill(fits, s, i)) continue;
       const change = fit.fill / target - 1;
       const cost = i === n && change >= 0 ? 0 : change * change;
       if (best[s]! + cost < best[i]!) {

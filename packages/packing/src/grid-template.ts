@@ -39,13 +39,17 @@ export interface GridTemplateOptions {
 
 /** The page of a layout: the id of its template and the ids of its items, in the order of the cells. */
 export interface GridPage {
+  /** The id of the template of the page. */
   readonly template: string;
+  /** The ids of the items, in the order of the cells. */
   readonly items: readonly string[];
 }
 
 /** The result of `gridTemplateLayout`. */
 export interface GridTemplateResult {
+  /** The layout of the items on the strip. */
   readonly output: PackOutput;
+  /** The pages, from the top of the strip. */
   readonly pages: readonly GridPage[];
   /** The sum of the costs of the pages: the value that the dynamic program makes as small as possible. */
   readonly cost: number;

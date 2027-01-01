@@ -1,0 +1,178 @@
+{
+  "schema": "response-records/1",
+  "name": "small, run 1",
+  "dimensions": [
+    {
+      "id": "strategy",
+      "label": "strategy",
+      "unit": "",
+      "kind": "categorical",
+      "levels": [
+        "rows",
+        "skyline"
+      ]
+    },
+    {
+      "id": "class",
+      "label": "class",
+      "unit": "",
+      "kind": "categorical",
+      "levels": [
+        "I",
+        "II"
+      ]
+    },
+    {
+      "id": "count",
+      "label": "count",
+      "unit": "",
+      "kind": "ordinal",
+      "levels": [
+        10,
+        100
+      ]
+    }
+  ],
+  "measures": [
+    {
+      "id": "pack.fill",
+      "label": "pack.fill",
+      "unit": "share",
+      "direction": "higher",
+      "range": [
+        0,
+        1
+      ]
+    },
+    {
+      "id": "pack.overflow.excessArea",
+      "label": "pack.overflow.excessArea",
+      "unit": "share",
+      "direction": "lower",
+      "range": [
+        0,
+        1
+      ]
+    },
+    {
+      "id": "ms",
+      "label": "time",
+      "unit": "ms",
+      "direction": "lower"
+    }
+  ],
+  "points": [
+    {
+      "id": "rows|I.n10",
+      "values": {
+        "strategy": "rows",
+        "class": "I",
+        "count": 10
+      },
+      "measures": {
+        "pack.fill": 0.6,
+        "pack.overflow.excessArea": 0.1,
+        "ms": 1
+      },
+      "group": "I.n10"
+    },
+    {
+      "id": "rows|I.n100",
+      "values": {
+        "strategy": "rows",
+        "class": "I",
+        "count": 100
+      },
+      "measures": {
+        "pack.fill": 0.65,
+        "pack.overflow.excessArea": 0.1,
+        "ms": 10
+      },
+      "group": "I.n100"
+    },
+    {
+      "id": "rows|II.n10",
+      "values": {
+        "strategy": "rows",
+        "class": "II",
+        "count": 10
+      },
+      "measures": {
+        "pack.fill": 0.5,
+        "pack.overflow.excessArea": 0.1,
+        "ms": 1
+      },
+      "group": "II.n10"
+    },
+    {
+      "id": "rows|II.n100",
+      "values": {
+        "strategy": "rows",
+        "class": "II",
+        "count": 100
+      },
+      "measures": {
+        "pack.fill": 0.55,
+        "pack.overflow.excessArea": 0.1,
+        "ms": 10
+      },
+      "group": "II.n100"
+    },
+    {
+      "id": "skyline|I.n10",
+      "values": {
+        "strategy": "skyline",
+        "class": "I",
+        "count": 10
+      },
+      "measures": {
+        "pack.fill": 0.8,
+        "pack.overflow.excessArea": 0.05,
+        "ms": 2
+      },
+      "group": "I.n10"
+    },
+    {
+      "id": "skyline|I.n100",
+      "values": {
+        "strategy": "skyline",
+        "class": "I",
+        "count": 100
+      },
+      "measures": {
+        "pack.fill": 0.85,
+        "pack.overflow.excessArea": 0.05,
+        "ms": 20
+      },
+      "group": "I.n100"
+    },
+    {
+      "id": "skyline|II.n10",
+      "values": {
+        "strategy": "skyline",
+        "class": "II",
+        "count": 10
+      },
+      "measures": {
+        "pack.fill": 0.7,
+        "pack.overflow.excessArea": 0.05,
+        "ms": 2
+      },
+      "group": "II.n10"
+    },
+    {
+      "id": "skyline|II.n100",
+      "values": {
+        "strategy": "skyline",
+        "class": "II",
+        "count": 100
+      },
+      "measures": {
+        "pack.fill": 0.75,
+        "pack.overflow.excessArea": 0.05,
+        "ms": 20
+      },
+      "group": "II.n100"
+    }
+  ]
+}

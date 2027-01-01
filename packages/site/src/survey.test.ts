@@ -56,7 +56,7 @@ describe("the survey as data (k108)", () => {
 
   it("finds a queue factor that differs from the queue, and a status that the roadmap does not support", () => {
     expect(checkSurvey(edit("S4", (m) => (m.queue = { gain: 5, uncertainty: 2, cost: 2 })))).toContain("S4: the queue factors of k93 are 4, 2, 2, not 5, 2, 2.");
-    expect(checkSurvey(edit("S4", (m) => (m.status = "built")))).toContain("S4 is built, but its item k93 is not done.");
+    expect(checkSurvey(edit("S9", (m) => (m.status = "built")))).toContain("S9 is built, but its item k98 is not done.");
     expect(checkSurvey(edit("S4", (m) => (m.status = "not queued")))).toContain("S4 is not queued, but the queue has a row for k93.");
     expect(checkSurvey(edit("R21", (m) => (m.status = "queued")))).toContain("R21 is queued, but the queue has no row for an item of it.");
     expect(checkSurvey(edit("R21", (m) => (m.status = "rejected")))).toContain("R21 is rejected, but it has no reason.");

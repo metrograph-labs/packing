@@ -1,0 +1,12 @@
+{
+"schema": "packing-order-read/1",
+"gate": "k66-time",
+"order": "rotated",
+"rows": [
+{"run":"41547217059-run1","cpu":"AMD EPYC 9V74 80-Core Processor","baseFirst":6075,"armFirst":4050,"effect":0.009175,"value":1.790471,"plain":1.789382,"balanced":1.784119,"noise":0.089788},
+{"run":"41547217059-run3","cpu":"AMD EPYC 9V74 80-Core Processor","baseFirst":6075,"armFirst":4050,"effect":0.000626,"value":1.819161,"plain":1.813061,"balanced":1.810203,"noise":0.095524},
+{"run":"41547217059-run5","cpu":"Intel(R) Xeon(R) 6973P-C","baseFirst":6075,"armFirst":4050,"effect":0.002976,"value":1.827744,"plain":1.825133,"balanced":1.80833,"noise":0.080017},
+{"run":"41646832894-run1","cpu":"Intel(R) Xeon(R) 6973P-C","baseFirst":6075,"armFirst":4050,"effect":0.003649,"value":1.753129,"plain":1.738028,"balanced":1.74328,"noise":0.079514},
+{"run":"41646832894-run2","cpu":"AMD EPYC 9V45 96-Core Processor","baseFirst":6075,"armFirst":4050,"effect":0.004193,"value":1.753593,"plain":1.766379,"balanced":1.756929,"noise":0.105022}
+]
+}

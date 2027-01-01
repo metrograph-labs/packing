@@ -18,6 +18,9 @@ describe("the variants of an operator", () => {
     expect(withParams.length).toBeGreaterThan(20);
     expect(withParams.filter((o) => baseConfig(o.stage, o.id) === undefined).map((o) => o.id)).toEqual([]);
     expect(baseConfig("placement", "no-such-option")).toBeUndefined();
+    // No named config has an order rule or a search of the stage local-search. The base config is then the first named config that takes the option.
+    expect(baseConfig("order-rule", "keyed")).toMatchObject({ stages: { "order-rule": { option: "keyed" }, placement: { option: "rows" } } });
+    expect(baseConfig("local-search", "tabu")).toMatchObject({ stages: { "local-search": { option: "tabu" }, placement: { option: "shelf-breaks" }, combine: null } });
   });
 
   it("changes one param of the base config, and each result is a different config of the space", () => {

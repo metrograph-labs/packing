@@ -2,8 +2,8 @@
   "schema": "packing-law-cover/1",
   "covered": 81,
   "pairs": 87,
-  "specs": 722,
-  "refused": 368,
+  "specs": 756,
+  "refused": 390,
   "floor": 200,
   "cells": [
     {
@@ -46,7 +46,7 @@
       "area": "bimodal",
       "aspect": "narrow",
       "assortment": "all-differ",
-      "specs": 5,
+      "specs": 11,
       "generators": [
         "item-law",
         "rect-grid"
@@ -165,7 +165,7 @@
       "area": "identical",
       "aspect": "fixed",
       "assortment": "few-types",
-      "specs": 27,
+      "specs": 33,
       "generators": [
         "gallery",
         "item-law",
@@ -203,7 +203,7 @@
       "area": "log-normal",
       "aspect": "extreme-mixed",
       "assortment": "all-differ",
-      "specs": 5,
+      "specs": 10,
       "generators": [
         "item-law",
         "rect-grid"
@@ -240,7 +240,7 @@
       "area": "log-normal",
       "aspect": "wide",
       "assortment": "all-differ",
-      "specs": 278,
+      "specs": 283,
       "generators": [
         "beasley-gcut",
         "change-walk",
@@ -365,9 +365,10 @@
       "area": "narrow",
       "aspect": "narrow",
       "assortment": "all-differ",
-      "specs": 1,
+      "specs": 7,
       "generators": [
-        "item-law"
+        "item-law",
+        "rect-grid"
       ]
     },
     {
@@ -401,9 +402,10 @@
       "area": "normal",
       "aspect": "extreme-mixed",
       "assortment": "all-differ",
-      "specs": 1,
+      "specs": 2,
       "generators": [
-        "item-law"
+        "item-law",
+        "rect-grid"
       ]
     },
     {
@@ -505,7 +507,7 @@
       "area": "pareto",
       "aspect": "wide",
       "assortment": "all-differ",
-      "specs": 47,
+      "specs": 52,
       "generators": [
         "item-law",
         "rect-grid"

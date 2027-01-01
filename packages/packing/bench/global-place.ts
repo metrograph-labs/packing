@@ -13,7 +13,7 @@ import { checkHard, mulberry32, packGlobalPlace, packWith, type PackInput, type 
 type Link = NonNullable<PackInput["links"]>[number];
 
 /** A family of links between the items. The items have a random order, so the input order does not tell the links. */
-export type LinkFamily = "grid" | "clusters" | "none";
+export type LinkFamily = "grid" | "clusters" | "tree" | "none";
 
 /** The families of the bench. */
 export const LINK_FAMILIES: readonly LinkFamily[] = ["grid", "clusters", "none"];
@@ -21,10 +21,14 @@ export const LINK_FAMILIES: readonly LinkFamily[] = ["grid", "clusters", "none"]
 /** The count of the items of one cluster. */
 const CLUSTER = 25;
 
-/** This function gives the links of a family over `n` places. `grid` links the neighbors of a square grid. `clusters` gives each item two links in its cluster, and each cluster one link to the next one. */
+/** This function gives the links of a family over `n` places. `grid` links the neighbors of a square grid. `clusters` gives each item two links in its cluster, and each cluster one link to the next one. `tree` links each item to one item before it. */
 function linksOf(family: LinkFamily, n: number, r: () => number): Link[] {
   if (family === "none") return [];
   const links: Link[] = [];
+  if (family === "tree") {
+    for (let i = 1; i < n; i++) links.push({ a: Math.floor(r() * i), b: i });
+    return links;
+  }
   if (family === "grid") {
     const side = Math.ceil(Math.sqrt(n));
     for (let i = 0; i < n; i++) {

@@ -2,7 +2,7 @@
   "schema": "packing-time-gate/3",
   "id": "k130-time",
   "item": "k130",
-  "rule": "The rule of the gate limits: the limit is the worst value of 5 CI runs plus their spread (max - min), rounded up to 4 decimals (away from the data). Schema 3 (2026-11-03): the ratio of an input is the caseRatios ratio of rigor-bench, and each run has an A/A noise under the noise cap. The schema 2 limit was 1.4624. The gate is on all the inputs, because the slow tail is what a user of the portfolio pays (item k130). The portfolio arm fails the warm rule at W=5000, so the steady inputs (all 3 arms warm) give a second number, a report.",
+  "rule": "The rule of the gate limits: the limit is the worst value of 5 CI runs or more plus their spread (max - min), rounded up to 4 decimals (away from the data). Schema 3 (2026-11-03): the ratio of an input is the caseRatios ratio of rigor-bench, and each run has an A/A noise under the noise cap. The schema 2 limit was 1.4624, and the limit in the old order of the arms was 1.4546. The gate is on all the inputs, because the slow tail is what a user of the portfolio pays (item k130). The portfolio arm fails the warm rule at W=5000, so the steady inputs (all 3 arms warm) give a second number, a report.",
   "corpus": "pack-classes-v1",
   "mode": "fresh",
   "base": "rows",
@@ -22,31 +22,34 @@
   "checks": [
     {
       "measure": "sum-median",
-      "max": 1.4546,
+      "max": 1.4127,
       "derivation": {
         "runs": [
-          "https://github.com/mark1russell7/packing/actions/runs/41470082104 job run1",
-          "https://github.com/mark1russell7/packing/actions/runs/41470082104 job run2",
-          "https://github.com/mark1russell7/packing/actions/runs/41470082104 job run3",
-          "https://github.com/mark1russell7/packing/actions/runs/41470082104 job run4",
-          "https://github.com/mark1russell7/packing/actions/runs/41470082104 job run5"
+          "https://github.com/mark1russell7/packing/actions/runs/51693516598",
+          "https://github.com/mark1russell7/packing/actions/runs/51704182373",
+          "https://github.com/mark1russell7/packing/actions/runs/51708381259",
+          "https://github.com/mark1russell7/packing/actions/runs/51713348532",
+          "https://github.com/mark1russell7/packing/actions/runs/51720548350",
+          "https://github.com/mark1russell7/packing/actions/runs/51722397285"
         ],
         "cpus": [
-          "AMD EPYC 9V45 96-Core Processor",
           "AMD EPYC 7763 64-Core Processor",
-          "AMD EPYC 7763 64-Core Processor",
-          "AMD EPYC 7763 64-Core Processor",
-          "AMD EPYC 9V45 96-Core Processor"
+          "AMD EPYC 9V74 80-Core Processor",
+          "Intel(R) Xeon(R) 6975P-C",
+          "INTEL(R) XEON(R) PLATINUM 8573C",
+          "Intel(R) Xeon(R) 6975P-C",
+          "INTEL(R) XEON(R) PLATINUM 8573C"
         ],
         "values": [
-          1.313239,
-          1.376462,
-          1.370875,
-          1.381275,
-          1.30803
+          1.336972,
+          1.310456,
+          1.348314,
+          1.361562,
+          1.314683,
+          1.310997
         ],
-        "worst": 1.381275,
-        "spread": 0.073245
+        "worst": 1.361562,
+        "spread": 0.051106
       }
     }
   ],
@@ -55,46 +58,56 @@
       "measure": "sum-median",
       "steady": true,
       "values": [
-        1.291367,
-        1.360845,
-        1.360835,
-        1.377722,
-        1.308308
+        1.336752,
+        1.296131,
+        1.309691,
+        1.351314,
+        1.271958,
+        1.285825
       ],
       "why": "The second number: the same measure on the steady inputs only. The band that picks them comes from the data of each run, so it does not gate."
     },
     {
       "measure": "median",
       "values": [
-        2.712363,
-        2.888277,
-        2.884697,
-        2.915208,
-        2.703945
+        2.784808,
+        2.724043,
+        2.799185,
+        2.853738,
+        2.75603,
+        2.766831
       ],
       "why": "The ratio of the portfolio to rows alone, for the record. The user-facing number is the sum measure."
     }
   ],
   "aa": {
     "median": [
-      0.995826,
-      1.001866,
-      0.99974,
-      1.002297,
-      0.999839
+      0.999537,
+      1.002075,
+      0.999426,
+      0.999213,
+      1.000087,
+      1.000692
     ],
     "noise": [
-      0.046982,
-      0.027288,
-      0.026733,
-      0.030783,
-      0.062373
+      0.021387,
+      0.030345,
+      0.018544,
+      0.03783,
+      0.014157,
+      0.020596
     ]
   },
   "noise": {
     "factor": 3,
     "level": 0.8,
-    "quiet": 0.030783,
-    "cap": 0.0924
-  }
+    "quiet": 0.020992,
+    "cap": 0.063
+  },
+  "noisy": [
+    {
+      "run": "https://github.com/mark1russell7/packing/actions/runs/51646832837",
+      "noise": 0.070936
+    }
+  ]
 }

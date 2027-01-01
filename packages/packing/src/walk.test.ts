@@ -14,6 +14,7 @@ import {
   toPackInput,
   WALK_ACCEPTS,
   WALK_MOVES,
+  WALK_RESTARTS,
   WALK_STAGE,
   walkStrategy,
   WORK_STOPPED,
@@ -41,25 +42,31 @@ const key = measureKey(PORTFOLIO_LEVELS.slice(1));
 const valuesOf = (input: PackInput, output: PackOutput): Record<string, number> =>
   Object.fromEntries([["hard", key.hard(input, output)], ...key.levels.map((l) => [l.id, l.value(input, output)] as const)]);
 
+/** This function gives the made-up inputs of some seeds: 3 container sizes for each seed, and 2 size families in turn. */
+const inputsOf = (seeds: readonly number[]): readonly { label: string; input: PackInput; seed: number }[] =>
+  seeds.flatMap((seed) =>
+    (["fixed", "freeHeight", "freeArea"] as const).map((containerSize) => ({
+      label: `${containerSize} ${seed}`,
+      seed,
+      input: toPackInput(rectGrid.generate(seed, { containerSize, sizes: seed % 2 === 1 ? "bimodal" : "uniform", count: 20 })),
+    })),
+  );
+
 /** The made-up inputs of the tests: 3 container sizes by 2 size families. */
-const INPUTS: readonly { label: string; input: PackInput; seed: number }[] = [1, 2].flatMap((seed) =>
-  (["fixed", "freeHeight", "freeArea"] as const).map((containerSize) => ({
-    label: `${containerSize} ${seed}`,
-    seed,
-    input: toPackInput(rectGrid.generate(seed, { containerSize, sizes: seed === 1 ? "bimodal" : "uniform", count: 20 })),
-  })),
-);
+const INPUTS = inputsOf([1, 2]);
 
 describe("the strategy walk", () => {
   it("is a composite strategy of the registry, with its defaults and catalog rows", () => {
     expect(composites).toContain(walkStrategy);
-    expect(strategy("walk")).toBe(walkStrategy);
+    // The function strategy gives the walk that also finds the strategies of INPUT_ORDER_STRATEGIES as members.
+    expect({ ...strategy("walk"), pack: undefined }).toEqual({ ...walkStrategy, pack: undefined });
     expect(walkStrategy.family).toBe("order-search");
     expect(walkStrategy.supports.order).toEqual(["free", "soft"]);
-    expect(walkStrategy.defaults).toEqual({ iterations: 64, accept: "climb", move: "mixed", band: 0.01, history: 8 });
-    expect(walkStrategy.catalog).toEqual(["search-naive-evolution", "search-threshold-order", "search-record-order", "search-late-order"]);
+    expect(walkStrategy.defaults).toEqual({ iterations: 64, accept: "climb", move: "mixed", band: 0.01, history: 8, restart: "none", patience: 8, alpha: 0.3, kicks: 3 });
+    expect(walkStrategy.catalog).toEqual(["search-naive-evolution", "search-threshold-order", "search-record-order", "search-late-order", "search-grasp-order", "search-grasp", "search-ils-order", "search-vns-order"]);
     expect([...WALK_ACCEPTS]).toEqual(["climb", "threshold", "record", "late"]);
-    expect([...WALK_MOVES]).toEqual(["swap", "insert", "reverse", "mixed"]);
+    expect([...WALK_MOVES]).toEqual(["swap", "insert", "reverse", "mixed", "turn"]);
+    expect([...WALK_RESTARTS]).toEqual(["none", "grasp", "reactive-grasp", "ils", "vns"]);
   });
 
   it("with 1 iteration, gives the output of the member", () => {
@@ -131,10 +138,80 @@ describe("the strategy walk", () => {
   it("refuses a bad option", () => {
     const { input } = INPUTS[0]!;
     expect(() => packWith("walk", input, { accept: "anneal" })).toThrow(/accept/);
-    expect(() => packWith("walk", input, { move: "turn" })).toThrow(/move/);
+    expect(() => packWith("walk", input, { move: "rotate" })).toThrow(/move/);
     expect(() => packWith("walk", input, { band: 0 })).toThrow(/band/);
     expect(() => packWith("walk", input, { history: 0 })).toThrow(/history/);
     expect(() => packWith("walk", input, { iterations: 0 })).toThrow(/iterations/);
+    expect(() => packWith("walk", input, { restart: "tabu" })).toThrow(/restart/);
+    expect(() => packWith("walk", input, { patience: 0 })).toThrow(/patience/);
+    expect(() => packWith("walk", input, { alpha: 0 })).toThrow(/alpha/);
+    expect(() => packWith("walk", input, { kicks: 0 })).toThrow(/kicks/);
+  });
+
+  it("with the move turn, changes only the turns", () => {
+    const { input } = INPUTS[1]!;
+    // Without an item that turns, the walk has no move, so it is the member output with one pack.
+    const none = packWith("walk", input, { move: "turn", iterations: 12 }, 1);
+    expect(bare(none)).toEqual(bare(packWith("maxrects", input, { rule: "bl" }, 1)));
+    expect(stageOf(none)["walk.packs"]).toBe(1);
+    const turnable: PackInput = { ...input, items: input.items.map((i) => ({ ...i, turnable: true })) };
+    const member = { id: "turning", strategy: "maxrects", options: { rule: "bl", rotate: true } };
+    const got = packWith("walk", turnable, { member, move: "turn", iterations: 12 }, 1);
+    expect(checkHard(turnable, got)).toEqual(CLEAN);
+    expect(stageOf(got)["walk.packs"]).toBeGreaterThan(1);
+  });
+});
+
+describe("the restart rules of walk", () => {
+  const ROUNDS = WALK_RESTARTS.filter((r) => r !== "none");
+
+  it("keeps the hard rules, is not worse than its member by the key, and gives the same output for the same seed", () => {
+    for (const { label, input, seed } of INPUTS) {
+      const member = packWith("maxrects", input, { rule: "bl" }, seed);
+      for (const restart of ROUNDS) {
+        const at = `${restart} ${label}`;
+        const options = { iterations: 24, restart, patience: 3 };
+        const got = packWith("walk", input, options, seed);
+        expect(checkHard(input, got, undefined, { exactContainer: true }), at).toEqual(CLEAN);
+        expect(bare(packWith("walk", input, options, seed)), at).toEqual(bare(got));
+        const pick = selectBest([{ id: "member", values: valuesOf(input, member) }, { id: "got", values: valuesOf(input, got) }], PORTFOLIO_LEVELS);
+        expect(pick.kept.at(-1), at).toContain("got");
+        expect(stageOf(got)["walk.packs"], at).toBeLessThanOrEqual(24);
+        expect(stageOf(got)["walk.restarts"], at).toBeGreaterThan(0);
+      }
+    }
+  }, 60_000);
+
+  it("gives the walk with one round when no round ends", () => {
+    for (const { label, input, seed } of INPUTS) {
+      const one = packWith("walk", input, { iterations: 12 }, seed);
+      expect(stageOf(one)["walk.restarts"], label).toBeUndefined();
+      for (const restart of ROUNDS) {
+        const got = packWith("walk", input, { iterations: 12, restart, patience: 1024 }, seed);
+        expect(bare(got), `${restart} ${label}`).toEqual(bare(one));
+        expect(stageOf(got), `${restart} ${label}`).toEqual({ ...stageOf(one), "walk.restarts": 0 });
+      }
+    }
+  });
+
+  it("finds a better layout than the walk with one round on some input", () => {
+    // Each rule must have an input on which its new start pays. If a rule stops to change the start, its count is 0.
+    for (const restart of ROUNDS) {
+      let better = 0;
+      // The rule reactive-grasp has no win on the 6 inputs of INPUTS, and 8 wins on the 30 inputs of the seeds 1 to 10.
+      for (const { input, seed } of inputsOf([1, 2, 3, 4, 5])) {
+        const values = (options: object): Record<string, number> => valuesOf(input, packWith("walk", input, { iterations: 48, patience: 4, ...options }, seed));
+        const pick = selectBest([{ id: "one", values: values({}) }, { id: "rounds", values: values({ restart }) }], PORTFOLIO_LEVELS);
+        if (pick.winner === "rounds") better++;
+      }
+      expect(better, restart).toBeGreaterThan(0);
+    }
+  }, 60_000);
+
+  it("with one item, gives the member output", () => {
+    const { input } = INPUTS[1]!;
+    const one: PackInput = { ...input, items: input.items.slice(0, 1) };
+    for (const restart of ROUNDS) expect(bare(packWith("walk", one, { restart }, 1)), restart).toEqual(bare(packWith("maxrects", one, { rule: "bl" }, 1)));
   });
 });
 
@@ -178,12 +255,32 @@ describe("the walks of packSpace", () => {
     expect(() => packConfig(input, walk("late", { band: 0.1 }), 3)).toThrow(/band/);
   });
 
+  it("have one option for each restart rule, with the acceptance rule climb", () => {
+    const { input } = INPUTS[2]!;
+    const cases: [string, Record<string, string | number | boolean>][] = [
+      ["grasp", { iterations: 12, patience: 2, alpha: 0.5 }],
+      ["reactive-grasp", { iterations: 12, patience: 2 }],
+      ["ils", { iterations: 12, move: "insert", patience: 2, kicks: 5 }],
+      ["vns", { iterations: 12, move: "swap", patience: 2 }],
+    ];
+    for (const [restart, params] of cases) {
+      expect(packOperators.operators.filter((x) => x.stage === "combine" && x.id === restart), restart).toHaveLength(1);
+      const want = packWith("walk", input, { member: BL, restart, ...params }, 3);
+      expect(bare(packConfig(input, walk(restart, params), 3)), restart).toEqual(bare(want));
+      const point = configOfStrategy("walk", { member: BL, restart, ...params });
+      expect(point.ok, restart).toBe(true);
+      if (point.ok) expect(configId(packSpace, point.config), restart).toBe(configId(packSpace, walk(restart, params)));
+    }
+    expect(configOfStrategy("walk", { restart: "ils", accept: "late" })).toMatchObject({ ok: false });
+    expect(configOfStrategy("walk", { restart: "tabu" })).toMatchObject({ ok: false });
+  });
+
   it("give one point for options that the rule does not read", () => {
     const climb = configOfStrategy("walk", { accept: "climb", band: 0.3, history: 5 });
     const plain = configOfStrategy("walk", {});
     expect(climb.ok && plain.ok).toBe(true);
     if (climb.ok && plain.ok) expect(configId(packSpace, climb.config)).toBe(configId(packSpace, plain.config));
     expect(configOfStrategy("walk", { accept: "anneal" })).toMatchObject({ ok: false });
-    expect(configOfStrategy("walk", { member: "masonry" })).toMatchObject({ ok: false });
+    expect(configOfStrategy("walk", { member: "beam" })).toMatchObject({ ok: false });
   });
 });

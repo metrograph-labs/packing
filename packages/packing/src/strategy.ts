@@ -31,12 +31,19 @@ export type DimensionValue<D extends Dimension = Dimension> = Supports[D][number
  * Without obstacles and locked items, the cell has no `obstacleMove`.
  */
 export interface Cell {
+  /** The sides of the container that are fixed or free. */
   containerSize: DimensionValue<"containerSize">;
+  /** The shape of the container. */
   containerShape: DimensionValue<"containerShape">;
+  /** The hardest move of the obstacles and the locked items. */
   obstacleMove?: DimensionValue<"obstacleMove">;
+  /** The shape of the items. */
   itemShape: DimensionValue<"itemShape">;
+  /** The turns that the items accept. */
   rotation: DimensionValue<"rotation">;
+  /** The strength of the reading order that the input asks for. */
   order: DimensionValue<"order">;
+  /** The groups of the items: none, one level, or groups in groups. */
   groups: DimensionValue<"groups">;
 }
 

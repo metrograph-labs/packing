@@ -6,6 +6,9 @@
   --ink: #1d2233;
   --muted: #5d6275;
   --rule: #d8d3c6;
+  /* The shared site bar (site-bar in .github/site.json) has the colors of the page, in both themes */
+  --site-bar-bg: var(--bg);
+  --site-bar-rule: var(--rule);
   --accent: #2f5bd3;
   --accent-ink: #ffffff;
   --early: #8db4f5;
@@ -153,12 +156,12 @@ button.danger {
   padding: 6px 10px;
 }
 
-/* ---- Header ---- */
+/* ---- The first part of main: the name, the lead and the links ---- */
+/* The shared site bar (site-bar in .github/site.json) is the one bar of the page, so no page has a header. */
 
 .top {
-  max-width: 1280px;
-  margin: 0 auto;
-  padding: 28px 16px 8px;
+  padding: 20px 0 8px;
+  min-width: 0;
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
@@ -441,6 +444,11 @@ select {
   gap: 16px;
 }
 
+/* The picture of the old settings, while the packer of the new ones loads */
+.stages[aria-busy="true"] .canvas {
+  opacity: 0.5;
+}
+
 @media (min-width: 900px) {
   .stages.two {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -455,6 +463,8 @@ select {
   min-width: 0;
 }
 
+/* The text of a wait has no meaning after the demo failed to load */
+[data-deferred="failed"] > .stages,
 .stage[hidden] {
   display: none;
 }
@@ -852,10 +862,15 @@ select {
   .app {
     grid-template-columns: minmax(0, 1fr) 320px;
     grid-template-areas:
+      "top top"
       "bar bar"
       "stages editor"
       "about editor";
     align-items: start;
+  }
+
+  .app > .top {
+    grid-area: top;
   }
 
   .items-bar {

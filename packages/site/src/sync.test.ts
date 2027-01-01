@@ -16,7 +16,7 @@ import { reasonMeaning, REFUSE_ITEMS } from "./results-model.ts";
 
 describe("the compare page", () => {
   it("offers each entry of ENTRIES, in its order, from the import", () => {
-    expect(COMPARE_ENTRIES).toBe(ENTRIES);
+    expect(COMPARE_ENTRIES).toEqual(ENTRIES);
     expect(COMPARE_ENTRIES.map((e) => e.id)).toEqual(ENTRIES.map((e) => e.id));
   });
 

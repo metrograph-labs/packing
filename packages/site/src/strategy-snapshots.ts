@@ -1,5 +1,5 @@
 // The strategy snapshots of the pages, one for each corpus of `STRATEGY_CORPORA` and in its order (roadmap item k158).
-// The pages of the strategies, the comparison and the results read this list, so a new corpus changes one file.
+// The results page reads this list. The build reads the same files for the strategy page and the compare page (`scripts/strategy-cards.ts`).
 
 import test2Json from "../data/strategies-pack-select-v2.json?raw";
 import test1Json from "../data/strategies-pack-select-v1.json?raw";

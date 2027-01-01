@@ -10,6 +10,7 @@
 import fc from "fast-check";
 import { checkHard, DEFAULT_TOLERANCE, isDeterministic, UnsupportedCell, type Item, type Obstacle, type PackInput, type PackOutput, type Supports } from "@mark1russell7/packing";
 import { benchEntry, benchPack, benchStrategy } from "./controls.ts";
+import { FREE_FORM_ENTRIES } from "./entries.ts";
 import { strategyIds } from "./run.ts";
 
 /** The properties of an output. The first 4 are the hard rules of `docs/FORMAT.md`. */
@@ -226,10 +227,23 @@ export function fuzzPack(entry: string, supports: Supports, pack: FuzzPack, opti
   return { entry, packed, refused, failure: { properties: brokenProperties(input, pack, packSeed) ?? [], input, packSeed, seed: result.seed, path: result.counterexamplePath!, shrinks: result.numShrinks } };
 }
 
+/**
+ * This function gives the cells of the inputs that the fuzzer draws for an entry.
+ *
+ * - An entry of `FREE_FORM_ENTRIES` gets the cells of its base, but only the free sizes that the base refuses. On each other size, its output is the output of the base.
+ * - Each other entry gets the cells of its strategy.
+ */
+export function fuzzSupports(id: string): Supports {
+  const free = FREE_FORM_ENTRIES.find((e) => e.id === id);
+  if (free?.base === undefined) return benchStrategy(benchEntry(id).strategy).supports;
+  const base = benchStrategy(benchEntry(free.base).strategy).supports;
+  return { ...base, containerSize: (["freeAspect", "freeArea"] as const).filter((size) => !base.containerSize.includes(size)) };
+}
+
 /** This function fuzzes one entry of the bench. A control of the bench goes too. */
 export function fuzzEntry(id: string, options: FuzzOptions = {}): FuzzResult {
   const e = benchEntry(id);
-  return fuzzPack(id, benchStrategy(e.strategy).supports, (input, seed) => benchPack(e.strategy, input, e.options, seed), options);
+  return fuzzPack(id, fuzzSupports(id), (input, seed) => benchPack(e.strategy, input, e.options, seed), options);
 }
 
 /** This function gives the text of a result: one line, and the smallest input of a failure as JSON. */
