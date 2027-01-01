@@ -1,0 +1,68 @@
+diff --git a/.github/workflows/halving.yml b/.github/workflows/halving.yml
+index 26885f6..f762030 100644
+--- a/.github/workflows/halving.yml
++++ b/.github/workflows/halving.yml
+@@ -1,6 +1,7 @@
+ # The screen of 1,000 configs by successive halving (docs/BENCH.md, "The screen by halving").
+ # The job plan packs a pilot and gives the count of the jobs, at most 24. Each job of the matrix halves its groups alone,
+ # and the job join ranks the finalists. A group is a part of the plan, so the count of the jobs does not change the result.
++# The job finalists measures the finalists on a second corpus, because the inputs of the screen selected them.
+ # A person starts it. The screen has no gate, so no push and no pull request starts it.
+ name: Halving screen
+ 
+@@ -23,6 +24,14 @@ on:
+         description: "The largest count of the jobs, 1 to 24."
+         type: string
+         default: "24"
++      second:
++        description: "The corpus that measures the finalists. Its items are not in the corpus of the screen."
++        type: string
++        default: pack-known-v1
++      second-inputs:
++        description: "The count of the inputs of the second corpus. pack-known-v1 has 288."
++        type: string
++        default: "288"
+ 
+ permissions:
+   contents: read
+@@ -133,3 +142,40 @@ jobs:
+         with:
+           name: halving-screen
+           path: ${{ runner.temp }}/screen
++
++  # The loss of the screen is too low for a finalist. This loss comes from inputs that did not select it.
++  finalists:
++    needs: join
++    runs-on: ubuntu-latest
++    timeout-minutes: 30
++    steps:
++      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
++        with:
++          persist-credentials: false
++      - uses: mark1russell7/template/.github/actions/setup-pnpm@ca945514a1cbabebc74d5382ae0dcc376ce54aee # main
++      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
++        with:
++          node-version: 26
++          cache: pnpm
++      - uses: mark1russell7/template/.github/actions/pnpm-install@ca945514a1cbabebc74d5382ae0dcc376ce54aee # main
++      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
++        with:
++          name: halving-screen
++          path: ${{ runner.temp }}/screen
++      - name: Measure the finalists on the second corpus
++        working-directory: packages/packing
++        env:
++          SECOND: ${{ inputs.second }}
++          SECOND_INPUTS: ${{ inputs.second-inputs }}
++        # The runner has 4 cores, and each shard uses one. The wait of each process gives its exit code.
++        run: |
++          measure=(node bench/finalists.ts --screen "$RUNNER_TEMP/screen/screen.json" --corpus "$SECOND" --inputs "$SECOND_INPUTS" --out "$RUNNER_TEMP/finalists")
++          pids=()
++          for shard in 0/4 1/4 2/4 3/4; do "${measure[@]}" --shard "$shard" & pids+=("$!"); done
++          for pid in "${pids[@]}"; do wait "$pid"; done
++          "${measure[@]}" --cells "$RUNNER_TEMP/finalists" --run "$GITHUB_RUN_ID" | tee -a "$GITHUB_STEP_SUMMARY"
++      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
++        if: ${{ !cancelled() }}
++        with:
++          name: halving-finalists
++          path: ${{ runner.temp }}/finalists

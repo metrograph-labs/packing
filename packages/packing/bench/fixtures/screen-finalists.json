@@ -1,0 +1,3726 @@
+{
+ "schema": "packing-finalists/1",
+ "commit": "419417e",
+ "screen": {
+  "corpus": "pack-classes-free-v1",
+  "seed": 1,
+  "inputs": 64,
+  "plan": "c44acfe5f9b7c1dc611c9aa800ad9815a0adb5186f10097b436f1a54d0f9d6ee"
+ },
+ "corpus": "pack-known-v1",
+ "seed": 1,
+ "inputs": 288,
+ "itemSets": 75,
+ "ends": {
+  "measured": 12204,
+  "broken": 0,
+  "refused": 8532,
+  "slow": 0,
+  "error": 0
+ },
+ "spearman": 0.481851,
+ "topKept": 8,
+ "finalists": [
+  {
+   "rank": 1,
+   "id": "80fbff3f87a3332f",
+   "family": "maxrects",
+   "loss": 0.155185,
+   "screen": {
+    "rank": 2,
+    "loss": 0.097819
+   },
+   "ends": {
+    "measured": 288
+   },
+   "outputs": "e4bfcc28f4990fab51dabc6b37993634c331518716cae55eb0d20bd1a7390214",
+   "config": {
+    "space": "packing",
+    "stages": {
+     "order": {
+      "option": "perimeter-desc",
+      "params": {}
+     },
+     "size-search": {
+      "option": "log-sweep",
+      "params": {
+       "samples": 13
+      }
+     },
+     "placement": {
+      "option": "maxrects",
+      "params": {
+       "rule": "bl",
+       "rotate": false,
+       "fixedBands": false
+      }
+     },
+     "local-search": {
+      "option": "none",
+      "params": {}
+     },
+     "combine": null,
+     "compact": {
+      "option": "left",
+      "params": {}
+     }
+    }
+   }
+  },
+  {
+   "rank": 2,
+   "id": "ce43090e1989692e",
+   "family": "best-fit",
+   "loss": 0.160312,
+   "behind": {
+    "mean": 0.005127,
+    "low": -0.004294,
+    "high": 0.016387
+   },
+   "screen": {
+    "rank": 1,
+    "loss": 0.093597
+   },
+   "ends": {
+    "measured": 288
+   },
+   "outputs": "5f44db7d5caff290701ec81b15f9b3ae1b91aeb12018550ad5d87bb416b6221e",
+   "config": {
+    "space": "packing",
+    "stages": {
+     "order": {
+      "option": "perimeter-desc",
+      "params": {}
+     },
+     "size-search": {
+      "option": "log-sweep",
+      "params": {
+       "samples": 13
+      }
+     },
+     "placement": {
+      "option": "best-fit",
+      "params": {
+       "side": "tall"
+      }
+     },
+     "local-search": {
+      "option": "none",
+      "params": {}
+     },
+     "combine": null,
+     "compact": {
+      "option": "left",
+      "params": {}
+     }
+    }
+   }
+  },
+  {
+   "rank": 3,
+   "id": "984aaebe2b65d0fa",
+   "family": "best-fit",
+   "loss": 0.172644,
+   "behind": {
+    "mean": 0.017459,
+    "low": 0.008651,
+    "high": 0.026906
+   },
+   "screen": {
+    "rank": 5,
+    "loss": 0.121981
+   },
+   "ends": {
+    "measured": 288
+   },
+   "outputs": "7f0b644da9ecb4cd191c6b920c1465276eeb2c48254440f48159e90b799d84da",
+   "config": {
+    "space": "packing",
+    "stages": {
+     "order": {
+      "option": "perimeter-desc",
+      "params": {}
+     },
+     "order-rule": {
+      "option": "keyed",
+      "params": {
+       "rule": "tie-area"
+      }
+     },
+     "size-search": {
+      "option": "log-sweep",
+      "params": {
+       "samples": 15
+      }
+     },
+     "placement": {
+      "option": "best-fit",
+      "params": {
+       "side": "short"
+      }
+     },
+     "local-search": {
+      "option": "none",
+      "params": {}
+     },
+     "combine": null,
+     "compact": {
+      "option": "exact",
+      "params": {}
+     }
+    }
+   }
+  },
+  {
+   "rank": 4,
+   "id": "2bd1921466a5fe91",
+   "family": "skyline",
+   "loss": 0.174576,
+   "behind": {
+    "mean": 0.019391,
+    "low": 0.013577,
+    "high": 0.026834
+   },
+   "screen": {
+    "rank": 8,
+    "loss": 0.137702
+   },
+   "ends": {
+    "measured": 288
+   },
+   "outputs": "3a2e735f1ee3a67f255cb061a958e830feb0466af70d1fcf9777e96f016b1479",
+   "config": {
+    "space": "packing",
+    "stages": {
+     "order": {
+      "option": "diagonal-desc",
+      "params": {}
+     },
+     "size-search": {
+      "option": "log-sweep",
+      "params": {
+       "samples": 46
+      }
+     },
+     "placement": {
+      "option": "skyline",
+      "params": {
+       "rule": "bl",
+       "wasteMap": false,
+       "rotate": true
+      }
+     },
+     "local-search": {
+      "option": "none",
+      "params": {}
+     },
+     "combine": null,
+     "compact": {
+      "option": "left-up",
+      "params": {}
+     }
+    }
+   }
+  },
+  {
+   "rank": 5,
+   "id": "a41b81ceda0159b7",
+   "family": "shelf",
+   "loss": 0.17823,
+   "behind": {
+    "mean": 0.023045,
+    "low": 0.013755,
+    "high": 0.031625
+   },
+   "screen": {
+    "rank": 7,
+    "loss": 0.131828
+   },
+   "ends": {
+    "measured": 288
+   },
+   "outputs": "39229c8c0813717092af7b7164c2d309fec7df6e0cbc5c766ce011f951dd8797",
+   "config": {
+    "space": "packing",
+    "stages": {
+     "order": {
+      "option": "area-bins",
+      "params": {}
+     },
+     "size-search": {
+      "option": "log-sweep",
+      "params": {
+       "samples": 35
+      }
+     },
+     "placement": {
+      "option": "shelf",
+      "params": {
+       "fit": "first"
+      }
+     },
+     "local-search": {
+      "option": "none",
+      "params": {}
+     },
+     "combine": null,
+     "compact": {
+      "option": "exact",
+      "params": {}
+     }
+    }
+   }
+  },
+  {
+   "rank": 6,
+   "id": "1d1f404324cadad4",
+   "family": "best-fit",
+   "loss": 0.181258,
+   "behind": {
+    "mean": 0.026073,
+    "low": 0.016331,
+    "high": 0.038488
+   },
+   "screen": {
+    "rank": 3,
+    "loss": 0.111319
+   },
+   "ends": {
+    "measured": 288
+   },
+   "outputs": "5f2178033f5795a478c24bc6db08e9e0a22d02b1970a06e527c0ed71e3f263fe",
+   "config": {
+    "space": "packing",
+    "stages": {
+     "order": {
+      "option": "area-desc",
+      "params": {}
+     },
+     "order-rule": {
+      "option": "keyed",
+      "params": {
+       "rule": "tie-area"
+      }
+     },
+     "size-search": {
+      "option": "log-sweep",
+      "params": {
+       "samples": 57
+      }
+     },
+     "placement": {
+      "option": "best-fit",
+      "params": {
+       "side": "short"
+      }
+     },
+     "local-search": {
+      "option": "none",
+      "params": {}
+     },
+     "combine": null,
+     "compact": {
+      "option": "left",
+      "params": {}
+     }
+    }
+   }
+  },
+  {
+   "rank": 7,
+   "id": "59e7df303d5195af",
+   "family": "shelf",
+   "loss": 0.204839,
+   "behind": {
+    "mean": 0.049654,
+    "low": 0.0355,
+    "high": 0.066758
+   },
+   "screen": {
+    "rank": 4,
+    "loss": 0.121446
+   },
+   "ends": {
+    "measured": 288
+   },
+   "outputs": "44bfde51061c7a651bd33d28eff74535d749d891743b43dfb221d84c20213fdd",
+   "config": {
+    "space": "packing",
+    "stages": {
+     "order": {
+      "option": "perimeter-desc",
+      "params": {}
+     },
+     "order-rule": {
+      "option": "keyed",
+      "params": {
+       "rule": "tie-area"
+      }
+     },
+     "size-search": {
+      "option": "log-sweep",
+      "params": {
+       "samples": 15
+      }
+     },
+     "placement": {
+      "option": "shelf",
+      "params": {
+       "fit": "best"
+      }
+     },
+     "local-search": {
+      "option": "none",
+      "params": {}
+     },
+     "combine": null,
+     "compact": {
+      "option": "exact",
+      "params": {}
+     }
+    }
+   }
+  },
+  {
+   "rank": 8,
+   "id": "a0fc913a3ce107e7",
+   "family": "bottom-left",
+   "loss": 0.206693,
+   "behind": {
+    "mean": 0.051508,
+    "low": 0.030318,
+    "high": 0.071007
+   },
+   "screen": {
+    "rank": 12,
+    "loss": 0.177063
+   },
+   "ends": {
+    "measured": 288
+   },
+   "outputs": "daaa15c91dd9706aa3b6ceaf77941373da4fbf351955d0211fd8738649790748",
+   "config": {
+    "space": "packing",
+    "stages": {
+     "order": {
+      "option": "area-bins",
+      "params": {}
+     },
+     "size-search": {
+      "option": "log-sweep",
+      "params": {
+       "samples": 35
+      }
+     },
+     "placement": {
+      "option": "bottom-left",
+      "params": {
+       "rule": "baker"
+      }
+     },
+     "local-search": {
+      "option": "none",
+      "params": {}
+     },
+     "combine": null,
+     "compact": {
+      "option": "exact",
+      "params": {}
+     }
+    }
+   }
+  },
+  {
+   "rank": 9,
+   "id": "195288b397831360",
+   "family": "rows",
+   "loss": 0.225018,
+   "behind": {
+    "mean": 0.069833,
+    "low": 0.049155,
+    "high": 0.096446
+   },
+   "screen": {
+    "rank": 6,
+    "loss": 0.126591
+   },
+   "ends": {
+    "measured": 288
+   },
+   "outputs": "bc27e79bcf28fc8384e7018740f3b150801a68fe9ea17180bd90afbdcd6fe327",
+   "config": {
+    "space": "packing",
+    "stages": {
+     "order": {
+      "option": "perimeter-desc",
+      "params": {}
+     },
+     "order-rule": {
+      "option": "keyed",
+      "params": {
+       "rule": "tie-area"
+      }
+     },
+     "size-search": {
+      "option": "log-sweep",
+      "params": {
+       "samples": 15
+      }
+     },
+     "placement": {
+      "option": "rows",
+      "params": {}
+     },
+     "local-search": {
+      "option": "none",
+      "params": {}
+     },
+     "combine": null,
+     "compact": {
+      "option": "exact",
+      "params": {}
+     }
+    }
+   }
+  },
+  {
+   "rank": 10,
+   "id": "883d109aef894d97",
+   "family": "rows",
+   "loss": 0.228902,
+   "behind": {
+    "mean": 0.073717,
+    "low": 0.054668,
+    "high": 0.098991
+   },
+   "screen": {
+    "rank": 11,
+    "loss": 0.157204
+   },
+   "ends": {
+    "measured": 288
+   },
+   "outputs": "3d4a54ad9246080cd8206985b5743bc3a84759c8859cd515f73c60e63563351e",
+   "config": {
+    "space": "packing",
+    "stages": {
+     "order": {
+      "option": "short-side-desc",
+      "params": {}
+     },
+     "size-search": {
+      "option": "log-sweep",
+      "params": {
+       "samples": 69
+      }
+     },
+     "placement": {
+      "option": "rows",
+      "params": {}
+     },
+     "local-search": {
+      "option": "none",
+      "params": {}
+     },
+     "combine": null,
+     "compact": {
+      "option": "exact",
+      "params": {}
+     }
+    }
+   }
+  },
+  {
+   "rank": 11,
+   "id": "6b9b6e221ad830be",
+   "family": "guillotine",
+   "loss": 0.231041,
+   "behind": {
+    "mean": 0.075856,
+    "low": 0.058602,
+    "high": 0.096636
+   },
+   "screen": {
+    "rank": 10,
+    "loss": 0.154794
+   },
+   "ends": {
+    "measured": 288
+   },
+   "outputs": "ed4115d2736f01b0a193198c977c649c5399c92b3cda65d18800c433a1ba4bb9",
+   "config": {
+    "space": "packing",
+    "stages": {
+     "order": {
+      "option": "diagonal-desc",
+      "params": {}
+     },
+     "size-search": {
+      "option": "log-sweep",
+      "params": {
+       "samples": 46
+      }
+     },
+     "placement": {
+      "option": "guillotine",
+      "params": {
+       "choice": "blsf",
+       "split": "minas",
+       "rotate": false,
+       "merge": false
+      }
+     },
+     "local-search": {
+      "option": "none",
+      "params": {}
+     },
+     "combine": null,
+     "compact": {
+      "option": "left-up",
+      "params": {}
+     }
+    }
+   }
+  },
+  {
+   "rank": 12,
+   "id": "4f35e854ab56c949",
+   "family": "maxrects",
+   "loss": 0.264011,
+   "behind": {
+    "mean": 0.108826,
+    "low": 0.07407,
+    "high": 0.144507
+   },
+   "screen": {
+    "rank": 17,
+    "loss": 0.21414
+   },
+   "ends": {
+    "measured": 288
+   },
+   "outputs": "5306183cfce98caa4cd633872f6394bfa2f67a05e79788be7b0ddebd4760c12c",
+   "config": {
+    "space": "packing",
+    "stages": {
+     "order": {
+      "option": "area-bins",
+      "params": {}
+     },
+     "size-search": {
+      "option": "log-sweep",
+      "params": {
+       "samples": 35
+      }
+     },
+     "placement": {
+      "option": "maxrects",
+      "params": {
+       "rule": "blsf",
+       "rotate": true,
+       "fixedBands": true,
+       "bandHeight": 59.8818
+      }
+     },
+     "local-search": {
+      "option": "none",
+      "params": {}
+     },
+     "combine": null,
+     "compact": {
+      "option": "exact",
+      "params": {}
+     }
+    }
+   }
+  },
+  {
+   "rank": 13,
+   "id": "0c590042dd071682",
+   "family": "bottom-left",
+   "loss": 0.264438,
+   "behind": {
+    "mean": 0.109253,
+    "low": 0.088658,
+    "high": 0.136564
+   },
+   "screen": {
+    "rank": 19,
+    "loss": 0.230554
+   },
+   "ends": {
+    "measured": 288
+   },
+   "outputs": "de437bb45cc73ba439deecb701de88300e89e33a0877f8dbc9d579ab022d5387",
+   "config": {
+    "space": "packing",
+    "stages": {
+     "order": {
+      "option": "perimeter-desc",
+      "params": {}
+     },
+     "size-search": {
+      "option": "log-sweep",
+      "params": {
+       "samples": 13
+      }
+     },
+     "placement": {
+      "option": "bottom-left",
+      "params": {
+       "rule": "liu-teng"
+      }
+     },
+     "local-search": {
+      "option": "none",
+      "params": {}
+     },
+     "combine": null,
+     "compact": {
+      "option": "left",
+      "params": {}
+     }
+    }
+   }
+  },
+  {
+   "rank": 14,
+   "id": "5f3a99909d7777a2",
+   "family": "rows",
+   "loss": 0.279537,
+   "behind": {
+    "mean": 0.124351,
+    "low": 0.094535,
+    "high": 0.164826
+   },
+   "screen": {
+    "rank": 9,
+    "loss": 0.154352
+   },
+   "ends": {
+    "measured": 288
+   },
+   "outputs": "723d5f25d13a8e474aaddfa00ecd227e246b9c4780454b83441b52172f26d1e1",
+   "config": {
+    "space": "packing",
+    "stages": {
+     "order": {
+      "option": "area-desc",
+      "params": {}
+     },
+     "order-rule": {
+      "option": "keyed",
+      "params": {
+       "rule": "tie-area"
+      }
+     },
+     "size-search": {
+      "option": "log-sweep",
+      "params": {
+       "samples": 57
+      }
+     },
+     "placement": {
+      "option": "rows",
+      "params": {}
+     },
+     "local-search": {
+      "option": "none",
+      "params": {}
+     },
+     "combine": null,
+     "compact": {
+      "option": "left",
+      "params": {}
+     }
+    }
+   }
+  },
+  {
+   "rank": 15,
+   "id": "6e4f511f6d9dee68",
+   "family": "skyline",
+   "loss": 0.284641,
+   "behind": {
+    "mean": 0.129456,
+    "low": 0.102858,
+    "high": 0.159645
+   },
+   "screen": {
+    "rank": 20,
+    "loss": 0.238911
+   },
+   "ends": {
+    "measured": 288
+   },
+   "outputs": "4c843d9af0112ca78be1776c8992498ba819ceea7bf2a6263bf77e354223ec4c",
+   "config": {
+    "space": "packing",
+    "stages": {
+     "order": {
+      "option": "perimeter-desc",
+      "params": {}
+     },
+     "size-search": {
+      "option": "log-sweep",
+      "params": {
+       "samples": 13
+      }
+     },
+     "placement": {
+      "option": "skyline",
+      "params": {
+       "rule": "mw",
+       "wasteMap": false,
+       "rotate": false
+      }
+     },
+     "local-search": {
+      "option": "none",
+      "params": {}
+     },
+     "combine": null,
+     "compact": {
+      "option": "left",
+      "params": {}
+     }
+    }
+   }
+  },
+  {
+   "rank": 16,
+   "id": "f60a71830970ba12",
+   "family": "bottom-left",
+   "loss": 0.292101,
+   "behind": {
+    "mean": 0.136915,
+    "low": 0.120198,
+    "high": 0.156655
+   },
+   "screen": {
+    "rank": 14,
+    "loss": 0.199077
+   },
+   "ends": {
+    "measured": 288
+   },
+   "outputs": "ff4ad8e7772f73b25898d69c9034183fd9c81677525238cec4de9287d64dff7a",
+   "config": {
+    "space": "packing",
+    "stages": {
+     "order": {
+      "option": "graph-bfs",
+      "params": {}
+     },
+     "size-search": {
+      "option": "log-sweep",
+      "params": {
+       "samples": 133
+      }
+     },
+     "placement": {
+      "option": "bottom-left",
+      "params": {
+       "rule": "baker"
+      }
+     },
+     "local-search": {
+      "option": "none",
+      "params": {}
+     },
+     "combine": null,
+     "compact": {
+      "option": "up",
+      "params": {}
+     }
+    }
+   }
+  },
+  {
+   "rank": 17,
+   "id": "d40415b8d377f7d9",
+   "family": "rows",
+   "loss": 0.295935,
+   "behind": {
+    "mean": 0.14075,
+    "low": 0.12771,
+    "high": 0.156914
+   },
+   "screen": {
+    "rank": 13,
+    "loss": 0.181213
+   },
+   "ends": {
+    "measured": 288
+   },
+   "outputs": "c48007ccba22cbc8ec22b2395faf20003cd09dacee0487a9357b926ea8eb24f4",
+   "config": {
+    "space": "packing",
+    "stages": {
+     "order": {
+      "option": "ratio-desc",
+      "params": {}
+     },
+     "order-rule": {
+      "option": "keyed",
+      "params": {
+       "rule": "reverse"
+      }
+     },
+     "size-search": {
+      "option": "log-sweep",
+      "params": {
+       "samples": 158
+      }
+     },
+     "placement": {
+      "option": "rows",
+      "params": {}
+     },
+     "local-search": {
+      "option": "none",
+      "params": {}
+     },
+     "combine": null,
+     "compact": {
+      "option": "up",
+      "params": {}
+     }
+    }
+   }
+  },
+  {
+   "rank": 18,
+   "id": "7b7e960b48aa2c6e",
+   "family": "maxrects",
+   "loss": 0.300687,
+   "behind": {
+    "mean": 0.145502,
+    "low": 0.121656,
+    "high": 0.171449
+   },
+   "screen": {
+    "rank": 18,
+    "loss": 0.227778
+   },
+   "ends": {
+    "measured": 288
+   },
+   "outputs": "eba67b0617271402e2782dbe4bf9d54156424176be53444f5cdaab2d19d9000f",
+   "config": {
+    "space": "packing",
+    "stages": {
+     "order": {
+      "option": "diagonal-desc",
+      "params": {}
+     },
+     "size-search": {
+      "option": "log-sweep",
+      "params": {
+       "samples": 46
+      }
+     },
+     "placement": {
+      "option": "maxrects",
+      "params": {
+       "rule": "blsf",
+       "rotate": true,
+       "fixedBands": true,
+       "bandHeight": 3.53662
+      }
+     },
+     "local-search": {
+      "option": "none",
+      "params": {}
+     },
+     "combine": null,
+     "compact": {
+      "option": "left-up",
+      "params": {}
+     }
+    }
+   }
+  },
+  {
+   "rank": 19,
+   "id": "d18f9e514fa04a38",
+   "family": "guillotine",
+   "loss": 0.461525,
+   "behind": {
+    "mean": 0.30634,
+    "low": 0.248466,
+    "high": 0.372848
+   },
+   "screen": {
+    "rank": 23,
+    "loss": 0.469579
+   },
+   "ends": {
+    "measured": 288
+   },
+   "outputs": "d0d250d2129d9939141107225d3b782805aa0273c8a22cb03b4dfb520109de91",
+   "config": {
+    "space": "packing",
+    "stages": {
+     "order": {
+      "option": "perimeter-desc",
+      "params": {}
+     },
+     "order-rule": {
+      "option": "keyed",
+      "params": {
+       "rule": "tie-area"
+      }
+     },
+     "size-search": {
+      "option": "log-sweep",
+      "params": {
+       "samples": 15
+      }
+     },
+     "placement": {
+      "option": "guillotine",
+      "params": {
+       "choice": "waf",
+       "split": "la",
+       "rotate": true,
+       "merge": false
+      }
+     },
+     "local-search": {
+      "option": "none",
+      "params": {}
+     },
+     "combine": null,
+     "compact": {
+      "option": "exact",
+      "params": {}
+     }
+    }
+   }
+  },
+  {
+   "rank": 20,
+   "id": "738484aba79f83a6",
+   "family": "learned-order",
+   "loss": 0.461532,
+   "behind": {
+    "mean": 0.306346,
+    "low": 0.256435,
+    "high": 0.34696
+   },
+   "screen": {
+    "rank": 42,
+    "loss": 0.881272
+   },
+   "ends": {
+    "refused": 108,
+    "measured": 180
+   },
+   "outputs": "4ce89cbc963624f63ee4a63f16d201faff1b21981d42fcbe0ec9aea0f580ae12",
+   "config": {
+    "space": "packing",
+    "stages": {
+     "order": {
+      "option": "input",
+      "params": {}
+     },
+     "size-search": {
+      "option": "none",
+      "params": {}
+     },
+     "placement": {
+      "option": "learned-order",
+      "params": {
+       "samples": 104
+      }
+     },
+     "local-search": {
+      "option": "none",
+      "params": {}
+     },
+     "combine": null,
+     "refine": {
+      "option": "stress",
+      "params": {}
+     }
+    }
+   }
+  },
+  {
+   "rank": 21,
+   "id": "08946dd5f469a3f2",
+   "family": "learned-order",
+   "loss": 0.467208,
+   "behind": {
+    "mean": 0.312023,
+    "low": 0.26235,
+    "high": 0.351627
+   },
+   "screen": {
+    "rank": 34,
+    "loss": 0.87913
+   },
+   "ends": {
+    "refused": 108,
+    "measured": 180
+   },
+   "outputs": "9e758f41447e7d54a1a61ac964c63150b97b7ce94978d2a9efcac18b2819cba3",
+   "config": {
+    "space": "packing",
+    "stages": {
+     "order": {
+      "option": "input",
+      "params": {}
+     },
+     "size-search": {
+      "option": "none",
+      "params": {}
+     },
+     "placement": {
+      "option": "learned-order",
+      "params": {
+       "samples": 22
+      }
+     },
+     "local-search": {
+      "option": "none",
+      "params": {}
+     },
+     "combine": null,
+     "refine": {
+      "option": "repulsion",
+      "params": {}
+     },
+     "compact": {
+      "option": "linked",
+      "params": {}
+     }
+    }
+   }
+  },
+  {
+   "rank": 22,
+   "id": "a0406f4d9a15b14a",
+   "family": "polygon-gls",
+   "loss": 0.467642,
+   "behind": {
+    "mean": 0.312457,
+    "low": 0.264453,
+    "high": 0.352073
+   },
+   "screen": {
+    "rank": 49,
+    "loss": 0.882136
+   },
+   "ends": {
+    "refused": 108,
+    "measured": 180
+   },
+   "outputs": "014bb9170c83e6d525ead191b301c3ab64b55b15956e7df845c7186a2e977f2e",
+   "config": {
+    "space": "packing",
+    "stages": {
+     "order": {
+      "option": "input",
+      "params": {}
+     },
+     "size-search": {
+      "option": "none",
+      "params": {}
+     },
+     "placement": {
+      "option": "polygon-gls",
+      "params": {
+       "passes": 25
+      }
+     },
+     "local-search": {
+      "option": "none",
+      "params": {}
+     },
+     "combine": null,
+     "refine": {
+      "option": "prism",
+      "params": {}
+     },
+     "compact": {
+      "option": "left-up",
+      "params": {}
+     }
+    }
+   }
+  },
+  {
+   "rank": 23,
+   "id": "4667161f47940b06",
+   "family": "near-rects",
+   "loss": 0.483132,
+   "behind": {
+    "mean": 0.327946,
+    "low": 0.28166,
+    "high": 0.365347
+   },
+   "screen": {
+    "rank": 51,
+    "loss": 0.882371
+   },
+   "ends": {
+    "refused": 108,
+    "measured": 180
+   },
+   "outputs": "6f9acc8073f5feb1f250b6a54970b2ccd245d14c0c543e2ed68fab9060cd1f44",
+   "config": {
+    "space": "packing",
+    "stages": {
+     "order": {
+      "option": "input",
+      "params": {}
+     },
+     "size-search": {
+      "option": "none",
+      "params": {}
+     },
+     "placement": {
+      "option": "near-rects",
+      "params": {
+       "rounds": 0
+      }
+     },
+     "local-search": {
+      "option": "none",
+      "params": {}
+     },
+     "combine": null,
+     "refine": {
+      "option": "force",
+      "params": {}
+     },
+     "compact": {
+      "option": "exact",
+      "params": {}
+     }
+    }
+   }
+  },
+  {
+   "rank": 24,
+   "id": "19feff6db3c4cf56",
+   "family": "near-rects",
+   "loss": 0.488722,
+   "behind": {
+    "mean": 0.333537,
+    "low": 0.287861,
+    "high": 0.370059
+   },
+   "screen": {
+    "rank": 63,
+    "loss": 0.885255
+   },
+   "ends": {
+    "refused": 108,
+    "measured": 180
+   },
+   "outputs": "201cfc6a888f44aef1393c574a51e6c4953ce48b7223ea4133503fef4ad7d2b3",
+   "config": {
+    "space": "packing",
+    "stages": {
+     "order": {
+      "option": "input",
+      "params": {}
+     },
+     "size-search": {
+      "option": "none",
+      "params": {}
+     },
+     "placement": {
+      "option": "near-rects",
+      "params": {
+       "rounds": 2
+      }
+     },
+     "local-search": {
+      "option": "none",
+      "params": {}
+     },
+     "combine": null,
+     "refine": {
+      "option": "stress",
+      "params": {}
+     },
+     "compact": {
+      "option": "left-up",
+      "params": {}
+     }
+    }
+   }
+  },
+  {
+   "rank": 25,
+   "id": "201602a6a3c784ce",
+   "family": "near-rects",
+   "loss": 0.490777,
+   "behind": {
+    "mean": 0.335592,
+    "low": 0.29079,
+    "high": 0.371765
+   },
+   "screen": {
+    "rank": 59,
+    "loss": 0.883537
+   },
+   "ends": {
+    "refused": 108,
+    "measured": 180
+   },
+   "outputs": "2ef78a303b2dc8431e0bcfd9dc14a9110b8677228fb931d965ca84089398d630",
+   "config": {
+    "space": "packing",
+    "stages": {
+     "order": {
+      "option": "input",
+      "params": {}
+     },
+     "size-search": {
+      "option": "none",
+      "params": {}
+     },
+     "placement": {
+      "option": "near-rects",
+      "params": {
+       "rounds": 4
+      }
+     },
+     "local-search": {
+      "option": "none",
+      "params": {}
+     },
+     "combine": null,
+     "refine": {
+      "option": "spring",
+      "params": {}
+     },
+     "compact": {
+      "option": "left",
+      "params": {}
+     }
+    }
+   }
+  },
+  {
+   "rank": 26,
+   "id": "80d46df169f5c6c2",
+   "family": "raster-nofit",
+   "loss": 0.493097,
+   "behind": {
+    "mean": 0.337912,
+    "low": 0.297275,
+    "high": 0.370118
+   },
+   "screen": {
+    "rank": 33,
+    "loss": 0.878717
+   },
+   "ends": {
+    "refused": 108,
+    "measured": 180
+   },
+   "outputs": "d4c46cda9dbc331ba13aa59a59eed3186f0fdbb588ba9e7b01d276fbb0bcfda8",
+   "config": {
+    "space": "packing",
+    "stages": {
+     "order": {
+      "option": "input",
+      "params": {}
+     },
+     "size-search": {
+      "option": "none",
+      "params": {}
+     },
+     "placement": {
+      "option": "raster-nofit",
+      "params": {
+       "trials": 57
+      }
+     },
+     "local-search": {
+      "option": "none",
+      "params": {}
+     },
+     "combine": null,
+     "refine": {
+      "option": "repulsion",
+      "params": {}
+     },
+     "compact": {
+      "option": "linked",
+      "params": {}
+     }
+    }
+   }
+  },
+  {
+   "rank": 27,
+   "id": "078d9c64bb54e73a",
+   "family": "polygon-blf",
+   "loss": 0.502484,
+   "behind": {
+    "mean": 0.347299,
+    "low": 0.306026,
+    "high": 0.380307
+   },
+   "screen": {
+    "rank": 68,
+    "loss": 0.886892
+   },
+   "ends": {
+    "refused": 108,
+    "measured": 180
+   },
+   "outputs": "ace4d76c03c37b4f11775d6405755ec8f7df04312e573ac26f309d4004483fe4",
+   "config": {
+    "space": "packing",
+    "stages": {
+     "order": {
+      "option": "input",
+      "params": {}
+     },
+     "size-search": {
+      "option": "none",
+      "params": {}
+     },
+     "placement": {
+      "option": "polygon-blf",
+      "params": {
+       "trials": 1
+      }
+     },
+     "local-search": {
+      "option": "none",
+      "params": {}
+     },
+     "combine": null
+    }
+   }
+  },
+  {
+   "rank": 28,
+   "id": "7a37a74a2211e4d2",
+   "family": "best-fit",
+   "loss": 0.509822,
+   "behind": {
+    "mean": 0.354637,
+    "low": 0.318314,
+    "high": 0.38383
+   },
+   "screen": {
+    "rank": 65,
+    "loss": 0.885738
+   },
+   "ends": {
+    "refused": 108,
+    "measured": 180
+   },
+   "outputs": "c871ca70ce20a0a2aba88b39deaa1d3dc49407d8a28bfeaed8f2ce3ce9ebef8e",
+   "config": {
+    "space": "packing",
+    "stages": {
+     "order": {
+      "option": "height-asc",
+      "params": {}
+     },
+     "size-search": {
+      "option": "log-sweep",
+      "params": {
+       "samples": 118
+      }
+     },
+     "placement": {
+      "option": "best-fit",
+      "params": {
+       "side": "left"
+      }
+     },
+     "local-search": {
+      "option": "none",
+      "params": {}
+     },
+     "combine": null,
+     "refine": {
+      "option": "vpsc",
+      "params": {}
+     },
+     "compact": {
+      "option": "exact",
+      "params": {}
+     }
+    }
+   }
+  },
+  {
+   "rank": 29,
+   "id": "9363be3560b043b7",
+   "family": "guillotine",
+   "loss": 0.511721,
+   "behind": {
+    "mean": 0.356536,
+    "low": 0.314702,
+    "high": 0.391074
+   },
+   "screen": {
+    "rank": 69,
+    "loss": 0.887751
+   },
+   "ends": {
+    "refused": 108,
+    "measured": 180
+   },
+   "outputs": "fa1a27b762f86079cdb3d67ac8422bd34869011ff83c1db1202a1e2d4dafda34",
+   "config": {
+    "space": "packing",
+    "stages": {
+     "order": {
+      "option": "long-short-desc",
+      "params": {}
+     },
+     "size-search": {
+      "option": "log-sweep",
+      "params": {
+       "samples": 172
+      }
+     },
+     "placement": {
+      "option": "guillotine",
+      "params": {
+       "choice": "blsf",
+       "split": "sa",
+       "rotate": true,
+       "merge": true
+      }
+     },
+     "local-search": {
+      "option": "none",
+      "params": {}
+     },
+     "combine": null,
+     "refine": {
+      "option": "repulsion",
+      "params": {}
+     },
+     "compact": {
+      "option": "exact",
+      "params": {}
+     }
+    }
+   }
+  },
+  {
+   "rank": 30,
+   "id": "16864f438f9c59bc",
+   "family": "raster-nofit",
+   "loss": 0.517353,
+   "behind": {
+    "mean": 0.362168,
+    "low": 0.326203,
+    "high": 0.390677
+   },
+   "screen": {
+    "rank": 52,
+    "loss": 0.882417
+   },
+   "ends": {
+    "refused": 108,
+    "measured": 180
+   },
+   "outputs": "d40c9e446ea0b094a036b99ba1f7abd220d205ea9b96a158088d6756a4a491a9",
+   "config": {
+    "space": "packing",
+    "stages": {
+     "order": {
+      "option": "input",
+      "params": {}
+     },
+     "size-search": {
+      "option": "none",
+      "params": {}
+     },
+     "placement": {
+      "option": "raster-nofit",
+      "params": {
+       "trials": 10
+      }
+     },
+     "local-search": {
+      "option": "none",
+      "params": {}
+     },
+     "combine": null,
+     "refine": {
+      "option": "prism",
+      "params": {}
+     },
+     "compact": {
+      "option": "up",
+      "params": {}
+     }
+    }
+   }
+  },
+  {
+   "rank": 31,
+   "id": "08a5c8af1fdbc7e9",
+   "family": "best-fit",
+   "loss": 0.525494,
+   "behind": {
+    "mean": 0.370309,
+    "low": 0.337485,
+    "high": 0.397456
+   },
+   "screen": {
+    "rank": 71,
+    "loss": 0.891726
+   },
+   "ends": {
+    "refused": 108,
+    "measured": 180
+   },
+   "outputs": "c2f3f8c9d8d93e1116b39cb1b14bf3f1bd43d62a1cb6e3512efb8546594a060d",
+   "config": {
+    "space": "packing",
+    "stages": {
+     "order": {
+      "option": "input",
+      "params": {}
+     },
+     "size-search": {
+      "option": "log-sweep",
+      "params": {
+       "samples": 83
+      }
+     },
+     "placement": {
+      "option": "best-fit",
+      "params": {
+       "side": "short"
+      }
+     },
+     "local-search": {
+      "option": "none",
+      "params": {}
+     },
+     "combine": null,
+     "refine": {
+      "option": "stress",
+      "params": {}
+     },
+     "compact": {
+      "option": "linked",
+      "params": {}
+     }
+    }
+   }
+  },
+  {
+   "rank": 32,
+   "id": "42d1c8e4ac268098",
+   "family": "raster-nofit",
+   "loss": 0.52586,
+   "behind": {
+    "mean": 0.370674,
+    "low": 0.335799,
+    "high": 0.398191
+   },
+   "screen": {
+    "rank": 56,
+    "loss": 0.882875
+   },
+   "ends": {
+    "refused": 108,
+    "measured": 180
+   },
+   "outputs": "af5cefbbd4a4d40af9fdf745b2c8811edd7e9970388ae1d378f488a243fe14bf",
+   "config": {
+    "space": "packing",
+    "stages": {
+     "order": {
+      "option": "input",
+      "params": {}
+     },
+     "size-search": {
+      "option": "none",
+      "params": {}
+     },
+     "placement": {
+      "option": "raster-nofit",
+      "params": {
+       "trials": 4
+      }
+     },
+     "local-search": {
+      "option": "none",
+      "params": {}
+     },
+     "combine": null,
+     "refine": {
+      "option": "vpsc",
+      "params": {}
+     },
+     "compact": {
+      "option": "left",
+      "params": {}
+     }
+    }
+   }
+  },
+  {
+   "rank": 33,
+   "id": "35c70d67e5955002",
+   "family": "raster-nofit",
+   "loss": 0.53206,
+   "behind": {
+    "mean": 0.376875,
+    "low": 0.344988,
+    "high": 0.40173
+   },
+   "screen": {
+    "rank": 53,
+    "loss": 0.882493
+   },
+   "ends": {
+    "refused": 108,
+    "measured": 180
+   },
+   "outputs": "8c97db58fded61e0becc49a2d36fe821a5c3968890304722b59cdfa150177cd8",
+   "config": {
+    "space": "packing",
+    "stages": {
+     "order": {
+      "option": "input",
+      "params": {}
+     },
+     "size-search": {
+      "option": "none",
+      "params": {}
+     },
+     "placement": {
+      "option": "raster-nofit",
+      "params": {
+       "trials": 19
+      }
+     },
+     "local-search": {
+      "option": "none",
+      "params": {}
+     },
+     "combine": null,
+     "refine": {
+      "option": "relax",
+      "params": {}
+     }
+    }
+   }
+  },
+  {
+   "rank": 34,
+   "id": "718583501f1cdce6",
+   "family": "beam",
+   "loss": 0.644537,
+   "behind": {
+    "mean": 0.489352,
+    "low": 0.477338,
+    "high": 0.504504
+   },
+   "screen": {
+    "rank": 32,
+    "loss": 0.878613
+   },
+   "ends": {
+    "refused": 180,
+    "measured": 108
+   },
+   "outputs": "473ef3ec89450ea86967fe2d458b0faf825552e3cca89f1ebd4cd77b1ce3ea3c",
+   "config": {
+    "space": "packing",
+    "stages": {
+     "order": {
+      "option": "input",
+      "params": {}
+     },
+     "size-search": {
+      "option": "none",
+      "params": {}
+     },
+     "placement": {
+      "option": "beam",
+      "params": {
+       "width": 61
+      }
+     },
+     "local-search": {
+      "option": "none",
+      "params": {}
+     },
+     "combine": null,
+     "refine": {
+      "option": "force",
+      "params": {}
+     },
+     "compact": {
+      "option": "exact",
+      "params": {}
+     }
+    }
+   }
+  },
+  {
+   "rank": 35,
+   "id": "4ff3f6c548891108",
+   "family": "beam",
+   "loss": 0.647481,
+   "behind": {
+    "mean": 0.492296,
+    "low": 0.480085,
+    "high": 0.507452
+   },
+   "screen": {
+    "rank": 40,
+    "loss": 0.881053
+   },
+   "ends": {
+    "refused": 180,
+    "measured": 108
+   },
+   "outputs": "4f9fdf1dc511264cdf8c3f5b6ea5f0317a6492c4cfe29ad95aeb9b85bd395d34",
+   "config": {
+    "space": "packing",
+    "stages": {
+     "order": {
+      "option": "input",
+      "params": {}
+     },
+     "size-search": {
+      "option": "none",
+      "params": {}
+     },
+     "placement": {
+      "option": "beam",
+      "params": {
+       "width": 33
+      }
+     },
+     "local-search": {
+      "option": "none",
+      "params": {}
+     },
+     "combine": null,
+     "refine": {
+      "option": "force-scan",
+      "params": {}
+     },
+     "compact": {
+      "option": "up",
+      "params": {}
+     }
+    }
+   }
+  },
+  {
+   "rank": 36,
+   "id": "498bbc4cb1123c6f",
+   "family": "beam",
+   "loss": 0.649299,
+   "behind": {
+    "mean": 0.494114,
+    "low": 0.48177,
+    "high": 0.509318
+   },
+   "screen": {
+    "rank": 36,
+    "loss": 0.87977
+   },
+   "ends": {
+    "refused": 180,
+    "measured": 108
+   },
+   "outputs": "3e45ceaaa6df659c2b735897aea54d4e5305698eb1ce8f60125d93b416e1349d",
+   "config": {
+    "space": "packing",
+    "stages": {
+     "order": {
+      "option": "input",
+      "params": {}
+     },
+     "size-search": {
+      "option": "none",
+      "params": {}
+     },
+     "placement": {
+      "option": "beam",
+      "params": {
+       "width": 12
+      }
+     },
+     "local-search": {
+      "option": "none",
+      "params": {}
+     },
+     "combine": null,
+     "refine": {
+      "option": "force-scan",
+      "params": {}
+     },
+     "compact": {
+      "option": "left-up",
+      "params": {}
+     }
+    }
+   }
+  },
+  {
+   "rank": 37,
+   "id": "0e24634409beb7b5",
+   "family": "beam",
+   "loss": 0.6496,
+   "behind": {
+    "mean": 0.494415,
+    "low": 0.48204,
+    "high": 0.509632
+   },
+   "screen": {
+    "rank": 39,
+    "loss": 0.880569
+   },
+   "ends": {
+    "refused": 180,
+    "measured": 108
+   },
+   "outputs": "53a44acc889ca0e51dbb2b6bc9b457c7b18711733c87b9e334ada999b7ae2ee9",
+   "config": {
+    "space": "packing",
+    "stages": {
+     "order": {
+      "option": "input",
+      "params": {}
+     },
+     "size-search": {
+      "option": "none",
+      "params": {}
+     },
+     "placement": {
+      "option": "beam",
+      "params": {
+       "width": 11
+      }
+     },
+     "local-search": {
+      "option": "none",
+      "params": {}
+     },
+     "combine": null,
+     "refine": {
+      "option": "vpsc",
+      "params": {}
+     },
+     "compact": {
+      "option": "left",
+      "params": {}
+     }
+    }
+   }
+  },
+  {
+   "rank": 38,
+   "id": "181e6c4a1a768f77",
+   "family": "binary-height",
+   "loss": 0.656165,
+   "behind": {
+    "mean": 0.50098,
+    "low": 0.488924,
+    "high": 0.515047
+   },
+   "screen": {
+    "rank": 30,
+    "loss": 0.877062
+   },
+   "ends": {
+    "refused": 180,
+    "measured": 108
+   },
+   "outputs": "26a8132758678bfbfbefad726d5ebb68dfb63f96aa15958f8ac07ef69d526f30",
+   "config": {
+    "space": "packing",
+    "stages": {
+     "order": {
+      "option": "input",
+      "params": {}
+     },
+     "size-search": {
+      "option": "none",
+      "params": {}
+     },
+     "placement": {
+      "option": "binary-height",
+      "params": {
+       "trials": 256
+      }
+     },
+     "local-search": {
+      "option": "none",
+      "params": {}
+     },
+     "combine": null,
+     "refine": {
+      "option": "prism",
+      "params": {}
+     },
+     "compact": {
+      "option": "left-up",
+      "params": {}
+     }
+    }
+   }
+  },
+  {
+   "rank": 39,
+   "id": "2658b44c953ac8dc",
+   "family": "binary-height",
+   "loss": 0.658256,
+   "behind": {
+    "mean": 0.503071,
+    "low": 0.490981,
+    "high": 0.517194
+   },
+   "screen": {
+    "rank": 31,
+    "loss": 0.877555
+   },
+   "ends": {
+    "refused": 180,
+    "measured": 108
+   },
+   "outputs": "e6e51dadfc9acb69f75a5975db07d9a03e709514e82fb7e1cc7207dc8bf1bb75",
+   "config": {
+    "space": "packing",
+    "stages": {
+     "order": {
+      "option": "input",
+      "params": {}
+     },
+     "size-search": {
+      "option": "none",
+      "params": {}
+     },
+     "placement": {
+      "option": "binary-height",
+      "params": {
+       "trials": 165
+      }
+     },
+     "local-search": {
+      "option": "none",
+      "params": {}
+     },
+     "combine": null,
+     "refine": {
+      "option": "force",
+      "params": {}
+     },
+     "compact": {
+      "option": "left",
+      "params": {}
+     }
+    }
+   }
+  },
+  {
+   "rank": 40,
+   "id": "0c5b28f4fc8a6e96",
+   "family": "skyline-score",
+   "loss": 0.658505,
+   "behind": {
+    "mean": 0.503319,
+    "low": 0.492458,
+    "high": 0.516752
+   },
+   "screen": {
+    "rank": 54,
+    "loss": 0.882521
+   },
+   "ends": {
+    "refused": 180,
+    "measured": 108
+   },
+   "outputs": "4c667aa5cc9322a0debfd567d1456f35ab4e3963141851a885536a98a5b08387",
+   "config": {
+    "space": "packing",
+    "stages": {
+     "order": {
+      "option": "input",
+      "params": {}
+     },
+     "size-search": {
+      "option": "none",
+      "params": {}
+     },
+     "placement": {
+      "option": "skyline-score",
+      "params": {}
+     },
+     "local-search": {
+      "option": "none",
+      "params": {}
+     },
+     "combine": null,
+     "refine": {
+      "option": "stress",
+      "params": {}
+     },
+     "compact": {
+      "option": "exact",
+      "params": {}
+     }
+    }
+   }
+  },
+  {
+   "rank": 41,
+   "id": "61b29cc37ac029e3",
+   "family": "width-reduction",
+   "loss": 0.658963,
+   "behind": {
+    "mean": 0.503778,
+    "low": 0.489629,
+    "high": 0.519523
+   },
+   "screen": {
+    "rank": 16,
+    "loss": 0.212476
+   },
+   "ends": {
+    "measured": 108,
+    "refused": 180
+   },
+   "outputs": "fb5f87508a62a63994c301a3be18a51ed1f20e5a140becb29744868e76f9ac56",
+   "config": {
+    "space": "packing",
+    "stages": {
+     "order": {
+      "option": "input",
+      "params": {}
+     },
+     "size-search": {
+      "option": "none",
+      "params": {}
+     },
+     "placement": {
+      "option": "width-reduction",
+      "params": {
+       "widths": 24,
+       "trials": 20
+      }
+     },
+     "local-search": {
+      "option": "none",
+      "params": {}
+     },
+     "combine": null,
+     "compact": {
+      "option": "exact",
+      "params": {}
+     }
+    }
+   }
+  },
+  {
+   "rank": 42,
+   "id": "0664de1788b7efd7",
+   "family": "skyline-score",
+   "loss": 0.66057,
+   "behind": {
+    "mean": 0.505385,
+    "low": 0.494197,
+    "high": 0.518773
+   },
+   "screen": {
+    "rank": 50,
+    "loss": 0.882245
+   },
+   "ends": {
+    "refused": 180,
+    "measured": 108
+   },
+   "outputs": "57c294fd39057d4d071d50a479cf24b7ac7cde7f6ba1f40ee70a14fd04e5eb6b",
+   "config": {
+    "space": "packing",
+    "stages": {
+     "order": {
+      "option": "input",
+      "params": {}
+     },
+     "size-search": {
+      "option": "none",
+      "params": {}
+     },
+     "placement": {
+      "option": "skyline-score",
+      "params": {}
+     },
+     "local-search": {
+      "option": "none",
+      "params": {}
+     },
+     "combine": null,
+     "refine": {
+      "option": "force",
+      "params": {}
+     },
+     "compact": {
+      "option": "left",
+      "params": {}
+     }
+    }
+   }
+  },
+  {
+   "rank": 43,
+   "id": "7d71f9cf98a4fdef",
+   "family": "skyline-score",
+   "loss": 0.660596,
+   "behind": {
+    "mean": 0.505411,
+    "low": 0.494194,
+    "high": 0.518889
+   },
+   "screen": {
+    "rank": 57,
+    "loss": 0.882892
+   },
+   "ends": {
+    "refused": 180,
+    "measured": 108
+   },
+   "outputs": "afe102c973cd6c13826103c7282ff2e2b6e1a7775108d2c18c6f3b8097c88c8b",
+   "config": {
+    "space": "packing",
+    "stages": {
+     "order": {
+      "option": "input",
+      "params": {}
+     },
+     "size-search": {
+      "option": "none",
+      "params": {}
+     },
+     "placement": {
+      "option": "skyline-score",
+      "params": {}
+     },
+     "local-search": {
+      "option": "none",
+      "params": {}
+     },
+     "combine": null,
+     "refine": {
+      "option": "vpsc",
+      "params": {}
+     },
+     "compact": {
+      "option": "left",
+      "params": {}
+     }
+    }
+   }
+  },
+  {
+   "rank": 44,
+   "id": "48b87cbd3134e67d",
+   "family": "skyline-score",
+   "loss": 0.66061,
+   "behind": {
+    "mean": 0.505425,
+    "low": 0.494236,
+    "high": 0.518868
+   },
+   "screen": {
+    "rank": 72,
+    "loss": 0.882521
+   },
+   "ends": {
+    "refused": 180,
+    "measured": 108
+   },
+   "outputs": "2a361f4b1ed8383ee4f479ed3759555a99c250d753613a51d0b9295208e387c4",
+   "config": {
+    "space": "packing",
+    "stages": {
+     "order": {
+      "option": "input",
+      "params": {}
+     },
+     "size-search": {
+      "option": "none",
+      "params": {}
+     },
+     "placement": {
+      "option": "skyline-score",
+      "params": {}
+     },
+     "local-search": {
+      "option": "none",
+      "params": {}
+     },
+     "combine": null,
+     "refine": {
+      "option": "stress",
+      "params": {}
+     },
+     "compact": {
+      "option": "linked",
+      "params": {}
+     }
+    }
+   }
+  },
+  {
+   "rank": 45,
+   "id": "b91ce912b4dc278d",
+   "family": "width-reduction",
+   "loss": 0.660909,
+   "behind": {
+    "mean": 0.505724,
+    "low": 0.490717,
+    "high": 0.521823
+   },
+   "screen": {
+    "rank": 15,
+    "loss": 0.211792
+   },
+   "ends": {
+    "measured": 108,
+    "refused": 180
+   },
+   "outputs": "0331dcb9bb7cb3c08ea535048aef8dd4d917d21b5a91353fe57341746854d103",
+   "config": {
+    "space": "packing",
+    "stages": {
+     "order": {
+      "option": "input",
+      "params": {}
+     },
+     "size-search": {
+      "option": "none",
+      "params": {}
+     },
+     "placement": {
+      "option": "width-reduction",
+      "params": {
+       "widths": 96,
+       "trials": 4
+      }
+     },
+     "local-search": {
+      "option": "none",
+      "params": {}
+     },
+     "combine": null
+    }
+   }
+  },
+  {
+   "rank": 46,
+   "id": "2572c24bee162091",
+   "family": "binary-height",
+   "loss": 0.66173,
+   "behind": {
+    "mean": 0.506544,
+    "low": 0.49465,
+    "high": 0.520241
+   },
+   "screen": {
+    "rank": 38,
+    "loss": 0.880186
+   },
+   "ends": {
+    "refused": 180,
+    "measured": 108
+   },
+   "outputs": "0a6fa79f65fc34f3613a2351457a808c6e2b7ea122b3fa23930f145bda716e37",
+   "config": {
+    "space": "packing",
+    "stages": {
+     "order": {
+      "option": "input",
+      "params": {}
+     },
+     "size-search": {
+      "option": "none",
+      "params": {}
+     },
+     "placement": {
+      "option": "binary-height",
+      "params": {
+       "trials": 69
+      }
+     },
+     "local-search": {
+      "option": "none",
+      "params": {}
+     },
+     "combine": null,
+     "refine": {
+      "option": "force-scan",
+      "params": {}
+     },
+     "compact": {
+      "option": "exact",
+      "params": {}
+     }
+    }
+   }
+  },
+  {
+   "rank": 47,
+   "id": "077739a2046060f3",
+   "family": "shelf-floor-ceiling",
+   "loss": 0.663164,
+   "behind": {
+    "mean": 0.507979,
+    "low": 0.494957,
+    "high": 0.523889
+   },
+   "screen": {
+    "rank": 62,
+    "loss": 0.884295
+   },
+   "ends": {
+    "refused": 180,
+    "measured": 108
+   },
+   "outputs": "b2b4846cd2e31aaf5a4eaa925138a2a5d9222fb6bc0e4ced020a6d9d18bc7490",
+   "config": {
+    "space": "packing",
+    "stages": {
+     "order": {
+      "option": "input",
+      "params": {}
+     },
+     "size-search": {
+      "option": "none",
+      "params": {}
+     },
+     "placement": {
+      "option": "shelf-floor-ceiling",
+      "params": {}
+     },
+     "local-search": {
+      "option": "none",
+      "params": {}
+     },
+     "combine": null,
+     "refine": {
+      "option": "overlap-min",
+      "params": {}
+     },
+     "compact": {
+      "option": "up",
+      "params": {}
+     }
+    }
+   }
+  },
+  {
+   "rank": 48,
+   "id": "39d99acca008dc52",
+   "family": "binary-height",
+   "loss": 0.66626,
+   "behind": {
+    "mean": 0.511074,
+    "low": 0.4988,
+    "high": 0.525148
+   },
+   "screen": {
+    "rank": 35,
+    "loss": 0.879622
+   },
+   "ends": {
+    "refused": 180,
+    "measured": 108
+   },
+   "outputs": "82d90b0cf291997bd49676981285decd2d79867e537cffdc9594c6133480a75b",
+   "config": {
+    "space": "packing",
+    "stages": {
+     "order": {
+      "option": "input",
+      "params": {}
+     },
+     "size-search": {
+      "option": "none",
+      "params": {}
+     },
+     "placement": {
+      "option": "binary-height",
+      "params": {
+       "trials": 12
+      }
+     },
+     "local-search": {
+      "option": "none",
+      "params": {}
+     },
+     "combine": null,
+     "refine": {
+      "option": "overlap-min",
+      "params": {}
+     },
+     "compact": {
+      "option": "linked",
+      "params": {}
+     }
+    }
+   }
+  },
+  {
+   "rank": 49,
+   "id": "6dd1b7dd82ff3539",
+   "family": "learned-order",
+   "loss": 0.666779,
+   "behind": {
+    "mean": 0.511593,
+    "low": 0.498069,
+    "high": 0.528022
+   },
+   "screen": {
+    "rank": 48,
+    "loss": 0.882112
+   },
+   "ends": {
+    "refused": 180,
+    "measured": 108
+   },
+   "outputs": "c688e23d2dd28ffbfa24bbcca8f245dd6af5203be6a70ef1a4d11d9ba805e6f1",
+   "config": {
+    "space": "packing",
+    "stages": {
+     "order": {
+      "option": "input",
+      "params": {}
+     },
+     "size-search": {
+      "option": "none",
+      "params": {}
+     },
+     "placement": {
+      "option": "learned-order",
+      "params": {
+       "samples": 2
+      }
+     },
+     "local-search": {
+      "option": "none",
+      "params": {}
+     },
+     "combine": null,
+     "refine": {
+      "option": "overlap-min",
+      "params": {}
+     },
+     "compact": {
+      "option": "linked",
+      "params": {}
+     }
+    }
+   }
+  },
+  {
+   "rank": 50,
+   "id": "1e5a7d7dfa3fc539",
+   "family": "binary-height",
+   "loss": 0.66695,
+   "behind": {
+    "mean": 0.511764,
+    "low": 0.499575,
+    "high": 0.525386
+   },
+   "screen": {
+    "rank": 41,
+    "loss": 0.881077
+   },
+   "ends": {
+    "refused": 180,
+    "measured": 108
+   },
+   "outputs": "4bd46e3f5d366333dbf19bc96b9a1fe5004aab3db6ac3fbb0130a98ab8a8ce5b",
+   "config": {
+    "space": "packing",
+    "stages": {
+     "order": {
+      "option": "input",
+      "params": {}
+     },
+     "size-search": {
+      "option": "none",
+      "params": {}
+     },
+     "placement": {
+      "option": "binary-height",
+      "params": {
+       "trials": 20
+      }
+     },
+     "local-search": {
+      "option": "none",
+      "params": {}
+     },
+     "combine": null,
+     "refine": {
+      "option": "vpsc",
+      "params": {}
+     },
+     "compact": {
+      "option": "left",
+      "params": {}
+     }
+    }
+   }
+  },
+  {
+   "rank": 51,
+   "id": "0c4825b6a2e27780",
+   "family": "binary-height",
+   "loss": 0.66898,
+   "behind": {
+    "mean": 0.513795,
+    "low": 0.501701,
+    "high": 0.527566
+   },
+   "screen": {
+    "rank": 45,
+    "loss": 0.881781
+   },
+   "ends": {
+    "refused": 180,
+    "measured": 108
+   },
+   "outputs": "1447fa24094663cbc86f6e07589470464721227a5d2f9af3065905c35586a4d9",
+   "config": {
+    "space": "packing",
+    "stages": {
+     "order": {
+      "option": "input",
+      "params": {}
+     },
+     "size-search": {
+      "option": "none",
+      "params": {}
+     },
+     "placement": {
+      "option": "binary-height",
+      "params": {
+       "trials": 16
+      }
+     },
+     "local-search": {
+      "option": "none",
+      "params": {}
+     },
+     "combine": null,
+     "refine": {
+      "option": "force-scan",
+      "params": {}
+     },
+     "compact": {
+      "option": "left-up",
+      "params": {}
+     }
+    }
+   }
+  },
+  {
+   "rank": 52,
+   "id": "143971b57a2c9c40",
+   "family": "shelf-knapsack",
+   "loss": 0.669651,
+   "behind": {
+    "mean": 0.514466,
+    "low": 0.500038,
+    "high": 0.532029
+   },
+   "screen": {
+    "rank": 55,
+    "loss": 0.882665
+   },
+   "ends": {
+    "refused": 180,
+    "measured": 108
+   },
+   "outputs": "8be8e14733e70ac17e8eb14dde2ad6f452a95213af3bc46738f5a95a725695a6",
+   "config": {
+    "space": "packing",
+    "stages": {
+     "order": {
+      "option": "input",
+      "params": {}
+     },
+     "size-search": {
+      "option": "none",
+      "params": {}
+     },
+     "placement": {
+      "option": "shelf-knapsack",
+      "params": {}
+     },
+     "local-search": {
+      "option": "none",
+      "params": {}
+     },
+     "combine": null,
+     "refine": {
+      "option": "overlap-min",
+      "params": {}
+     },
+     "compact": {
+      "option": "up",
+      "params": {}
+     }
+    }
+   }
+  },
+  {
+   "rank": 53,
+   "id": "3769d3458964df78",
+   "family": "binary-height",
+   "loss": 0.671392,
+   "behind": {
+    "mean": 0.516207,
+    "low": 0.504214,
+    "high": 0.529749
+   },
+   "screen": {
+    "rank": 43,
+    "loss": 0.881386
+   },
+   "ends": {
+    "refused": 180,
+    "measured": 108
+   },
+   "outputs": "66f4c124f2fa8b323936179b9e9c76751244a8ac187ee0472e5b936c9377902d",
+   "config": {
+    "space": "packing",
+    "stages": {
+     "order": {
+      "option": "input",
+      "params": {}
+     },
+     "size-search": {
+      "option": "none",
+      "params": {}
+     },
+     "placement": {
+      "option": "binary-height",
+      "params": {
+       "trials": 6
+      }
+     },
+     "local-search": {
+      "option": "none",
+      "params": {}
+     },
+     "combine": null,
+     "compact": {
+      "option": "exact",
+      "params": {}
+     }
+    }
+   }
+  },
+  {
+   "rank": 54,
+   "id": "47f7f602bf1e31b0",
+   "family": "binary-height",
+   "loss": 0.671798,
+   "behind": {
+    "mean": 0.516612,
+    "low": 0.504205,
+    "high": 0.530394
+   },
+   "screen": {
+    "rank": 37,
+    "loss": 0.879916
+   },
+   "ends": {
+    "refused": 180,
+    "measured": 108
+   },
+   "outputs": "9683d565a1ddd10b257850b1dfa4470ea930f0c5a991fd61e059bf28179e5dc4",
+   "config": {
+    "space": "packing",
+    "stages": {
+     "order": {
+      "option": "input",
+      "params": {}
+     },
+     "size-search": {
+      "option": "none",
+      "params": {}
+     },
+     "placement": {
+      "option": "binary-height",
+      "params": {
+       "trials": 4
+      }
+     },
+     "local-search": {
+      "option": "none",
+      "params": {}
+     },
+     "combine": null,
+     "refine": {
+      "option": "repulsion",
+      "params": {}
+     },
+     "compact": {
+      "option": "exact",
+      "params": {}
+     }
+    }
+   }
+  },
+  {
+   "rank": 55,
+   "id": "50ab0636bc25880d",
+   "family": "maxrects-evolved",
+   "loss": 0.673796,
+   "behind": {
+    "mean": 0.518611,
+    "low": 0.506897,
+    "high": 0.533464
+   },
+   "screen": {
+    "rank": 47,
+    "loss": 0.882103
+   },
+   "ends": {
+    "refused": 180,
+    "measured": 108
+   },
+   "outputs": "525b08144089cee26f1287bf7a64d27c07e331e85aed018ed21b3436b05b53d4",
+   "config": {
+    "space": "packing",
+    "stages": {
+     "order": {
+      "option": "input",
+      "params": {}
+     },
+     "size-search": {
+      "option": "none",
+      "params": {}
+     },
+     "placement": {
+      "option": "maxrects-evolved",
+      "params": {
+       "score": "tree"
+      }
+     },
+     "local-search": {
+      "option": "none",
+      "params": {}
+     },
+     "combine": null,
+     "refine": {
+      "option": "force",
+      "params": {}
+     },
+     "compact": {
+      "option": "left-up",
+      "params": {}
+     }
+    }
+   }
+  },
+  {
+   "rank": 56,
+   "id": "02b0b964b2ad1fa7",
+   "family": "shelf-floor-ceiling",
+   "loss": 0.677165,
+   "behind": {
+    "mean": 0.521979,
+    "low": 0.512142,
+    "high": 0.534795
+   },
+   "screen": {
+    "rank": 66,
+    "loss": 0.885841
+   },
+   "ends": {
+    "refused": 180,
+    "measured": 108
+   },
+   "outputs": "9150d3eb83cacde4a3b314f19e64c5a5dcce9fb59c9bda4eff10ca7260048d60",
+   "config": {
+    "space": "packing",
+    "stages": {
+     "order": {
+      "option": "input",
+      "params": {}
+     },
+     "size-search": {
+      "option": "none",
+      "params": {}
+     },
+     "placement": {
+      "option": "shelf-floor-ceiling",
+      "params": {}
+     },
+     "local-search": {
+      "option": "none",
+      "params": {}
+     },
+     "combine": null,
+     "refine": {
+      "option": "vpsc",
+      "params": {}
+     },
+     "compact": {
+      "option": "exact",
+      "params": {}
+     }
+    }
+   }
+  },
+  {
+   "rank": 57,
+   "id": "2928467c2aa70cfc",
+   "family": "sleator",
+   "loss": 0.679259,
+   "behind": {
+    "mean": 0.524074,
+    "low": 0.512645,
+    "high": 0.539125
+   },
+   "screen": {
+    "rank": 58,
+    "loss": 0.883233
+   },
+   "ends": {
+    "refused": 180,
+    "measured": 108
+   },
+   "outputs": "d9c0429a5508eac449324e46db69554d301f5921383c9ac9d25fe6be16b6b68c",
+   "config": {
+    "space": "packing",
+    "stages": {
+     "order": {
+      "option": "input",
+      "params": {}
+     },
+     "size-search": {
+      "option": "none",
+      "params": {}
+     },
+     "placement": {
+      "option": "sleator",
+      "params": {}
+     },
+     "local-search": {
+      "option": "none",
+      "params": {}
+     },
+     "combine": null,
+     "refine": {
+      "option": "overlap-min",
+      "params": {}
+     },
+     "compact": {
+      "option": "up",
+      "params": {}
+     }
+    }
+   }
+  },
+  {
+   "rank": 58,
+   "id": "82f717e4e4e6a8c3",
+   "family": "local-search.genetic",
+   "loss": 0.685874,
+   "behind": {
+    "mean": 0.530688,
+    "low": 0.517555,
+    "high": 0.546539
+   },
+   "screen": {
+    "rank": 44,
+    "loss": 0.881447
+   },
+   "ends": {
+    "refused": 180,
+    "measured": 108
+   },
+   "outputs": "59c1f700063074d9ff7d2ede202fda0b7cc25396a6812949e541273e3c141be1",
+   "config": {
+    "space": "packing",
+    "stages": {
+     "order": {
+      "option": "input",
+      "params": {}
+     },
+     "size-search": {
+      "option": "none",
+      "params": {}
+     },
+     "placement": {
+      "option": "shelf-online",
+      "params": {
+       "r": 0.530822,
+       "fit": "first"
+      }
+     },
+     "local-search": {
+      "option": "genetic",
+      "params": {
+       "iterations": 43,
+       "population": 28,
+       "mutation": 0.784355,
+       "limitWork": true,
+       "budgetWork": 16000
+      }
+     },
+     "combine": null,
+     "refine": {
+      "option": "overlap-min",
+      "params": {}
+     },
+     "compact": {
+      "option": "linked",
+      "params": {}
+     }
+    }
+   }
+  },
+  {
+   "rank": 59,
+   "id": "268ffa6091030689",
+   "family": "local-search.vns",
+   "loss": 0.685902,
+   "behind": {
+    "mean": 0.530717,
+    "low": 0.517292,
+    "high": 0.5464
+   },
+   "screen": {
+    "rank": 64,
+    "loss": 0.885339
+   },
+   "ends": {
+    "refused": 180,
+    "measured": 108
+   },
+   "outputs": "a67d36930087da376144ff26ec4a94840d87dcc317a076146cc35432ea88fe0e",
+   "config": {
+    "space": "packing",
+    "stages": {
+     "order": {
+      "option": "input",
+      "params": {}
+     },
+     "size-search": {
+      "option": "none",
+      "params": {}
+     },
+     "placement": {
+      "option": "shelf-online",
+      "params": {
+       "r": 0.530822,
+       "fit": "first"
+      }
+     },
+     "local-search": {
+      "option": "vns",
+      "params": {
+       "iterations": 68,
+       "move": "turn",
+       "patience": 9,
+       "limitWork": true,
+       "budgetWork": 4000
+      }
+     },
+     "combine": null,
+     "refine": {
+      "option": "overlap-min",
+      "params": {}
+     },
+     "compact": {
+      "option": "linked",
+      "params": {}
+     }
+    }
+   }
+  },
+  {
+   "rank": 60,
+   "id": "5737625973a50587",
+   "family": "insertion",
+   "loss": 0.686123,
+   "behind": {
+    "mean": 0.530938,
+    "low": 0.518,
+    "high": 0.546219
+   },
+   "screen": {
+    "rank": 61,
+    "loss": 0.884259
+   },
+   "ends": {
+    "refused": 180,
+    "measured": 108
+   },
+   "outputs": "043dd44fcb9238641c2ffe7d741aab282abd8d8a0f1476b333a91b2d3f1ae933",
+   "config": {
+    "space": "packing",
+    "stages": {
+     "order": {
+      "option": "input",
+      "params": {}
+     },
+     "size-search": {
+      "option": "none",
+      "params": {}
+     },
+     "placement": {
+      "option": "insertion",
+      "params": {}
+     },
+     "local-search": {
+      "option": "none",
+      "params": {}
+     },
+     "combine": null,
+     "refine": {
+      "option": "overlap-min",
+      "params": {}
+     },
+     "compact": {
+      "option": "linked",
+      "params": {}
+     }
+    }
+   }
+  },
+  {
+   "rank": 61,
+   "id": "4cfc1080f743905d",
+   "family": "local-search.threshold",
+   "loss": 0.68856,
+   "behind": {
+    "mean": 0.533375,
+    "low": 0.520453,
+    "high": 0.548287
+   },
+   "screen": {
+    "rank": 70,
+    "loss": 0.887772
+   },
+   "ends": {
+    "refused": 180,
+    "measured": 108
+   },
+   "outputs": "c2c89b607a6a2b2b8b477edfe5471dbcbf126fdc5041cca21b585affc9be94c5",
+   "config": {
+    "space": "packing",
+    "stages": {
+     "order": {
+      "option": "input",
+      "params": {}
+     },
+     "size-search": {
+      "option": "none",
+      "params": {}
+     },
+     "placement": {
+      "option": "shelf-online",
+      "params": {
+       "r": 0.711931,
+       "fit": "next"
+      }
+     },
+     "local-search": {
+      "option": "threshold",
+      "params": {
+       "iterations": 2,
+       "move": "reverse",
+       "band": 0.0219509,
+       "limitWork": true,
+       "budgetWork": 16000
+      }
+     },
+     "combine": null,
+     "refine": {
+      "option": "overlap-min",
+      "params": {}
+     },
+     "compact": {
+      "option": "left",
+      "params": {}
+     }
+    }
+   }
+  },
+  {
+   "rank": 62,
+   "id": "363749cff2e6e168",
+   "family": "grid-template",
+   "loss": 0.699574,
+   "behind": {
+    "mean": 0.544389,
+    "low": 0.529949,
+    "high": 0.560668
+   },
+   "screen": {
+    "rank": 60,
+    "loss": 0.883777
+   },
+   "ends": {
+    "refused": 180,
+    "measured": 108
+   },
+   "outputs": "bc9921ad9a61f98e8d555c3430db0b577482501395f96d3a6cd2e52697037a1e",
+   "config": {
+    "space": "packing",
+    "stages": {
+     "order": {
+      "option": "input",
+      "params": {}
+     },
+     "size-search": {
+      "option": "none",
+      "params": {}
+     },
+     "placement": {
+      "option": "grid-template",
+      "params": {
+       "page": 0.635853
+      }
+     },
+     "local-search": {
+      "option": "none",
+      "params": {}
+     },
+     "combine": null,
+     "refine": {
+      "option": "overlap-min",
+      "params": {}
+     },
+     "compact": {
+      "option": "linked",
+      "params": {}
+     }
+    }
+   }
+  },
+  {
+   "rank": 63,
+   "id": "0479fe24a33c26e4",
+   "family": "extreme-points",
+   "loss": 0.704246,
+   "behind": {
+    "mean": 0.549061,
+    "low": 0.533376,
+    "high": 0.568189
+   },
+   "screen": {
+    "rank": 67,
+    "loss": 0.886772
+   },
+   "ends": {
+    "refused": 180,
+    "measured": 108
+   },
+   "outputs": "2daf75481d5ab9b1e11d7a23d75c413ad51aff7308715eddbb5b25f04ece2b71",
+   "config": {
+    "space": "packing",
+    "stages": {
+     "order": {
+      "option": "input",
+      "params": {}
+     },
+     "size-search": {
+      "option": "none",
+      "params": {}
+     },
+     "placement": {
+      "option": "extreme-points",
+      "params": {}
+     },
+     "local-search": {
+      "option": "none",
+      "params": {}
+     },
+     "combine": null,
+     "refine": {
+      "option": "vpsc",
+      "params": {}
+     },
+     "compact": {
+      "option": "linked",
+      "params": {}
+     }
+    }
+   }
+  },
+  {
+   "rank": 64,
+   "id": "fe3400129b8a0b4c",
+   "family": "masonry",
+   "loss": 0.735169,
+   "behind": {
+    "mean": 0.579984,
+    "low": 0.556323,
+    "high": 0.605409
+   },
+   "screen": {
+    "rank": 22,
+    "loss": 0.453059
+   },
+   "ends": {
+    "measured": 108,
+    "refused": 180
+   },
+   "outputs": "506a4a5a247f82824d8aa1e6b4506db6061d41defa82f434328f95fb59e9308d",
+   "config": {
+    "space": "packing",
+    "stages": {
+     "order": {
+      "option": "input",
+      "params": {}
+     },
+     "size-search": {
+      "option": "none",
+      "params": {}
+     },
+     "placement": {
+      "option": "masonry",
+      "params": {
+       "method": "grid-lanes",
+       "columns": 4
+      }
+     },
+     "local-search": {
+      "option": "none",
+      "params": {}
+     },
+     "combine": null,
+     "compact": {
+      "option": "exact",
+      "params": {}
+     }
+    }
+   }
+  },
+  {
+   "rank": 65,
+   "id": "39eb352ca62646f6",
+   "family": "local-search.threshold",
+   "loss": 0.741417,
+   "behind": {
+    "mean": 0.586231,
+    "low": 0.55472,
+    "high": 0.625523
+   },
+   "screen": {
+    "rank": 27,
+    "loss": 0.593712
+   },
+   "ends": {
+    "measured": 108,
+    "refused": 180
+   },
+   "outputs": "c7c466847b6b7fc4cd3fda10444dc97f697cc944e6324220a72015ce9ba17f37",
+   "config": {
+    "space": "packing",
+    "stages": {
+     "order": {
+      "option": "input",
+      "params": {}
+     },
+     "size-search": {
+      "option": "none",
+      "params": {}
+     },
+     "placement": {
+      "option": "treemap",
+      "params": {
+       "method": "squarified"
+      }
+     },
+     "local-search": {
+      "option": "threshold",
+      "params": {
+       "iterations": 77,
+       "move": "mixed",
+       "band": 0.00138554,
+       "limitWork": true,
+       "budgetWork": 256000
+      }
+     },
+     "combine": null,
+     "compact": {
+      "option": "exact",
+      "params": {}
+     }
+    }
+   }
+  },
+  {
+   "rank": 66,
+   "id": "c8392264040fb2a7",
+   "family": "word-spiral",
+   "loss": 0.747347,
+   "behind": {
+    "mean": 0.592162,
+    "low": 0.583824,
+    "high": 0.601025
+   },
+   "screen": {
+    "rank": 21,
+    "loss": 0.386194
+   },
+   "ends": {
+    "measured": 108,
+    "refused": 180
+   },
+   "outputs": "c000355e2b8769f7bdee9a75303c61021c9401d8ff49f25e62d435ff5d4a94e6",
+   "config": {
+    "space": "packing",
+    "stages": {
+     "order": {
+      "option": "input",
+      "params": {}
+     },
+     "size-search": {
+      "option": "none",
+      "params": {}
+     },
+     "placement": {
+      "option": "word-spiral",
+      "params": {}
+     },
+     "local-search": {
+      "option": "none",
+      "params": {}
+     },
+     "combine": null,
+     "compact": {
+      "option": "up",
+      "params": {}
+     }
+    }
+   }
+  },
+  {
+   "rank": 67,
+   "id": "b6993205abe86ef9",
+   "family": "treemap-voronoi",
+   "loss": 0.754697,
+   "behind": {
+    "mean": 0.599512,
+    "low": 0.571856,
+    "high": 0.627585
+   },
+   "screen": {
+    "rank": 25,
+    "loss": 0.5731
+   },
+   "ends": {
+    "measured": 108,
+    "refused": 180
+   },
+   "outputs": "539b699e41f8156bd40570a466421b66536e023ed2a0adf20b538d2758047fb7",
+   "config": {
+    "space": "packing",
+    "stages": {
+     "order": {
+      "option": "input",
+      "params": {}
+     },
+     "size-search": {
+      "option": "none",
+      "params": {}
+     },
+     "placement": {
+      "option": "treemap-voronoi",
+      "params": {
+       "maxIterations": 300
+      }
+     },
+     "local-search": {
+      "option": "none",
+      "params": {}
+     },
+     "combine": null,
+     "compact": {
+      "option": "exact",
+      "params": {}
+     }
+    }
+   }
+  },
+  {
+   "rank": 68,
+   "id": "3d8691776af0be4a",
+   "family": "treemap-shelf",
+   "loss": 0.769769,
+   "behind": {
+    "mean": 0.614583,
+    "low": 0.590347,
+    "high": 0.645931
+   },
+   "screen": {
+    "rank": 24,
+    "loss": 0.540305
+   },
+   "ends": {
+    "measured": 108,
+    "refused": 180
+   },
+   "outputs": "643c00685a73ce2465e4dcd1643fc5f43d8f66bb04844a3de30a447be2a4930b",
+   "config": {
+    "space": "packing",
+    "stages": {
+     "order": {
+      "option": "input",
+      "params": {}
+     },
+     "size-search": {
+      "option": "none",
+      "params": {}
+     },
+     "placement": {
+      "option": "treemap-shelf",
+      "params": {}
+     },
+     "local-search": {
+      "option": "none",
+      "params": {}
+     },
+     "combine": null,
+     "compact": {
+      "option": "left",
+      "params": {}
+     }
+    }
+   }
+  },
+  {
+   "rank": 69,
+   "id": "18af3702ae666584",
+   "family": "treemap",
+   "loss": 0.786492,
+   "behind": {
+    "mean": 0.631306,
+    "low": 0.592717,
+    "high": 0.669491
+   },
+   "screen": {
+    "rank": 29,
+    "loss": 0.664493
+   },
+   "ends": {
+    "measured": 108,
+    "refused": 180
+   },
+   "outputs": "033848ae63f4eb2eb020773f8fc39a61c3d8224db00bba86a780e2959a88e596",
+   "config": {
+    "space": "packing",
+    "stages": {
+     "order": {
+      "option": "input",
+      "params": {}
+     },
+     "size-search": {
+      "option": "none",
+      "params": {}
+     },
+     "placement": {
+      "option": "treemap",
+      "params": {
+       "method": "pivot-split",
+       "pivot": "split"
+      }
+     },
+     "local-search": {
+      "option": "none",
+      "params": {}
+     },
+     "combine": null,
+     "compact": {
+      "option": "exact",
+      "params": {}
+     }
+    }
+   }
+  },
+  {
+   "rank": 70,
+   "id": "d1a54678deb58e0b",
+   "family": "local-search.anneal",
+   "loss": 0.902914,
+   "behind": {
+    "mean": 0.747729,
+    "low": 0.719338,
+    "high": 0.776202
+   },
+   "screen": {
+    "rank": 46,
+    "loss": 0.882077
+   },
+   "ends": {
+    "measured": 108,
+    "refused": 180
+   },
+   "outputs": "89606a80785ff5be30beb21ed0d901c04e902dd43fe7eceefd5d47219ae7f575",
+   "config": {
+    "space": "packing",
+    "stages": {
+     "order": {
+      "option": "input",
+      "params": {}
+     },
+     "size-search": {
+      "option": "none",
+      "params": {}
+     },
+     "placement": {
+      "option": "treemap",
+      "params": {
+       "method": "spiral"
+      }
+     },
+     "local-search": {
+      "option": "anneal",
+      "params": {
+       "iterations": 1,
+       "temperature": 0.0742557,
+       "cooling": 0.0159236,
+       "limitWork": true,
+       "budgetWork": 16000
+      }
+     },
+     "combine": null,
+     "compact": {
+      "option": "up",
+      "params": {}
+     }
+    }
+   }
+  },
+  {
+   "rank": 71,
+   "id": "af75498a711fcfae",
+   "family": "local-search.genetic",
+   "loss": 0.741417,
+   "behind": {
+    "mean": 0.586231,
+    "low": 0.55472,
+    "high": 0.625523
+   },
+   "sameAs": "39eb352ca62646f6",
+   "screen": {
+    "rank": 26,
+    "loss": 0.592131
+   },
+   "ends": {
+    "measured": 108,
+    "refused": 180
+   },
+   "outputs": "c7c466847b6b7fc4cd3fda10444dc97f697cc944e6324220a72015ce9ba17f37",
+   "config": {
+    "space": "packing",
+    "stages": {
+     "order": {
+      "option": "input",
+      "params": {}
+     },
+     "size-search": {
+      "option": "none",
+      "params": {}
+     },
+     "placement": {
+      "option": "treemap",
+      "params": {
+       "method": "squarified"
+      }
+     },
+     "local-search": {
+      "option": "genetic",
+      "params": {
+       "iterations": 11,
+       "population": 13,
+       "mutation": 0.168919,
+       "limitWork": true,
+       "budgetWork": 4000
+      }
+     },
+     "combine": null,
+     "compact": {
+      "option": "exact",
+      "params": {}
+     }
+    }
+   }
+  },
+  {
+   "rank": 72,
+   "id": "e34ae3b7730a008f",
+   "family": "local-search.anneal",
+   "loss": 0.741417,
+   "behind": {
+    "mean": 0.586231,
+    "low": 0.55472,
+    "high": 0.625523
+   },
+   "sameAs": "39eb352ca62646f6",
+   "screen": {
+    "rank": 28,
+    "loss": 0.593784
+   },
+   "ends": {
+    "measured": 108,
+    "refused": 180
+   },
+   "outputs": "c7c466847b6b7fc4cd3fda10444dc97f697cc944e6324220a72015ce9ba17f37",
+   "config": {
+    "space": "packing",
+    "stages": {
+     "order": {
+      "option": "input",
+      "params": {}
+     },
+     "size-search": {
+      "option": "none",
+      "params": {}
+     },
+     "placement": {
+      "option": "treemap",
+      "params": {
+       "method": "squarified"
+      }
+     },
+     "local-search": {
+      "option": "anneal",
+      "params": {
+       "iterations": 5,
+       "temperature": 0.64572,
+       "cooling": 0.332941,
+       "limitWork": false
+      }
+     },
+     "combine": null,
+     "compact": {
+      "option": "exact",
+      "params": {}
+     }
+    }
+   }
+  }
+ ]
+}
