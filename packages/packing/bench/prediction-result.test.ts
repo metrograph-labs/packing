@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
-import { predictionResult, predictionResultMain, withResult } from "./prediction-result.ts";
+import { predictionResult, predictionResultMain, servedResult, withResult, type ServedFile } from "./prediction-result.ts";
 import { parsePredictions, recordLines, runBench, type BenchPrediction, type MeasuredRecord, type PredictionResult } from "./run.ts";
 
 const env = { node: process.version, os: "test", arch: process.arch, runner: "local", cpu: "test", cpus: 1 };
@@ -101,7 +101,63 @@ describe("predictionResultMain", () => {
   });
 });
 
+describe("servedResult", () => {
+  const origin = { release: "0.1.0", commit: "abc1234", date: "2026-12-30", run: 7, source: "test" };
+  const served: ServedFile = { corpus: "result-v1", inputs: 4, origin: [origin], strategies: [{ strategy: "rows", records: 4, skipped: 1 }, { strategy: "shelf", records: 2, skipped: 0 }] };
+
+  it("counts a refused input and an input with no record as missed", () => {
+    expect(servedResult(cover, served)).toEqual({ ...result, measured: 0.75, records: 3, missed: 1, met: false });
+    expect(servedResult({ ...cover, strategy: "shelf", expected: 0.5 }, served)).toMatchObject({ measured: 0.5, records: 2, missed: 2, met: true });
+  });
+
+  it("gives the result that the folder of the same run gives", () => {
+    const inputs = new Set(records.map((r) => `${r.input}#${r.seed}`)).size;
+    const strategies = ["rows", "shelf"].map((strategy) => {
+      const own = records.filter((r) => r.strategy === strategy);
+      return { strategy, records: own.length, skipped: own.filter((r) => r.skipped !== undefined).length };
+    });
+    expect(servedResult(cover, { ...served, inputs, strategies })).toEqual(predictionResult(cover, records, run, at));
+  });
+
+  it("refuses a file that cannot test the prediction", () => {
+    expect(() => servedResult({ ...cover, measure: "pack.fill" }, served)).toThrow("only pack.coverage");
+    expect(() => servedResult({ ...cover, cell: { containerShape: "circle" } }, served)).toThrow("only pack.coverage");
+    const { set: _, ...open } = cover;
+    expect(() => servedResult(open, served)).toThrow("names no corpus");
+    expect(() => servedResult({ ...cover, set: "other-v1" }, served)).toThrow("the run packed result-v1");
+    expect(() => servedResult({ ...cover, strategy: "push" }, served)).toThrow("has no value of pack.coverage");
+    expect(() => servedResult(cover, { ...served, origin: [origin, origin] })).toThrow("does not come from one run");
+    expect(() => servedResult(cover, { ...served, origin: [{ ...origin, run: null }] })).toThrow("does not come from one run");
+  });
+
+  it("writes the result from the command, and needs the id", () => {
+    const file = join(dir, "served-predictions.jsonl");
+    const source = join(dir, "strategies-result-v1.json");
+    writeFileSync(file, `${JSON.stringify(cover)}\n`);
+    writeFileSync(source, JSON.stringify(served));
+    const args = ["--served", source, "--predictions", file];
+    expect(() => predictionResultMain(args)).toThrow("--id <prediction>");
+    expect(predictionResultMain([...args, "--id", "p-cover"])).toContain("not met (3 pairs with a value, 1 without)");
+    expect(parsePredictions(readFileSync(file, "utf8"))[0]!.result).toEqual(servedResult(cover, served));
+  });
+});
+
 describe("the file of the predictions", () => {
+  const predictions = parsePredictions(readFileSync(new URL("predictions.jsonl", import.meta.url), "utf8"));
+
+  it("has the result of the compositions of the free forms and of the ranks", () => {
+    for (const id of ["p-2026-12-22-free-forms", "p-2026-12-22-rank-forms"]) {
+      expect(predictions.find((p) => p.id === id)?.result, id).toMatchObject({ measured: 1, records: 720, missed: 0, met: true });
+    }
+  });
+
+  it("agrees with the document: a line on a prediction with a result names the run", () => {
+    const lines = readFileSync(new URL("../../../docs/BENCH.md", import.meta.url), "utf8").split("\n");
+    const ran = predictions.filter((p) => p.result !== undefined);
+    expect(ran.length).toBeGreaterThan(0);
+    for (const { id, result: r } of ran) for (const line of lines.filter((l) => l.startsWith("- The prediction ") && l.includes(`\`${id}\``))) expect(line, id).toContain(String(r!.run));
+  });
+
   it("has a complete result on each line with a result", () => {
     const rows = parsePredictions(readFileSync(new URL("predictions.jsonl", import.meta.url), "utf8"));
     expect(rows.length).toBeGreaterThan(90);

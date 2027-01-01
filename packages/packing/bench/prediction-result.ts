@@ -1,8 +1,10 @@
 // The result of a prediction (docs/BENCH.md, "The result of a prediction").
 //
 //   node bench/prediction-result.ts <run folder> --run <id> --date YYYY-MM-DD [--id <prediction>] [--predictions <file>] [--replace]
+//   node bench/prediction-result.ts --served <strategies-<corpus>.json> --id <prediction> [--predictions <file>] [--replace]
 //
 // The script reads `run.json` and `records.jsonl` of a finished run, and writes the field `result` on each line of the prediction.
+// With `--served`, it reads the strategy file of the branch `site-data`. That file stays after the artifact of the run expires.
 // It does not change another line of the file.
 
 import { readFileSync, writeFileSync } from "node:fs";
@@ -10,7 +12,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { checkPrediction, parsePredictions, predictionPairs, type BenchPrediction, type BenchRecord, type BenchRun, type PredictionResult } from "./run.ts";
 import { optionOf } from "./sample-space.ts";
-import { readJsonLines } from "./snapshot.ts";
+import { readJsonLines, type StrategyFile } from "./snapshot.ts";
 
 /** The place of a run in time: its id in the CI and its date. */
 export interface RunPlace {
@@ -35,6 +37,29 @@ export function predictionResult(p: BenchPrediction, records: readonly BenchReco
   return { run: at.run, date: at.date, ...(run.commit === undefined ? {} : { commit: run.commit }), measured, ...predictionPairs(p, records, run), met };
 }
 
+/** The parts of a strategy file that hold the coverage of a run. */
+export type ServedFile = Pick<StrategyFile, "corpus" | "inputs" | "origin"> & { readonly strategies: readonly Pick<StrategyFile["strategies"][number], "strategy" | "records" | "skipped">[] };
+
+/**
+ * This function gives the result of a prediction from the strategy file of its corpus, which `site-data.yml` writes from one run.
+ * The file names its run, its date and its commit. It holds counts and no records, so it can test only the measure `pack.coverage`.
+ * An input with no record of the strategy is a missed pair. An `Error` tells why a file cannot test a prediction.
+ */
+export function servedResult(p: BenchPrediction, file: ServedFile): PredictionResult {
+  if (p.measure !== "pack.coverage" || p.cell !== undefined || p.input !== undefined) throw new Error(`A strategy file can test only pack.coverage over all the inputs, and not the prediction ${p.id}.`);
+  if (p.set === undefined) throw new Error(`The prediction ${p.id} names no corpus, and a strategy file does not name the prediction of its run.`);
+  const [origin, ...others] = file.origin;
+  if (origin === undefined || origin.run === null || others.length !== 0) throw new Error(`The strategy file of ${file.corpus} does not come from one run.`);
+  const coverage = Object.fromEntries(
+    file.strategies.map((s) => {
+      const measured = s.records - s.skipped;
+      return [s.strategy, { measured, inputs: file.inputs, coverage: measured / file.inputs, shapes: {} }];
+    }),
+  );
+  const run = { corpus: file.corpus, commit: origin.commit, prediction: p.id, coverage, errors: [] } as Partial<BenchRun> as BenchRun;
+  return predictionResult(p, [], run, { run: origin.run, date: origin.date });
+}
+
 /**
  * This function writes the result of a prediction on its line, and gives the new text. Each other line stays as it is.
  * A prediction can have many lines with one id, and each of them has its own measure. Then `resultOf` gives the result of each one.
@@ -55,18 +80,29 @@ export function withResult(text: string, id: string, resultOf: (line: BenchPredi
   return lines.join("\n");
 }
 
-/** This function reads the arguments, writes the result into the file of the predictions, and gives the text of the result. */
-export function predictionResultMain(argv: readonly string[]): string {
+/** This function reads the source of the results from the arguments: a strategy file or the folder of a run. */
+function sourceOf(argv: readonly string[]): { id: string; resultOf: (p: BenchPrediction) => PredictionResult } {
+  const served = optionOf(argv, "--served");
+  if (served !== undefined) {
+    const id = optionOf(argv, "--id");
+    if (id === undefined) throw new Error("The command needs --served <strategy file> --id <prediction>.");
+    const file = JSON.parse(readFileSync(served, "utf8")) as StrategyFile;
+    return { id, resultOf: (p) => servedResult(p, file) };
+  }
   const folder = argv[0];
   const date = optionOf(argv, "--date");
   if (folder === undefined || folder.startsWith("--") || date === undefined) throw new Error("The command needs <run folder> --run <id> --date YYYY-MM-DD.");
-  const file = optionOf(argv, "--predictions") ?? fileURLToPath(new URL("predictions.jsonl", import.meta.url));
   const run = JSON.parse(readFileSync(join(folder, "run.json"), "utf8")) as BenchRun;
   const records = readJsonLines<BenchRecord>(readFileSync(join(folder, "records.jsonl"), "utf8"));
-  const id = optionOf(argv, "--id") ?? run.prediction;
-  const text = readFileSync(file, "utf8");
   const at = { run: Number(optionOf(argv, "--run")), date };
-  const next = withResult(text, id, (p) => predictionResult(p, records, run, at), argv.includes("--replace"));
+  return { id: optionOf(argv, "--id") ?? run.prediction, resultOf: (p) => predictionResult(p, records, run, at) };
+}
+
+/** This function reads the arguments, writes the result into the file of the predictions, and gives the text of the result. */
+export function predictionResultMain(argv: readonly string[]): string {
+  const { id, resultOf } = sourceOf(argv);
+  const file = optionOf(argv, "--predictions") ?? fileURLToPath(new URL("predictions.jsonl", import.meta.url));
+  const next = withResult(readFileSync(file, "utf8"), id, resultOf, argv.includes("--replace"));
   writeFileSync(file, next);
   return parsePredictions(next)
     .filter((p) => p.id === id)

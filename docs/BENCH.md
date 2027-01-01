@@ -121,10 +121,10 @@ An entry is a strategy of the registry with some options. `packages/packing/benc
 - `bench/entries.ts` holds the compositions in `FREE_FORM_ENTRIES`. The id `aspect-fit-<entry>` shows the wrapper. Its figures do not merge with the figures of the base.
 - The value `all` of `--strategies` does not include them, because on each other cell the output is the output of the base.
 - The word `free-forms` names each one. This command packs them with a baseline: `--corpus pack-free-v1 --strategies rows,free-forms`.
-- The prediction `p-2026-12-22-free-forms` is for that run. No run has measured them yet.
+- The prediction `p-2026-12-22-free-forms` is met: run 52735513109 packed `aspect-fit-overlap-min-skyline-k8192` on 720 of 720 inputs.
 - The weekly job `free` of `site-rerun.yml` packs the words `free-forms` and `rank-forms` too. Thus the results page has a row for each composition, under its own name.
 - `measured-rows.test.ts` of the site walks this path on one input of each container shape. Each composition gets a row there, with its measures or with the reason of each refusal.
-- After the run, `bench/prediction-result.ts` writes the result on the line of the prediction ("The result of a prediction").
+- `bench/prediction-result.ts` wrote the result on the line of the prediction ("The result of a prediction").
 
 This table names each refusal before the first run. The counts come from one pack of each of the 360 inputs with 10 items.
 
@@ -136,6 +136,18 @@ This table names each refusal before the first run. The counts come from one pac
 | the 41 other entries | 60 of 360, each `rect` | `unsupported containerShape` for `convex`, `polygon`, `circle`, `ellipse` and `holes`. The base refuses these shapes also on a strip. |
 
 - Each of these outputs has 0 hard breaks and no overflow.
+
+The weekly run 52735513109 of 2026-12-30 packed the full corpus: 720 inputs, half of them with 100 items. Each composition has a row. Each refusal is in the first table, and only the budget adds inputs without an output.
+
+| Entries | Inputs with an output | The inputs without an output |
+| --- | --- | --- |
+| the 2 entries `aspect-fit-overlap-min-*` | 720 of 720 | none |
+| `aspect-fit-five-block` | 40 of 720 | 600 have a refused shape, and 80 have items of different sizes |
+| `aspect-fit-exact-strip` | 0 of 720 | 600 have a refused shape, 60 have a broken size, and 60 have more than 16 items |
+| `aspect-fit-phi-nlp`, `aspect-fit-polygon-gls` | 60 of 720 | 300 have a refused shape, and the budget stopped 360 |
+| the 39 other entries | 120 of 720 | 600 have a refused shape |
+
+- The sum of the hard breaks of each row is 0.
 - `bench/fuzz.test.ts` holds this rule on random inputs for each of the 45 compositions. No two items overlap, and each item stays in the size that the output states.
 - The inputs with 100 items have the same cells. `aspect-fit-beam`, `aspect-fit-raster-nofit`, `aspect-fit-phi-nlp` and `aspect-fit-polygon-gls` are slow there, so use a run with a budget.
 
@@ -148,7 +160,7 @@ The 3 entries of `best-fit` refuse each input with a rank on an item. The wrappe
 - The record reads the ranks of the input, so `pack.order.inversions` shows the cost. The trace measure `move.dropRank` counts the items that lost a rank.
 - The word `rank-forms` names each entry, and the value `all` does not include them. The command is `--corpus pack-free-v1 --strategies rows,rank-forms`.
 - The wrapper is only in the bench. It is not in the registry, the picker or the sites.
-- The prediction `p-2026-12-22-rank-forms` is for that run. No run has measured them yet.
+- The prediction `p-2026-12-22-rank-forms` is met: run 52735513109 packed `drop-rank-best-fit` on 720 of 720 inputs. The other 2 entries also have 720.
 
 This table is a local read of the 600 inputs of `pack-order-v1` with a free height. It is not a record of a run.
 
@@ -1299,10 +1311,13 @@ The measure `pack.coverage` does not come from the records. It comes from the fi
 
 ```sh
 node bench/prediction-result.ts <run folder> --run <id> --date YYYY-MM-DD [--id <prediction>] [--predictions <file>] [--replace]
+node bench/prediction-result.ts --served <strategy file> --id <prediction> [--predictions <file>] [--replace]
 ```
 
 - The folder is the artifact `bench-<corpus>` of the run, with `run.json` and `records.jsonl`.
-- The default of `--id` is the prediction that the run names. A weekly run can also test another prediction of the same corpus. Then give its id.
+- With `--served`, the source is the file `strategies-<corpus>.json` of the branch `site-data`. It names its run, its date and its commit, and it stays after the artifact expires.
+- A strategy file holds counts and no records. Thus it tests only `pack.coverage` over all the inputs, and the command needs `--id`.
+- For the folder of a run, the default of `--id` is the prediction that the run names. A weekly run can also test another prediction of the same corpus. Then give its id.
 - `met` comes from the comparison of the summary (`checkPrediction`).
 - `records` is the count of the pairs that gave the value, and `missed` is the count of the pairs without one. The value does not hold a missed pair.
 - A prediction with no `set` gets a result only from a run that names it.
