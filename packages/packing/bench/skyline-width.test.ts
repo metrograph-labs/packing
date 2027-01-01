@@ -88,7 +88,7 @@ describe("the gate on the slope", () => {
   it("has 12 cells, each with a limit from the same CI runs and under the slope of the cells", () => {
     expect(gate.cells.length).toBe(12);
     expect(gate.runs.length).toBeGreaterThanOrEqual(5);
-    // The arm `skyline-mw` reads each cell. Its lowest slope over the same runs is 0.54
+    // In these runs, the arm `skyline-mw` read each cell. Its lowest slope over them is 0.54
     for (const cell of gate.cells) expect(cell.max, JSON.stringify(cell)).toBeLessThan(0.5);
   });
 

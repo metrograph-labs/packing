@@ -61,8 +61,8 @@ export function coarsePack(input: PackInput, seed: number): PackOutput {
 }
 
 /**
- * The arms of the read. The arm `skyline` is the test. The arm `skyline-mw` keeps a cell for each unit of the width, because its
- * tolerance can pick a window away from a break. The arms `maxrects-bl` and `rows` have no cells.
+ * The arms of the read. The arm `skyline` is the test. The arm `skyline-mw` reads the runs too, with the rule
+ * of the least waste. The arms `maxrects-bl` and `rows` have no cells.
  */
 export const WIDTH_ARMS: readonly WidthArm[] = [
   { name: "skyline", entry: "skyline" },

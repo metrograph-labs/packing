@@ -112,6 +112,43 @@ describe("packFree", () => {
     }
   });
 
+  it("places each box when the widest one needs a cell more than its width", () => {
+    // `skyline` packs in whole cells. Thus the first tried width does not hold the widest box, and that try has the smallest area
+    for (const side of [0.125, 0.6, 50.4]) {
+      const input: PackInput = { container: { fixed: "none" }, items: Array.from({ length: 16 }, (_, i) => ({ id: `i${i}`, w: side, h: side })) };
+      const { placements, overflow } = packWith("skyline", input);
+      expect(placements.length, `side ${side}`).toBe(16);
+      expect(overflow, `side ${side}`).toEqual([]);
+    }
+  });
+
+  it("tries the same widths times the factor for boxes that can turn, with a whole width and another height", () => {
+    const widths = (factor: number): number[] => {
+      const rects = Array.from({ length: 12 }, (_, i) => {
+        const rect = new Rect<number>();
+        rect.size.set((4 + (i % 5)) * factor, (4.5 + (i % 3)) * factor);
+        return rect;
+      });
+      return packFree(rects, new Rect<number>(), { strategy: "maxrects", turnable: new Set(rects) }).tried.map((t) => t.width / factor);
+    };
+    const one = widths(1);
+    const half = widths(0.5);
+    expect(half.length).toBe(one.length);
+    for (const [i, w] of one.entries()) expect(half[i]).toBeCloseTo(w, 9);
+  });
+
+  it("gives the chosen width, and it is the width of one try", () => {
+    const rects = Array.from({ length: 12 }, (_, i) => {
+      const rect = new Rect<number>();
+      rect.size.set(10 + i, 20 - i);
+      return rect;
+    });
+    const { tried, width, objective, outer } = packFree(rects, new Rect<number>(), { strategy: "rows" });
+    const own = tried.filter((t) => t.width === width);
+    expect(own.length).toBe(1);
+    expect(own[0]).toMatchObject({ objective, contentWidth: outer.size.x, contentHeight: outer.size.y, placed: 12 });
+  });
+
   // Each factor is exact in binary, so the sizes have no rounding error. A rounding error can turn a tie of a placement rule.
   it.each([0.125, 0.375, 2.75])("gives the placements times the factor for the input times %s", (factor) => {
     for (const [n, seed] of [[9, 1], [24, 5], [40, 11]] as const) {

@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { circleOverlaps, packFree, Rect, sideAnchorsStrategy, standaloneStrategies, strategy as registryStrategy } from "@mark1russell7/packing";
 import {
-  chosenTry,
   inputOf,
   makeItem,
   makeItems,
@@ -175,8 +174,6 @@ describe("runPacking with a free width", () => {
     expect(free.tried[free.chosen]!.objective).toBe(best);
     expect(free.objective).toBe(best);
     expect(free.tried[free.chosen]!.contentWidth).toBe(run.width);
-    expect(chosenTry([])).toBe(-1);
-    expect(chosenTry([{ width: 1, contentWidth: 1, contentHeight: 1, objective: 5 }, { width: 2, contentWidth: 2, contentHeight: 1, objective: 5 }])).toBe(0);
   });
 
   it("keeps the fixed mode without a mode", () => {

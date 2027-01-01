@@ -116,12 +116,34 @@ describe("SkylineRuns", () => {
   });
 });
 
+describe("the window with the least waste", () => {
+  it("takes the free floor after wide and tall runs, and not the flat top of a run", () => {
+    // The sum of the run areas keeps a rounding error of the tall runs. On the floor, the area of the window is 0.
+    // A draw has 32 bits, so its area is exact. The division by 3 gives each height all its bits
+    const r = mulberry32(608);
+    const wrong: unknown[] = [];
+    for (let c = 0; c < 2000; c++) {
+      const skyline = new SkylineRuns(12_000);
+      let x = 0;
+      for (let i = 0; i < 3; i++) {
+        const w = 2500 + Math.floor(r() * 600);
+        skyline.raise(x, x + w, 2700 + (r() * 400) / 3);
+        x += w;
+      }
+      const found = skyline.wasteWindow(100, 50);
+      if (found.x !== x || found.y !== 0 || found.waste !== 0) wrong.push({ c, x, found });
+    }
+    expect(wrong).toEqual([]);
+  });
+});
+
 describe("packSkyline on the runs", () => {
   it("gives each bl output and move count of the cell path, and the stored mw outputs", () => {
     expect(packs(6000, 170)).toEqual({ bl: CELL_PATH_HASH, mw: MIN_WASTE_HASH });
   });
 
-  it("packs a width that the cell path cannot hold", () => {
+  // A search over the cells throws for this width, so this test holds the gain of the runs for each rule.
+  it.each(["bl", "mw"] as const)("packs a width that the cell path cannot hold, with the rule %s", (rule) => {
     const rects = Array.from({ length: 100 }, (_, i) => {
       const rect = new Rect<number>();
       rect.size.set(1000 + i, 500 + i);
@@ -129,7 +151,7 @@ describe("packSkyline on the runs", () => {
     });
     const outer = new Rect<number>();
     outer.size.set(1e12, 0);
-    packSkyline(rects, outer);
+    packSkyline(rects, outer, { rule });
     expect(rects.every((r) => r.wasPacked)).toBe(true);
     expect(outer.size.y).toBe(599);
   });

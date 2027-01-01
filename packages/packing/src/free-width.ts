@@ -43,12 +43,16 @@ export interface FreeWidthTry {
   contentHeight: number;
   /** The objective of this try. Lower is better. */
   objective: number;
+  /** The count of the rectangles with a place. A try with a higher count is better, for each objective. */
+  placed: number;
 }
 
 /** The result of `packFree` */
 export interface FreeWidthResult<T> {
   /** The outer rectangle, with the size of the content */
   outer: Rect<T>;
+  /** The chosen width: the width of its try in `tried`. It is 0 with no try. */
+  width: number;
   /** The area of the bounding box of the content */
   area: number;
   /** The area of the rectangles divided by the area of the bounding box */
@@ -88,7 +92,7 @@ export function packFreeWith<T>(rects: Rect<T>[], outer: Rect<T>, options: FreeW
   let rowWidth = 0;
   let whole = true;
   for (const r of rects) {
-    whole &&= Number.isInteger(r.size.x) && (!r.locked || Number.isInteger(r.right() - ox));
+    whole &&= Number.isInteger(r.size.x) && (!r.locked || Number.isInteger(r.right() - ox)) && (!options.turnable?.has(r) || Number.isInteger(r.size.y));
     if (r.locked) {
       minWidth = Math.max(minWidth, r.right() - ox);
       continue;
@@ -116,7 +120,7 @@ export function packFreeWith<T>(rects: Rect<T>[], outer: Rect<T>, options: FreeW
     const contentHeight = Math.max(0, Rect.maxBottom(placed) - oy);
     const area = contentWidth * contentHeight;
     const objective = area > 0 ? area * (1 + weight * aspectError(contentWidth, contentHeight, target)) : 0;
-    const t = { width, contentWidth, contentHeight, objective };
+    const t = { width, contentWidth, contentHeight, objective, placed: placed.length };
     tried.push(t);
     return t;
   };
@@ -128,7 +132,7 @@ export function packFreeWith<T>(rects: Rect<T>[], outer: Rect<T>, options: FreeW
   const attempt = (width: number, index: number): void => {
     const w = whole ? Math.floor(width + EPS) : width;
     const t = tried.find((known) => known.width === w) ?? run(w);
-    if (best === undefined || t.objective < best.objective * (1 - SAME_OBJECTIVE)) {
+    if (best === undefined || t.placed > best.placed || (t.placed === best.placed && t.objective < best.objective * (1 - SAME_OBJECTIVE))) {
       best = t;
       bestIndex = index;
     }
@@ -159,6 +163,7 @@ export function packFreeWith<T>(rects: Rect<T>[], outer: Rect<T>, options: FreeW
   const area = w * h;
   return {
     outer,
+    width: best?.width ?? 0,
     area,
     fill: area > 0 ? itemArea / area : 0,
     aspect: h > 0 ? w / h : 0,

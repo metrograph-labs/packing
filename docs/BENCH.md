@@ -603,7 +603,7 @@ No output moves on `pack-change-v1`, `pack-strip-v1`, `pack-known-v1`, `pack-cla
 - The medians hold the prediction. The count of moved outputs does not: approximately 1 of 4 outputs moves on `pack-free-v1`.
 - The cause is not the near tie. The old search took each waste from a sum over the cells of the width, and the rounding of that sum was above the tolerance. So a flat window had a waste, and the boxes made towers.
 - The highest gain shows it: 100 equal boxes in a width of 1306 go from a fill of 0.278 to 0.962. A test pins that input.
-- The new search measures each area from the lowest height. A waste under the rounding error of its area is 0.
+- The new search measures each area from the lowest height. A waste under the rounding error of its largest sum is 0.
 
 A space that is not plain keeps its cells, because a curve can have a break at each cell. Its search uses the same rule for the rounding error.
 
@@ -643,7 +643,7 @@ The sweep of `packFreeWith` (`src/free-width.ts`) has its own read: the column o
 - The limit of a cell is the worst slope of its runs plus their spread, plus 0.01 for the two decimals of the values. A flat time has the slope 0, so a worst slope below 0 counts as 0. The limits go from 0.05 to 0.43.
 - A test computes each limit again from its values, so a limit cannot rise by hand. A new limit needs new runs in the record.
 - In these runs, the arm `skyline-mw` read each cell of the width. Its lowest slope is 0.54, so each limit is below the slope of a search over the cells.
-- The arm `skyline-mw` uses the runs too. It has no limit until 5 CI runs of its new search give the values.
+- The arm `skyline-mw` uses the runs too. It has no limit until 5 CI runs of its new search give the values. Until then, a test packs 100 items in a width of `1e12` with the rule `mw`. A search over the cells throws for that width.
 - The flip test `gate-flip.ts width` restores the search over each cell of the width, with the same outputs. At 100 items, the 4 cells must go over their limits. The read with no fault must pass.
 - With other values in the input `counts`, the gate reads only its own counts. A read with none of them fails.
 

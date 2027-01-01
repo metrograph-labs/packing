@@ -1530,7 +1530,9 @@ The code of 0.1.3 builds these adapters. This document gives the contract, and t
 
 The option `samples` of the size search `log-sweep` is the count of the widths of the first pass. It is a whole number from 2 to 512, and the default is 48. Each strategy with this search throws a `RangeError` for another value. The second pass adds up to half of that count.
 
-The search does not round a width of an input with sizes that are not whole. Thus the input times a factor gives the same widths times that factor. When each size is a whole number, a pack uses the floor of the width, so the positions stay whole. `skyline` packs in cells of one unit, so its result still depends on the unit.
+The search does not round a width of an input with sizes that are not whole. Thus the input times a factor gives the same widths times that factor. When each size is a whole number, a pack uses the floor of the width, so the positions stay whole. A box that can turn counts as whole only when its two sides are whole.
+
+A width that places more boxes is better than each width that places fewer. Then the objective decides. `skyline` packs in cells of one unit, so its result still depends on the unit. When one row of all boxes is narrower than one unit, `skyline` places no box.
 
 `fromRects(rects, outer)` makes a `PackInput` from the `Rect` objects of 0.1, and `toRects(output, rects, outer)` writes the output back.
 
@@ -1622,12 +1624,12 @@ The option `rule` chooses the window. The default is `bl`, the rule of `skyline`
 | `bl` | The top edge of the box, then its left edge | `move.lowerWindow` | `skyline-bl` |
 | `mw` | The area below the box and above the skyline, then the top edge, then the left edge | `move.minWaste` | `skyline-min-waste` |
 
-The rule `mw` builds towers, and thus it gives a lower `pack.fill` than `bl` on the made-up inputs.
+The rule `mw` can build towers, and thus it gives a lower `pack.fill` than `bl` on the made-up inputs.
 
 - A box takes a window with no waste over a lower window with waste. Thus a box goes on the top of a high stack when the stack is as wide as the box.
 - The test "least waste" of `src/skyline-variants.test.ts` shows it. Box `d` goes on the top 5 with the waste 0, not on the top 3 with the waste 3. The height becomes 9, not 7.
 - The score counts only the area below the box. It does not count the height that the box adds to the layout. Jylänki 2010 counts bins of a fixed size, so this height has less effect there.
-- On 30 made-up inputs, the median `pack.fill` of `mw` is 0.55. The median of `bl` is 0.78.
+- On the 720 inputs of `pack-free-v1`, the median `pack.fill` of `mw` is 0.861. The median of `bl` is 0.901. The read is from 2027-01-01.
 
 The option `wasteMap` keeps the free areas below the skyline. The default is `false`.
 

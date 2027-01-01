@@ -100,6 +100,7 @@ export class SkylineRuns {
    *
    * Between two breaks, the height of a moved window stays, and its waste changes by the same amount for each cell. So the least waste
    * is at a window that starts or ends at a break. Two wastes nearer than `1e-9` of their size are equal, because each one is a sum.
+   * Two wastes nearer than the rounding error of the largest sum are equal too.
    * The search moves over the runs one time, so it costs O(runs) for one box.
    */
   wasteWindow(rw: number, rh: number = 0, cap: number = Infinity): WasteWindow {
@@ -116,6 +117,8 @@ export class SkylineRuns {
     // The run at the left edge of the window, the run after its right edge, and the area of the runs that the window touches
     let first = 0;
     let area = 0;
+    // The largest sum in `area`. Its rounding error stays in the sum when the window leaves a tall run
+    let peak = 0;
     let start = 0;
     let end = 0;
     for (let x = 0; x + rw <= width; ) {
@@ -125,6 +128,7 @@ export class SkylineRuns {
         area += (ys[next]! - floor) * (this.endOf(next) - xs[next]!);
         deque[tail++] = next++;
       }
+      peak = Math.max(peak, area);
       while (this.endOf(first) <= x) {
         area -= (ys[first]! - floor) * (this.endOf(first) - xs[first]!);
         first++;
@@ -134,8 +138,9 @@ export class SkylineRuns {
       if (max + rh <= cap) {
         const under = area - (ys[first]! - floor) * (x - xs[first]!) - (ys[next - 1]! - floor) * (this.endOf(next - 1) - right);
         const box = rw * (max - floor);
-        const waste = wasteOf(box, under, box);
-        const tol = 1e-9 * Math.max(1, Math.abs(waste));
+        const total = Math.max(peak, box);
+        const waste = wasteOf(box, under, total);
+        const tol = Math.max(1e-9, 1e-9 * waste, 1e-12 * total);
         if (waste < out.waste - tol || (Math.abs(waste - out.waste) <= tol && max < out.y)) {
           out.waste = Math.min(waste, out.waste);
           out.y = max;
