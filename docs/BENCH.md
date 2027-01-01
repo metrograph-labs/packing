@@ -3171,6 +3171,7 @@ The headline of `coverage.json` is the corpus `pack-classes-v1`. The command `sn
 - A step in `site-data.yml` starts the command.
 - One run gives a dot, and the second run with the same corpus, method and family set draws the line. `measured-rows.test.ts` of the site shows both on 20 inputs.
 - The weekly runs 51309773060 (2026-12-23) and 52735513109 (2026-12-30) gave the first two points, so the page has the line. Each point has 4200 measured records.
+- The file `coverage.json` of `main` has these two points too. Thus the overlay gives them back to a branch that loses them. The gate of the served data goes red when the line is not there.
 
 #### The first CI run
 

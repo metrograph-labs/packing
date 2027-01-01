@@ -11,7 +11,7 @@ import { parseCorpusCover } from "./corpus-cover-model.ts";
 import { gapCorpusOf, parseLawCover, parseParamResponse, parseSnapshot, parseSolvedRule, parseVariants, type CoverageSnapshot, type GapSnapshot, type StrategySnapshot } from "./data.ts";
 import { DataFileError } from "./data-shape.ts";
 import { onOldMeasure } from "./gap-definition.ts";
-import { isBudgetReason, skipCounts } from "./kpi.ts";
+import { isBudgetReason, skipCounts, trendSegments } from "./kpi.ts";
 
 /** The reader of a gap snapshot */
 const readGaps = (t: string): GapSnapshot => parseSnapshot(t, "gaps");
@@ -139,6 +139,18 @@ function rowFaults(file: string, snap: StrategySnapshot): FileFault[] {
   });
 }
 
+/** The corpora that have a line of their own on the trend, by the file of the trend. */
+export const REQUIRED_LINES: Readonly<Record<string, readonly string[]>> = { "coverage.json": ["pack-classes-free-v1"] };
+
+/**
+ * This function gives a fault for each corpus of `REQUIRED_LINES` with no line on the trend. A line has two points or more of one segment.
+ * An old line stays on the chart when a new family set or a new list starts the next one. Thus such a change is not a fault.
+ */
+function lineFaults(file: string, snap: CoverageSnapshot): FileFault[] {
+  const drawn = new Set(trendSegments(snap.trend).filter((s) => s.length > 1).map((s) => s[0]!.corpus));
+  return (REQUIRED_LINES[file] ?? []).filter((corpus) => !drawn.has(corpus)).map((corpus) => ({ file, field: "trend", reason: `has no line of the corpus ${corpus}, which needs two points of one method, family set and list` }));
+}
+
 /** The corpora of each file that a run of `Site data` writes. The table of the selector needs four runs. A new gap snapshot has its corpus in its name. */
 export const CORPORA_OF_FILE: Readonly<Record<string, readonly string[]>> = {
   "coverage.json": ["pack-classes-v1"],
@@ -188,7 +200,10 @@ export function readDataFiles(files: ReadonlyMap<string, string>): DataRead {
       faults.push(...rowFaults(name, snap));
       notRead.push(...notReadSkips(name, snap));
     }
-    if (value.kind === "coverage") notRead.push(...notReadOthers(name, value as CoverageSnapshot));
+    if (value.kind === "coverage") {
+      faults.push(...lineFaults(name, value as CoverageSnapshot));
+      notRead.push(...notReadOthers(name, value as CoverageSnapshot));
+    }
   }
   return { files: set.files, faults, notRead };
 }

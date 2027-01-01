@@ -17,7 +17,7 @@ interface Dispatch {
   readonly inputs: ReadonlyMap<string, string>;
 }
 
-/** An input of a workflow: a required input with no default needs a value, and a choice has its options. */
+/** An input of a workflow: a required input with no default needs a value, and a choice has its options. A boolean has the options true and false. */
 interface Input {
   readonly needed: boolean;
   readonly options: readonly string[] | undefined;
@@ -41,7 +41,7 @@ function inputsOf(workflow: string): Map<string, Input> {
         m[1]!,
         {
           needed: /^ {8}required: true$/m.test(m[2]!) && !/^ {8}default:/m.test(m[2]!),
-          options: options?.split(",").map((o) => o.trim().replaceAll('"', "")),
+          options: /^ {8}type: boolean$/m.test(m[2]!) ? ["true", "false"] : options?.split(",").map((o) => o.trim().replaceAll('"', "")),
         },
       ];
     }),
@@ -99,6 +99,7 @@ describe("the check of a dispatch command", () => {
     expect(faults("gh workflow run none.yml -f a=b")).toEqual(["none.yml does not exist"]);
     expect(faults("gh workflow run bench.yml -f corpus=smoke-v1")).toEqual(["bench.yml needs the input prediction"]);
     expect(faults("gh workflow run bench.yml -f prediction=<id> -f heaps=true")).toEqual(["bench.yml has no input heaps"]);
+    expect(faults("gh workflow run bench.yml -f prediction=<id> -f heap=yes")).toEqual(["heap of bench.yml does not take yes"]);
     expect(faults("gh workflow run bench.yml -f prediction=<id> -f corpus=pack-none-v1")).toEqual(["the corpus pack-none-v1 does not exist"]);
     expect(faults("gh workflow run bench.yml -f prediction=p-2026-12-24-ladder-heap -f corpus=smoke-v1")).toEqual(["no prediction p-2026-12-24-ladder-heap has the corpus smoke-v1"]);
     expect(faults("gh workflow run paired-time.yml -f arms=rows -f prediction=<id> -f mode=slow -f gate=none")).toEqual(["mode of paired-time.yml does not take slow", "the gate none does not exist"]);
