@@ -798,16 +798,67 @@ A small screen of 240 configs has two reads, one for each corpus of the 24 class
 `bench/finalists.ts` measures each finalist of a screen on inputs that did not select it, and ranks the finalists by that loss.
 
 ```
-node bench/finalists.ts --screen <screen.json> --out <dir> [--corpus pack-known-v1] [--inputs 288] [--run <id>]
+node bench/finalists.ts --screen <screen.json> --out <dir> [--corpus pack-known-v1] [--inputs 288] [--run <id>] [--cells <dir>]
+node bench/finalists.ts --screen <screen.json> --out <dir> --shard 0/4
 ```
 
-- The loss, the limit of 5 seconds and the rule of the rank are those of the screen.
+- The loss and the rule of the rank are those of the screen. The limit of one pack is 60 seconds and not 5, because a pack of `beam` takes 4.3 seconds. Thus the speed of the computer does not change a loss.
+- With `--shard`, the script measures its part of the inputs. With `--cells`, it ranks the cells of the shards.
 - The script refuses an input with the items of an input of the screen, also in another container. Of 100 inputs of `pack-classes-v1`, 92 have such items.
 - The default is `pack-known-v1`. It has the rectangle containers of the screen, its items come from other generators, and each input has a known bound.
-- A count of the refusals chose this corpus, before a look at a rank. On a part of `pack-known-v1`, 48 % of the pairs are refusals. On `pack-free-v1`, 85 % are refusals, because most of its containers are not rectangles.
+- A count of the refusals chose this corpus, before a look at a rank. On one input of each spec of `pack-known-v1`, 41 % of the pairs are refusals. On a part of `pack-free-v1`, 85 % are refusals, because most of its containers are not rectangles.
 - The column "Behind the first place" has the mean difference of the losses on the same inputs, with a bootstrap interval. An interval that holds 0 does not separate the two configs.
 
 This is the prediction from before the measurement. The rank correlation of the two losses is 0.5 or more. At least 5 of the first 10 places stay in the first 10.
+
+The result of 2027-01-01 is from a local run. The losses read no time, so the kind of computer does not change them.
+
+- The prediction of the correlation is not met: it is 0.48. The prediction of the first 10 places is met: 8 of them stay.
+- The loss of the first place is 0.155 here. The best loss in the screen was 0.094, on other inputs.
+- The first two places change their order, and their interval holds 0. Thus this corpus does not separate `maxrects` and `best-fit`.
+- Each other finalist is behind the first place, and its interval does not hold 0. An interval is for one pair, with no correction for the 71 pairs.
+- `rows` loses the most of the first 10: a config goes from place 9 to place 14.
+
+The file `bench/fixtures/screen-finalists.json` keeps the 72 places. A test packs 16 small inputs again with each finalist, and compares the outputs. This command writes the table from the file:
+
+```
+node bench/finalists.ts --kept bench/fixtures/screen-finalists.json --write ../../docs/BENCH.md
+```
+
+<!-- finalists: start -->
+
+The 72 finalists of the screen of `pack-classes-free-v1` on 288 inputs of `pack-known-v1`, from a local run.
+
+- The ends of the pairs: 12204 measured, 8532 refused, 0 slow, 0 with a broken rule and 0 errors.
+- The rank correlation of the two losses is 0.48.
+- Of the first 10 places of the screen, 8 stay in the first 10 places.
+
+| Rank | Config | Placement | Loss | Behind the first place (95 %) | Rank in the screen | Loss in the screen |
+|---:|---|---|---:|---:|---:|---:|
+| 1 | `80fbff3f87a3332f` | maxrects | 0.1552 |  | 2 | 0.0978 |
+| 2 | `ce43090e1989692e` | best-fit | 0.1603 | 0.0051 (-0.0025 to 0.0128) | 1 | 0.0936 |
+| 3 | `984aaebe2b65d0fa` | best-fit | 0.1726 | 0.0175 (0.0095 to 0.0255) | 5 | 0.1220 |
+| 4 | `2bd1921466a5fe91` | skyline | 0.1746 | 0.0194 (0.0146 to 0.0245) | 8 | 0.1377 |
+| 5 | `a41b81ceda0159b7` | shelf | 0.1782 | 0.0230 (0.0144 to 0.0313) | 7 | 0.1318 |
+| 6 | `1d1f404324cadad4` | best-fit | 0.1813 | 0.0261 (0.0189 to 0.0341) | 3 | 0.1113 |
+| 7 | `59e7df303d5195af` | shelf | 0.2048 | 0.0497 (0.0379 to 0.0615) | 4 | 0.1214 |
+| 8 | `a0fc913a3ce107e7` | bottom-left | 0.2067 | 0.0515 (0.0410 to 0.0616) | 12 | 0.1771 |
+| 9 | `195288b397831360` | rows | 0.2250 | 0.0698 (0.0544 to 0.0864) | 6 | 0.1266 |
+| 10 | `883d109aef894d97` | rows | 0.2289 | 0.0737 (0.0612 to 0.0863) | 11 | 0.1572 |
+| 11 | `6b9b6e221ad830be` | guillotine | 0.2310 | 0.0759 (0.0645 to 0.0875) | 10 | 0.1548 |
+| 12 | `4f35e854ab56c949` | maxrects | 0.2640 | 0.1088 (0.0892 to 0.1278) | 17 | 0.2141 |
+| 13 | `0c590042dd071682` | bottom-left | 0.2644 | 0.1093 (0.0961 to 0.1231) | 19 | 0.2306 |
+| 14 | `5f3a99909d7777a2` | rows | 0.2795 | 0.1244 (0.1094 to 0.1400) | 9 | 0.1544 |
+| 15 | `6e4f511f6d9dee68` | skyline | 0.2846 | 0.1295 (0.1132 to 0.1472) | 20 | 0.2389 |
+| 16 | `f60a71830970ba12` | bottom-left | 0.2921 | 0.1369 (0.1247 to 0.1506) | 14 | 0.1991 |
+| 17 | `d40415b8d377f7d9` | rows | 0.2959 | 0.1407 (0.1297 to 0.1520) | 13 | 0.1812 |
+| 18 | `7b7e960b48aa2c6e` | maxrects | 0.3007 | 0.1455 (0.1262 to 0.1645) | 18 | 0.2278 |
+| 19 | `d18f9e514fa04a38` | guillotine | 0.4615 | 0.3063 (0.2745 to 0.3382) | 23 | 0.4696 |
+| 20 | `738484aba79f83a6` | learned-order | 0.4615 | 0.3063 (0.2517 to 0.3611) | 42 | 0.8813 |
+
+<!-- finalists: end -->
+
+The patch `notes/halving-finalists-job.patch` adds the job `finalists` to `halving.yml`. After it, each screen in CI also measures its finalists. Then replace the kept file by the `finalists.json` of that run.
 
 ## The baseline arm
 

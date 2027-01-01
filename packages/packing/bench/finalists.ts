@@ -1,22 +1,23 @@
 // The finalists of a screen on a second corpus (docs/BENCH.md, "The finalists on a second corpus").
 //
-//   node bench/finalists.ts --screen <screen.json> --out <dir> [--corpus pack-known-v1] [--inputs 288] [--run <id>]
+//   node bench/finalists.ts --screen <screen.json> --out <dir> [--corpus pack-known-v1] [--inputs 288] [--run <id>] [--cells <dir>]
+//   node bench/finalists.ts --screen <screen.json> --out <dir> --shard 0/4 [--corpus pack-known-v1] [--inputs 288]
 //   node bench/finalists.ts --kept bench/fixtures/screen-finalists.json --write ../../docs/BENCH.md
 //
 // The inputs of a screen select its finalists, so the loss of a finalist on those inputs is too low.
 // This script measures each finalist on inputs that did not select it, and ranks the finalists by that loss.
+// With `--shard`, it only measures its part of the inputs. With `--cells`, it ranks the cells of the shards and packs nothing.
 
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
 import type { StrategyConfig } from "@mark1russell7/layout-contract";
 import { canonicalHash } from "@mark1russell7/rigor-generators";
 import { bootstrap, mean, spearman } from "@mark1russell7/rigor-statistics";
 import { rankCells } from "@mark1russell7/strategy-search";
 import { HALVING_SCHEMA, packCell, screenInputs, type Cell, type CellEnd, type Finalist, type Screen, type ScreenInput } from "./halving.ts";
-import { PackGuard } from "./pack-guard.ts";
 import { commitOf, optionOf, wholeOf } from "./sample-space.ts";
 import { withTables } from "./scaling.ts";
+import { parseShard, shardInputs } from "./shard.ts";
 
 /** The schema of the record of the finalists. */
 export const FINALISTS_SCHEMA = "packing-finalists/1";
@@ -27,8 +28,14 @@ export const SECOND_CORPUS = "pack-known-v1";
 /** The default count of the inputs: each input of `SECOND_CORPUS`. */
 export const SECOND_INPUTS = 288;
 
-/** The inputs of one hash of `outputs`: one input of each spec of `SECOND_CORPUS`, because the specs take turns. */
-export const BLOCK = 24;
+/**
+ * The largest time of one pack, in seconds. It is much more than the limit of the screen.
+ * A pack of `beam` takes 4.3 seconds on a fast computer, so the limit of 5 seconds gives another loss on a slow one.
+ */
+export const FINALIST_SECONDS = 60;
+
+/** This function gives the inputs that a test packs again. The first 24 inputs are one of each spec of `SECOND_CORPUS`, and the test takes those with at most 30 items. */
+export const replayInputs = (inputs: readonly ScreenInput[]): readonly ScreenInput[] => inputs.slice(0, 24).filter((i) => i.nodes <= 30);
 
 /** The first places that the record compares between the two rankings. */
 export const TOP = 10;
@@ -58,8 +65,8 @@ export interface RankedFinalist {
   /** The place and the mean loss on the inputs that selected the config. */
   readonly screen: { readonly rank: number; readonly loss: number };
   readonly ends: Readonly<Partial<Record<CellEnd, number>>>;
-  /** One hash for the outputs of each `BLOCK` inputs, in the order of the inputs. A test packs the first block again and compares its hash. */
-  readonly outputs: readonly string[];
+  /** The hash of the outputs on the inputs of `replayInputs`. A test packs them again and compares it. */
+  readonly outputs: string;
   readonly config: StrategyConfig;
 }
 
@@ -125,6 +132,7 @@ export function rankFinalists({ plan, finalists }: Pick<Screen, "plan" | "finali
   const byId = new Map(finalists.map((f) => [f.id, f]));
   const ranked = rankCells([...cells].map(([id, row]) => ({ id, cells: row })));
   const best = cells.get(ranked[0]!.id)!;
+  const replay = replayInputs(inputs);
   const rows = ranked.map(({ id, mean: loss, sameAs }, i): RankedFinalist => {
     const f = byId.get(id)!;
     const row = cells.get(id)!;
@@ -143,7 +151,7 @@ export function rankFinalists({ plan, finalists }: Pick<Screen, "plan" | "finali
       ...(sameAs === undefined ? {} : { sameAs }),
       screen: { rank: f.rank, loss: f.mean },
       ends: own,
-      outputs: Array.from({ length: Math.ceil(row.length / BLOCK) }, (_, b) => canonicalHash(row.slice(b * BLOCK, (b + 1) * BLOCK).map((c) => c.hash))),
+      outputs: canonicalHash(replay.map((input) => row[inputs.indexOf(input)]!.hash)),
       config: f.config,
     };
   });
@@ -180,7 +188,26 @@ export function finalistsText(record: FinalistsRecord, top = 20): string {
   ].join("\n");
 }
 
+/** One line of a shard: the cell of a finalist on an input of the second corpus. */
+export interface FinalistCell extends Cell {
+  readonly id: string;
+  readonly input: string;
+}
+
+/** This function gives the cells of the shards to `rankFinalists`. A pair that no shard measured gives an `Error`. */
+export function cellsOf(lines: readonly FinalistCell[]): FinalistsOptions["cell"] {
+  const byPair = new Map(lines.map((line) => [`${line.id}|${line.input}`, line]));
+  return (config, input) => {
+    const line = byPair.get(`${config.id}|${input.id}`);
+    if (line === undefined) throw new Error(`No shard has the config ${config.id} on the input ${input.id}.`);
+    return line;
+  };
+}
+
 // ---- The command line ----
+
+/** This function packs one pair with the limit of `FINALIST_SECONDS`. Each finalist finished its packs in the screen, so the pack needs no guard. */
+const packFinalist = (config: Finalist, input: ScreenInput): Cell => packCell(config, input, undefined, undefined, FINALIST_SECONDS);
 
 /** This function measures the finalists of a screen, or writes the table of a kept record. It gives the exit code. */
 export function finalistsMain(argv: readonly string[]): number {
@@ -200,17 +227,29 @@ export function finalistsMain(argv: readonly string[]): number {
   const corpus = optionOf(argv, "--corpus");
   const run = optionOf(argv, "--run");
   const commit = commitOf(argv);
-  const guard = new PackGuard();
+  const inputs = wholeOf(argv, "--inputs", SECOND_INPUTS);
+  mkdirSync(resolve(out), { recursive: true });
+  const part = optionOf(argv, "--shard");
+  if (part !== undefined) {
+    const shard = parseShard(part);
+    const cells = join(out, `cells-${shard.index}.jsonl`);
+    writeFileSync(cells, "");
+    // A block of 72 inputs has 3 inputs of each spec, so the shards have about the same work
+    for (const input of shardInputs(screenInputs(corpus ?? SECOND_CORPUS, inputs, screen.plan.seed), shard)) {
+      for (const f of screen.finalists) appendFileSync(cells, `${JSON.stringify({ id: f.id, input: input.id, ...packFinalist(f, input) } satisfies FinalistCell)}\n`);
+    }
+    return 0;
+  }
+  const from = optionOf(argv, "--cells");
+  const lines = from === undefined ? undefined : readdirSync(from).filter((name) => /^cells-\d+\.jsonl$/.test(name)).flatMap((name) => readFileSync(join(from, name), "utf8").split("\n").filter((l) => l !== "").map((l) => JSON.parse(l) as FinalistCell));
   const record = rankFinalists(screen, {
     ...(corpus === undefined ? {} : { corpus }),
     ...(run === undefined ? {} : { run }),
     ...(commit === undefined ? {} : { commit }),
-    inputs: wholeOf(argv, "--inputs", SECOND_INPUTS),
-    cell: (config, input) => packCell(config, input, guard),
+    inputs,
+    cell: lines === undefined ? packFinalist : cellsOf(lines),
   });
-  guard.close();
   const text = finalistsText(record);
-  mkdirSync(resolve(out), { recursive: true });
   writeFileSync(join(out, "finalists.json"), `${JSON.stringify(record, null, 1)}\n`);
   writeFileSync(join(out, "finalists.md"), text);
   process.stdout.write(text);
@@ -218,7 +257,7 @@ export function finalistsMain(argv: readonly string[]): number {
   return record.ends.error + record.ends.broken > 0 ? 1 : 0;
 }
 
-if (process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (import.meta.main) {
   try {
     process.exitCode = finalistsMain(process.argv.slice(2));
   } catch (error) {
