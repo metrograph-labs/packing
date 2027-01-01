@@ -5,9 +5,9 @@ import { describe, expect, it } from "vitest";
 import { skipReason } from "@mark1russell7/packing/bench/run";
 import { NEW_FIELD_ORDER } from "@mark1russell7/site-pages/served-data";
 import { regionsOf } from "./atlas-model.ts";
-import { CORPORA_OF_FILE, DATA_READERS, gateLines, readDataFiles, replaceLine, REQUIRED_ROWS } from "./data-gate.ts";
+import { CORPORA_OF_FILE, DATA_READERS, gateLines, readDataFiles, replaceLine, REQUIRED_LINES, REQUIRED_ROWS } from "./data-gate.ts";
 import { SNAPSHOT_SHAPES, VERDICT_COLUMNS } from "./data-shapes.ts";
-import { parseLawCover, parseSnapshot, parseSolvedRule, STRATEGY_CORPORA, type GapSnapshot, type StrategyFile } from "./data.ts";
+import { parseLawCover, parseSnapshot, parseSolvedRule, STRATEGY_CORPORA, type CoverageSnapshot, type GapSnapshot, type StrategyFile } from "./data.ts";
 import { DataFileError, faultsOf, fields, either, list, nullable, num, oneOf, optional, recordOf, text, type Shape } from "./data-shape.ts";
 
 const DATA = new URL("../data/", import.meta.url);
@@ -162,6 +162,29 @@ describe("the rows of the entries that take only a free size", () => {
 
   it("have the refusal of the bench", () => {
     expect(refusal).toBe(skipReason("containerSize", "freeHeight"));
+  });
+});
+
+describe("the line of a second corpus on the trend", () => {
+  const COVERAGE = "coverage.json";
+  const [corpus] = REQUIRED_LINES[COVERAGE]!;
+  const faultsAfter = (change: (trend: CoverageSnapshot["trend"][number][]) => CoverageSnapshot["trend"][number][]): readonly unknown[] => {
+    const file = JSON.parse(main().get(COVERAGE)!) as CoverageSnapshot;
+    return readDataFiles(new Map([...main(), [COVERAGE, JSON.stringify({ ...file, trend: change([...file.trend]) })]])).faults;
+  };
+  const fault = { file: COVERAGE, field: "trend", reason: `has no line of the corpus ${corpus}, which needs two points of one method, family set and list` };
+
+  it("is in the file of main, so a branch that loses its points gets them back", () => {
+    expect(faultsAfter((trend) => trend)).toEqual([]);
+  });
+
+  it("makes the gate red when one of its two points goes, or each one", () => {
+    for (const run of [51309773060, 52735513109]) expect(faultsAfter((trend) => trend.filter((p) => p.run !== run)), String(run)).toEqual([fault]);
+    expect(faultsAfter((trend) => trend.filter((p) => p.corpus !== corpus))).toEqual([fault]);
+  });
+
+  it("stays when a new family set starts the next line", () => {
+    expect(faultsAfter((trend) => [...trend, { ...trend.findLast((p) => p.corpus === corpus)!, run: 1, date: "2027-01-06", families: "other" }])).toEqual([]);
   });
 });
 

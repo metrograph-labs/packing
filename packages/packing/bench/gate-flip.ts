@@ -474,6 +474,10 @@ function flipData(argv: readonly string[]): FlipRow[] {
   const free = join(lost, "strategies-pack-classes-free-v1.json");
   const rows = JSON.parse(readFileSync(free, "utf8")) as { strategies: { strategy: string }[] };
   writeFileSync(free, JSON.stringify({ ...rows, strategies: rows.strategies.filter((s) => s.strategy !== "treemap-strip") }));
+  const dot = copy("a-lost-line");
+  const coverage = join(dot, "coverage.json");
+  const points = JSON.parse(readFileSync(coverage, "utf8")) as { trend: { run: number | null }[] };
+  writeFileSync(coverage, JSON.stringify({ ...points, trend: points.trend.filter((p) => p.run !== 52735513109) }));
   return [
     runCase("clean", 0, gate(clean), out, " 0 faults"),
     runCase("the old file of the data branch", 1, gate(old), out, "gaps-pack-known-v1.json: strategies[0].cells[0].atMargin is missing"),
@@ -481,6 +485,7 @@ function flipData(argv: readonly string[]): FlipRow[] {
     runCase("the command that replaces the file", 1, gate(old), out, "gh workflow run site-data.yml -R metrograph-labs/packing --ref main -f runs=\"pack-known-v1="),
     runCase("a file with no reader", 1, gate(extra), out, "new.json: the file has no reader"),
     runCase("a lost row of an entry with a free size only", 1, gate(lost), out, "strategies has no row for the entry treemap-strip"),
+    runCase("a lost line of the trend", 1, gate(dot), out, "trend has no line of the corpus pack-classes-free-v1"),
   ];
 }
 

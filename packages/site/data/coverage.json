@@ -3071,6 +3071,95 @@
     "pack.overflow.excessArea": 0.8742,
     "ms": 0.5808
    }
+  },
+  {
+   "date": "2026-12-23",
+   "run": 51309773060,
+   "corpus": "pack-classes-free-v1",
+   "commit": "749d2c1",
+   "strategies": [
+    "columns-linear-partition",
+    "exact-strip",
+    "masonry-lpt",
+    "masonry-shortest",
+    "rows",
+    "treemap-pivot-split",
+    "treemap-slice-dice",
+    "treemap-squarified",
+    "treemap-strip"
+   ],
+   "method": "repeats 5, warmup 2, budget",
+   "families": "0306741e606f",
+   "trigger": "schedule",
+   "records": 4200,
+   "shares": {
+    "pack.gapToBound": 0.2312,
+    "pack.fill": 0.2317,
+    "pack.gap": 0.228,
+    "pack.overflow.excessArea": 0.4444,
+    "ms": 0.3619
+   },
+   "sharesByInput": {
+    "pack.gapToBound": 0.2148,
+    "pack.fill": 0.2148,
+    "pack.gap": 0.2164,
+    "pack.overflow.excessArea": 0.4444,
+    "ms": 0.3873
+   }
+  },
+  {
+   "date": "2026-12-30",
+   "run": 52735513109,
+   "corpus": "pack-classes-free-v1",
+   "commit": "19c2c71",
+   "strategies": [
+    "columns-linear-partition",
+    "exact-strip",
+    "masonry-lpt",
+    "masonry-shortest",
+    "rows",
+    "treemap-pivot-split",
+    "treemap-slice-dice",
+    "treemap-squarified",
+    "treemap-strip"
+   ],
+   "method": "repeats 5, warmup 2, budget",
+   "families": "0306741e606f",
+   "trigger": "schedule",
+   "records": 4200,
+   "step": {
+    "from": 51309773060,
+    "common": 4200,
+    "of": 4200,
+    "earlier": {
+     "pack.gapToBound": 0.2312,
+     "pack.fill": 0.2317,
+     "pack.gap": 0.228,
+     "pack.overflow.excessArea": 0.4444,
+     "ms": 0.3619
+    },
+    "later": {
+     "pack.gapToBound": 0.2312,
+     "pack.fill": 0.2317,
+     "pack.gap": 0.228,
+     "pack.overflow.excessArea": 0.4444,
+     "ms": 0.3439
+    }
+   },
+   "shares": {
+    "pack.gapToBound": 0.2312,
+    "pack.fill": 0.2317,
+    "pack.gap": 0.228,
+    "pack.overflow.excessArea": 0.4444,
+    "ms": 0.3439
+   },
+   "sharesByInput": {
+    "pack.gapToBound": 0.2148,
+    "pack.fill": 0.2148,
+    "pack.gap": 0.2164,
+    "pack.overflow.excessArea": 0.4444,
+    "ms": 0.4005
+   }
   }
  ]
 }
