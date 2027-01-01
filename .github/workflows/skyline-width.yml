@@ -43,7 +43,7 @@ jobs:
       match: ${{ steps.changes.outputs.match }}
     steps:
       - id: changes
-        uses: mark1russell7/template/.github/actions/changes@638388e7584fef9d643a876bc618c4c6cea918f3 # main
+        uses: mark1russell7/template/.github/actions/changes@ca945514a1cbabebc74d5382ae0dcc376ce54aee # main
         with:
           paths: |
             packages/packing/src/skyline.ts
@@ -72,19 +72,19 @@ jobs:
           persist-credentials: false
           ref: ${{ github.event.pull_request.base.sha }}
           path: .base
-      - uses: mark1russell7/template/.github/actions/setup-pnpm@638388e7584fef9d643a876bc618c4c6cea918f3 # main
+      - uses: mark1russell7/template/.github/actions/setup-pnpm@ca945514a1cbabebc74d5382ae0dcc376ce54aee # main
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26
           cache: pnpm
-      - uses: mark1russell7/template/.github/actions/pnpm-install@638388e7584fef9d643a876bc618c4c6cea918f3 # main
+      - uses: mark1russell7/template/.github/actions/pnpm-install@ca945514a1cbabebc74d5382ae0dcc376ce54aee # main
       - name: Install the base commit
         if: github.event_name == 'pull_request'
-        uses: mark1russell7/template/.github/actions/pnpm-install@638388e7584fef9d643a876bc618c4c6cea918f3 # main
+        uses: mark1russell7/template/.github/actions/pnpm-install@ca945514a1cbabebc74d5382ae0dcc376ce54aee # main
         with:
           args: --frozen-lockfile --dir .base
       # The record gate-run/1 of the gate is an artifact of the job. A flip test writes no record (docs/BENCH.md "The record of a gate run").
-      - uses: mark1russell7/template/.github/actions/gate-record@638388e7584fef9d643a876bc618c4c6cea918f3 # main
+      - uses: mark1russell7/template/.github/actions/gate-record@ca945514a1cbabebc74d5382ae0dcc376ce54aee # main
         with:
           mode: start
       - name: Read the time against the width
@@ -94,7 +94,7 @@ jobs:
           COUNTS: ${{ inputs.counts || '10,100,1000' }}
         # BASE_ARGS has no space in its folder on a runner, so the shell splits it into 2 words.
         run: node --no-warnings packages/packing/bench/skyline-width.ts --out "$RUNNER_TEMP/width/skyline-width.json" --summary "$GITHUB_STEP_SUMMARY" --deadline-minutes 45 --gate packages/packing/bench/gates/skyline-width.json --entries "$ENTRIES" --counts "$COUNTS" $BASE_ARGS
-      - uses: mark1russell7/template/.github/actions/gate-record@638388e7584fef9d643a876bc618c4c6cea918f3 # main
+      - uses: mark1russell7/template/.github/actions/gate-record@ca945514a1cbabebc74d5382ae0dcc376ce54aee # main
         if: always()
         with:
           mode: upload
@@ -128,13 +128,13 @@ jobs:
           persist-credentials: false
           ref: ${{ github.event.pull_request.base.sha }}
           path: .base
-      - uses: mark1russell7/template/.github/actions/setup-pnpm@638388e7584fef9d643a876bc618c4c6cea918f3 # main
+      - uses: mark1russell7/template/.github/actions/setup-pnpm@ca945514a1cbabebc74d5382ae0dcc376ce54aee # main
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26
           cache: pnpm
-      - uses: mark1russell7/template/.github/actions/pnpm-install@638388e7584fef9d643a876bc618c4c6cea918f3 # main
-      - uses: mark1russell7/template/.github/actions/pnpm-install@638388e7584fef9d643a876bc618c4c6cea918f3 # main
+      - uses: mark1russell7/template/.github/actions/pnpm-install@ca945514a1cbabebc74d5382ae0dcc376ce54aee # main
+      - uses: mark1russell7/template/.github/actions/pnpm-install@ca945514a1cbabebc74d5382ae0dcc376ce54aee # main
         with:
           args: --frozen-lockfile --dir .base
       - name: Compare the outputs with the base commit
@@ -156,6 +156,6 @@ jobs:
     timeout-minutes: 10
     permissions: {}
     steps:
-      - uses: mark1russell7/template/.github/actions/gate-summary@638388e7584fef9d643a876bc618c4c6cea918f3 # main
+      - uses: mark1russell7/template/.github/actions/gate-summary@ca945514a1cbabebc74d5382ae0dcc376ce54aee # main
         with:
           needs: ${{ toJSON(needs) }}

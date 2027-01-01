@@ -1,4 +1,4 @@
-/* The parts that each page has: the header links, the page column, the panels and the texts. The colors come from style.css. */
+/* The parts that each page has: the links to the pages, the page column, the panels and the texts. The colors come from style.css. */
 
 .links a[aria-current="page"] {
   color: var(--ink);
