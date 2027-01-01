@@ -1316,7 +1316,8 @@ node bench/prediction-result.ts --served <strategy file> --id <prediction> [--pr
 
 - The folder is the artifact `bench-<corpus>` of the run, with `run.json` and `records.jsonl`.
 - With `--served`, the source is the file `strategies-<corpus>.json` of the branch `site-data`. It names its run, its date and its commit, and it stays after the artifact expires.
-- A strategy file holds counts and no records. Thus it tests only `pack.coverage` over all the inputs, and the command needs `--id`.
+- A strategy file holds counts and no records. Thus it tests only `pack.coverage` of one strategy over all the inputs, and the command needs `--id`.
+- The count of the inputs comes from `bench/corpora/`, because the count in the file leaves out an input on which the baseline had an error.
 - For the folder of a run, the default of `--id` is the prediction that the run names. A weekly run can also test another prediction of the same corpus. Then give its id.
 - `met` comes from the comparison of the summary (`checkPrediction`).
 - `records` is the count of the pairs that gave the value, and `missed` is the count of the pairs without one. The value does not hold a missed pair.

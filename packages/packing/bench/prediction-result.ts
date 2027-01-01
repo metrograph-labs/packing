@@ -10,7 +10,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { checkPrediction, parsePredictions, predictionPairs, type BenchPrediction, type BenchRecord, type BenchRun, type PredictionResult } from "./run.ts";
+import { checkPrediction, parseCorpus, parsePredictions, predictionPairs, type BenchCorpus, type BenchPrediction, type BenchRecord, type BenchRun, type PredictionResult } from "./run.ts";
 import { optionOf } from "./sample-space.ts";
 import { readJsonLines, type StrategyFile } from "./snapshot.ts";
 
@@ -38,24 +38,27 @@ export function predictionResult(p: BenchPrediction, records: readonly BenchReco
 }
 
 /** The parts of a strategy file that hold the coverage of a run. */
-export type ServedFile = Pick<StrategyFile, "corpus" | "inputs" | "origin"> & { readonly strategies: readonly Pick<StrategyFile["strategies"][number], "strategy" | "records" | "skipped">[] };
+export type ServedFile = Pick<StrategyFile, "corpus" | "origin"> & { readonly strategies: readonly Pick<StrategyFile["strategies"][number], "strategy" | "records" | "skipped">[] };
 
 /**
  * This function gives the result of a prediction from the strategy file of its corpus, which `site-data.yml` writes from one run.
  * The file names its run, its date and its commit. It holds counts and no records, so it can test only the measure `pack.coverage`.
- * An input with no record of the strategy is a missed pair. An `Error` tells why a file cannot test a prediction.
+ *
+ * - The count of the inputs comes from `corpus`. The count in the file leaves out an input on which the baseline had an error.
+ * - An input with no record of the strategy is a missed pair.
+ * - A strategy with only errors has no row in the file. So the prediction must name its strategy, and no row gives an `Error`.
  */
-export function servedResult(p: BenchPrediction, file: ServedFile): PredictionResult {
+export function servedResult(p: BenchPrediction, file: ServedFile, corpus: Pick<BenchCorpus, "corpus" | "specs">): PredictionResult {
   if (p.measure !== "pack.coverage" || p.cell !== undefined || p.input !== undefined) throw new Error(`A strategy file can test only pack.coverage over all the inputs, and not the prediction ${p.id}.`);
-  if (p.set === undefined) throw new Error(`The prediction ${p.id} names no corpus, and a strategy file does not name the prediction of its run.`);
+  if (p.set === undefined || p.strategy === undefined) throw new Error(`The prediction ${p.id} must name its corpus and its strategy for a strategy file.`);
+  if (corpus.corpus !== file.corpus) throw new Error(`The strategy file is about ${file.corpus}, and the corpus is ${corpus.corpus}.`);
   const [origin, ...others] = file.origin;
   if (origin === undefined || origin.run === null || others.length !== 0) throw new Error(`The strategy file of ${file.corpus} does not come from one run.`);
-  const coverage = Object.fromEntries(
-    file.strategies.map((s) => {
-      const measured = s.records - s.skipped;
-      return [s.strategy, { measured, inputs: file.inputs, coverage: measured / file.inputs, shapes: {} }];
-    }),
-  );
+  const inputs = corpus.specs.reduce((sum, s) => sum + s.seeds.length, 0);
+  const row = file.strategies.find((s) => s.strategy === p.strategy);
+  if (row !== undefined && row.records > inputs) throw new Error(`The strategy ${p.strategy} has ${row.records} records, and the corpus ${file.corpus} has ${inputs} inputs.`);
+  const measured = row === undefined ? 0 : row.records - row.skipped;
+  const coverage = row === undefined ? {} : { [row.strategy]: { measured, inputs, coverage: measured / inputs, shapes: {} } };
   const run = { corpus: file.corpus, commit: origin.commit, prediction: p.id, coverage, errors: [] } as Partial<BenchRun> as BenchRun;
   return predictionResult(p, [], run, { run: origin.run, date: origin.date });
 }
@@ -87,7 +90,8 @@ function sourceOf(argv: readonly string[]): { id: string; resultOf: (p: BenchPre
     const id = optionOf(argv, "--id");
     if (id === undefined) throw new Error("The command needs --served <strategy file> --id <prediction>.");
     const file = JSON.parse(readFileSync(served, "utf8")) as StrategyFile;
-    return { id, resultOf: (p) => servedResult(p, file) };
+    const corpus = parseCorpus(readFileSync(new URL(`corpora/${file.corpus}.json`, import.meta.url), "utf8"), file.corpus);
+    return { id, resultOf: (p) => servedResult(p, file, corpus) };
   }
   const folder = argv[0];
   const date = optionOf(argv, "--date");
