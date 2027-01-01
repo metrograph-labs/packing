@@ -2242,7 +2242,15 @@ The flag `--heap` of `run` gives `allocBytes` to each measured record: the bytes
 - A window starts with 1 pass. The count doubles until the window has 8 MiB, 64 passes or 500 ms of passes. A pass over 500 ms gets 1 pass.
 - The value counts each allocated byte, also a byte that the garbage collector takes back. It is not the peak of the live heap.
 - `bench/scaling.ts --records` fits the growth of `allocBytes` with the count of the items when the records have it. No CI run on the ladder has the flag yet, so this document has no table of it.
-- The prediction `p-2026-12-24-ladder-heap` is for that run. Start `bench.yml` with the corpus `pack-worst-v1`, 5 repeats, `sample` 0, `budget` and `heap`.
+- The prediction `p-2026-12-24-ladder-heap` is for that run. Only a person starts it, with this command:
+
+```sh
+gh workflow run bench.yml -f corpus=pack-worst-v1 -f strategies=all -f prediction=p-2026-12-24-ladder-heap -f repeats=5 -f sample=0 -f budget=true -f heap=true -f job-minutes=120
+```
+
+- The pairs go from the smallest input to the largest. At the limit of its job, an entry loses its largest rungs first, so the command gives 120 minutes to each job.
+- After the run, the two commands of "The tables of the last run" keep its values and write the two tables.
+- `bench/dispatch-commands.test.ts` compares each dispatch command of this document with the inputs of its workflow.
 
 A report of mode `fresh` has `peakRss`, the highest memory peak of a child.
 
