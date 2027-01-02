@@ -31,14 +31,14 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 2
-      - uses: mark1russell7/template/.github/actions/setup-pnpm@ca945514a1cbabebc74d5382ae0dcc376ce54aee # main
+      - uses: mark1russell7/template/.github/actions/setup-pnpm@7a8e9470b1db32c76773fb594dd023c3927456cf # main
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26
           cache: pnpm
-      - uses: mark1russell7/template/.github/actions/pnpm-install@ca945514a1cbabebc74d5382ae0dcc376ce54aee # main
+      - uses: mark1russell7/template/.github/actions/pnpm-install@7a8e9470b1db32c76773fb594dd023c3927456cf # main
       # The same template commit as pages.yml and ci.yml
-      - uses: mark1russell7/template/.github/actions/setup-playwright@ca945514a1cbabebc74d5382ae0dcc376ce54aee # main
+      - uses: mark1russell7/template/.github/actions/setup-playwright@7a8e9470b1db32c76773fb594dd023c3927456cf # main
         with:
           browsers: chromium
           command: pnpm --filter @packing/site exec playwright
@@ -102,12 +102,12 @@ jobs:
       - name: Build the site
         run: pnpm --filter @packing/site run build
       # Each page stays at or below its limits in bench/gates/page-weight.json (docs/BENCH.md "The page weight gate").
-      - uses: mark1russell7/template/.github/actions/gate-record@ca945514a1cbabebc74d5382ae0dcc376ce54aee # main
+      - uses: mark1russell7/template/.github/actions/gate-record@7a8e9470b1db32c76773fb594dd023c3927456cf # main
         with:
           mode: start
       - name: The page weight gate
         run: node --no-warnings packages/packing/bench/page-weight.ts --dist packages/site/dist --out "$RUNNER_TEMP/page-weight"
-      - uses: mark1russell7/template/.github/actions/gate-record@ca945514a1cbabebc74d5382ae0dcc376ce54aee # main
+      - uses: mark1russell7/template/.github/actions/gate-record@7a8e9470b1db32c76773fb594dd023c3927456cf # main
         if: always()
         with:
           mode: upload
