@@ -103,6 +103,73 @@ describe("packFree", () => {
     for (const id of ["rows", "skyline", "shelf", "maxrects", "guillotine", "bottom-left", "best-fit"]) expect(() => packWith(id, input, { samples }), id).toThrow(/"samples" is a whole number from 2 to 512/);
   });
 
+  it("finds the square of 16 small squares, as for the same squares times 8", () => {
+    for (const side of [0.01, 0.125, 1]) {
+      const input: PackInput = { container: { fixed: "none" }, items: Array.from({ length: 16 }, (_, i) => ({ id: `i${i}`, w: side, h: side })) };
+      const { size } = packWith("rows", input);
+      expect(size.w, `side ${side}`).toBeCloseTo(4 * side, 9);
+      expect(size.h, `side ${side}`).toBeCloseTo(4 * side, 9);
+    }
+  });
+
+  it("places each box when the widest one needs a cell more than its width", () => {
+    // `skyline` packs in whole cells. Thus the first tried width does not hold the widest box, and that try has the smallest area
+    for (const side of [0.125, 0.6, 50.4]) {
+      const input: PackInput = { container: { fixed: "none" }, items: Array.from({ length: 16 }, (_, i) => ({ id: `i${i}`, w: side, h: side })) };
+      const { placements, overflow } = packWith("skyline", input);
+      expect(placements.length, `side ${side}`).toBe(16);
+      expect(overflow, `side ${side}`).toEqual([]);
+    }
+  });
+
+  it("tries the same widths times the factor for boxes that can turn, with a whole width and another height", () => {
+    const widths = (factor: number): number[] => {
+      const rects = Array.from({ length: 12 }, (_, i) => {
+        const rect = new Rect<number>();
+        rect.size.set((4 + (i % 5)) * factor, (4.5 + (i % 3)) * factor);
+        return rect;
+      });
+      return packFree(rects, new Rect<number>(), { strategy: "maxrects", turnable: new Set(rects) }).tried.map((t) => t.width / factor);
+    };
+    const one = widths(1);
+    const half = widths(0.5);
+    expect(half.length).toBe(one.length);
+    for (const [i, w] of one.entries()) expect(half[i]).toBeCloseTo(w, 9);
+  });
+
+  it("gives the chosen width, and it is the width of one try", () => {
+    const rects = Array.from({ length: 12 }, (_, i) => {
+      const rect = new Rect<number>();
+      rect.size.set(10 + i, 20 - i);
+      return rect;
+    });
+    const { tried, width, objective, outer } = packFree(rects, new Rect<number>(), { strategy: "rows" });
+    const own = tried.filter((t) => t.width === width);
+    expect(own.length).toBe(1);
+    expect(own[0]).toMatchObject({ objective, contentWidth: outer.size.x, contentHeight: outer.size.y, placed: 12 });
+  });
+
+  // Each factor is exact in binary, so the sizes have no rounding error. A rounding error can turn a tie of a placement rule.
+  it.each([0.125, 0.375, 2.75])("gives the placements times the factor for the input times %s", (factor) => {
+    for (const [n, seed] of [[9, 1], [24, 5], [40, 11]] as const) {
+      const items = Array.from({ length: n }, (_, i) => ({ id: `i${i}`, w: 5 + ((i * 13 * seed) % 31), h: 5 + ((i * 7 * seed) % 23) }));
+      const at = (f: number): PackInput => ({ container: { fixed: "none" }, items: items.map((item) => ({ ...item, w: item.w * f, h: item.h * f })) });
+      // `skyline` is not in this list. It packs in cells of one unit, so its packs at one width depend on the unit.
+      for (const id of ["rows", "shelf", "maxrects", "guillotine", "bottom-left", "best-fit"]) {
+        const one = packWith(id, at(1));
+        const scaled = packWith(id, at(factor));
+        const label = `${id}, ${n} items`;
+        expect(scaled.size.w / factor, label).toBeCloseTo(one.size.w, 6);
+        expect(scaled.size.h / factor, label).toBeCloseTo(one.size.h, 6);
+        for (const [i, p] of one.placements.entries()) {
+          expect(scaled.placements[i]!.id, label).toBe(p.id);
+          expect(scaled.placements[i]!.x / factor, label).toBeCloseTo(p.x, 6);
+          expect(scaled.placements[i]!.y / factor, label).toBeCloseTo(p.y, 6);
+        }
+      }
+    }
+  });
+
   it("takes the two ends of the range of samples", () => {
     const make = () => Array.from({ length: 30 }, (_, i) => rect(5 + ((i * 13) % 31), 5 + ((i * 7) % 23)));
     expect(packFree(make(), new Rect(), { samples: 2 }).tried).toHaveLength(2);

@@ -12,8 +12,14 @@ function cellsOf(skyline: SkylineRuns): number[] {
   return [...cells];
 }
 
-/** This hash is the SHA-256 of the outputs and the move counts of `packs(6000, 170)`, read on the cell path of the commit before the runs. */
-const CELL_PATH_HASH = "ca8c6ccdf3b44bc212fb72cdeb5118365ce110fedd45c057dcf94d1e83513fc7";
+/** This hash is the SHA-256 of the `bl` outputs and move counts of `packs(6000, 170)`, read on the cell path of the commit before the runs. */
+const CELL_PATH_HASH = "490b9ec7efe0e953421b3d452223320b05f9a1aea060ed277f5c6edef672f9b8";
+
+/**
+ * This hash is the same for the `mw` packs. The sums of the cell path had a rounding error, so 2 packs differ from that path
+ * (its hash is 70ba80f07e4c0f36). Each of the 2 has a locked box, and places as many boxes as before.
+ */
+const MIN_WASTE_HASH = "cc71ad342fbd9343aab379324d8bcc210114dc7503211e3f3066ab26027f66c8";
 
 const FAMILIES: readonly ((r: () => number) => [number, number])[] = [
   (r) => [1 + Math.floor(r() * 40), 1 + Math.floor(r() * 40)],
@@ -23,10 +29,10 @@ const FAMILIES: readonly ((r: () => number) => [number, number])[] = [
   (r) => [r() * 0.9 + 0.05, r() * 3 + 0.1],
 ];
 
-/** This function packs `count` generated inputs with each path of `packSkyline`, and it gives the hash of the results. */
-function packs(count: number, seed: number): string {
+/** This function packs `count` generated inputs with each path of `packSkyline`, and it gives the hash of the results of each rule. */
+function packs(count: number, seed: number): Record<SkylineRule, string> {
   const r = mulberry32(seed);
-  const parts: string[] = [];
+  const parts: Record<SkylineRule, string[]> = { bl: [], mw: [] };
   for (let c = 0; c < count; c++) {
     const size = FAMILIES[c % FAMILIES.length]!;
     const width = r() < 0.15 ? r() * 300 + 0.5 : 1 + Math.floor(r() * 200);
@@ -53,10 +59,10 @@ function packs(count: number, seed: number): string {
     }
     clearMoves();
     packSkyline(rects, outer, options);
-    parts.push(JSON.stringify([rects.map((a) => [a.position.x, a.position.y, a.size.x, a.size.y, a.wasPacked, turned.has(a)]), outer.size.y, Object.values(MOVES).map((id) => moveCount(id))]));
+    parts[rule].push(JSON.stringify([rects.map((a) => [a.position.x, a.position.y, a.size.x, a.size.y, a.wasPacked, turned.has(a)]), outer.size.y, Object.values(MOVES).map((id) => moveCount(id))]));
   }
   clearMoves();
-  return sha256Hex(parts.join("\n"));
+  return { bl: sha256Hex(parts.bl.join("\n")), mw: sha256Hex(parts.mw.join("\n")) };
 }
 
 describe("SkylineRuns", () => {
@@ -110,12 +116,34 @@ describe("SkylineRuns", () => {
   });
 });
 
+describe("the window with the least waste", () => {
+  it("takes the free floor after wide and tall runs, and not the flat top of a run", () => {
+    // The sum of the run areas keeps a rounding error of the tall runs. On the floor, the area of the window is 0.
+    // A draw has 32 bits, so its area is exact. The division by 3 gives each height all its bits
+    const r = mulberry32(608);
+    const wrong: unknown[] = [];
+    for (let c = 0; c < 2000; c++) {
+      const skyline = new SkylineRuns(12_000);
+      let x = 0;
+      for (let i = 0; i < 3; i++) {
+        const w = 2500 + Math.floor(r() * 600);
+        skyline.raise(x, x + w, 2700 + (r() * 400) / 3);
+        x += w;
+      }
+      const found = skyline.wasteWindow(100, 50);
+      if (found.x !== x || found.y !== 0 || found.waste !== 0) wrong.push({ c, x, found });
+    }
+    expect(wrong).toEqual([]);
+  });
+});
+
 describe("packSkyline on the runs", () => {
-  it("gives each output and each move count of the cell path", () => {
-    expect(packs(6000, 170)).toBe(CELL_PATH_HASH);
+  it("gives each bl output and move count of the cell path, and the stored mw outputs", () => {
+    expect(packs(6000, 170)).toEqual({ bl: CELL_PATH_HASH, mw: MIN_WASTE_HASH });
   });
 
-  it("packs a width that the cell path cannot hold", () => {
+  // A search over the cells throws for this width, so this test holds the gain of the runs for each rule.
+  it.each(["bl", "mw"] as const)("packs a width that the cell path cannot hold, with the rule %s", (rule) => {
     const rects = Array.from({ length: 100 }, (_, i) => {
       const rect = new Rect<number>();
       rect.size.set(1000 + i, 500 + i);
@@ -123,7 +151,7 @@ describe("packSkyline on the runs", () => {
     });
     const outer = new Rect<number>();
     outer.size.set(1e12, 0);
-    packSkyline(rects, outer);
+    packSkyline(rects, outer, { rule });
     expect(rects.every((r) => r.wasPacked)).toBe(true);
     expect(outer.size.y).toBe(599);
   });

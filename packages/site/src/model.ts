@@ -348,7 +348,7 @@ function searchOf(packFree: FreeSearch, items: readonly Item[], options: Record<
     aspectError: result.aspectError,
     objective: result.objective,
     tried: result.tried,
-    chosen: chosenTry(result.tried),
+    chosen: result.tried.findIndex((t) => t.width === result.width),
   };
 }
 
@@ -426,13 +426,6 @@ export function runPacking(
     run.free = searchOf(engine.packFree, items, options, setting.strategy, target);
   }
   return run;
-}
-
-/** This function gives the index of the chosen try: the first try with the lowest objective. It gives -1 for no try. */
-export function chosenTry(tried: readonly FreeWidthTry[]): number {
-  let best = -1;
-  for (const [i, t] of tried.entries()) if (best < 0 || t.objective < tried[best]!.objective) best = i;
-  return best;
 }
 
 /** A point of the chart of the width search. `x` and `y` are in the units of the chart. */
